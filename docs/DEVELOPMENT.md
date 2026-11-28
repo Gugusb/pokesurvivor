@@ -47,6 +47,7 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：
   - `node --test tools/test_economy.cjs tools/test_expedition_supplies.cjs tools/test_trainer_talents.cjs tools/test_boss_chests.cjs tools/test_pack_server.cjs tools/test_server.cjs`（59/59 通过）。
   - `node tools/build.js`、`node tools/export_data.js` 与本地网页实测验证（`dev.html` 及生产 `/` 零报错；本机未安装 Python 3.12+，未重跑 `make_seo_pages.py`）。
+  - 手机离线测试版 APK：`node tools/build_android_offline.cjs` 构建 `PokeSurvivor-Next-alpha.89-offline.apk`（`versionCode=89`，沿用 `alpha.74` 同一签名证书 `eaad4e88…`，`apksigner verify` v2/v3 通过，`check_android_apk.cjs` 14073 项通过）。
 
 ### v0.43.0-alpha.88 — 2026-11-28
 
