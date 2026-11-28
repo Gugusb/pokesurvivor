@@ -6,7 +6,7 @@ G.Expedition = (() => {
   const T=s=>G.T(s),L=(es,en,zh)=>G.I18n.lang==='zh'?zh:G.I18n.lang==='en'?en:es;
   const $=id=>document.getElementById(id),node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   const eventName=k=>({battle:L('Combate','Battle','战斗'),elite:L('Combate de élite','Elite battle','精英战斗'),rift:L('Zona de grieta','Rift Zone','裂隙区域'),shop:L('Tienda Pokémon','Pokémon shop','宝可梦商店'),'item-shop':L('Tienda de objetos','Supply shop','道具商店'),peddler:L('Mercader errante','Wandering merchant','流浪商人'),training:L('Dojo de movimientos','Skill training','技能修炼'),'pokemon-training':L('Sala Pokémon','Pokémon training room','宝可梦训练室'),wild:L('Exploración silvestre','Wild expedition','野外探险'),rest:L('Descanso','Rest stop','休整'),boss:L('Combate de jefe','Boss battle','BOSS战'),start:L('Partida','Start','出发')})[k];
-  const eventIcon=k=>({battle:'⚔',elite:'✦',rift:'◈',shop:'▣','item-shop':'▧',peddler:'♧',training:'✎','pokemon-training':'★',wild:'❧',rest:'❧',boss:'♛',start:'⚑'})[k];
+  const eventIcon=k=>({battle:'⚔',elite:'✦',rift:'◈',shop:'▣','item-shop':'▧',peddler:'♧',training:'✎','pokemon-training':'★',wild:'❧',rest:'⛺',boss:'♛',start:'⚑'})[k];
   const genNames=['Kanto','Johto','Hoenn','Sinnoh','Teselia','Kalos','Alola','Galar','Paldea'];
   const summary=()=>run?{...R.progress({day:run.day,arceus:run.arceus,cashout:run.cashout}),squadHp:run.squadHp,leagueTier:run.leagueTier??1}:null;
   function header(title,sub){
@@ -277,12 +277,13 @@ G.Expedition = (() => {
   }
   function restChoice(kind){
     if(run?.phase!=='rest'||run.restUsed||!['sleep','exercise'].includes(kind))return false;run.restUsed=true;
-    if(kind==='sleep')run.captain.heal(run.captain.maxHp*G.EconomyConfig.rest.healFraction);else G.Economy.addXp(run,G.EconomyConfig.rest.trainerXp);
-    G.Squad.syncTrainer();G.SquadTraits?.restEnd();finishStage(kind==='sleep'?L('Descanso completo','Rested well','睡饱了，继续出发。'):L('Entrenamiento completo','Exercise complete','锻炼完成，训练家经验 +3。'));return true;
+    const bonusXp=G.EconomyConfig.rest.trainerXp,baseXp=G.EconomyConfig.freeXpByEvent.REST||0;
+    if(kind==='sleep')run.captain.heal(run.captain.maxHp*G.EconomyConfig.rest.healFraction);else G.Economy.addXp(run,bonusXp);
+    G.Squad.syncTrainer();G.SquadTraits?.restEnd();finishStage(kind==='sleep'?L('Descanso completo (+'+baseXp+' EXP).','Rested well (+'+baseXp+' XP).','睡饱了，继续出发（训练家经验 +'+baseXp+'）。'):L('Entrenamiento completo (+'+(bonusXp+baseXp)+' EXP).','Exercise complete (+'+(bonusXp+baseXp)+' XP).','锻炼完成，训练家经验 +'+(bonusXp+baseXp)+'。'));return true;
   }
   function openRest(){
-    run.phase='rest';run.restUsed=false;G.Game.expeditionPause();const scene=G.ExpeditionEventUI.room(run,L('Campamento de descanso','Rest camp','休息营地'),'heart',L('Elige cómo pasar el día.','Choose how to spend the day.','选择今天的休整方式：睡觉恢复队长生命，或锻炼提升训练家等级。'));
-    const choices=node('div','training-options rest-options');for(const [id,title,image,desc]of [['sleep',L('Dormir','Sleep','睡觉'),'heart',L('Recupera un 50% de la vida máxima del capitán.','Restore 50% of captain maximum HP.','恢复队长50%最大生命；超过上限的部分不保留。')],['exercise',L('Ejercicio','Exercise','锻炼'),'star',L('Gana 3 EXP de entrenador.','Gain 3 trainer XP.','获得3点训练家经验，不额外回复生命。')]]){const card=button('',()=>restChoice(id),'training-option');card.dataset.restAction=id;card.append(G.ExpeditionEventUI.icon(image,36),node('h3','',title),node('p','',desc));choices.append(card);}scene.main.append(choices);G.UI.show('scr-journey');scene.root.scrollTop=0;
+    run.phase='rest';run.restUsed=false;G.Game.expeditionPause();const bonusXp=G.EconomyConfig.rest.trainerXp,baseXp=G.EconomyConfig.freeXpByEvent.REST||0;const scene=G.ExpeditionEventUI.room(run,L('Campamento de descanso','Rest camp','休息营地'),'heart',L('Elige cómo pasar el día. Al terminar recibes '+baseXp+' EXP de entrenador.','Choose how to spend the day. Finishing grants '+baseXp+' trainer XP.','选择今天的休整方式；事件结束固定获得 '+baseXp+' 点训练家经验。'));
+    const choices=node('div','training-options rest-options');for(const [id,title,image,desc]of [['sleep',L('Dormir','Sleep','睡觉'),'heart',L('Recupera un 50% de la vida máxima del capitán y recibe '+baseXp+' EXP al terminar.','Restore 50% of captain max HP and gain '+baseXp+' XP on completion.','恢复队长50%最大生命（不溢出），并获得事件结束保底 '+baseXp+' 点训练家经验。')],['exercise',L('Ejercicio','Exercise','锻炼'),'star',L('Gana '+bonusXp+' EXP extra ('+(bonusXp+baseXp)+' EXP en total).','Gain '+bonusXp+' bonus XP ('+(bonusXp+baseXp)+' trainer XP total).','额外获得 '+bonusXp+' 点训练家经验（含事件保底共计 '+(bonusXp+baseXp)+' 点），不额外回复生命。')]]){const card=button('',()=>restChoice(id),'training-option');card.dataset.restAction=id;card.append(G.ExpeditionEventUI.icon(image,36),node('h3','',title),node('p','',desc));choices.append(card);}scene.main.append(choices);G.UI.show('scr-journey');scene.root.scrollTop=0;
   }
   function openWild(){
     run.phase='wild';const cfg=G.EconomyConfig.wild,count=cfg.minEncounters+Math.floor(Math.random()*(cfg.maxEncounters-cfg.minEncounters+1)),active=new Set();
@@ -385,7 +386,9 @@ G.Expedition = (() => {
     }if(!free)return null;
     const behavior=boss?'chase':G.Enemies.behaviorOf(mon),def={dex:mon.dex,name:mon.name,hp:boss?3*(350+run.day*24):12+(mon.baseStats?.hp||60)*.2,spd:boss?55:48+(mon.baseStats?.spe||60)*.15,dmg:boss?14:4+Math.min(8,mon.rarity),xp:boss?80:10+Math.floor(run.day/2),behavior,shotDmg:boss?14:5,shotCd:3.5,range:200};
     const e=new G.Enemy(def,x,y,{hp:wave.hp*(boss?1.6:1),spd:wave.speed,dmg:wave.dmg},boss);e.expedition=true;e.expeditionArceus=boss&&run.day===60;
-    if(run.kind==='elite'&&!boss)e.makeElite();if(!boss&&Math.random()<G.Difficulty.eliteChance())e.makeElite();
+    const eliteRatios=G.EconomyConfig?.eliteEnemyRatioByCycle||[.25,.35,.5],eliteRate=eliteRatios[Math.min(eliteRatios.length-1,Math.max(0,R.cycleOf(run.day)-1))];
+    const promoteElite=run.kind==='elite'&&!boss&&(Math.floor((run.spawned+1)*eliteRate)>Math.floor(run.spawned*eliteRate));
+    if(promoteElite)e.makeElite();if(!boss&&!e.elite&&Math.random()<G.Difficulty.eliteChance())e.makeElite();
     if(G.Sprites.hasShiny(mon.dex)&&Math.random()<G.Spawner.SHINY_RATE)e.makeShiny();
     run.pendingSpawns.push({enemy:e,left:2});G.Sprites.preload([mon.dex]);return e;
   }

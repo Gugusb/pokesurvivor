@@ -61,7 +61,7 @@ G.LevelUp = (() => {
         out.push({
           w: 1, category: family(d), type: 'new', key: 'new:' + id,
           icon: 'move:' + id, color: G.U.TYPE_COLOR[d.type],
-          tag: G.U.TYPE_NAME[d.type] + ' · ' + G.Moves.classLabel(d),
+          tag: [G.U.TYPE_NAME[d.type], G.SquadBonds?.label?.(d.kind), G.Moves.classLabel(d)].filter(Boolean).join(' · '),
           title: d.name, desc: d.desc,
           apply: p => p.addMove(id)
         });

@@ -54,11 +54,11 @@
     "NORMAL_BATTLE": 2,
     "ELITE_BATTLE": 2,
     "BOSS_BATTLE": 6,
-    "SHOP": 0,
-    "SKILL_TRAINING": 2,
+    "SHOP": 1,
+    "SKILL_TRAINING": 1,
     "WILD_EXPEDITION": 1,
-    "POKEMON_TRAINING": 0,
-    "REST": 0
+    "POKEMON_TRAINING": 1,
+    "REST": 1
   },
   "buyXp": {
     "enabled": false,
@@ -68,8 +68,8 @@
   "levels": [
     {
       "level": 1,
-      "squadCap": 1,
-      "xpToNext": 10,
+      "squadCap": 2,
+      "xpToNext": 6,
       "odds": [
         100,
         0,
@@ -80,7 +80,7 @@
     },
     {
       "level": 2,
-      "squadCap": 2,
+      "squadCap": 3,
       "xpToNext": 16,
       "odds": [
         70,
@@ -92,8 +92,8 @@
     },
     {
       "level": 3,
-      "squadCap": 3,
-      "xpToNext": 22,
+      "squadCap": 4,
+      "xpToNext": 24,
       "odds": [
         45,
         35,
@@ -104,7 +104,7 @@
     },
     {
       "level": 4,
-      "squadCap": 4,
+      "squadCap": 5,
       "xpToNext": 26,
       "odds": [
         25,
@@ -116,8 +116,8 @@
     },
     {
       "level": 5,
-      "squadCap": 5,
-      "xpToNext": 30,
+      "squadCap": 6,
+      "xpToNext": 28,
       "odds": [
         15,
         22,
@@ -128,7 +128,7 @@
     },
     {
       "level": 6,
-      "squadCap": 6,
+      "squadCap": 7,
       "xpToNext": null,
       "odds": [
         8,
@@ -214,8 +214,8 @@
   "shop": {
     "unitSlotCount": 5,
     "itemSlotCount": 3,
-    "baseRefreshCost": 2,
-    "endlessCycle5PlusRefreshCost": 3,
+    "baseRefreshCost": 1,
+    "endlessCycle5PlusRefreshCost": 2,
     "shopDayFreeRefreshes": 1,
     "itemSellRefundRatio": 0.5
   },
@@ -596,9 +596,14 @@
   },
   "earlyCompanionBattles": 3,
   "eliteClearBonusXp": 2,
+  "eliteEnemyRatioByCycle": [
+    0.25,
+    0.35,
+    0.5
+  ],
   "clearCompanionChance": 0.2,
   "rest": {
     "healFraction": 0.5,
-    "trainerXp": 3
+    "trainerXp": 2
   }
 }

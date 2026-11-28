@@ -5,7 +5,7 @@ G.TrainerTalents=(()=>{
  const catalogue=()=>{if(dataRef!==cfg()){dataRef=cfg();cards=dataRef?.talents.filter(d=>d.enabled!==false)||[];ids=new Map(cards.map(d=>[d.id,d]));}return cards;},by=id=>{catalogue();return ids.get(id);};
  let shields=new WeakMap(),linkBuffs=new WeakMap();
  function ensure(s){if(!s)return null;s.trainerTalents||=[];s.pendingTalentPicks||=[];s.talentRerolls??=cfg()?.defaultRerolls??2;s.talentGifts||=[];s.emblems||={};s.talentSequence??=0;return s;}
- const permitted=(d,s=run())=>!!d&&(!d.effects.typeBondOffset||(G.LeagueRank?.allows('types',s)??true));
+ const permitted=(d,s=run())=>!!d&&(!d.effects.typeBondOffset||(G.LeagueRank?.allows('types',s)??true))&&(!d.effects.interestDivisor||!!G.Economy?.hasInterest?.(s));
  const definition=(id,enhanced=false)=>{const d=by(id);return enhanced&&d?.enhanced?{...d,effects:d.enhanced.effects,desc:d.enhanced.desc,enhanced:true,name:Object.fromEntries(Object.entries(d.name).map(([k,v])=>[k,v+(k==='zh'?' · 强化':k==='es'?' · Mejorado':' · Enhanced')]))}:d?{...d,enhanced:false}:d;};
  const choiceDefinition=(s,id)=>definition(id,!!G.Items?.count(s.captain,'talentseal'));
  const entries=(s=run())=>ensure(s)?.trainerTalents.map(t=>({instance:t,def:definition(t.id,t.enhanced)})).filter(t=>permitted(t.def,s))||[];

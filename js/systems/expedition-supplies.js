@@ -6,7 +6,7 @@ G.ExpeditionSupplies=(()=>{
   const unlimited=id=>G.Items.BY[id]?.infinite!==false;
   function snapshot(save){const p=G.CardPacks.normalize(save),v={};for(const d of defs().PERKS)v[d.key]=p.taken[d.id]||0;v.events=Object.fromEntries(defs().EVENTS.map(d=>[d.key,!!p.taken[d.id]]));return v;}
   const maxHp=s=>(G.EconomyConfig.initial.squadHp||100)+2*(perks(s).maxHp||0);
-  const jarMax=s=>Math.round(1000*(1+.1*(perks(s).jarCapacity||0)));
+  const jarMax=s=>Math.round(5000*(1+.1*(perks(s).jarCapacity||0)));
   const extraction=s=>1+.05*(perks(s).jarExtraction||0);
   function deposit(s,n){if(!s||!(n>0))return 0;const before=Math.max(0,Math.min(jarMax(s),s.xpJar||0)),added=Math.min(n,jarMax(s)-before);s.xpJar=before+added;return added;}
   function begin(s){
@@ -35,7 +35,7 @@ G.ExpeditionSupplies=(()=>{
   function scoutPanel(s){if(!perks(s).bossScout)return null;const m=G.DEX_BY[bossDex(s)],e=document.createElement('div');e.className='route-boss-scout';const label=G.I18n.lang==='zh'?'关底BOSS':G.I18n.lang==='en'?'Cycle Boss':'Jefe del ciclo';e.innerHTML='<small>'+label+'</small>'+G.UI.typeChips(m.types);return e;}
   function itemPrice(s,id){const base=Math.ceil(10*Math.pow(1.2,s.supplyPurchases?.[id]||0));return G.HoennMarket?.price(base,'item',id)??base;}
   function prepareItems(s){
-    if(s.itemShopOffers)return;restore(s);const available=G.Items.LIST.filter(i=>G.Items.permitted(i)),infinite=available.filter(i=>unlimited(i.id)),once=available.filter(i=>!unlimited(i.id));s.itemShopOffers=[];
+    if(s.itemShopOffers)return;restore(s);const available=G.Items.LIST.filter(i=>!i.boss&&G.Items.permitted(i)),infinite=available.filter(i=>unlimited(i.id)),once=available.filter(i=>!unlimited(i.id));s.itemShopOffers=[];
     const bag=infinite.slice();for(let i=0;i<4&&infinite.length;i++){const pool=bag.length?bag:infinite,it=G.U.pick(pool);s.itemShopOffers.push({id:it.id,sold:false});if(bag.length)bag.splice(bag.indexOf(it),1);}if(once.length)s.itemShopOffers.push({id:G.U.pick(once).id,sold:false});
   }
   function buyItem(s,index){

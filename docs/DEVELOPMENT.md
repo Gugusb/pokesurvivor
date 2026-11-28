@@ -34,6 +34,20 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.89 — 2026-11-28
+
+- **开局编队上限与新经验曲线**（`config/economy_config.json`、`js/systems/expedition.js`）：
+  - 开局编队上限由 `1` 提升至 `2`（Lv.1–6 对应 `2–7` 编队上限，Lv.5 扩容至 `8`）；所有非战斗事件（商店、技能修炼、野外探险、宝可梦训练室、休整）结束固定获得 `1` 点训练家经验；休息营地「锻炼」额外 `+2` 经验（含结束保底共计 `3` 点，睡觉共计 `1` 点）；重算并降低 Lv.1→2 及全段升级经验为 `6 / 16 / 24 / 26 / 28`（总计 `100 XP`），使第一周期末专注冲级达 Lv.4（常规 Lv.3）、第二周期末专注冲级达 Lv.6。
+- **精英波比例、1G 刷新与经验罐 5 倍容量**（`config/economy_config.json`、`js/systems/expedition.js`、`js/systems/expedition-supplies.js`）：
+  - 精英战斗由全员精英改为按周期 `25% / 35% / 50%` 比例均匀晋升精英怪（`eliteEnemyRatioByCycle`）；商店基础刷新费用降至 `1G`（无尽第 5 周期起 `2G`）；经验罐基础存储容量由 `1000` 提升 5 倍至 `5000`。
+- **移除默认利息并转为唯一首领道具**（`js/data/expedition-cards.js`、`js/systems/economy.js`、`js/systems/expedition-supplies.js`、`js/systems/trainer-talents.js`、`js/ui/expedition-loot-ui.js`）：
+  - 移除远征默认战斗利息，新增唯一远征首领道具「联盟存折」（`interestbond`，`boss: true, unlock: true, infinite: false, expeditionOnly: true`）加入「长征之路」卡包；解锁并在局内首领奖励获得后方激活利息结算，未持有时战报隐藏利息项且潜能池屏蔽「定期储蓄」。
+- **休整独立图标与学技能标签/图标**（`js/systems/expedition.js`、`js/ui/expedition-training-ui.js`、`js/ui/trainer-talents-ui.js`、`js/systems/levelup.js`、`css/expedition.css`、`css/trainer-talents.css`）：
+  - 日程表休整事件独立使用 `⛺` 图标及青绿边框底色以区分野外探险（`❧`）；技能修炼室与训练家潜能选招界面展示新招式图标及属性、职业羁绊、伤害类别标签。
+- **验证**：
+  - `node --test tools/test_economy.cjs tools/test_expedition_supplies.cjs tools/test_trainer_talents.cjs tools/test_boss_chests.cjs tools/test_pack_server.cjs tools/test_server.cjs`（59/59 通过）。
+  - `node tools/build.js`、`node tools/export_data.js` 与本地网页实测验证（`dev.html` 及生产 `/` 零报错；本机未安装 Python 3.12+，未重跑 `make_seo_pages.py`）。
+
 ### v0.43.0-alpha.88 — 2026-11-28
 
 - **放生宝可梦获得金币特效**（`js/ui/squad-ui.js`、`css/expedition.css`）：
