@@ -4,7 +4,7 @@ G.LeaderHoenn=(()=>{
  const active=()=>L.active()&&L.definition(captain()?.dex)?.generation===3,has=p=>active()&&Z.team(p),root=()=>L.definition(captain()?.dex)?.root,f=()=>L.profile()?.hoenn||{},now=()=>state()?.time||0;
  const s=()=>state().hoenn||=( {kills:0,elite:0,armored:0,shieldKills:0,intercepts:0,gems:0,weatherKinds:[],casts:0,battle:0} ),q=p=>p.hoennState||=( {lastHurt:now(),kills:0,combo:0,received:0,boost:0,cast:0} );
  const zOn=()=>active()&&state().z==='hoenn'+root()&&state().zUntil>now(),wx=()=>G.Weather?.current?.kind,t=()=>now()-(s().start||0),bad=p=>p.slowT>0||p.attackDebuffT>0||Object.values(p.actorStatus||{}).some(v=>v.left>0),frozen=e=>e.freezeT>0||e.classStunT>0;
- const tag=(m,k)=>k==='punch'?['karate-chop','body-slam','meteor-mash'].includes(m?.id):k==='kick'?['tackle','wing-attack','quick-attack','flame-charge'].includes(m?.id):k==='sound'?m?.id==='hyper-voice':k==='recoil'?m?.kind==='dash':k==='vortex'?['mine','trail'].includes(m?.kind):false;
+ const tag=(m,k)=>k==='punch'?['karate-chop','body-slam','meteor-mash'].includes(m?.id)||!!m?.tags?.includes('punch'):k==='kick'?['tackle','wing-attack','quick-attack','flame-charge'].includes(m?.id)||!!m?.tags?.includes('kick'):k==='sound'?m?.id==='hyper-voice'||!!m?.tags?.includes('sound'):k==='recoil'?m?.kind==='dash':k==='vortex'?['mine','trail'].includes(m?.kind):false;
  const near=(p,r)=>Math.hypot(p.x-captain().x,p.y-captain().y)<=r;
  function proc(p,id,cd){const a=q(p);a.at||={};if((a.at[id]??-Infinity)>now())return false;a.at[id]=now()+cd;return true;}
  function burst(p,n){if(!p.dead&&n>0)p.heal(Math.min(n,p.maxHp-p.hp));}

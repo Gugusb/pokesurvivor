@@ -999,10 +999,10 @@ G.DexUI = (() => {
     header.className = 'dex-record-strip';
     header.innerHTML = `
       <div class="dex-record-pills">
-        <span style="font-weight:800;color:#fff;">${L('Movimiento inicial', 'Starting Move', '初始招式')}：<b style="color:#7df0a5">${G.T(G.Moves.BY_ID[startId]?.name || '')}</b></span>
-        <span class="dex-record-pill"><b>${ordered.length}</b> ${L('movimientos disponibles', 'learnable moves', '个可学招式')}</span>
+        <span style="font-weight:800;color:#fff;">${L('Habilidad innata', 'Innate Skill', '生得技能')}：<b style="color:#7df0a5">${G.T(G.Moves.BY_ID[startId]?.name || '')}</b></span>
+        <span class="dex-record-pill"><b>${Math.max(0, ordered.length - (startId && G.Moves.BY_ID[startId]?.innate ? 1 : 0))}</b> ${L('movimientos públicos', 'public moves', '个公有技能')}</span>
       </div>
-      <span style="font-size:11.5px;color:#8fa2c7;">${L('Sube al nivel máximo con el stat requerido para evolucionar a Súper.', 'Max level + matching stat unlocks Super Move evolution.', '满级且携带对应属性加成即可进化为超武')}</span>
+      <span style="font-size:11.5px;color:#8fa2c7;">${L('Pulsa cualquier movimiento para ver sus estadísticas base y mejoras.', 'Click any move to inspect base stats and upgrade progression.', '点击任意招式查看基础信息、升级与超武成长详情')}</span>
     `;
     body.appendChild(header);
 
@@ -1012,13 +1012,19 @@ G.DexUI = (() => {
     for (const id of ordered) {
       const m = G.Moves.BY_ID[id];
       const isStart = id === startId;
+      const isInnate = !!m.innate;
       const evo = G.Moves.EVO?.[id];
       const needName = evo ? G.T(G.Moves.NEED_NAME?.[evo[1]] || evo[1]) : '';
       const mc = G.U.TYPE_COLOR[m.type] || '#4ec25c';
 
-      const card = document.createElement('div');
+      const card = document.createElement('button');
+      card.type = 'button';
       card.className = 'dex-move-card' + (isStart ? ' is-start' : '');
       card.style.setProperty('--mc', mc);
+      card.style.textAlign = 'left';
+      card.style.cursor = 'pointer';
+      card.style.font = 'inherit';
+      card.style.color = 'inherit';
 
       const metrics = [];
       if (m.dmg) metrics.push([L('Daño', 'Damage', '伤害'), m.count && m.count > 1 ? `${m.dmg}×${m.count}` : String(m.dmg)]);
@@ -1035,15 +1041,16 @@ G.DexUI = (() => {
         <div class="dex-move-card-body">
           <div class="dex-move-card-top">
             <b>${G.T(m.name)}</b>
-            <span class="dex-move-tag ${isStart ? 'start' : evo ? 'evo' : ''}">${isStart ? L('Inicial', 'Start', '初始') : evo ? L('Evol. Súper', 'Super Evo', '可超武') : typeText(m.type)}</span>
+            <span class="dex-move-tag ${isStart ? 'start' : evo ? 'evo' : ''}">${isInnate ? L('Innata', 'Innate', '生得技能') : isStart ? L('Inicial', 'Start', '初始') : evo ? L('Público · Súper', 'Public · Super', '公有·超武') : L('Público', 'Public', '公有') + ' · ' + typeText(m.type)}</span>
           </div>
           <div class="dex-move-sub">${kindText(m.kind)} · ${G.Moves.classLabel(m)} · ${typeText(m.type)}</div>
-          <p class="dex-move-desc">${evo ? L(`Evolución Súper: requiere ${needName}`, `Super Evolution: needs ${needName}`, `超武进化条件：满级 + ${needName}`) : (m.desc ? G.T(m.desc) : L('Movimiento de combate del repertorio.', 'Learnable move from this Pokémon’s pool.', '对局升级卡片中可习得的招式。'))}</p>
+          <p class="dex-move-desc">${isInnate ? (G.T(m.desc) || '') : evo ? L(`Evolución Súper: requiere ${needName}`, `Super Evolution: needs ${needName}`, `超武进化条件：满级 + ${needName}`) : (m.desc ? G.T(m.desc) : L('Movimiento de combate del repertorio.', 'Learnable move from this Pokémon’s pool.', '对局升级卡片中可习得的招式。'))}</p>
           <div class="dex-move-metrics">
             ${metrics.map(([k, v]) => `<span class="dex-metric-pill">${k}<b translate="no">${v}</b></span>`).join('')}
           </div>
         </div>
       `;
+      card.onclick = () => G.SkillDetail?.open(id, { mount: $('scr-dex') || document.body, baseMon: p, returnFocus: card });
       grid.appendChild(card);
     }
 

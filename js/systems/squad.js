@@ -34,7 +34,7 @@ G.Squad = (() => {
       this.isSquadMember=true;this.squadId=nextId++;this.rank=rank;this.ability=null;this.activeItem=null;
       this.poolCopies=(G.EconomyConfig?.compatibility.mergeCopies||2)**(rank-1);
       this.megaState=null;this.zState=null;this.x=captain?.x||0;this.y=captain?.y||0;this.permanentGrowth={...(perks.statGrowth||{})};
-      const ids=G.Moves.poolFor(this.mon);this.addMove(moveId&&ids.includes(moveId)?moveId:(G.FIXED_SKILLS?.[dex]||G.Moves.startFor(this.mon)));
+      const ids=G.Moves.poolFor(this.mon),fixed=G.FIXED_SKILLS?.[dex];this.addMove(moveId&&(moveId===fixed||ids.includes(moveId))?moveId:(fixed||G.Moves.startFor(this.mon)));
       const legal=G.LeaderAbilities?.legalFixed(this.mon,this.moves[0].id);if(legal&&legal!==this.moves[0].id){this.moves=[];this.slots=[];this.addMove(legal);}this.moveId=this.moves[0].id;G.SquadTraits?.assign(this);rankMove(this);G.ExpeditionQuality?.sync(this);this.invuln=1;
     }
     get atk(){return super.atk*(G.ExpeditionQuality?.factors(this).ad||1);}
@@ -73,8 +73,9 @@ G.Squad = (() => {
   function evolve(p){
     const choices=G.ExpeditionRules.next(p.dex);if(!choices.length)return;
     if(!p.isSquadMember&&G.Mega?.active(p))G.Mega.finish(p);
-    const dex=G.U.pick(choices),mon=G.DEX_BY[dex],fraction=p.hp/p.maxHp,iv=G.MonProgression.normalizeIV(G.DB.save?.owned?.[dex]?.iv),s=G.MonProgression.stats(dex,iv);
+    const oldDex=p.dex,dex=G.U.pick(choices),mon=G.DEX_BY[dex],fraction=p.hp/p.maxHp,iv=G.MonProgression.normalizeIV(G.DB.save?.owned?.[dex]?.iv),s=G.MonProgression.stats(dex,iv);
     p.mon=mon;p.dex=p.spriteDex=p.ivDex=dex;p.baseHp=s.hp;p.baseAtk=s.atk;p.baseSpa=s.spa;p.baseDefense=s.defense;p.baseSpDef=s.spdef;p.baseSpd=s.spd;p.baseAgility=s.agility;p.baseStamina=s.stamina;
+    G.Moves.syncInnateForm?.(p,oldDex,dex);
     p.leaderHpFactor=1;p.sinnohHpFactor=1;p.unovaHpFactor=1;p.hoennPaidHp=0;p.squadHpBonus=0;p.talentHpBonus=0;p.traitHpFactor=1;p.qualityHpFactor=p.isSquadMember?(G.ExpeditionQuality?.factors(p).hp||1):1;p.maxHp=s.hp*(1+p.statGrowth.hp)*p.qualityHpFactor;p.hp=p.dead?0:p.maxHp*fraction;p.anim=new G.Sprites.Animator(dex);p.r=G.Sprites.bodyRadius(dex);p.bodyH=G.Sprites.bodyHeight(dex);
     if(!p.isSquadMember){p.monStage=dex;p.evolutionPath=G.MonProgression.pathFor(dex);p.ability=G.LeaderAbilities?.active()?null:G.Abilities.equipped(G.DB.save,dex)||null;G.Mega?.init(p,G.DB.save);}
     G.Sprites.preload([dex]);

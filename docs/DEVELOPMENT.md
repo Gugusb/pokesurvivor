@@ -34,6 +34,19 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.90 — 2026-11-29
+
+- **966 形态 / 509 家族生得技能体系与公有技能池分离**（`tools/generate_innate_skills.cjs`、`js/data/fixed-skills.js`、`js/data/moves.js`、`js/data/support-skills.js`、`js/data/starters.js`、`js/systems/squad.js`、`js/systems/progression-mon.js`、`js/systems/expedition-training.js`、`js/systems/leader-hoenn.js`、`js/systems/leader-sinnoh.js`、`js/systems/leader-unova.js`）：
+  - 根据 `docs/INNATE_SKILLS_GEN1-9_PROPOSAL.json` 生成全部 `509` 个家族、`529` 个形态变体（共 `966` 条图鉴编号映射）的生得技能数据写入 `js/data/fixed-skills.js`，替换所有初始伙伴、自选主角与远征队员的默认初始技能；原有 `G.Moves.ALL` 与 `G.Moves.POOL` / `poolFor(mon)` 严格保留为「公有技能」池，生得技能不混入随机学习池。
+  - 在 `G.Moves` 引擎层实现 `INNATE_DELTAS`（`m1 / c1 / c2` 四级阶梯与 `2*m1 + c1 + c2` 超武突破公式，含近战扇角 `+60°` 上限 `360°`）、`levelsFor(id)`、`syncInnateForm(p, oldDex, newDex)`（跨形态进化改变主属性时按新形态 Lv.1 模板重算并保留当前等级与超武/专精元数据，不累乘旧形态收益），以及 `tags/mech` 对接丰缘/神奥/合众队长机制标签（`punch`、`sound`、`whip`、`kick`、`contrary-leaf-storm` 等）。
+  - 更新 `js/data/support-skills.js` 使其基于 `G.FIXED_SKILLS` 派生全部 `70` 个辅助型生得技能形态而不覆写生得技能表；更新 `js/systems/expedition-training.js` 使具有 `evoMod` 的生得辅助技能在突破时使用其设计超武数值。
+- **详情界面的可交互技能按钮与全面详情弹窗**（`js/ui/skill-detail.js`、`js/ui/squad-ui.js`、`js/ui/backpack-ui.js`、`js/ui/dex-ui.js`、`css/expedition.css`、`dev.html`）：
+  - 将「查看详细信息」面板（`#squad-detail`）中的技能卡改造为可交互按钮 `.squad-skill-btn`，区分显示「生得」/「公有」徽标与引导提示；同时在战斗背包（`#scr-backpack`）与图鉴招式页签（`#scr-dex`）接入统一的技能详情弹窗 `G.SkillDetail.open(...)`。
+  - 点击技能按钮后弹出 `#squad-skill-dialog`，展示图标、生得/公有属性与机制标签、Lv.1 基础参数、当前实战冷却/倍率/PP 与专精、`m1/c1/c2` 成长顺序、Z 招式设计预览及 `Lv.1 → Lv.5` + `超武` 完整升级成长表（高亮当前等级，支持 `Esc` 仅关闭技能弹窗而不退出宝可梦详情）。
+- **测试、构建与验证结果**：
+  - 新增 `tools/test_innate_skills.cjs`，并更新 `tools/test_fixed_skills.cjs` 与 `tools/test_training_support.cjs`；运行通过 `test_innate_skills.cjs`（5/5）、`test_fixed_skills.cjs`（4/4）、`test_training_support.cjs`（9/9）、`test_levelup.cjs` 与 `test_battle_stats.cjs`（`test_abilities.cjs` 与 `test_leader_gen9.cjs` 中的既有关卡/抽卡测试按既有分支状态存在预存差异，与本次生得技能改动无涉）。
+  - 执行 `node tools/build.js`、`node tools/export_data.js`，并使用 Playwright 在 Microsoft Edge 中对 `dev.html` 与打包版 `index.html` 实机验证图鉴与远征详情页交互弹窗零报错通过。本机未安装 Python 3.14（`py` 命令不可用），故未重新生成 `make_seo_pages.py` 静态 SEO 页面。
+
 ### v0.43.0-alpha.89 — 2026-11-28
 
 - **开局编队上限与新经验曲线**（`config/economy_config.json`、`js/systems/expedition.js`）：

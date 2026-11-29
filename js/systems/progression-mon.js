@@ -86,6 +86,7 @@ G.MonProgression = (() => {
     const growthHp=p.statGrowth?.hp||0,bonus=p.maxHp-oldBase*(1+growthHp), next=choice.dex, ivs=values(next), mon=G.DEX_BY[next], dir=p.anim?.dir || 0;
     p.evolutionPath=allowed.path.slice();p.monStage=p.dex=next;
     p.mon={...mon,types:mon.types.slice()};p.spriteDex=next;
+    G.Moves.syncInnateForm?.(p,oldDex,next);
     const nextStats=stats(next,ivs);
     p.baseAtk=nextStats.atk;p.baseSpa=nextStats.spa;p.baseDefense=nextStats.defense;p.baseSpDef=nextStats.spdef;p.baseSpd=nextStats.spd;
     p.baseHp=nextStats.hp;p.baseAgility=nextStats.agility;p.baseStamina=nextStats.stamina;

@@ -5,7 +5,7 @@ G.LeaderUnova=(()=>{
  const s=()=>state().unova||={start:now(),kills:0,casts:0,resources:[],zToken:0},q=p=>p.unovaState||={lastHurt:now(),lastCast:now(),hurt:0,at:{},debt:{}};
  const wx=()=>G.Weather.current?.kind,t=()=>now()-(s().start||0),zOn=()=>active()&&state().z==='unova'+root()&&state().zUntil>now(),typed=m=>c().types?.includes(m?.type),wet=p=>p.inLiquid||wx()==='rain';
  const bad=p=>p.slowT>0||p.attackDebuffT>0||Object.values(p.actorStatus||{}).some(v=>v.left>0),controlled=e=>e.slowT>0||e.freezeT>0||e.classStunT>0||e.unovaParalyzedUntil>now(),allStats=['hp','atk','spa','defense','spdef','spd','agility','stamina'];
- const stream=m=>['projectile','cone'].includes(m?.kind),punch=m=>['karate-chop','body-slam','meteor-mash','fire-punch','ice-punch','thunder-punch','mach-punch','bullet-punch','drain-punch','hammer-arm','arm-thrust'].includes(m?.id),whip=m=>['vine-whip','power-whip','fire-lash','giga-drain'].includes(m?.id),wind=m=>m?.type==='flying'&&['projectile','cone','boomerang','beam'].includes(m.kind),needle=m=>['pin-missile','bullet-seed','rock-blast','tail-slap','barrage','spike-cannon'].includes(m?.id),sound=m=>['hyper-voice','boomburst','bug-buzz','echoed-voice','snarl','chatter','perish-song','disarming-voice','metal-sound','screech'].includes(m?.id);
+ const stream=m=>['projectile','cone'].includes(m?.kind),punch=m=>['karate-chop','body-slam','meteor-mash','fire-punch','ice-punch','thunder-punch','mach-punch','bullet-punch','drain-punch','hammer-arm','arm-thrust'].includes(m?.id)||!!m?.tags?.includes('punch'),whip=m=>['vine-whip','power-whip','fire-lash','giga-drain'].includes(m?.id)||!!m?.tags?.includes('whip'),wind=m=>m?.type==='flying'&&['projectile','cone','boomerang','beam'].includes(m.kind),needle=m=>['pin-missile','bullet-seed','rock-blast','tail-slap','barrage','spike-cannon'].includes(m?.id),sound=m=>['hyper-voice','boomburst','bug-buzz','echoed-voice','snarl','chatter','perish-song','disarming-voice','metal-sound','screech'].includes(m?.id)||!!m?.tags?.includes('sound');
  const melee=m=>['melee','dash'].includes(m?.kind),damaging=m=>m&&m.kind!=='buff',fusion=()=>H.fusion(),countType=type=>actors().reduce((n,p)=>n+p.moves.filter(m=>m.type===type).length,0),itemsOf=types=>actors().reduce((n,p)=>n+(G.STARTER_ITEMS||[]).filter(i=>types.includes(i.type)).reduce((n,i)=>n+G.Items.count(p,i.id),0),0);
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),maxSquad=()=>G.ExpeditionSupplies?.maxHp(R())||100,squadRatio=()=>clamp(R().squadHp/Math.max(1,maxSquad()),0,1),captainRatio=()=>captain().hp/captain().maxHp;
  function proc(p,key,cd){const a=q(p);a.at||={};if((a.at[key]??-Infinity)>now())return false;a.at[key]=now()+cd;return true;}
@@ -309,7 +309,7 @@ G.LeaderUnova=(()=>{
  function onCast(p,m){if(!has(p)||m.leaderGenerated)return;const a=f(),u=s(),b=q(p);m.unovaSerial=++u.casts;b.lastCast=now();b.safeUsed=false;b.castHit=false;
   if(b.concealed){b.concealed=false;b.firstAttack=m.unovaSerial;b.breakUntil=now()+2;}
   if(actionMatch('cast',p,m))charge();
-  if(a.contrary&&m.id==='leaf-storm')u.contraryStacks=Math.min(4+(a.contraryExtra||0),(u.contraryStacks||0)+1);
+  if(a.contrary&&(m.id==='leaf-storm'||m.tags?.includes('contrary-leaf-storm')))u.contraryStacks=Math.min(4+(a.contraryExtra||0),(u.contraryStacks||0)+1);
   if(a.cosmicStep&&m.kind==='buff')u.cosmic=Math.min(a.cosmicCap,(u.cosmic||0)+1);
   if(a.quiverChance&&m.type==='grass'&&Math.random()<a.quiverChance)u.quiver=Math.min(a.quiverCap,(u.quiver||0)+1);
   if(a.unburdenSpeed)for(const ally of actors())q(ally).unburdenUntil=now()+3;

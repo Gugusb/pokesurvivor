@@ -1122,7 +1122,8 @@
 
   function applyMods(s, m) {
     for (const k in m) {
-      if (MULT.includes(k) && s[k] != null) s[k] *= m[k];
+      if (k === 'arcAdd') s.arc = Math.min(Math.PI * 2, (s.arc || 0) + m[k]);
+      else if (MULT.includes(k) && s[k] != null) s[k] *= m[k];
       else if (ADD.includes(k)) s[k] = (s[k] || 0) + m[k];
       else s[k] = m[k];
     }
@@ -1138,7 +1139,10 @@
 
   /** Texto de la próxima mejora, para la carta de subida de nivel. */
   function nextUpText(s) {
-    return s.lvl >= s.def.maxLvl ? null : s.def.ups[s.lvl - 1].t;
+    if (s.lvl >= s.def.maxLvl) return null;
+    const t = s.def.ups[s.lvl - 1].t;
+    if (t && typeof t === 'object') return t[G.I18n?.lang] || t.zh || t.en || t.es;
+    return t;
   }
 
   /** Movimiento inicial según el tipo principal (si el Pokémon no trae uno). */
@@ -1150,8 +1154,11 @@
     dark: 'bite', normal: 'tackle'
   };
   function startFor(mon) {
-    if (mon.start && BY_ID[mon.start]) return mon.start;
-    for (const t of mon.types) if (START[t]) return START[t];
+    if (mon && G.FIXED_SKILLS && G.FIXED_SKILLS[mon.dex] && BY_ID[G.FIXED_SKILLS[mon.dex]]) {
+      return G.FIXED_SKILLS[mon.dex];
+    }
+    if (mon && mon.start && BY_ID[mon.start]) return mon.start;
+    for (const t of (mon?.types || [])) if (START[t]) return START[t];
     return 'tackle';
   }
 
@@ -1262,17 +1269,19 @@
   /** ¿Puede evolucionar ya? → { name, needs, needName, text, ready } o null */
   function evoInfo(m, statsTaken) {
     const e = EVO[m.id];
-    if (!e || m.evolved || m.lvl < m.def.maxLvl || !EVO_MODS[m.kind]) return null;
+    if (!e || m.evolved || m.lvl < m.def.maxLvl || (!EVO_MODS[m.kind] && !m.def.evoMod)) return null;
     const needs = e[1];
-    return { name: 'Súper-' + m.name, needs, damageClass: m.damageClass, needName: NEED_NAME[needs], text: EVO_MODS[m.kind].t,
+    const rawTxt = m.def.evoText || EVO_MODS[m.kind].t;
+    const text = rawTxt && typeof rawTxt === 'object' ? (rawTxt[G.I18n?.lang] || rawTxt.zh || rawTxt.en || rawTxt.es) : rawTxt;
+    return { name: 'Súper-' + m.name, needs, damageClass: m.damageClass, needName: NEED_NAME[needs], text,
              ready: !!(statsTaken && (statsTaken[needs] || needs==='atk'&&statsTaken.spa || needs==='def'&&statsTaken.spdef)) };
   }
 
   /** Evoluciona una instancia (añade prefijo Súper- y potencia; mantiene tipo y categoría). */
   function evolve(m) {
     const e = EVO[m.id];
-    if (!e || m.evolved) return false;
-    applyMods(m, EVO_MODS[m.kind].m);
+    if ((!e && !m.def.evoMod) || m.evolved) return false;
+    applyMods(m, m.def.evoMod || EVO_MODS[m.kind].m);
     m.baseName = m.name;
     m.name = 'Súper-' + m.name;
     m.evolved = true;
@@ -1353,7 +1362,228 @@
   for (const m of RAW) m.damageClass = DAMAGE_CLASS[m.id];
   // battle-classes:end
 
+  const INNATE = [], INNATE_BY_ID = {};
+  const INNATE_DELTAS = {
+    projectile: {
+      damage: { m: { dmg: 1.25 }, zh: '伤害+25%', en: '+25% damage', es: '+25% daño' },
+      count:  { m: { count: 1, spread: 1.2 }, zh: '+1投射物', en: '+1 projectile', es: '+1 proyectil' },
+      pierce: { m: { pierce: 1 }, zh: '+1穿透', en: '+1 pierce', es: '+1 perforación' },
+      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' },
+      size:   { m: { size: 1.3 }, zh: '尺寸+30%', en: '+30% size', es: '+30% tamaño' }
+    },
+    boomerang: {
+      damage: { m: { dmg: 1.25 }, zh: '伤害+25%', en: '+25% damage', es: '+25% daño' },
+      count:  { m: { count: 1 }, zh: '+1回旋镖', en: '+1 boomerang', es: '+1 bumerán' },
+      reach:  { m: { radius: 1.3 }, zh: '射程+30%', en: '+30% reach', es: '+30% alcance' },
+      radius: { m: { radius: 1.3 }, zh: '射程+30%', en: '+30% reach', es: '+30% alcance' },
+      size:   { m: { size: 1.2 }, zh: '尺寸+20%', en: '+20% size', es: '+20% tamaño' }
+    },
+    cone: {
+      damage: { m: { dmg: 1.25 }, zh: '伤害+25%', en: '+25% damage', es: '+25% daño' },
+      count:  { m: { count: 3 }, zh: '+3发', en: '+3 shots', es: '+3 disparos' },
+      pierce: { m: { pierce: 1 }, zh: '+1穿透', en: '+1 pierce', es: '+1 perforación' },
+      reach:  { m: { life: 1.3 }, zh: '射程+30%', en: '+30% range', es: '+30% alcance' },
+      life:   { m: { life: 1.3 }, zh: '射程+30%', en: '+30% range', es: '+30% alcance' }
+    },
+    melee: {
+      damage: { m: { dmg: 1.35 }, zh: '伤害+35%', en: '+35% damage', es: '+35% daño' },
+      radius: { m: { radius: 1.25 }, zh: '半径+25%', en: '+25% radius', es: '+25% radio' },
+      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' },
+      angle:  { m: { arcAdd: Math.PI / 3 }, zh: '扇角+60°', en: '+60° arc', es: '+60° ángulo' },
+      arc:    { m: { arcAdd: Math.PI / 3 }, zh: '扇角+60°', en: '+60° arc', es: '+60° ángulo' }
+    },
+    dash: {
+      damage: { m: { dmg: 1.4 }, zh: '伤害+40%', en: '+40% damage', es: '+40% daño' },
+      reach:  { m: { radius: 1.3 }, zh: '冲程+30%', en: '+30% reach', es: '+30% distancia' },
+      radius: { m: { radius: 1.3 }, zh: '冲程+30%', en: '+30% reach', es: '+30% distancia' },
+      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' },
+      width:  { m: { width: 1.4 }, zh: '宽度+40%', en: '+40% width', es: '+40% ancho' }
+    },
+    beam: {
+      damage: { m: { dmg: 1.3 }, zh: '伤害+30%', en: '+30% damage', es: '+30% daño' },
+      reach:  { m: { radius: 1.3 }, zh: '射程+30%', en: '+30% length', es: '+30% alcance' },
+      radius: { m: { radius: 1.3 }, zh: '射程+30%', en: '+30% length', es: '+30% alcance' },
+      width:  { m: { width: 1.3 }, zh: '宽度+30%', en: '+30% width', es: '+30% grosor' },
+      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' }
+    },
+    chain: {
+      damage: { m: { dmg: 1.45 }, zh: '伤害+45%', en: '+45% damage', es: '+45% daño' },
+      count:  { m: { count: 2 }, zh: '+2跳数', en: '+2 bounces', es: '+2 saltos' },
+      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' },
+      search: { m: { radius: 1.2 }, zh: '索敌范围+20%', en: '+20% search radius', es: '+20% alcance' },
+      radius: { m: { radius: 1.2 }, zh: '索敌范围+20%', en: '+20% search radius', es: '+20% alcance' }
+    },
+    meteor: {
+      damage: { m: { dmg: 1.3 }, zh: '伤害+30%', en: '+30% damage', es: '+30% daño' },
+      count:  { m: { count: 1 }, zh: '+1陨石', en: '+1 meteor', es: '+1 meteoro' },
+      radius: { m: { radius: 1.3 }, zh: '范围+30%', en: '+30% radius', es: '+30% radio' },
+      cd:     { m: { cd: 0.8 }, zh: '-20%冷却', en: '-20% cooldown', es: '-20% recarga' }
+    },
+    trail: {
+      damage:   { m: { dmg: 1.3 }, zh: '伤害+30%', en: '+30% damage', es: '+30% daño' },
+      radius:   { m: { radius: 1.3 }, zh: '范围+30%', en: '+30% radius', es: '+30% radio' },
+      duration: { m: { dur: 1.4 }, zh: '持续+40%', en: '+40% duration', es: '+40% duración' },
+      dur:      { m: { dur: 1.4 }, zh: '持续+40%', en: '+40% duration', es: '+40% duración' }
+    },
+    nova: {
+      damage: { m: { dmg: 1.4 }, zh: '伤害+40%', en: '+40% damage', es: '+40% daño' },
+      count:  { m: { count: 4 }, zh: '+4弹体', en: '+4 projectiles', es: '+4 proyectiles' },
+      pierce: { m: { pierce: 1 }, zh: '+1穿透', en: '+1 pierce', es: '+1 perforación' },
+      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' }
+    },
+    aura: {
+      damage: { m: { dmg: 1.45 }, zh: '伤害+45%', en: '+45% damage', es: '+45% daño' },
+      radius: { m: { radius: 1.3 }, zh: '范围+30%', en: '+30% radius', es: '+30% radio' },
+      tick:   { m: { cd: 0.7 }, zh: '跳频-30%间隔', en: '-30% tick cd', es: '-30% intervalo' },
+      cd:     { m: { cd: 0.7 }, zh: '跳频-30%间隔', en: '-30% tick cd', es: '-30% intervalo' }
+    },
+    orbit: {
+      damage: { m: { dmg: 1.4 }, zh: '伤害+40%', en: '+40% damage', es: '+40% daño' },
+      count:  { m: { count: 1 }, zh: '+1环绕体', en: '+1 orb', es: '+1 orbe' },
+      radius: { m: { radius: 1.25 }, zh: '半径+25%', en: '+25% radius', es: '+25% radio' },
+      spin:   { m: { speed: 1.35 }, zh: '转速+35%', en: '+35% spin speed', es: '+35% giro' },
+      speed:  { m: { speed: 1.35 }, zh: '转速+35%', en: '+35% spin speed', es: '+35% giro' }
+    },
+    turret: {
+      damage:   { m: { dmg: 1.35 }, zh: '伤害+35%', en: '+35% damage', es: '+35% daño' },
+      capacity: { m: { count: 1 }, zh: '+1上限', en: '+1 capacity', es: '+1 torreta' },
+      count:    { m: { count: 1 }, zh: '+1上限', en: '+1 capacity', es: '+1 torreta' },
+      rate:     { m: { rate: 0.75 }, zh: '射速+33%(-25%间隔)', en: '-25% fire interval', es: '-25% intervalo' },
+      duration: { m: { dur: 1.5 }, zh: '持续+50%', en: '+50% duration', es: '+50% duración' },
+      dur:      { m: { dur: 1.5 }, zh: '持续+50%', en: '+50% duration', es: '+50% duración' }
+    },
+    mine: {
+      damage: { m: { dmg: 1.35 }, zh: '伤害+35%', en: '+35% damage', es: '+35% daño' },
+      count:  { m: { count: 1 }, zh: '+1地雷', en: '+1 mine', es: '+1 mina' },
+      radius: { m: { radius: 1.3 }, zh: '范围+30%', en: '+30% radius', es: '+30% radio' },
+      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' }
+    },
+    buff: {
+      stacks:   { m: { stacks: 1 }, zh: '+1最大层数', en: '+1 max stacks', es: '+1 acumulación' },
+      amount:   { m: { amount: 1.4 }, zh: '效果+40%', en: '+40% amount', es: '+40% potencia' },
+      duration: { m: { dur: 1.5 }, zh: '持续+50%', en: '+50% duration', es: '+50% duración' },
+      dur:      { m: { dur: 1.5 }, zh: '持续+50%', en: '+50% duration', es: '+50% duración' }
+    }
+  };
+
+  function combineInnateStep(kind, keys) {
+    const table = INNATE_DELTAS[kind] || {};
+    const mod = {};
+    const counts = new Map();
+    for (const key of keys) {
+      const entry = table[key];
+      if (!entry) continue;
+      counts.set(key, (counts.get(key) || 0) + 1);
+      for (const [k, v] of Object.entries(entry.m)) {
+        if (k === 'arcAdd' || ADD.includes(k)) mod[k] = (mod[k] || 0) + v;
+        else if (MULT.includes(k)) mod[k] = (mod[k] ?? 1) * v;
+        else mod[k] = v;
+      }
+    }
+    const fmtJoin = lang => [...counts.entries()].map(([k, n]) => {
+      const e = table[k];
+      if (n === 1) return e[lang];
+      const m = e.m;
+      if (m.arcAdd) return lang === 'zh' ? `扇角+${Math.round(m.arcAdd * n * 180 / Math.PI)}°` : `+${Math.round(m.arcAdd * n * 180 / Math.PI)}° arc`;
+      const addKey = Object.keys(m).find(x => ADD.includes(x));
+      if (addKey) return e[lang].replace(/^\+\d+/, '+' + (m[addKey] * n));
+      const mulKey = Object.keys(m).find(x => MULT.includes(x));
+      if (mulKey) {
+        const pct = Math.round((Math.pow(m[mulKey], n) - 1) * 100);
+        const absPct = Math.abs(pct);
+        return e[lang].replace(/[+-]\d+%/, (pct >= 0 ? '+' : '-') + absPct + '%');
+      }
+      return e[lang] + '×' + n;
+    }).join(' · ');
+    return { m: mod, t: { zh: fmtJoin('zh'), en: fmtJoin('en'), es: fmtJoin('es') } };
+  }
+
+  function registerInnate(entries) {
+    for (const raw of entries) {
+      if (!raw || !raw.id) continue;
+      const m = Object.assign({}, raw, { innate: true });
+      const [m1, c1, c2] = m.prefs || [];
+      m.ups = [
+        combineInnateStep(m.kind, [m1]),
+        combineInnateStep(m.kind, [m1, c1]),
+        combineInnateStep(m.kind, [m1]),
+        combineInnateStep(m.kind, [m1, c1, c2])
+      ];
+      m.maxLvl = 5;
+      const evo = combineInnateStep(m.kind, [m1, m1, c1, c2]);
+      m.evoMod = evo.m;
+      m.evoText = evo.t;
+      BY_ID[m.id] = m;
+      if (!INNATE_BY_ID[m.id]) INNATE.push(m);
+      INNATE_BY_ID[m.id] = m;
+      if (m.kind !== 'buff' && m.evoNeeds) EVO[m.id] = ['Súper-' + m.name, m.evoNeeds];
+    }
+  }
+
+  function levelsFor(idOrMove) {
+    const id = typeof idOrMove === 'string' ? idOrMove : idOrMove?.id;
+    const def = BY_ID[id];
+    if (!def) return [];
+    const pickText = txt => txt && typeof txt === 'object' ? (txt[G.I18n?.lang] || txt.zh || txt.en || txt.es) : txt;
+    const s = instance(id, 1);
+    const stages = [{ stage: 'Lv.1', lvl: 1, isEvo: false, delta: null, params: { ...s } }];
+    delete stages[0].params.def;
+    for (let i = 0; i < def.ups.length; i++) {
+      applyMods(s, def.ups[i].m);
+      s.lvl++;
+      const snap = { ...s }; delete snap.def;
+      stages.push({ stage: `Lv.${s.lvl}`, lvl: s.lvl, isEvo: false, delta: pickText(def.ups[i].t), params: snap });
+    }
+    if (EVO[id] || def.evoMod) {
+      const evoMod = def.evoMod || EVO_MODS[def.kind]?.m;
+      if (evoMod) {
+        applyMods(s, evoMod);
+        const snap = { ...s }; delete snap.def;
+        stages.push({
+          stage: '超武', lvl: def.maxLvl + 1, isEvo: true,
+          needs: EVO[id]?.[1] || null, needName: EVO[id]?.[1] ? NEED_NAME[EVO[id][1]] : null,
+          delta: pickText(def.evoText || EVO_MODS[def.kind]?.t),
+          params: snap
+        });
+      }
+    }
+    return stages;
+  }
+
+  function syncInnateForm(p, oldDex, newDex) {
+    if (!p || !Array.isArray(p.moves) || !G.FIXED_SKILLS) return false;
+    const nextId = G.FIXED_SKILLS[newDex], nextDef = nextId && BY_ID[nextId];
+    if (!nextDef) return false;
+    let changed = false;
+    for (let i = 0; i < p.moves.length; i++) {
+      const old = p.moves[i];
+      if (!old?.def?.innate || old.def.familyId !== nextDef.familyId || old.id === nextId) continue;
+      const fresh = instance(nextId, Math.min(old.lvl || 1, nextDef.maxLvl));
+      if (old.evolved) {
+        evolve(fresh);
+        if (old.squadUltimate) fresh.squadUltimate = true;
+      }
+      fresh.t = Math.min(old.t || 0, fresh.cd || 0);
+      if (old.specializations) fresh.specializations = [...old.specializations];
+      if (old.talentExtraLevels) fresh.talentExtraLevels = old.talentExtraLevels;
+      if (old.overclock) fresh.overclock = old.overclock;
+      if (old.sketchSpecializationReady) fresh.sketchSpecializationReady = true;
+      p.moves[i] = fresh;
+      if (Array.isArray(p.slots)) {
+        for (const grp of p.slots) {
+          const j = grp.indexOf(old);
+          if (j >= 0) grp[j] = fresh;
+        }
+      }
+      if (p.moveId === old.id) p.moveId = nextId;
+      G.MovePP?.restore?.(p, [fresh]);
+      changed = true;
+    }
+    return changed;
+  }
+
   const classLabel=m=>{const text=m.damageClass==='physical'?'Físico':m.damageClass==='special'?'Especial':'Estado';return G.T?G.T(text):text;};
-  G.Moves = { ALL: RAW, BY_ID, POOL, poolFor, instance, levelUp, nextUpText, startFor, classLabel,
-              EVO, NEED_NAME, evoInfo, evolve };
+  G.Moves = { ALL: RAW, PUBLIC: RAW, INNATE, INNATE_BY_ID, INNATE_DELTAS, BY_ID, POOL, poolFor,
+              instance, levelUp, nextUpText, startFor, classLabel, EVO, NEED_NAME, evoInfo, evolve,
+              registerInnate, levelsFor, syncInnateForm };
 })();

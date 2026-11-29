@@ -35,7 +35,9 @@ G.BackpackUI=(()=>{
       if(info.view.count&&m.kind!=='buff')lines.push(T('Cantidad')+': '+info.view.count);
       if(info.view.pierce)lines.push(T('Perforación')+': '+info.view.pierce);
       for(const id of G.Specialization.ids(m))lines.push(T(G.Specialization.BY[id].name)+' · '+T(G.Specialization.BY[id].desc));
-      row.title=T(m.name)+'\n'+lines.join('\n');row.append(node('p','',lines.join('\n')));if(old)old.replaceWith(row);else moves.append(row);
+      row.title=T(m.name)+'\n'+lines.join('\n');row.append(node('p','',lines.join('\n')));
+      const inspect=node('button','btn small bag-move-inspect',G.I18n?.lang==='zh'?'查看技能详情与升级成长':'Skill details & upgrades');inspect.type='button';inspect.onclick=()=>G.SkillDetail?.open(m,{owner:p,mount:$('scr-backpack'),returnFocus:inspect});row.append(inspect);
+      if(old)old.replaceWith(row);else moves.append(row);
     }));
     for(const [id,el]of existing)if(!p.moves.some(m=>m.id===id))el.remove();
     const active=$('backpack-active');active.replaceChildren();
