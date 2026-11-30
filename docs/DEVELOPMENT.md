@@ -34,6 +34,15 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.51.1 — 2026-11-30
+
+- **图标审计与 Pixel Search 素材工具**（`pokemon_skill_pools_refactor` 分支的工具/素材迭代，不修改游戏构建版本）：新增 `tools/audit_icons.cjs`、`tools/pixel_search_icons.cjs`、关键词配置、操作说明与 JSON/Markdown 盘点。覆盖道具、主动道具、升级、永久强化、主菜单、去重后的卡包选项与未压缩源码字面量引用。
+- **盘点结果**：179 个语义条目、75 个原生 UI 图标定义；1 个未定义图标 `lens`（精英侦察镜），50 个道具没有按 ID 定义的专属图，19 个条目显式使用星星；20 组共用图标涉及 130 个条目。原生 UI 图标无像素完全重复，7 组轮廓相同；14,009 个 assets 图像文件有 1,980 组文件字节重复（多为宝可梦素材，未删除）。10 个文字设置控件与名片 emoji 不作为缺图。
+- **素材补齐**：固定 Pixel Search 上游提交 `9687c39d60881ba80208e671ba12ac216019b1d0`，使用原站搜索引擎/词向量与压缩像素页。146 个补图任务每项下载 4 张候选，共 584 张 16×16 透明 PNG；保存来源 sprite 编号、关键词、文件与 RGBA 哈希及 CC0 来源说明。候选保存在 `new_texture/pixel-search/`，缓存不入库，原先手工下载的 3 张贴图保持原样。
+- **审阅与导出**：提供离线筛选预览、候选改选、选择 JSON 下载和兼容现有像素绘制器的 `pal`/`rows` 导出。146 张默认建议图按 RGBA 去重，状态保持 `proposed-unreviewed`，未经人工确认；不接入游戏，不替换任何现有图标、属性徽章或数值。
+- **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
+- **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
+
 ### v0.43.0-alpha.93 — 2026-11-30
 
 - **第一世代（关都 74 家族）远征 Z 招式重做**（`js/systems/leader-z-moves.js`、`js/systems/leader-abilities.js`、`config/leader_abilities_gen1.json`、`tools/test_leader_abilities.cjs`）：
