@@ -78,26 +78,36 @@ G.Sprites = (() => {
 
   // Precompute desaturated sheets once per image so fainted/downed units never trigger per-frame ctx.filter stalls.
   const grays = new WeakMap();
+  let grayScratch = null, grayScratchCtx = null;
   function gray(img) {
+    if (!img?.width || !img?.height) return img;
     let c = grays.get(img);
     if (c) return c;
+    const w = img.width, h = img.height;
     c = document.createElement('canvas');
-    c.width = img.width; c.height = img.height;
+    c.width = w; c.height = h;
     const x = c.getContext('2d');
-    if ('filter' in x) {
-      x.filter = 'grayscale(1)';
+    if (!grayScratch) {
+      grayScratch = document.createElement('canvas');
+      grayScratchCtx = grayScratch.getContext('2d', { willReadFrequently: true });
+    }
+    if (grayScratch.width < w) grayScratch.width = w;
+    if (grayScratch.height < h) grayScratch.height = h;
+    grayScratchCtx.clearRect(0, 0, w, h);
+    grayScratchCtx.drawImage(img, 0, 0);
+    try {
+      const d = grayScratchCtx.getImageData(0, 0, w, h), p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        if (!p[i + 3]) continue;
+        const y = (p[i] * 77 + p[i + 1] * 150 + p[i + 2] * 29) >> 8;
+        p[i] = p[i + 1] = p[i + 2] = y;
+      }
+      grayScratchCtx.putImageData(d, 0, 0);
+      x.drawImage(grayScratch, 0, 0, w, h, 0, 0, w, h);
+    } catch (e) {
+      if ('filter' in x) x.filter = 'grayscale(1)';
       x.drawImage(img, 0, 0);
-    } else {
-      x.drawImage(img, 0, 0);
-      try {
-        const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-        for (let i = 0; i < p.length; i += 4) {
-          if (!p[i + 3]) continue;
-          const y = (p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114) | 0;
-          p[i] = p[i + 1] = p[i + 2] = y;
-        }
-        x.putImageData(d, 0, 0);
-      } catch (e) { /* keep source image if pixel access is blocked */ }
+      if ('filter' in x) x.filter = 'none';
     }
     grays.set(img, c);
     return c;

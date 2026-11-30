@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.98 — 2026-11-30
+
+- **彻底移除战斗画布灰阶滤镜与屏幕外倒地队友空绘**（`js/core/sprites.js`、`js/systems/squad.js`）：
+  - 将 `G.Sprites.gray(img)` 由 `x.filter = 'grayscale(1)'` 改为使用可复用暂存画布（`willReadFrequently: true`）进行单次整型亮度计算，再写入独立 GPU 缓存画布并按 `WeakMap` 复用（同时拦截 `0×0` 无效图集并仅在跨域像素受限异常时兜底滤镜），彻底消除战斗渲染路径上的 `CanvasRenderingContext2D.filter` 依赖与潜伏读回风险。
+  - 在 `G.Squad.Member.draw(ctx)` 中为倒地状态（`this.dead`）增加 `G.Camera.sees(this.x, this.y, 70)` 视口裁剪，倒地队友移出镜头后跳过离屏绘制与星级描边文本。
+- **构建与验证**：
+  - `node tools/build.js`、`node tools/export_data.js` 与 `py -3.14 tools/make_seo_pages.py` 全部成功（输出 `js/app.min.js?v=129c130185`，185 scripts，9151 KB；966 只宝可梦、803 招式、59 道具、130 成就、18 竞技场、1883 条翻译；20 个 SEO 页面与英文版 `en/`）。
+  - 隔离内存服务下有头 GPU Edge 帧率压测（`PROD_ALIVE` 及 `DEAD_0`~`DEAD_5` 与自然受击倒地 `deadCount=5, captureCount=3`）全部稳定在 `99.1~101.5 FPS`（`avgMs: 9.85~10.09`、`maxMs: 12.7~18.4`、`filterSets: 0`）。
+  - `node --test tools/test_pokemon_training.cjs tools/test_expedition_supplies.cjs tools/test_expedition_save.cjs` 22/22 全部通过。
+- **已知限制**：
+  - 本地 8000/8001 服务及 Chromium 实机未再复现「倒下 3 只后 ≤10 FPS」的现象；若玩家此前在同源端口开启旧页面，`version.json` 响应头此前带 `max-age=3600` 或浏览器仍运行旧版缓存资源，需强刷页面确认已加载 `js/app.min.js?v=129c130185`。
+
 ### v0.43.0-alpha.97 — 2026-11-30
 
 - **修复倒地／晕倒宝可梦导致急剧掉帧**（`js/core/sprites.js`、`js/systems/squad.js`、`js/entities/player.js`、`js/ui/ui.js`）：
