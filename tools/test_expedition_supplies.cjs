@@ -14,4 +14,27 @@ test('Pinch Instinct heals once after battle below 30 percent, never on kills; e
  }
  const {r,T}=setup();r.squadHp=20;r.phase='battle-result';T.battleEnd(r);assert.equal(r.squadHp,20);
 });
+test('merchant recruits obey trainer-level quality caps except quality mode allowing +1 tier',()=>{
+ const {g,r,S}=setup();r.phase='peddler';r.trainerLevel=3;r.gold=1000;
+ assert.ok(g.Squad.recruit(1));
+ for(const mode of ['stars','owned','skill','type']){
+  for(let k=0;k<25;k++){
+   assert.ok(S.merchant(r,mode),mode);
+   for(const o of r.merchantOffers)assert.ok(g.ExpeditionQuality.quality(o.dex)<=3,`${mode} Lv.3 rolled Q${g.ExpeditionQuality.quality(o.dex)} (#${o.dex})`);
+   S.leave(r);
+  }
+ }
+ // Captain Mewtwo (Q5) alone at Lv.3 cannot bypass quality cap in owned mode
+ r.captain=new g.Player(g.DEX_BY[150]);g.Game.player=r.captain;g.Squad.begin(r.captain);r.unitPool=new g.UnitPool(g.DEX);
+ assert.equal(r.unitPool.drawOwned([r.captain],Math.random,3),null);
+ assert.equal(S.merchant(r,'owned'),false);
+ // quality mode ("品质优选") at Lv.3 can access +1 tier (Q4) while still never overflowing to Q5
+ let sawQ4=false;
+ for(let k=0;k<60;k++){
+  assert.ok(S.merchant(r,'quality'));
+  for(const o of r.merchantOffers){const q=g.ExpeditionQuality.quality(o.dex);assert.ok(q<=4,`quality Lv.3 rolled Q${q}`);if(q===4)sawQ4=true;}
+  S.leave(r);
+ }
+ assert.ok(sawQ4,'quality mode at Lv.3 should be able to roll Q4');
+});
 test('new vendor weights split only the shop share, both vendors appear at rank one, locked events never appear',()=>{const {g}=setup(),R=g.ExpeditionRules,totalW=Object.entries(g.EconomyConfig.eventWeights).filter(([k])=>g.LeagueRank?.allows(k,1)??true).reduce((s,[,w])=>s+w,0),shopW=g.EconomyConfig.eventWeights.shop;for(const events of [{},{'item-shop':true},{'item-shop':true,peddler:true}]){const counts={};for(let i=0;i<10000;i++){const map=R.matrix(1,()=> (i+.5)/10000,1,events),k=map[1][0].kind;counts[k]=(counts[k]||0)+1;}assert.equal(!!counts['item-shop'],!!events['item-shop']);assert.equal(!!counts.peddler,!!events.peddler);const share=(counts['item-shop']||0)+(counts.peddler||0)+(counts.shop||0);assert.ok(Math.abs(share-10000*shopW/totalW)<=2);if(events.peddler){assert.ok(Math.abs(counts['item-shop']-10000*shopW*.2/totalW)<=2);assert.ok(Math.abs(counts.peddler-10000*shopW*.1/totalW)<=2);}}});

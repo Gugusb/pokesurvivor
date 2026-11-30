@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.96 — 2026-11-30
+
+- **流浪商人特殊招募严格遵循训练家等级品质上限**（`js/systems/unit-pool.js`、`js/systems/expedition-supplies.js`、`js/ui/expedition-market-ui.js`、`tools/test_expedition_supplies.cjs`）：
+  - 在 `G.UnitPool` 新增 `maxQuality(level)` 与 `drawOwned(members, rng, level)` 品质上限过滤；未传 `level` 保持兼容，传入训练家等级时（Lv.1→Q1、Lv.2→Q2、Lv.3→Q3、Lv.4→Q4、Lv.5–6→Q5）仅从不超过上限的家族中抽取旧友复制体。
+  - 修复 `highStar(s, rng)` 原本忽略 `s.trainerLevel` 直接遍历全卡池的漏洞，改为按 `G.Economy.levelRow(s.trainerLevel).odds` 分品质桶加权抽取并严格受当前训练家等级最高品质约束（无符合库存的 3★ 家族时降级尝试 2★）。
+  - 在 `G.ExpeditionSupplies.merchant(s, mode)` 中将 `owned`、`stars`、`skill`、`type` 及兜底补槽统一锁定在 `s.trainerLevel` 上限；仅 `quality`（「品质优选」）保留高品质刷新特权，以 `Math.min(G.Economy.maxLevel(), s.trainerLevel + 1)` 配合 `[0.25, 0.5, 1, 2, 4]` 权重提供 +1 档品质（如 3 级时可刷新出 Q4）。
+  - 同步更新「品质优选」三语服务说明并在 `tools/test_expedition_supplies.cjs` 补充 Lv.3 全模式品质上限及 `quality` 模式 +1 档放行回归测试。
+- **验证**：
+  - `node --test tools/test_expedition_supplies.cjs tools/test_economy.cjs` 21/21 全部通过。
+  - `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 构建与 SEO 导出通过（`app.min.js?v=32ca5d61ea`）。
+  - 无头 Edge 浏览器实机验证 `/` 与 `/dev.html`：确认 5 项流浪商人服务与更新后的「品质优选」描述渲染、Lv.3 下 `stars`/`owned`/`skill`/`type` 最高仅出 Q3、`quality` 可稳定滚出 Q4 且不超过 Q4、`390×844` 移动端无横向溢出（`mobileOverflow: 0`），零 `pageerror`。
+
 ### v0.43.0-alpha.95 — 2026-11-30
 
 - **修复图鉴横向世代／分类条无法查看或翻阅后续世代的问题**（`dev.html`、`css/pokedex.css`、`js/ui/dex-ui.js`）：

@@ -44,17 +44,22 @@ G.ExpeditionSupplies=(()=>{
   }
   const premium=s=>s.cycle===1?2:s.cycle===2?3:5;
   function highStar(s,rng){
-    const rank=rng()<.2?3:2,copies=Math.pow(G.EconomyConfig.compatibility.mergeCopies,rank-1),pool=s.unitPool;
-    let list=[...pool.mons.values()].filter(m=>pool.stock.get(m.dex)>=copies&&!pool.blocked(m.dex));if(!list.length&&rank===3)return highStar(s,()=>.5);if(!list.length)return null;const root=G.U.pick(list),dex=G.ExpeditionRules.formForRank(root.dex,rank);pool.stock.set(root.dex,pool.stock.get(root.dex)-copies);return {kind:'mon',dex,rank,cost:G.ExpeditionRules.monCost(root)*copies,poolCopies:copies,reserved:true,moveId:G.FIXED_SKILLS[dex]||G.Moves.startFor(G.DEX_BY[dex])};
+    const rank=rng()<.2?3:2,copies=Math.pow(G.EconomyConfig.compatibility.mergeCopies,rank-1),pool=s.unitPool,rates=G.Economy.levelRow(s.trainerLevel).odds;
+    const buckets=rates.map((_,i)=>[...pool.mons.values()].filter(m=>G.ExpeditionQuality.quality(m)===i+1&&pool.stock.get(m.dex)>=copies&&!pool.blocked(m.dex)));
+    const sum=rates.reduce((n,w,i)=>n+(buckets[i].length?w:0),0);
+    if(!sum)return rank===3?highStar(s,()=>.5):null;
+    let roll=rng()*sum,tier=rates.length-1;for(let i=0;i<rates.length;i++){if(!buckets[i].length)continue;roll-=rates[i];if(roll<0){tier=i;break;}}
+    const list=buckets[tier],root=G.U.pick(list),dex=G.ExpeditionRules.formForRank(root.dex,rank);pool.stock.set(root.dex,pool.stock.get(root.dex)-copies);return {kind:'mon',dex,rank,cost:G.ExpeditionRules.monCost(root)*copies,poolCopies:copies,reserved:true,moveId:G.FIXED_SKILLS[dex]||G.Moves.startFor(G.DEX_BY[dex])};
   }
   function merchant(s,mode){
     if(s.phase!=='peddler'||s.merchantMode||!['owned','stars','skill','type','quality'].includes(mode))return false;
     const team=[s.captain,...G.Squad.roster],types=new Set(team.flatMap(p=>p.mon.types)),skills=new Set(team.flatMap(p=>p.moves.map(m=>G.SquadBonds.group(m.kind)))),pool=s.unitPool,offers=[];
+    const qualityLevel=mode==='quality'?Math.min(G.Economy.maxLevel(),s.trainerLevel+1):s.trainerLevel;
     for(let i=0;i<G.EconomyConfig.shop.unitSlotCount;i++){
-      let o=null;if(mode==='owned'&&i<2)o=pool.drawOwned(team);else if(mode==='stars'&&i<2)o=highStar(s,Math.random);
+      let o=null;if(mode==='owned'&&i<2)o=pool.drawOwned(team,Math.random,s.trainerLevel);else if(mode==='stars'&&i<2)o=highStar(s,Math.random);
       else if((mode==='skill'||mode==='type')&&Math.random()<.7)o=pool.draw(s.trainerLevel,Math.random,m=>mode==='type'?m.types.some(t=>types.has(t)):skills.has(G.SquadBonds.group(G.Moves.BY_ID[G.FIXED_SKILLS[m.dex]||G.Moves.startFor(m)]?.kind)));
-      else if(mode==='quality')o=pool.draw(s.trainerLevel,Math.random,()=>true,[.25,.5,1,2,4]);
-      o ||= pool.draw(s.trainerLevel);if(o){o.cost+=premium(s);offers.push(o);}
+      else if(mode==='quality')o=pool.draw(qualityLevel,Math.random,()=>true,[.25,.5,1,2,4]);
+      o ||= pool.draw(qualityLevel);if(o){o.cost+=premium(s);offers.push(o);}
     }
     // Do not reveal a failed guarantee or spend a day choosing an empty guaranteed service.
     if(['owned','stars'].includes(mode)&&offers.filter(o=>mode==='stars'?o.rank>1:team.some(p=>pool.root(p.dex)===pool.root(o.dex))).length<2){for(const o of offers)pool.putBack(o);return false;}

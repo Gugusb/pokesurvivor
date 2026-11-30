@@ -8,7 +8,7 @@ G.ExpeditionMarketUI=(()=>{
   ['type','gem',()=>L('Afinidad elemental','Type affinity','属性寻访'),()=>L('Más compañeros de tus tipos actuales.','Favor your squad’s Pokémon types.','更容易遇到我方已有属性的伙伴。')],
   ['owned','ball',()=>L('Viejos conocidos','Familiar faces','旧友重逢'),()=>L('Al menos 2 Pokémon de familias que ya tienes.','At least 2 Pokémon from owned evolution families.','至少2只我方已有进化链的宝可梦。')],
   ['stars','star',()=>L('Compañeros veteranos','Veteran companions','高星招募'),()=>L('Al menos 2 compañeros de 2–3 estrellas.','At least 2 companions with 2–3 stars.','至少2只二至三星伙伴，按实际合成造价出售。')],
-  ['quality','medal3',()=>L('Selección exquisita','Premium selection','品质优选'),()=>L('Más probabilidades de calidad alta.','Favor higher-quality Pokémon.','更容易遇到高品质宝可梦。')]
+  ['quality','medal3',()=>L('Selección exquisita','Premium selection','品质优选'),()=>L('Más probabilidades de calidad alta y opción de +1 nivel.','Favor higher-quality Pokémon with a chance for +1 tier.','更容易遇到高品质宝可梦，并有机会刷出高一档品质的伙伴。')]
  ];
  function open(s,onLeave){
   const supplies=s.phase==='item-shop',scene=U().room(s,supplies?L('Tienda de objetos','Supply shop','道具商店'):L('Mercader errante','Wandering merchant','流浪商人'),supplies?'bag':'coin',supplies?L('Los precios de cada objeto aumentan con sus compras en esta expedición.','Each item’s price increases with purchases during this run.','四份常备补给，加一份限量珍藏。同一道具每次购买后价格上涨20%。'):L('Elige el servicio antes de ver las mercancías. No se puede renovar.','Choose a service before seeing goods. No refreshes.','先挑选一种招募服务，再查看货物。本次到访不能刷新。'));
