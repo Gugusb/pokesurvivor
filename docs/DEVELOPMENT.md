@@ -71,6 +71,12 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **已知限制**：
   - 本地 8000/8001 服务及 Chromium 实机未再复现「倒下 3 只后 ≤10 FPS」的现象；若玩家此前在同源端口开启旧页面，`version.json` 响应头此前带 `max-age=3600` 或浏览器仍运行旧版缓存资源，需强刷页面确认已加载 `js/app.min.js?v=129c130185`。
 
+- **手机端离线测试版 APK**（`android/offline/AndroidManifest.xml`、`tools/build_android_offline.cjs`）：
+  - 升级离线包清单与测试发放阈值至 `versionCode=98`、`versionName=0.43.0-alpha.98-offline`（`androidOfflineTestGrant=98`，保持无 `INTERNET` 权限与独立测试包名 `com.gugusb.pokesurvivor.offlinetest`），并支持在 `platforms/android-35` 缺席时自动回退至最高可用已安装平台（本机使用 `platforms/android-36/android.jar` 与 `build-tools/36.0.0`）。
+  - 执行 `node tools/build_android_offline.cjs --sdk D:\GuguFiles\AIWorkspace\PokeSurvivor\tools\cache\android-sdk\sdk --java D:\Env\Java\ms-17.0.16` 生成 `tools/cache/android-offline/PokeSurvivor-Next-alpha.98-offline.apk`（`87,240,840` 字节，SHA-256 `83c26b7c9f221b51aabc86f83e5ce062574276ee3fb7ce51946e39ff1fc56543`）。
+  - `apksigner verify` v2/v3 签名校验通过（当前工作区新生成 `offline-test.p12`，证书 SHA-256 `67a58b02d53cc7ed7af7d6927b1ccadbf7c539d9e5b5480a49f8800d464b196e`）；`node tools/check_android_apk.cjs` 通过（`entries: 14073`、`resourcesCompression: 0`、`resourcesOffset: 1572`）。
+  - 无头 Edge 触屏横屏（`844×390`）验证离线网页 `tools/cache/android-offline/assets/web`：首次引导、测试资源发放（`coins=999999999`、`leagueCoins=999999`、`t1=99999`、`t10=99999`、`gems=99999`、三类精灵球各 `999`）、联网入口隐藏、`dev` 模块剥离、图鉴三模与远征战斗均正常，`fps: 101.8`、`errors: []`；未连接真机安装运行 APK 本体。
+
 ### v0.43.0-alpha.97 — 2026-11-30
 
 - **修复倒地／晕倒宝可梦导致急剧掉帧**（`js/core/sprites.js`、`js/systems/squad.js`、`js/entities/player.js`、`js/ui/ui.js`）：

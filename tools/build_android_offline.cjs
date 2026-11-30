@@ -19,7 +19,7 @@ function web(){
    const anchor='readyP = (async () => {';if(!src.includes(anchor))throw Error('Offline DB patch anchor changed');
    src=src.replace(anchor,anchor+`
       mode='local';localReason='file';beginLocal('offline-apk-test','单机测试');
-      if((save.androidOfflineTestGrant||0)<89){
+      if((save.androidOfflineTestGrant||0)<98){
         save.coins=Math.max(save.coins||0,999999999);
         save.leagueCoins=Math.max(save.leagueCoins||0,999999);
         save.tickets=Object.assign({t1:0,t10:0},save.tickets);
@@ -30,7 +30,7 @@ function web(){
         save.pokeballs.pokeball=Math.max(save.pokeballs.pokeball||0,999);
         save.pokeballs.greatball=Math.max(save.pokeballs.greatball||0,999);
         save.pokeballs.ultraball=Math.max(save.pokeballs.ultraball||0,999);
-        save.androidOfflineTestGrant=89;
+        save.androidOfflineTestGrant=98;
       }
       write(K_SAVE+key,save);setSync('local');return true;
    `);
@@ -51,7 +51,8 @@ function web(){
 }
 web();if(args.includes('--web-only'))process.exit(0);
 need(sdk,'Android SDK');need(java,'Java home');const jbin=path.join(java,'bin'),versions=fs.readdirSync(path.join(sdk,'build-tools')).sort((a,b)=>b.localeCompare(a,undefined,{numeric:true})),bt=path.join(sdk,'build-tools',versions[0]);
-const platform=path.join(sdk,'platforms/android-35/android.jar');need(platform,'Android 35 platform');need(exe(bt,'aapt2'),'Android build tools');
+const platformList=fs.existsSync(path.join(sdk,'platforms/android-35/android.jar'))?['android-35']:fs.readdirSync(path.join(sdk,'platforms')).filter(d=>/^android-\d+/.test(d)&&fs.existsSync(path.join(sdk,'platforms',d,'android.jar'))).sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+const platform=path.join(sdk,'platforms',platformList[0]||'android-35','android.jar');need(platform,'Android platform jar');need(exe(bt,'aapt2'),'Android build tools');
 const manifest=path.join(ROOT,'android/offline/AndroidManifest.xml'),res=path.join(OUT,'res'),classes=path.join(OUT,'classes'),dex=path.join(OUT,'dex');for(const d of [path.join(res,'drawable'),classes,dex])fs.mkdirSync(d,{recursive:true});
 copy(path.join(ROOT,'assets/icons/icon-192.png'),path.join(res,'drawable/icon.png'));
 run(exe(bt,'aapt2'),['compile','--dir',res,'-o',path.join(OUT,'resources.zip')]);
@@ -62,7 +63,7 @@ run(exe(jbin,'java'),['-cp',path.join(bt,'lib/d8.jar'),'com.android.tools.r8.D8'
 run(exe(jbin,'javac'),['--release','8','-d',OUT,path.join(ROOT,'android/offline/ZipDex.java')]);
 const withDex=path.join(OUT,'with-dex.apk');run(exe(jbin,'java'),['-cp',OUT,'ZipDex',unsigned,path.join(dex,'classes.dex'),withDex]);const aligned=path.join(OUT,'aligned.apk');run(exe(bt,'zipalign'),['-f','-p','4',withDex,aligned]);
 const key=path.join(OUT,'offline-test.p12'),passFile=path.join(OUT,'signing-password.txt');if(!fs.existsSync(key)){fs.writeFileSync(passFile,crypto.randomBytes(24).toString('hex'));run(exe(jbin,'keytool'),['-genkeypair','-keystore',key,'-storetype','PKCS12','-storepass:file',passFile,'-alias','offline-test','-keyalg','RSA','-keysize','2048','-validity','3650','-dname','CN=Offline Test Build']);}
-const output=path.join(OUT,'PokeSurvivor-Next-alpha.89-offline.apk');run(exe(jbin,'java'),['-jar',path.join(bt,'lib/apksigner.jar'),'sign','--ks',key,'--ks-pass','file:'+passFile,'--ks-key-alias','offline-test','--out',output,aligned]);
+const output=path.join(OUT,'PokeSurvivor-Next-alpha.98-offline.apk');run(exe(jbin,'java'),['-jar',path.join(bt,'lib/apksigner.jar'),'sign','--ks',key,'--ks-pass','file:'+passFile,'--ks-key-alias','offline-test','--out',output,aligned]);
 run(exe(jbin,'java'),['-jar',path.join(bt,'lib/apksigner.jar'),'verify','--verbose',output]);
 console.log('Android resource-table checks:',require('./check_android_apk.cjs').check(output));
 const digest=crypto.createHash('sha256').update(fs.readFileSync(output)).digest('hex');fs.writeFileSync(output+'.sha256',digest+'  '+path.basename(output)+'\n');console.log('APK:',output,'\nSHA256:',digest);
