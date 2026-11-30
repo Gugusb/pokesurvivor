@@ -6,37 +6,37 @@ G.ExpeditionCards=(()=>{
   const TYPES=[['normal','一般','Normal'],['fire','火','Fire'],['water','水','Water'],['grass','草','Grass'],['electric','电','Electric'],['ice','冰','Ice'],['fighting','格斗','Fighting'],['poison','毒','Poison'],['ground','地面','Ground'],['flying','飞行','Flying'],['psychic','超能','Psychic'],['bug','虫','Bug'],['rock','岩石','Rock'],['ghost','幽灵','Ghost'],['dragon','龙','Dragon'],['dark','恶','Dark'],['steel','钢','Steel'],['fairy','妖精','Fairy']];
   const SKILLS=[['projectile','投射物','Projectile'],['melee','近战','Melee'],['beam','能量柱','Beam'],['chain','连锁','Chain'],['area','区域打击','Area Strike'],['bloom','绽放','Bloom'],['orbit','环绕','Orbit'],['summon','召唤','Summon'],['buff','辅助','Support']];
   const permission=(id,key,label,desc,icon='berry')=>({id,kind:'expedition',key,max:1,name:label,desc,icon});
-  const FRUITS=[permission('fruit:crit','crit',name('暴击果实','Crit Fruit'),name('解锁全队暴击率+1%选项。','Unlock team crit chance +1%.')),permission('fruit:critDamage','critDamage',name('爆伤果实','Crit Damage Fruit'),name('解锁全队暴击伤害+2%选项。','Unlock team crit damage +2%.')),
-    ...TYPES.map(([key,zh,en])=>permission('fruit:type:'+key,'type:'+key,name(zh+'属性果实',en+' Fruit','Baya '+typeEs[key]),name('解锁'+zh+'属性宝可梦伤害+1%选项。','Unlock '+en+' Pokémon damage +1%.','Desbloquea daño de Pokémon '+typeEs[key]+' +1%.'))),
-    ...SKILLS.map(([key,zh,en])=>permission('fruit:skill:'+key,'skill:'+key,name(zh+'技能果实',en+' Skill Fruit','Baya '+skillEs[key]),name('解锁'+zh+'技能'+(key==='buff'?'效果':'伤害')+'+1%选项。','Unlock '+en+' skill '+(key==='buff'?'effect':'damage')+' +1%.','Desbloquea '+(key==='buff'?'efecto':'daño')+' de '+skillEs[key]+' +1%.'))),
-    ...Array.from({length:9},(_,i)=>permission('fruit:slot:'+(i+2),'slot:'+(i+2),name((i+2)+'号位改造','Slot '+(i+2)+' Upgrade','Mejora de puesto '+(i+2)),name('解锁'+(i+2)+'号位全属性+1%选项。','Unlock slot '+(i+2)+' all stats +1%.','Desbloquea atributos del puesto '+(i+2)+' +1%.'),'cards')),
-    permission('fruit:hormone','hormone',name('激素果实','Hormone Fruit'),name('解锁下场全队临时PP+10选项。','Unlock next-battle team reserve PP +10.'))];
+  const FRUITS=[permission('fruit:crit','crit',name('暴击果实','Crit Fruit'),name('解锁全队暴击率+1%选项。','Unlock team crit chance +1%.'),'pixel:92758'),permission('fruit:critDamage','critDamage',name('爆伤果实','Crit Damage Fruit'),name('解锁全队暴击伤害+2%选项。','Unlock team crit damage +2%.'),'pixel:539590'),
+    ...TYPES.map(([key,zh,en])=>permission('fruit:type:'+key,'type:'+key,name(zh+'属性果实',en+' Fruit','Baya '+typeEs[key]),name('解锁'+zh+'属性宝可梦伤害+1%选项。','Unlock '+en+' Pokémon damage +1%.','Desbloquea daño de Pokémon '+typeEs[key]+' +1%.'),{"normal":"pixel:334785","fire":"pixel:443793","water":"pixel:681865","grass":"pixel:882526","electric":"pixel:1228458","ice":"pixel:496242","fighting":"pixel:370011","poison":"pixel:882527","ground":"pixel:1228459","flying":"pixel:495577","psychic":"pixel:882528","bug":"pixel:1192598","rock":"pixel:1014282","ghost":"pixel:516057","dragon":"pixel:370012","dark":"pixel:495763","steel":"pixel:1228460","fairy":"pixel:425770"}[key])),
+    ...SKILLS.map(([key,zh,en])=>permission('fruit:skill:'+key,'skill:'+key,name(zh+'技能果实',en+' Skill Fruit','Baya '+skillEs[key]),name('解锁'+zh+'技能'+(key==='buff'?'效果':'伤害')+'+1%选项。','Unlock '+en+' skill '+(key==='buff'?'effect':'damage')+' +1%.','Desbloquea '+(key==='buff'?'efecto':'daño')+' de '+skillEs[key]+' +1%.'),{"projectile":"pixel:882528","melee":"pixel:681859","beam":"pixel:1228460","chain":"pixel:213729","area":"pixel:1228462","bloom":"pixel:1228461","orbit":"pixel:1192600","summon":"pixel:370013","buff":"pixel:496020"}[key])),
+    ...Array.from({length:9},(_,i)=>permission('fruit:slot:'+(i+2),'slot:'+(i+2),name((i+2)+'号位改造','Slot '+(i+2)+' Upgrade','Mejora de puesto '+(i+2)),name('解锁'+(i+2)+'号位全属性+1%选项。','Unlock slot '+(i+2)+' all stats +1%.','Desbloquea atributos del puesto '+(i+2)+' +1%.'),'pixel:457566')),
+    permission('fruit:hormone','hormone',name('激素果实','Hormone Fruit'),name('解锁下场全队临时PP+10选项。','Unlock next-battle team reserve PP +10.'),'pixel:541199')];
   const PERKS=[
-    ['startGold',3,'行路盘缠','Travel Purse','开局金币+1。','Start with +1 gold.','coin'],
+    ['startGold',3,'行路盘缠','Travel Purse','开局金币+1。','Start with +1 gold.','pixel:269975'],
     ['bossScout',1,'首领情报','Boss Intel','显示本周期关底BOSS属性。','Reveal the cycle Boss’s types.','bossChest'],
-    ['startShield',10,'小队护盾','Squad Shield','开局小队护盾+2。','Start with +2 squad shield.','gem'],
-    ['maxHp',10,'生命扩容','Squad Vitality','小队生命上限+2。','Squad maximum HP +2.','heart'],
-    ['startLevel',5,'出发特训','Departure Training','开局宝可梦等级+1。','Starting Pokémon level +1.','star'],
-    ['clearHeal',1,'凯旋补给','Victory Rations','全歼战后恢复1小队生命。','Full clear: restore 1 squad HP.','heart'],
-    ['jarCapacity',20,'经验罐扩容','Larger XP Jar','经验罐上限+10%。','XP jar capacity +10%.','berry'],
-    ['jarExtraction',10,'经验提取','XP Extraction','经验罐提取量+5%。','XP jar withdrawal amount +5%.','book'],
-    ['inviteChance',10,'伙伴亲和','Companion Affinity','全歼后的邀请概率+1%。','Full-clear invitation chance +1%.','ball']
+    ['startShield',10,'小队护盾','Squad Shield','开局小队护盾+2。','Start with +2 squad shield.','pixel:1090654'],
+    ['maxHp',10,'生命扩容','Squad Vitality','小队生命上限+2。','Squad maximum HP +2.','pixel:590654'],
+    ['startLevel',5,'出发特训','Departure Training','开局宝可梦等级+1。','Starting Pokémon level +1.','pixel:429998'],
+    ['clearHeal',1,'凯旋补给','Victory Rations','全歼战后恢复1小队生命。','Full clear: restore 1 squad HP.','pixel:990355'],
+    ['jarCapacity',20,'经验罐扩容','Larger XP Jar','经验罐上限+10%。','XP jar capacity +10%.','pixel:652595'],
+    ['jarExtraction',10,'经验提取','XP Extraction','经验罐提取量+5%。','XP jar withdrawal amount +5%.','pixel:379601'],
+    ['inviteChance',10,'伙伴亲和','Companion Affinity','全歼后的邀请概率+1%。','Full-clear invitation chance +1%.','pixel:590645']
   ].map(([key,max,zh,en,dzh,den,icon])=>({id:'expedition:'+key,kind:'expedition',key,max,name:name(zh,en),desc:name(dzh,den),icon}));
   const RESERVES=[1,2,3,4].map(n=>{
     const rom=['I','II','III','IV'][n-1];
-    return permission('expedition:reserve:'+n,'reserve:'+n,name('候补扩充 '+rom,'Reserve Expansion '+rom,'Reserva Ampliada '+rom),name('远征候补仓库格子 +1（基础 4 格，集齐 4 张共 8 格）。','Increase expedition reserve slots by +1 (base 4, up to 8 with all 4 cards).','Aumenta la reserva de expedición en +1 (base 4, hasta 8).'),'cards');
+    return permission('expedition:reserve:'+n,'reserve:'+n,name('候补扩充 '+rom,'Reserve Expansion '+rom,'Reserva Ampliada '+rom),name('远征候补仓库格子 +1（基础 4 格，集齐 4 张共 8 格）。','Increase expedition reserve slots by +1 (base 4, up to 8 with all 4 cards).','Aumenta la reserva de expedición en +1 (base 4, hasta 8).'),'pixel:1210390');
   });
   const ITEMS=[
-    ['campkit','急救背包','Camp Kit','战后恢复队长25%已损生命。','After battle, restore 25% of captain missing HP.',false,'heart'],
-    ['talentseal','灵感印章','Inspiration Seal','强化下一张选中的潜能，随后消耗。','Enhance the next selected talent, then consume.',false,'medal3'],
-    ['studycharm','学习护符','Study Charm','宝可梦经验获取+5%，可叠加。','Pokémon XP gain +5%; stacks.',true,'book'],
-    ['jarpump','经验补给器','Jar Refill Kit','全歼后填充10%经验罐上限。','Full clear: fill 10% of jar capacity.',false,'berry'],
-    ['shopstamp','返利卡','Rebate Card','获得后每刷新5次，返还1金币。','Every 5 refreshes after acquisition, gain 1 gold.',false,'coin'],
-    ['trailguide','野外笔记','Field Notes','野外探索结束时训练家经验+1。','After a wild expedition, gain 1 trainer XP.',false,'book',false],
-    ['elitescout','精英侦察镜','Elite Scope','获得后可查看日程中精英战斗的属性倾向。','Reveal the elemental type bias of elite battles on the route map.',false,'lens',false],
-    ['interestbond','联盟存折','League Passbook','远征唯一首领道具：战斗结算时按开战金币每10G获得1G利息（上限5G）。','Unique expedition Boss item: battle settlements grant 1G interest per 10G held at battle start (cap 5G).',false,'coin',true]
+    ['campkit','急救背包','Camp Kit','战后恢复队长25%已损生命。','After battle, restore 25% of captain missing HP.',false,'pixel:451913'],
+    ['talentseal','灵感印章','Inspiration Seal','强化下一张选中的潜能，随后消耗。','Enhance the next selected talent, then consume.',false,'pixel:1074082'],
+    ['studycharm','学习护符','Study Charm','宝可梦经验获取+5%，可叠加。','Pokémon XP gain +5%; stacks.',true,'pixel:893345'],
+    ['jarpump','经验补给器','Jar Refill Kit','全歼后填充10%经验罐上限。','Full clear: fill 10% of jar capacity.',false,'pixel:652525'],
+    ['shopstamp','返利卡','Rebate Card','获得后每刷新5次，返还1金币。','Every 5 refreshes after acquisition, gain 1 gold.',false,'pixel:952868'],
+    ['trailguide','野外笔记','Field Notes','野外探索结束时训练家经验+1。','After a wild expedition, gain 1 trainer XP.',false,'pixel:831365',false],
+    ['elitescout','精英侦察镜','Elite Scope','获得后可查看日程中精英战斗的属性倾向。','Reveal the elemental type bias of elite battles on the route map.',false,'pixel:1263597',false],
+    ['interestbond','联盟存折','League Passbook','远征唯一首领道具：战斗结算时按开战金币每10G获得1G利息（上限5G）。','Unique expedition Boss item: battle settlements grant 1G interest per 10G held at battle start (cap 5G).',false,'pixel:122608',true]
   ].map(([id,zh,en,dzh,den,infinite,icon,boss])=>({id,name:name(zh,en),desc:name(dzh,den),icon,infinite,boss:!!boss,expeditionOnly:true}));
-  const EVENTS=[permission('event:item-shop','item-shop',name('道具商店','Supply Shop'),name('解锁道具商店事件。','Unlock supply-shop events.'),'bag'),permission('event:peddler','peddler',name('流浪商人','Wandering Merchant'),name('解锁流浪商人事件。','Unlock wandering-merchant events.'),'coin')];
+  const EVENTS=[permission('event:item-shop','item-shop',name('道具商店','Supply Shop'),name('解锁道具商店事件。','Unlock supply-shop events.'),'bag'),permission('event:peddler','peddler',name('流浪商人','Wandering Merchant'),name('解锁流浪商人事件。','Unlock wandering-merchant events.'),'pixel:773718')];
   return {TYPES,SKILLS,FRUITS,PERKS,RESERVES,ITEMS,EVENTS};
 })();
 if(G.Items){

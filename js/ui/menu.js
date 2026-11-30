@@ -4,8 +4,7 @@ G.MenuUI = (() => {
   const $ = G.UI.$;
   const GEN_NAMES = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Teselia', 'Kalos', 'Alola', 'Galar', 'Paldea'];
 
-  function init() {
-    const ICON = { play: 'ball', dex: 'book', nursery:'ball', upgrades: 'up', gacha: 'ball4', 'ability-gacha': 'gem', exchange: 'coin', namecard: 'crown', goals: 'medal3', offline: 'clock', friends: 'friends', rank: 'trophy', settings: 'gear' };
+  function init() {    const ICON = {play:'pixel:307841',dex:'pixel:122611',nursery:'pixel:99032',upgrades:'pixel:1325047',gacha:'ball4','ability-gacha':'pixel:513338',exchange:'pixel:51963',namecard:'crown',goals:'pixel:1195424',offline:'pixel:625366',friends:'friends',rank:'trophy',settings:'gear'};
     document.querySelectorAll('#scr-menu [data-go]').forEach(b => {
       b.insertAdjacentHTML('afterbegin', `<span class="mi-ico">${G.Icons.html(ICON[b.dataset.go], 26)}</span>`);
       b.dataset.sfx = b.dataset.go === 'play' ? 'confirm' : 'click';

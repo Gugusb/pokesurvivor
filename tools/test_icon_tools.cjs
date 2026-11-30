@@ -4,8 +4,9 @@ const {loadGame,pixels}=require('./audit_icons.cjs');
 const {parseArgs,safeFile,png,crc32,rowsOf,validateManifest,REV}=require('./pixel_search_icons.cjs');
 test('inventory uses real registered item definitions, including expedition items',()=>{
   const {G}=loadGame();
-  assert.equal(G.Items.icon('metronomeitem'),'star');
-  assert.equal(G.Items.icon('elitescout'),'lens');
+  assert.equal(G.Items.icon('metronomeitem'),'pixel:778643');
+  assert.equal(G.Items.icon('elitescout'),'pixel:1263597');
+  assert.ok(G.Icons.UI['pixel:778643']&&G.Icons.UI['pixel:1263597']);
   assert.ok(!G.Icons.UI.lens);
   assert.equal(new Set(G.Items.LIST.map(i=>i.id)).size,G.Items.LIST.length);
   assert.ok(G.Items.BY.interestbond&&G.Items.ACTIVE.superpotion);

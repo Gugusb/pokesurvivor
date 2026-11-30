@@ -10,13 +10,13 @@ G.Items = (() => {
     {id:'choicescarf',name:'Pañuelo Elección',desc:'Aumenta la velocidad de movimiento.'},
     {id:'rockyhelmet',name:'Casco Dentado',desc:'Devuelve parte del daño al recibir contacto.'},
     {id:'assaultvest',name:'Chaleco Asalto',desc:'Reduce el daño recibido.'},
-    {id:'masterytm',name:'MT de Especialización',desc:'Permite especializar un movimiento que haya alcanzado su nivel máximo.',boss:true,icon:'book'},
-    {id:'linker',name:'Enlazador',desc:'Concede una oportunidad de unir movimientos.',boss:true,icon:'bond'},
-    {id:'luckymedal',name:'Medalla Fortuna',desc:'Añade una opción al subir de nivel.',boss:true,icon:'medal3'},
-    {id:'candyjar',name:'Tarro de Caramelos',desc:'Permite guardar PP por encima del máximo; esa reserva se recupera más despacio.',boss:true,icon:'berry'},
-    {id:'couragemedal',name:'Medalla Coraje',desc:'Los movimientos cuerpo a cuerpo pueden recuperar PP de todo su hueco.',boss:true,icon:'medal1'},
-    {id:'flamethrower',name:'Lanzallamas portátil',desc:'Los impactos a distancia pueden quemar al enemigo.',boss:true,icon:'type:fire'},
-    {id:'bugnet',name:'Red de Captura',desc:'Aumenta un poco la probabilidad de capturar Pokémon.',boss:true,icon:'ball'}
+    {id:'masterytm',name:'MT de Especialización',desc:'Permite especializar un movimiento que haya alcanzado su nivel máximo.',boss:true,icon:'pixel:1162358'},
+    {id:'linker',name:'Enlazador',desc:'Concede una oportunidad de unir movimientos.',boss:true,icon:'pixel:213770'},
+    {id:'luckymedal',name:'Medalla Fortuna',desc:'Añade una opción al subir de nivel.',boss:true,icon:'pixel:768207'},
+    {id:'candyjar',name:'Tarro de Caramelos',desc:'Permite guardar PP por encima del máximo; esa reserva se recupera más despacio.',boss:true,icon:'pixel:655071'},
+    {id:'couragemedal',name:'Medalla Coraje',desc:'Los movimientos cuerpo a cuerpo pueden recuperar PP de todo su hueco.',boss:true,icon:'pixel:768226'},
+    {id:'flamethrower',name:'Lanzallamas portátil',desc:'Los impactos a distancia pueden quemar al enemigo.',boss:true,icon:'pixel:460691'},
+    {id:'bugnet',name:'Red de Captura',desc:'Aumenta un poco la probabilidad de capturar Pokémon.',boss:true,icon:'pixel:170551'}
   ];
   const BY=Object.assign(Object.create(null),Object.fromEntries(LIST.map(i=>[i.id,i])));
   const count=(p,id)=>G.LeaderAbilities?.active()&&p===G.Expedition.run.captain&&G.LeaderAbilities.profile().noItems?0:BY[id]?Math.max(0,p?.specialItems?.[id]||0):0;

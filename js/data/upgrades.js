@@ -3,18 +3,18 @@
  */
 G.Upgrades = (() => {
   const LIST = [
-    { id: 'hp',     icon: 'heart', name: 'Vitalidad',      unit: '+3% vida base',            max: 10, base: 60,  grow: 1.35 },
+    { id: 'hp',     icon: 'pixel:590654', name: 'Vitalidad',      unit: '+3% vida base',            max: 10, base: 60,  grow: 1.35 },
     { id: 'atk',    icon: 'fist', name: 'Fuerza',         unit: '+4% a ambos ataques base',           max: 10, base: 80,  grow: 1.38 },
-    { id: 'spd',    icon: 'boot', name: 'Zancada',        unit: '+3% velocidad base',      max: 8,  base: 70,  grow: 1.4 },
-    { id: 'cd',     icon: 'clock', name: 'Reflejos',       unit: '+3% agilidad base',        max: 8,  base: 90,  grow: 1.42 },
-    { id: 'def',    icon: 'shield', name: 'Coraza',         unit: '+5% a ambas defensas base',        max: 8,  base: 80,  grow: 1.4 },
-    { id: 'regen',  icon: 'sprout', name: 'Síntesis',       unit: 'Recupera 0.2% de vida base/s',        max: 5,  base: 120, grow: 1.5 },
-    { id: 'magnet', icon: 'magnet', name: 'Imán',           unit: '+12% recogida',      max: 6,  base: 50,  grow: 1.4 },
-    { id: 'xp',     icon: 'book', name: 'Sabiduría',      unit: '+5% experiencia',    max: 8,  base: 100, grow: 1.42 },
-    { id: 'coins',  icon: 'coin', name: 'Fortuna',        unit: '+8% Pokémonedas',    max: 8,  base: 120, grow: 1.45 },
-    { id: 'moves',  icon: 'cards', name: 'Nivel inicial adicional', unit: '+1 nivel al empezar', max: 1, base: 1500, grow: 1 },
-    { id: 'crit',   icon: 'star', name: 'Golpe Crítico',  unit: '+3% de críticos (x1,5 de daño)', max: 10, base: 90, grow: 1.4 },
-    { id: 'reroll', icon: 'up', name: 'Cambio de cartas', unit: '+1 cambio de cartas de nivel por run', max: 5, base: 150, grow: 1.6 },
+    { id: 'spd',    icon: 'pixel:1396107', name: 'Zancada',        unit: '+3% velocidad base',      max: 8,  base: 70,  grow: 1.4 },
+    { id: 'cd',     icon: 'pixel:1380748', name: 'Reflejos',       unit: '+3% agilidad base',        max: 8,  base: 90,  grow: 1.42 },
+    { id: 'def',    icon: 'pixel:1090643', name: 'Coraza',         unit: '+5% a ambas defensas base',        max: 8,  base: 80,  grow: 1.4 },
+    { id: 'regen',  icon: 'pixel:588956', name: 'Síntesis',       unit: 'Recupera 0.2% de vida base/s',        max: 5,  base: 120, grow: 1.5 },
+    { id: 'magnet', icon: 'pixel:622375', name: 'Imán',           unit: '+12% recogida',      max: 6,  base: 50,  grow: 1.4 },
+    { id: 'xp',     icon: 'pixel:846319', name: 'Sabiduría',      unit: '+5% experiencia',    max: 8,  base: 100, grow: 1.42 },
+    { id: 'coins',  icon: 'pixel:269975', name: 'Fortuna',        unit: '+8% Pokémonedas',    max: 8,  base: 120, grow: 1.45 },
+    { id: 'moves',  icon: 'pixel:429998', name: 'Nivel inicial adicional', unit: '+1 nivel al empezar', max: 1, base: 1500, grow: 1 },
+    { id: 'crit',   icon: 'pixel:92758', name: 'Golpe Crítico',  unit: '+3% de críticos (x1,5 de daño)', max: 10, base: 90, grow: 1.4 },
+    { id: 'reroll', icon: 'pixel:1002150', name: 'Cambio de cartas', unit: '+1 cambio de cartas de nivel por run', max: 5, base: 150, grow: 1.6 },
     { id: 'ban',    icon: 'ban', name: 'Veto',           unit: 'Bloquea 1 movimiento: no te sale en las cartas', max: 3, base: 300, grow: 1.9 }
   ];
   const BY = {};

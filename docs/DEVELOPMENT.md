@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.94 — 2026-11-30
+
+- **146 项游戏图标全面换新**（`js/ui/icons.js`、`js/data/items.js`、`js/data/starter-items.js`、`js/data/breakthrough-items.js`、`js/data/expedition-cards.js`、`js/data/upgrades.js`、`js/systems/levelup.js`、`js/systems/card-packs.js`、`js/ui/menu.js`、`tools/test_icon_tools.cjs`）：
+  - 按 `new_texture/selected/index.json` 与 `definitions.json`（素材来源 `Angais/pixel-art-atlas-1.4m`，CC0 1.0），将 120 份精选 16×16 像素纹理嵌入 `G.Icons.UI`，并将通用 `G.Icons.UI.coin`（含 `--ico-coin` CSS 变量）更新为 `pixel:269975` 定制金币纹理。
+  - 逐条替换全部 146 项非原生条目绑定（首领道具 7 项、属性初始道具 25 项、突破道具 10 项、远征专属道具与果实/津贴/扩充/事件卡 60 项、永久成长 11 项、升级选项 3 项、主菜单入口 8 项、卡包条目 22 项），清除原有星形/莓果通用占位，同时完整保留全部 33 项既有原生携带道具与界面的 `existing-native` 绘制定义。
+  - 更新 `tools/test_icon_tools.cjs` 中 `metronomeitem` 与 `elitescout` 的图标断言并与 `new_texture/selected/NOTICE.md` 保持署名兼容。
+- **验证**：
+  - `tools/audit_icons.cjs` 清单审计全部 179 条图标定义通过（`missingIconNames: 0`、`missingInventoryEntries: 0`、`explicitStarEntries: 0`）。
+  - `node --test tools/test_icon_resources.cjs tools/test_icon_semantics.cjs tools/test_icon_tools.cjs tools/test_card_packs.cjs tools/test_levelup.cjs` 全部通过。
+  - `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 构建导出通过。
+  - 无头 Edge 浏览器端到端验证 `/`、`/dev.html`、`/en/`：确认 `--ico-coin` 为 16×16 SVG、主菜单 13 枚图标与道具图鉴 89 枚图标正常解码、`G.Icons.UI` 共 195 项全图集 Canvas/SVG 绘制与多端布局正常，零 `pageerror`。
+
 ### v0.43.0-alpha.93 — 2026-11-30
 
 - **第一世代（关都 74 家族）远征 Z 招式重做**（`js/systems/leader-z-moves.js`、`js/systems/leader-abilities.js`、`config/leader_abilities_gen1.json`、`tools/test_leader_abilities.cjs`）：

@@ -10,7 +10,7 @@ G.BREAKTHROUGH_ITEMS=[
     "descZh": "生命低于30%时受伤，获得一次输出技能免PP施放和额外0.3秒保护；冷却20秒。",
     "boss": true,
     "unlock": true,
-    "icon": "up"
+    "icon": "pixel:171847"
   },
   {
     "id": "redcard",
@@ -22,7 +22,7 @@ G.BREAKTHROUGH_ITEMS=[
     "descZh": "受到接触伤害时，当前技能槽立即就绪，攻击者减速50%持续2秒；冷却10秒。",
     "boss": true,
     "unlock": true,
-    "icon": "cards"
+    "icon": "pixel:937738"
   },
   {
     "id": "roomservice",
@@ -34,7 +34,7 @@ G.BREAKTHROUGH_ITEMS=[
     "descZh": "切换技能槽时，为上一个槽位的所有技能恢复2点PP；冷却8秒。",
     "boss": true,
     "unlock": true,
-    "icon": "bond"
+    "icon": "pixel:1080308"
   },
   {
     "id": "throatspray",
@@ -46,7 +46,7 @@ G.BREAKTHROUGH_ITEMS=[
     "descZh": "释放属性技能后，下一次输出技能免PP；冷却5秒，最多储存3次。",
     "boss": true,
     "unlock": true,
-    "icon": "spiritspray"
+    "icon": "pixel:1178765"
   },
   {
     "id": "blunderpolicy",
@@ -58,7 +58,7 @@ G.BREAKTHROUGH_ITEMS=[
     "descZh": "技能因PP不足无法发动时，获得2点临时PP；冷却12秒。",
     "boss": true,
     "unlock": true,
-    "icon": "shield"
+    "icon": "pixel:1186258"
   },
   {
     "id": "bigroot",
@@ -70,7 +70,7 @@ G.BREAKTHROUGH_ITEMS=[
     "descZh": "每10点溢出治疗转为1点临时PP，每秒最多转化3点。",
     "boss": true,
     "unlock": true,
-    "icon": "sprout"
+    "icon": "pixel:1325391"
   },
   {
     "id": "bindingband",
@@ -82,7 +82,7 @@ G.BREAKTHROUGH_ITEMS=[
     "descZh": "命中被减速的敌人时，恢复该技能1点PP；冷却1秒，多件最多恢复3点。",
     "boss": true,
     "unlock": true,
-    "icon": "bond"
+    "icon": "pixel:90160"
   },
   {
     "id": "terrainextender",
@@ -94,7 +94,7 @@ G.BREAKTHROUGH_ITEMS=[
     "descZh": "使用主动道具后10秒内，首次切换至每个技能槽时，为该槽所有技能恢复5点PP。",
     "boss": true,
     "unlock": true,
-    "icon": "type:grass"
+    "icon": "pixel:1206673"
   },
   {
     "id": "whiteherb",
@@ -106,7 +106,7 @@ G.BREAKTHROUGH_ITEMS=[
     "descZh": "受到减速时自动解除，并为当前槽位恢复3点PP；冷却15秒。",
     "boss": true,
     "unlock": true,
-    "icon": "sprout"
+    "icon": "pixel:598494"
   },
   {
     "id": "cellbattery",
@@ -118,7 +118,7 @@ G.BREAKTHROUGH_ITEMS=[
     "descZh": "技能PP不足时，每缺1点可支付2%最大生命代付，不会致死；冷却0.5秒。",
     "boss": true,
     "unlock": true,
-    "icon": "type:electric"
+    "icon": "pixel:76898"
   }
 ];
 {const en={},zh={};for(const i of G.BREAKTHROUGH_ITEMS){G.Items.LIST.push(i);G.Items.BY[i.id]=i;en[i.name]=i.en;en[i.desc]=i.descEn;zh[i.name]=i.zh;zh[i.desc]=i.descZh;}G.I18n.add(en);G.I18n.addChinese(zh);}
