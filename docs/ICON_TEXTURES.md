@@ -49,7 +49,25 @@ node tools/pixel_search_icons.cjs export --selection C:\path\icon-selection.json
 node tools/pixel_search_icons.cjs export --selection new_texture/pixel-search/proposed-selection.json --offline
 ```
 
-导出的 `icon-pack.json` 包含语义 ID、原图标名、来源 sprite 编号、候选 PNG 路径、PNG/RGBA 哈希和可兼容现有像素绘制器的 `pal` / `rows`。导出会再次检查文件和像素校验和，并拒绝重复选择同一画面。实际接入时需要按语义 ID 修改各条目的图标映射，不能全局替换 `star` 或 `berry`，否则会波及不相关界面。
+导出的 `icon-pack.json` 包含语义 ID、原图标名、来源 sprite 编号、候选 PNG 路径、PNG/RGBA 哈希和可兼容现有像素绘制器的 `pal` / `rows`。导出会再次检查文件和像素校验和。同一个含义可以在不同位置复用同一张图；不同含义选中相同画面时保留选择并记录 `imageReuse.acrossMeanings`，不再一律拒绝重复图片。实际接入时需要按语义 ID 修改各条目的图标映射，不能全局替换 `star` 或 `berry`，否则会波及不相关界面。
+
+## 将重复含义合并后重选
+
+v0.51.2 新增按明确含义维护的 `config/icon-semantic-groups.json`。以完成的 146 项选择为基础，14 组对应 39 个使用位置，其余 107 项逐项保留。分组包括技能专精、技能联结、磁铁、光合作用、经验获取、敏捷、生命上限、暴击率、倍速权限、候补扩充、阵位改造、特性宝石、金币、开局等级。作用对象、倍率、阵位编号及阶段仍由原名称/说明区分。
+
+```powershell
+node tools/pixel_search_icons.cjs reselect --selection C:\Users\1\Downloads\icon-selection.json
+```
+
+生成 `new_texture/pixel-search/reselect.html` 和 `semantic-review.json`，不覆盖原选择文件、原预览、素材清单或已有素材包。页面只要求重选这 14 组，先展示该组各位置之前选过的图片，再可展开所有成员的其他候选。组内候选按像素去重，每张图标注之前由哪个位置选择。
+
+选择一张图会在导出时应用到整组；也可以为某组明确选择“保留各条目原来的选择”。未完成的组不自动代选，浏览器本地保存进度。导出 `icon-selection-merged.json` 包含全部 146 个 ID 的完整映射，schema 为 2，并附带已合并的别名组和明确保留分开的组。
+
+```powershell
+node tools/pixel_search_icons.cjs export --selection C:\Users\1\Downloads\icon-selection-merged.json --offline
+```
+
+导出器支持旧 schema 1 和新 schema 2，校验组规则、成员覆盖、组内同图及候选来源，允许从同组其他成员的候选中选择。具体道具不因为曾经都使用星星、树果、盾牌或宝石占位图就合并；例如移动速度和耐力、PP 留存和特性宝石、暴击率和暴击伤害保持区别。对跨入口同一造型但效果不同的分组，页面明确列出区别，仍可保留原选择。
 
 其他参数：`--limit N` 限制本次任务数量，`--top 1..16` 控制每项候选数，`--out DIR` 指定素材输出，`--cache DIR` 指定缓存位置，`--offline` 禁止联网。脚本不含游戏修改/自动应用命令。
 
@@ -58,8 +76,9 @@ node tools/pixel_search_icons.cjs export --selection new_texture/pixel-search/pr
 贴图来自 [Angais/pixel-art-atlas-1.4m](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m)，发布说明标注 CC0 1.0 范围内授权，包含 AI 生成内容。完整上游来源说明随素材保存为 `NOTICE.md`；原项目许可证、作者与素材署名保持不变。sprite 编号是网站 catalog 编号，不是 Parquet 的 row_id。
 
 ```powershell
-node --test tools/test_icon_tools.cjs tools/test_abilities.cjs
+node --test tools/test_icon_tools.cjs tools/test_icon_semantics.cjs tools/test_abilities.cjs
 node tools/qa_icon_textures.cjs
+node tools/qa_icon_semantics.cjs
 ```
 
 工具测试覆盖真实数据加载、透明像素与 PNG 校验和、调色板往返、参数/路径约束以及清单版本/ID 校验。候选下载还需检查实际图片可解码、默认图去重、预览页面无报错。没有修改玩法，不需要构建游戏。

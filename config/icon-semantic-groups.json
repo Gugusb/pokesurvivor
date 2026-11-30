@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "groups": [
+    {"id":"move-mastery","name":"技能专精","reason":"专精学习机与技能专精权限都表达技能专精；道具与权限的区别保留在各自名称中。","members":["item:masterytm","card:training:specialize"]},
+    {"id":"move-link","name":"技能联结","reason":"技能联合器与技能联结权限统一使用联结的图形。","members":["item:linker","card:training:link"]},
+    {"id":"magnet","name":"磁铁","reason":"统一磁铁的造型；道具的电伤加成与升级的经验拾取范围仍由各自文案区分。","members":["item:magnetitem","levelup:mag","upgrade:magnet"]},
+    {"id":"regeneration","name":"光合作用／生命回复","reason":"局内升级与永久强化是同一生命回复概念。","members":["levelup:rgn","upgrade:regen"]},
+    {"id":"experience-growth","name":"经验获取加成","reason":"学习与智慧都表示提高经验获取。学习护符、野外笔记等具体道具保持独立。","members":["levelup:xp","upgrade:xp"]},
+    {"id":"agility-growth","name":"敏捷成长","reason":"反应的敏捷成长与卡包的敏捷成长指向同一属性；倍速、移动速度与耐力不并入此组。","members":["upgrade:cd","card:skill:agility"]},
+    {"id":"health-growth","name":"生命上限成长","reason":"生命力与生命扩容都表示生命上限成长；队长与小队的作用对象仍由文字区分。","members":["upgrade:hp","card:expedition:maxHp"]},
+    {"id":"critical-chance","name":"暴击率成长","reason":"暴击强化与暴击果实统一表达暴击率；爆伤果实不并入此组。","members":["upgrade:crit","card:fruit:crit"]},
+    {"id":"game-speed","name":"游戏倍速权限","reason":"1.5、2、3 倍速使用同一底图，倍率继续由文字显示。","members":["card:speed:1.5","card:speed:2","card:speed:3"]},
+    {"id":"reserve-capacity","name":"候补扩充","reason":"候补扩充 I–IV 是同一扩容权限的不同阶段，统一底图并保留阶段文字。","members":["card:expedition:reserve:1","card:expedition:reserve:2","card:expedition:reserve:3","card:expedition:reserve:4"]},
+    {"id":"formation-slot","name":"阵位改造","reason":"2–10 号位改造使用同一底图；阵位编号继续由条目名称显示。","members":["card:fruit:slot:2","card:fruit:slot:3","card:fruit:slot:4","card:fruit:slot:5","card:fruit:slot:6","card:fruit:slot:7","card:fruit:slot:8","card:fruit:slot:9","card:fruit:slot:10"]},
+    {"id":"ability-gem","name":"特性宝石","reason":"特性宝石奖励与使用该资源的特性抽取入口统一宝石造型；PP 留存与小队护盾不并入此组。","members":["card:gems","menu:ability-gacha"]},
+    {"id":"gold","name":"金币","reason":"金币收益与开局金币使用同一金币图形；返利卡、联盟存折与交易所保留各自含义。","members":["upgrade:coins","card:expedition:startGold"]},
+    {"id":"starting-level","name":"开局等级提升","reason":"开局额外等级与出发特训都表达起始等级提升。","members":["upgrade:moves","card:expedition:startLevel"]}
+  ]
+}

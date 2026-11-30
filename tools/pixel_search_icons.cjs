@@ -5,6 +5,7 @@
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const {pathToFileURL}=require('node:url');
 const {ROOT,esc,hash,loadGame}=require('./audit_icons.cjs');
+const {resolveSelection,writeReview}=require('./icon_semantics.cjs');
 const REV='9687c39d60881ba80208e671ba12ac216019b1d0';
 const SPACE='https://huggingface.co/spaces/cfahlgren1/pixel-search';
 const BASE=SPACE+'/resolve/'+REV+'/';
@@ -191,15 +192,18 @@ async function fetchTargets(o,searchOnly=false){
 async function exportSelected(o){
   if(!o.selection)throw Error('export requires --selection PATH (preview can export this file)');
   const m=readJson(path.join(o.out,'manifest.json'));validateManifest(m);
-  const selected=readJson(path.resolve(o.selection));if(selected.schema!==1||selected.revision!==REV||!selected.selections||Array.isArray(selected.selections))throw Error('Incompatible selection');
-  const {rgba}=await openIndex(o),pack={schema:1,revision:REV,status:selected.status||'reviewed-selection',entries:[]},used=new Map();
-  for(const [id,sprite]of Object.entries(selected.selections)){
-    const entry=m.entries.find(e=>e.id===id),c=entry?.candidates.find(e=>e.sprite===sprite);if(!c)throw Error('Selection is not in manifest: '+id);
+  const selected=readJson(path.resolve(o.selection)),{resolved,semanticGroups}=resolveSelection(m,selected);
+  const {rgba}=await openIndex(o),pack={schema:selected.schema,revision:REV,status:selected.status||'reviewed-selection',semanticGroups,entries:[]},used=new Map();
+  for(const {entry,candidate:c,semanticId}of resolved){
+    const id=entry.id,sprite=c.sprite;
     const source=safeFile(o.out,c.file);if(hash(fs.readFileSync(source))!==c.sha256)throw Error('Candidate file checksum mismatch: '+id);
     const pixels=await rgba(sprite),digest=hash(pixels);if(digest!==c.rgbaSha256)throw Error('Decoded pixel checksum mismatch');
-    if(used.has(digest))throw Error('Selected duplicate pixels: '+id+' / '+used.get(digest));used.set(digest,id);
-    pack.entries.push({id,name:entry.name,currentIcon:entry.currentIcon,sprite,file:c.file,sha256:c.sha256,rgbaSha256:digest,subject:c.subject,caption:c.caption,definition:rowsOf(pixels)});
+    if(!used.has(digest))used.set(digest,[]);used.get(digest).push({id,semanticId});
+    pack.entries.push({id,name:entry.name,currentIcon:entry.currentIcon,semanticId,sprite,file:c.file,sha256:c.sha256,rgbaSha256:digest,subject:c.subject,caption:c.caption,definition:rowsOf(pixels)});
   }
+  pack.imageReuse=[...used.values()].filter(entries=>entries.length>1).map(entries=>({entries,acrossMeanings:new Set(entries.map(e=>e.semanticId)).size>1}));
+  const ambiguous=pack.imageReuse.filter(g=>g.acrossMeanings).length;
+  if(ambiguous)console.warn(`Review note: ${ambiguous} images are shared by different meanings; preserved as selected.`);
   // Export definitions for later integration, never execute them or modify G.Icons.
   writeJson(path.join(o.out,'icon-pack.json'),pack);console.log(`Exported ${pack.entries.length} icons to icon-pack.json; game unchanged.`);
 }
@@ -209,8 +213,14 @@ async function main(){
   else if(o.command==='fetch')await fetchTargets(o);
   else if(o.command==='search')await fetchTargets(o,true);
   else if(o.command==='export')await exportSelected(o);
+  else if(o.command==='reselect'){
+    if(!o.selection)throw Error('reselect requires --selection PATH');
+    const m=readJson(path.join(o.out,'manifest.json'));validateManifest(m);
+    const review=writeReview(o.out,m,readJson(path.resolve(o.selection)));
+    console.log(JSON.stringify(review.summary));console.log('Review: '+path.join(o.out,'reselect.html'));
+  }
   else if(o.command==='preview')gallery(o,readJson(path.join(o.out,'manifest.json')));
-  else if(o.command==='help')console.log('node tools/pixel_search_icons.cjs plan|fetch|search|preview|export\nOptions: --out DIR --cache DIR --top 1..16 --limit N --only ID --query TEXT --selection JSON --offline\nSee docs/ICON_TEXTURES.md. Game sources are never edited.');
+  else if(o.command==='help')console.log('node tools/pixel_search_icons.cjs plan|fetch|search|preview|reselect|export\nOptions: --out DIR --cache DIR --top 1..16 --limit N --only ID --query TEXT --selection JSON --offline\nSee docs/ICON_TEXTURES.md. Game sources are never edited.');
   else throw Error('Unknown command: '+o.command);
 }
 if(require.main===module)main().catch(e=>{console.error(e.stack||e.message);process.exitCode=1;});
