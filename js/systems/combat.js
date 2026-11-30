@@ -137,7 +137,7 @@ G.Combat = (() => {
   }
 
   function payload(m) {
-    return { burn: m.burn || 0, poison: m.poison || 0, slow: m.slow || 0, knock: m.knock || 0, mtype: m.type, moveKind: m.kind, moveId: m.id, damageClass:m.damageClass, evolved:!!m.evolved, phaseWalls:!!m.phaseWalls,leaderBounce:m.leaderBounce||0, specMove:m,homingTarget:m.homingTarget,sinnohSoul:!!m.sinnohSoul,bondPierceGrowth:m.bondPierceGrowth||0,bondRecall:!!m.bondRecall,bondDamageContributions:m.bondDamageContributions,visualScale:m.bondVisualScale,bondScale:m.bondScale||1,typeCastId:m.typeCastId||0 };
+    return { burn: m.burn || 0, poison: m.poison || 0, slow: m.slow || 0, knock: m.knock || 0, mtype: m.type, moveKind: m.kind, moveId: m.id, damageClass:m.damageClass, evolved:!!m.evolved, phaseWalls:!!m.phaseWalls,leaderBounce:m.leaderBounce||0, specMove:m,homingTarget:m.homingTarget,sinnohSoul:!!m.sinnohSoul,bondPierceGrowth:m.bondPierceGrowth||0,bondRecall:!!m.bondRecall,bondDamageContributions:m.bondDamageContributions,visualScale:m.visualScale||m.bondVisualScale,zFx:!!m.zFx,bondScale:m.bondScale||1,typeCastId:m.typeCastId||0 };
   }
 
   /** Tabla de tipos × clima para un ataque de tipo `type` contra `e`. */

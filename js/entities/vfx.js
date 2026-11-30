@@ -32,9 +32,29 @@ G.VFX = (() => {
     dark:     ['#0e0a0c', '#2a2026', '#463840', '#7c6a74', '#d4c4cc'],
     steel:    ['#232d38', '#56667a', '#8c9caf', '#cad6e2', '#ffffff'],
     fairy:    ['#6a2050', '#b04a8a', '#ff8acb', '#ffc4e6', '#ffffff'],
-    normal:   ['#3e3834', '#7a7068', '#c4bcb0', '#ece6dc', '#ffffff'],
-    aura:     ['#0c2460', '#1c4cb0', '#3a7cff', '#90d2ff', '#ffffff']
+    normal:     ['#3e3834', '#7a7068', '#c4bcb0', '#ece6dc', '#ffffff'],
+    aura:       ['#0c2460', '#1c4cb0', '#3a7cff', '#90d2ff', '#ffffff'],
+    z_gold:     ['#4a2800', '#b86e00', '#ffd028', '#fff08a', '#ffffff'],
+    z_fire:     ['#4d0028', '#c4144c', '#ff4f8b', '#ffe066', '#ffffff'],
+    z_water:    ['#002b4d', '#006fb8', '#1de0ff', '#fff099', '#ffffff'],
+    z_grass:    ['#083824', '#168c58', '#42f59b', '#fff188', '#ffffff'],
+    z_electric: ['#1e1b5e', '#4f46e5', '#7dd3fc', '#fff05a', '#ffffff'],
+    z_psychic:  ['#2a0854', '#7a1fc4', '#c084fc', '#9efeff', '#ffffff'],
+    z_ice:      ['#0b2454', '#2658b8', '#7dd3fc', '#f5d0fe', '#ffffff'],
+    z_fighting: ['#421200', '#c23a08', '#ff9e1b', '#fff58f', '#ffffff'],
+    z_poison:   ['#1e0638', '#681294', '#d946ef', '#bef264', '#ffffff'],
+    z_ground:   ['#381a06', '#944e14', '#f59e0b', '#fef08a', '#ffffff'],
+    z_flying:   ['#0c2a4d', '#1c74b0', '#5eead4', '#fef9c3', '#ffffff'],
+    z_bug:      ['#183606', '#428f14', '#a3e635', '#fef08a', '#ffffff'],
+    z_rock:     ['#2e1a10', '#7a4424', '#fb923c', '#fde68a', '#ffffff'],
+    z_ghost:    ['#12042e', '#4c1d95', '#a855f7', '#67e8f9', '#ffffff'],
+    z_dragon:   ['#2b0548', '#831843', '#f43f5e', '#fde047', '#ffffff'],
+    z_dark:     ['#090514', '#3b0764', '#9333ea', '#f9a8d4', '#ffffff'],
+    z_steel:    ['#182438', '#47688a', '#93c5fd', '#fef08a', '#ffffff'],
+    z_fairy:    ['#4a0e3a', '#c4247e', '#ff77c8', '#fef08a', '#ffffff'],
+    z_normal:   ['#3d2400', '#9a6208', '#facc15', '#fef9c3', '#ffffff']
   };
+  const zPal = type => (PAL['z_' + type] ? 'z_' + type : 'z_gold');
   const IDX = { o: 0, d: 1, m: 2, l: 3, w: 4 };
   const H = (a, b, c) => G.U.hash(a, b, c);
 
@@ -431,9 +451,11 @@ G.VFX = (() => {
   function forMove(m) {
     const v = MOVE[m.id] || {};
     return Object.assign({ pal: m.type, proj: TYPE_SHAPE[m.type] || 'ball' }, v,
-      { pal: m.bondPalette || (m.megaFx ? 'mega' : v.pal || m.type) }, m.megaFx ? { trail: v.trail || 'spark' } : {});
+      { pal: m.zPalette || (m.zFx ? zPal(m.type) : null) || m.bondPalette || (m.megaFx ? 'mega' : v.pal || m.type) },
+      (m.zFx || m.megaFx) ? { trail: v.trail || 'spark' } : {},
+      m.zFx ? { zFx: true, visualScale: m.visualScale || 2.4 } : {});
   }
   function forType(type) { return { proj: TYPE_SHAPE[type] || 'ball', pal: PAL[type] ? type : 'normal' }; }
 
-  return { PAL, SHAPES, draw, sprite, forMove, forType, isDir, spins, frames };
+  return { PAL, SHAPES, draw, sprite, forMove, forType, zPal, isDir, spins, frames };
 })();

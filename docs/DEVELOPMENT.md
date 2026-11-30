@@ -34,6 +34,21 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.93 — 2026-11-30
+
+- **第一世代（关都 74 家族）远征 Z 招式重做**（`js/systems/leader-z-moves.js`、`js/systems/leader-abilities.js`、`config/leader_abilities_gen1.json`、`tools/test_leader_abilities.cjs`）：
+  - **充能与触发**：Z 招式充能继续绑定队长特性规则（`120s` 基础充能、`d.charge.event` 双倍充能加速及家族勋章解锁条件），第 2–9 世代 Z 招式实现保持不变。
+  - **生得技能 Z 招式匹配执行**：在第一世代队长释放主动 Z 时，根据当前形态生得技能（`G.FIXED_SKILLS` / `G.INNATE_SKILLS` 及 `zMeta.profile`）执行对应 Z 招式，覆盖全部 14 类攻击型模板（`aura`、`cone`、`beam`、`nova`、`melee`、`boomerang`、`dash`、`mine`、`chain`、`orbit`、`trail`、`meteor`、`projectile`、`turret`）以及 2 组辅助型生得技能的 Z 圣域脉冲演出，随进化形态切换属性与模板，并保留原有 3/5 级进阶词条对 Z 的联动增强。
+  - **施法期及结束后 2 秒队长无敌**：在 `G.LeaderAbilities` 新增 `zGuardUntil = zUntil + 2` 与 `beforeHurt` 队长全免伤判定，队长在 Z 施法完整演出期间及结束后 2 秒内免疫所有伤害，并在空中渲染图层绘制动态八角 Z 护盾（末 0.5 秒闪烁提示结束）。
+  - **长时施法与特效大幅强化**（`js/entities/vfx.js`、`js/entities/fx.js`、`js/entities/projectile.js`、`js/systems/combat.js`、`js/game.js`）：
+    - 全部第一世代 Z 模板重做为 `2.2s–5.3s` 多段长时施法演出。
+    - 新增 18 种属性专属 Z 炫彩调色板（`G.VFX.PAL.z_*` / `G.VFX.zPal`）更换 Z 期间技能特效颜色，实装弹幕/法球双层残影、加粗光线外缘与残影斩击、双层落点预警圈与地面旋转 Z 法阵，并将技能覆盖范围放大至 2.2×–5×。
+    - 同步更新 `config/leader_abilities_gen1.json` 74 组主动 Z 的 `zh`/`en` 双语展示文案。
+- **验证**：
+  - `node --test tools/test_leader_abilities.cjs tools/test_leader_descriptions.cjs`（10/10 通过），新增覆盖 8 类第一世代生得 Z 模板的时长、专属 Z 配色及施法+结束 2 秒无敌窗口回归用例。
+  - `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 构建导出通过。
+  - 无头 Edge 浏览器端到端验证 `/dev.html`、`/`、`/en/`：确认图鉴特性页签与更新弹窗文案同步、真实远征战斗中 Z 时长 `2.2s–5.3s` / Z 配色 / Canvas 绘制 / 施法+2 秒无敌及零 `pageerror`。
+
 ### v0.43.0-alpha.92 — 2026-11-30
 
 - **宝可梦图鉴新增远征队员特性展示**（`js/systems/squad-traits.js`、`js/ui/dex-ui.js`、`css/pokedex.css`）：

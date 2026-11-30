@@ -988,6 +988,7 @@ G.Game = (() => {
     G.SquadTraits?.draw(ctx);G.TrainerTalents?.draw(ctx);G.SquadSupport?.draw(ctx);G.Projectiles.draw(ctx);
     G.Combat.drawAirFields(ctx);
     G.TypeBonds?.drawAir(ctx);
+    G.LeaderAbilities?.drawAir?.(ctx);
     if (G.ZMoves) G.ZMoves.draw(ctx);
     G.FX.draw(ctx);
     G.Judgment.drawAir(ctx);

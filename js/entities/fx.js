@@ -103,7 +103,7 @@ G.FX = (() => {
   function slash(x, y, angle, radius, arc, color, fx = {}) {
     const pal = fx.pal || 'normal';
     const scale = fx.visualScale || 1;
-    slashes.push({ x, y, angle, radius, arc, pal, t: 0, life: 0.22 });
+    slashes.push({ x, y, angle, radius, arc, pal, t: 0, life: fx.life || (fx.zFx ? 0.36 : 0.22), zFx: !!fx.zFx });
     const mx = x + Math.cos(angle) * radius * 0.7, my = y + Math.sin(angle) * radius * 0.7;
     switch (fx.melee) {
       case 'impact': sp('impact', pal, mx, my, { life: 0.2, scale: 1.5 * scale, frameRate: 12, fade: false }); break;
@@ -122,9 +122,9 @@ G.FX = (() => {
 
   /** Rayo recto. fx: { pal, beam } — beam = forma que viaja por él o 'lightning'. */
   function beam(x, y, angle, len, width, color, fx = {}) {
-    beams.push({ x, y, angle, len, width, pal: fx.pal || 'normal', shape: fx.beam || null, t: 0, life: 0.2, seed: Math.random() * 100 });
-    sp('impact', fx.pal || 'normal', x + Math.cos(angle) * 10, y + Math.sin(angle) * 10, { life: 0.12, scale: 1 });
-    sp('impact', fx.pal || 'normal', x + Math.cos(angle) * len, y + Math.sin(angle) * len, { life: 0.18, scale: 1.5 });
+    beams.push({ x, y, angle, len, width, pal: fx.pal || 'normal', shape: fx.beam || null, t: 0, life: fx.life || (fx.zFx ? 0.36 : 0.2), seed: Math.random() * 100, zFx: !!fx.zFx, visualScale: fx.visualScale || 1 });
+    sp('impact', fx.pal || 'normal', x + Math.cos(angle) * 10, y + Math.sin(angle) * 10, { life: 0.14, scale: fx.zFx ? 2.0 : 1 });
+    sp('impact', fx.pal || 'normal', x + Math.cos(angle) * len, y + Math.sin(angle) * len, { life: 0.22, scale: fx.zFx ? 2.6 : 1.5 });
   }
 
   // ---------------- actualización ----------------
@@ -186,6 +186,7 @@ G.FX = (() => {
       for (let d = from; d < b.len; d += seg) {
         const ny = d + seg >= b.len ? 0 : snap((G.U.hash(d | 0, (now * 30) | 0, b.seed | 0) - 0.5) * b.width);
         const lo = Math.min(py, ny), hi = Math.max(py, ny);
+        if (b.zFx) { ctx.fillStyle = P[1]; ctx.fillRect(d - PX * 2, lo - PX * 4, seg + PX * 4, hi - lo + PX * 8); }
         ctx.fillStyle = P[3]; ctx.fillRect(d - PX, lo - PX * 2, seg + PX * 2, hi - lo + PX * 4);
         ctx.fillStyle = P[4]; ctx.fillRect(d, lo - PX, seg, hi - lo + PX * 2);
         py = ny;
@@ -195,10 +196,11 @@ G.FX = (() => {
       for (let d = from; d < b.len; d += seg) {
         const wob = 0.7 + 0.3 * Math.sin(d * 0.18 + now * 30 + b.seed);
         const hw = Math.max(PX, snap(b.width / 2 * wob * (0.6 + 0.4 * k)));
+        if (b.zFx) { ctx.fillStyle = P[0]; ctx.fillRect(d, -hw - PX * 3, seg, hw * 2 + PX * 6); }
         ctx.fillStyle = P[1]; ctx.fillRect(d, -hw - PX, seg, hw * 2 + PX * 2);
         ctx.fillStyle = P[2]; ctx.fillRect(d, -hw, seg, hw * 2);
-        ctx.fillStyle = P[3]; ctx.fillRect(d, -snap(hw * 0.55), seg, snap(hw * 0.55) * 2);
-        ctx.fillStyle = P[4]; ctx.fillRect(d, -PX, seg, PX * 2);
+        ctx.fillStyle = P[3]; ctx.fillRect(d, -snap(hw * 0.62), seg, snap(hw * 0.62) * 2);
+        ctx.fillStyle = P[4]; ctx.fillRect(d, -(b.zFx ? PX * 2 : PX), seg, b.zFx ? PX * 4 : PX * 2);
       }
       // Sprites que viajan por el rayo (llamas, gotas, cristales, ondas).
       if (b.shape) {
@@ -218,14 +220,18 @@ G.FX = (() => {
     const half = Math.min(s.arc, 6.2832) / 2;
     const r = s.radius * (0.72 + 0.28 * (1 - k));
     const n = Math.max(8, Math.ceil(r * half * 2 / PX));
-    ctx.globalAlpha = step(k);
-    for (let i = 0; i <= n; i++) {
-      const u = i / n, a = s.angle - half + u * half * 2;
-      const thick = Math.round(Math.sin(Math.PI * u) * 3 * k);      // grosor en píxeles de arte
-      for (let j = -1; j <= thick; j++) {
-        const rr = r - j * PX;
-        ctx.fillStyle = j < 0 ? P[1] : j === thick ? P[4] : j > thick / 2 ? P[3] : P[2];
-        ctx.fillRect(snap(s.x + Math.cos(a) * rr), snap(s.y + Math.sin(a) * rr), PX, PX);
+    const layers = s.zFx ? [1, 0.86, 0.72] : [1];
+    for (let li = 0; li < layers.length; li++) {
+      const rrBase = r * layers[li];
+      ctx.globalAlpha = step(k) * (li === 0 ? 1 : li === 1 ? 0.65 : 0.35);
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, a = s.angle - half + u * half * 2;
+        const thick = Math.round(Math.sin(Math.PI * u) * (s.zFx ? 5 : 3) * k);
+        for (let j = (s.zFx ? -2 : -1); j <= thick; j++) {
+          const rr = rrBase - j * PX;
+          ctx.fillStyle = j < 0 ? P[j === -2 ? 0 : 1] : j === thick ? P[4] : j > thick / 2 ? P[3] : P[2];
+          ctx.fillRect(snap(s.x + Math.cos(a) * rr), snap(s.y + Math.sin(a) * rr), PX, PX);
+        }
       }
     }
     ctx.globalAlpha = 1;
@@ -248,16 +254,21 @@ G.FX = (() => {
   // Shared by ordinary and Z meteors: the same warning shadow and falling sprite.
   function drawMeteorShadow(ctx, f) {
     const k = G.U.clamp(f.t / f.fall, 0, 1);
-    ctx.save();ctx.globalAlpha = 0.2 + k * 0.3;ctx.fillStyle = '#000';
+    ctx.save();ctx.globalAlpha = f.zFx ? (0.28 + k * 0.35) : (0.2 + k * 0.3);ctx.fillStyle = '#000';
     ctx.beginPath();ctx.ellipse(f.x, f.y, f.r * (0.3 + k * 0.7), f.r * 0.6 * (0.3 + k * 0.7), 0, 0, 6.2832);ctx.fill();
-    ctx.globalAlpha = 0.6;ctx.strokeStyle = f.col;ctx.lineWidth = 1.5;ctx.setLineDash([4, 4]);
-    ctx.beginPath();ctx.ellipse(f.x, f.y, f.r, f.r * 0.6, 0, 0, 6.2832);ctx.stroke();ctx.restore();
+    ctx.globalAlpha = f.zFx ? 0.85 : 0.6;ctx.strokeStyle = f.col;ctx.lineWidth = f.zFx ? 3 : 1.5;ctx.setLineDash(f.zFx ? [6, 4] : [4, 4]);
+    ctx.beginPath();ctx.ellipse(f.x, f.y, f.r, f.r * 0.6, 0, 0, 6.2832);ctx.stroke();
+    if (f.zFx) { ctx.setLineDash([]); ctx.globalAlpha = 0.45; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (1 - k * 0.7), f.r * 0.6 * (1 - k * 0.7), 0, 0, 6.2832); ctx.stroke(); }
+    ctx.restore();
   }
   function drawMeteor(ctx, f) {
     if(f.t <= 0)return;
-    const k = G.U.clamp(f.t / f.fall, 0, 1);
-    G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x + (1-k)*40, f.y - (1-k)*170 - 6,
-      {scale:1.5*(f.visualScale||1),angle:Math.atan2(170,-40),frame:Math.floor(performance.now()/1000*12)});
+    const k = G.U.clamp(f.t / f.fall, 0, 1), px = f.x + (1-k)*40, py = f.y - (1-k)*170 - 6, sc = 1.5*(f.visualScale||1), ang = Math.atan2(170,-40), fr = Math.floor(performance.now()/1000*12);
+    if (f.zFx) {
+      G.VFX.draw(ctx, f.vis.proj, f.vis.pal, px + 14, py - 24, {scale: sc * 0.78, angle: ang, alpha: 0.35, frame: fr});
+      G.VFX.draw(ctx, f.vis.proj, f.vis.pal, px + 7, py - 12, {scale: sc * 0.9, angle: ang, alpha: 0.6, frame: fr});
+    }
+    G.VFX.draw(ctx, f.vis.proj, f.vis.pal, px, py, {scale: sc, angle: ang, frame: fr});
   }
 
   function draw(ctx) {

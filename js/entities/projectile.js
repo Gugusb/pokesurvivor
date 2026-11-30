@@ -166,8 +166,19 @@ G.Projectiles = (() => {
       let angle = 0;
       if (G.VFX.isDir(shape)) angle = p.orb ? p.oa + Math.PI / 2 : Math.atan2(p.vy, p.vx);
       else if (G.VFX.spins(shape)) angle = p.t * 9;
-      G.VFX.draw(ctx,shape,p.friendly===false&&G.Settings?.get('hostileRed')===true?'hostileRed':v.pal,p.x, p.y - G.LIFT, {
-        angle, alpha: a, scale: p.visualScale || (p.r >= 8 ? 1.5 : 1),
+      const pal = p.friendly===false&&G.Settings?.get('hostileRed')===true?'hostileRed':v.pal;
+      const sc = p.visualScale || (p.r >= 8 ? 1.5 : 1);
+      if (p.zFx || p.specMove?.zFx) {
+        const spd = Math.hypot(p.vx || 0, p.vy || 0) || 1;
+        const bx = p.orb ? -Math.sin(p.oa || 0) : -(p.vx || 0) / spd;
+        const by = p.orb ? Math.cos(p.oa || 0) : -(p.vy || 0) / spd;
+        const fr = Math.floor(p.t * 12);
+        for (const [step, al, sm] of [[20, 0.25, 0.72], [10, 0.48, 0.86]]) {
+          G.VFX.draw(ctx, shape, pal, p.x + bx * step, p.y - G.LIFT + by * step, { angle, alpha: a * al, scale: sc * sm, frame: fr });
+        }
+      }
+      G.VFX.draw(ctx,shape,pal,p.x, p.y - G.LIFT, {
+        angle, alpha: a, scale: sc,
         frame: Math.floor(p.t * 12)
       });
   }

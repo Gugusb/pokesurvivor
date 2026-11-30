@@ -39,6 +39,7 @@ G.LeaderAbilities=(()=>{
  }
  const zOn=kind=>active()&&state().z===kind&&state().zUntil>state().time;
  const inZ=()=>active()&&state().zUntil>state().time;
+ const zGuardOn=()=>active()&&!!captain()&&(state().zUntil>state().time||(state().zGuardUntil||0)>state().time);
  const wx=()=>G.Weather?.current?.kind;
  const isRain=()=>wx()==='rain',isSun=()=>wx()==='sun';
  const status=e=>e.poison>0||e.burn>0||e.slowT>0||e.classStunT>0||e.freezeT>0;
@@ -55,7 +56,7 @@ G.LeaderAbilities=(()=>{
    if(f.safeDefense&&state().time-(s.lastHurt||0)>=5)n+=f.safeDefense;
    if(f.painDefense&&s.pain>0)n+=f.painDefense;
    if(f.beamDefense&&s.beamUntil>state().time)n+=f.beamDefense;
-   if(f.butterflyDefense&&zOn('butterflyBeam')&&key==='spdef')n/=f.butterflyDefense;
+   if(f.butterflyDefense&&(zOn('butterflyBeam')||inZ())&&key==='spdef')n/=f.butterflyDefense;
    if(zOn('shellSmash')&&key==='defense')n*=.65;
    if(f.gyaradosSpdef&&p===c&&p.dex!==129&&key==='spdef')n*=f.gyaradosSpdef;
   }
@@ -162,7 +163,7 @@ G.LeaderAbilities=(()=>{
   return clamp(r,.1,Math.max(1,m.cd*p.cdMul/.15));
  }
  function agility(p,m){if(!team(p))return 1;return profile().moves?.[m.kind]?.agility||1;}
- function ppCost(p,m,n){if(!team(p))return n;if(zOn('genesis'))return 0;const f=profile();return Math.max(0,n+(f.extraPP?.[m.kind]||0)-(f.ppDiscount||0));}
+ function ppCost(p,m,n){if(!team(p))return n;const f=profile();if(zOn('genesis')||(f.genesisNova&&inZ()))return 0;return Math.max(0,n+(f.extraPP?.[m.kind]||0)-(f.ppDiscount||0));}
  function regen(p){if(!team(p))return 1;const f=profile();if(f.noRegen)return 0;let n=f.regenRate||1;if(f.sunRegen&&isSun())n*=f.sunRegen;if(f.safeRegen&&state().time-(own(p).lastHurt||0)>5)n*=f.safeRegen;if(own(p).pollenUntil>state().time)n*=2;return n;}
  function xp(p){return team(p)&&p===captain()&&p.dex===129?(profile().magikarpGrowth||1):1;}
  function allowed(m){const f=profile();return (!G.LeaderGalar||G.LeaderGalar.allows(m))&&(!G.LeaderJohto||G.LeaderJohto.allows(m))&&(!f||!!m&&!(f.ban||[]).includes(m.kind)&&!(f.banSpecial&&m.damageClass==='special'));}
@@ -223,14 +224,16 @@ G.LeaderAbilities=(()=>{
   const explicit={kill:1.5,debuffKill:.8,distance:120,heavyHurt:1/12,hurtAmount:captain().maxHp/30,hurtCount:1/5,painTick:1/2,pickup:1.5,fruitPickup:1/10,heal:captain().maxHp/25,shieldBreak:1/8,intercept:1/2,absorb:captain().maxHp/20,burnStack:1.2,poisonStack:1.2,spore:1/4,freeze:1/4,stun:1/2,boomerangReturn:1/2,bounceHit:1/2,echoHit:1,repeatMelee:1/2,poisonHit:1,burnHit:1,electricHit:1,iceHit:1,rangedHit:1,areaHit:1,stabHit:1,distinctType:1/10,knock:.8};
   return Math.max(1,60*(explicit[key]??Math.max(.05,rate)));
  }
+ let zFxList=[];
+ function addFx(fx){if(zFxList.length>=128)zFxList.shift();zFxList.push({t:0,...fx});}
  function begin(r){
-  cachedRun=null;cachedKey='';fields=[];jobs=[];
+  cachedRun=null;cachedKey='';fields=[];jobs=[];zFxList=[];
   r.captain.zState=null;G.Mega?.init(r.captain,G.DB.save);r.captain.activeItem=G.Equipment?.active(G.DB.save,r.captain.ivDex)||null;
   if(!definition(r.captain.dex))return;state();
   for(const p of actors())sync(p);
  }
  function beginBattle(){
-  fields=[];jobs=[];food=[];if(!active())return;const s=state();s.battle++;s.z=null;s.zUntil=0;s.teamKills=0;s.fruitSpawn=0;s.riceSpawn=0;s.fruitCooldown=0;s.types=[];s.targetEvents=120;s.sampleStart=s.time;s.matchingTotal=0;s.calibrated=false;s.chargeBoost=0;s.distanceAcc=0;s.hpAcc=0;
+  fields=[];jobs=[];food=[];zFxList=[];if(!active())return;const s=state();s.battle++;s.z=null;s.zUntil=0;s.zGuardUntil=0;s.zStart=0;s.zPal=null;s.teamKills=0;s.fruitSpawn=0;s.riceSpawn=0;s.fruitCooldown=0;s.types=[];s.targetEvents=120;s.sampleStart=s.time;s.matchingTotal=0;s.calibrated=false;s.chargeBoost=0;s.distanceAcc=0;s.hpAcc=0;
   for(const p of actors()){p.leaderState={shield:0,shieldUntil:0,hurt:0,kills:0,stationary:0,lastX:p.x,lastY:p.y,healBudget:0};sync(p);}
   const f=profile();if(f.weather||f.openingWeather)G.Weather.force(f.weather||f.openingWeather,Math.max(60,run().duration||120));
   if(f.bankShield&&run().gold>=150)for(const p of actors())shield(p,run().gold,run().duration||120);
@@ -257,10 +260,11 @@ G.LeaderAbilities=(()=>{
    if(f.orbitPetals&&!p.dead&&p.moves.some(m=>m.kind==='orbit')){q.petalWait=(q.petalWait||0)-dt;if(q.petalWait<=0){q.petalWait=.5;synthetic(p,'projectile',{type:'grass',count:1,dmg:.25,pierce:1},s.time*2);}}
    if(f.magnet)p.leaderMagnet=f.magnet;else p.leaderMagnet=1;
    if(f.statusPenalty){if(p.slowT>(q.previousSlow||0)+1e-5)p.slowT*=f.statusPenalty;q.previousSlow=p.slowT;if(p.attackDebuffT>(q.previousDebuff||0)+1e-5)p.attackDebuffT*=f.statusPenalty;q.previousDebuff=p.attackDebuffT;}
-   if(f.petalHeal&&zOn('petalDance'))heal(p,p.maxHp*f.petalHeal*dt);
-   if(f.blizzardHeal&&zOn('blizzard'))heal(p,p.maxHp*f.blizzardHeal*dt);
+   if(f.petalHeal&&(zOn('petalDance')||inZ()))heal(p,p.maxHp*f.petalHeal*dt);
+   if(f.blizzardHeal&&(zOn('blizzard')||inZ()))heal(p,p.maxHp*f.blizzardHeal*dt);
    if(f.screenShieldRegen&&q.shield>0)shield(p,p.maxHp*f.screenShieldRegen*dt,2);
   }
+  for(let i=zFxList.length-1;i>=0;i--){const fx=zFxList[i];fx.t+=dt;if(fx.t>=fx.life)zFxList.splice(i,1);}
   for(const j of [...jobs])if(j.at<=s.time){jobs.splice(jobs.indexOf(j),1);j.fn();}
   for(const v of [...fields]){
    v.left-=dt;v.wait-=dt;
@@ -348,7 +352,7 @@ G.LeaderAbilities=(()=>{
   if(f.stationaryCritOff&&q.stationary>1)return -1;
   if(e&&f.firstHealthyCrit&&e.hp/e.maxHp>.8&&!e.leaderFirstHit)return 1;
   if(e&&f.knockCrit&&Math.abs(e.kx)+Math.abs(e.ky)>20)return 1;
-  if(zOn('dataOverflow')||zOn('blizzard')||zOn('rageFists')&&m?.kind==='melee'||zOn('butterflyBeam')&&f.butterflyCrit)return 1;
+  if(zOn('dataOverflow')||zOn('blizzard')||zOn('rageFists')&&m?.kind==='melee'||(zOn('butterflyBeam')||inZ())&&f.butterflyCrit)return 1;
   if(f.lastHitCrit&&q.combo%5===4)return 1;
   if(inZ()&&(f.eightBeamsCrit||f.throwCrit||f.quantumCrit||f.stormFury||f.phoenixCrit||f.psychicStopCrit))n+=.25;
   return n;
@@ -405,7 +409,8 @@ G.LeaderAbilities=(()=>{
  }
  function beforeHurt(p,type,source){
   if(!team(p))return true;const f=profile(),q=own(p),s=state();
-  if(q.guardUntil>s.time||q.burrowUntil>s.time||zOn('outrage')&&f.outrageInvuln&&s.time<s.zUntil-4)return false;
+  if(p===captain()&&(s.zUntil>s.time||(s.zGuardUntil||0)>s.time))return false;
+  if(q.guardUntil>s.time||q.burrowUntil>s.time||(f.outrageInvuln&&inZ()&&s.time<(s.zStart||0)+1)||zOn('outrage')&&f.outrageInvuln&&s.time<s.zUntil-4)return false;
   if(f.soundImmune&&source.kind==='sound'||f.recoilImmune&&source.kind==='recoil')return false;
   if((f.immune||[]).includes(type)||f.groundImmune&&type==='ground'){
    q.rodUntil=s.time+4;if(f.absorbedHeal)heal(p,p.maxHp*f.absorbedHeal);if(f.waterHeal&&type==='water')heal(p,source.enemy?.dmg*f.waterHeal||p.maxHp*.01);event('absorb',source.enemy?.dmg||10);return false;
@@ -474,13 +479,83 @@ G.LeaderAbilities=(()=>{
  let food=[];
  function dropFood(kind,x,y){food.push({kind,x,y,left:30});}
  function tickFood(dt){if(!active())return;for(const q of [...food]){q.left-=dt;const p=actors().find(p=>!p.dead&&Math.hypot(p.x-q.x,p.y-q.y)<p.r+18);if(p){if(q.kind==='fruit'){p.heal((p.maxHp-p.hp)*.08);G.MovePP.add(p,p.moves,1);own(p).fruitUntil=state().time+3;event('fruitPickup');}else p.heal(p.maxHp*.1);food.splice(food.indexOf(q),1);}else if(q.left<=0)food.splice(food.indexOf(q),1);}}
- function draw(ctx){if(!active())return;for(const q of food){ctx.save();ctx.fillStyle=q.kind==='rice'?'#fff4d0':'#ef8ca1';ctx.strokeStyle='#304b43';ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,q.y-G.LIFT,8,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#77cf72';ctx.fillRect(q.x-1,q.y-G.LIFT-11,4,5);ctx.restore();}for(const f of fields){ctx.save();ctx.strokeStyle=G.U.TYPE_COLOR[f.type]||'#e4f6ff';ctx.globalAlpha=.3;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,f.r,f.r*.7,0,0,TAU);ctx.stroke();ctx.restore();}}
+ function zPaletteCols(type,palName){const p=G.VFX?.PAL?.[palName||G.VFX?.zPal?.(type)]||G.VFX?.PAL?.[type];return p||['#4a2800','#b86e00','#ffd028','#fff08a','#ffffff'];}
+ function draw(ctx){
+  if(!active()||!ctx)return;const now=state().time||performance.now()/1000;
+  for(const q of food){ctx.save();ctx.fillStyle=q.kind==='rice'?'#fff4d0':'#ef8ca1';ctx.strokeStyle='#304b43';ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,q.y-G.LIFT,8,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#77cf72';ctx.fillRect(q.x-1,q.y-G.LIFT-11,4,5);ctx.restore();}
+  for(const f of fields){
+   ctx.save();
+   if(f.opts?.zFx){
+    const P=zPaletteCols(f.type,f.opts.zPal),fade=Math.min(1,f.left*2),pulse=.88+.12*Math.sin(now*9);
+    ctx.globalAlpha=.2*fade;ctx.fillStyle=P[2];ctx.beginPath();ctx.ellipse(f.x,f.y,f.r*pulse,f.r*.7*pulse,0,0,TAU);ctx.fill();
+    ctx.globalAlpha=.75*fade;ctx.strokeStyle=P[3];ctx.lineWidth=3.5;ctx.setLineDash([10,6]);ctx.lineDashOffset=-now*45;ctx.beginPath();ctx.ellipse(f.x,f.y,f.r,f.r*.7,0,0,TAU);ctx.stroke();
+    ctx.setLineDash([]);ctx.globalAlpha=.55*fade;ctx.strokeStyle=P[4];ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(f.x,f.y,f.r*.62,f.r*.43,0,0,TAU);ctx.stroke();
+   }else{
+    ctx.strokeStyle=G.U.TYPE_COLOR[f.type]||'#e4f6ff';ctx.globalAlpha=.3;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,f.r,f.r*.7,0,0,TAU);ctx.stroke();
+   }
+   ctx.restore();
+  }
+  for(const fx of zFxList){
+   const k=fx.t/fx.life,fade=Math.min(1,(fx.life-fx.t)*4,fx.t*8+.25),P=zPaletteCols(fx.type,fx.pal);
+   const cx=fx.follow?fx.follow.x:fx.x,cy=fx.follow?fx.follow.y:fx.y;
+   if(fx.kind==='domain'){
+    ctx.save();const r=fx.r*(.92+.08*Math.sin(now*10));
+    ctx.globalAlpha=.16*fade;ctx.fillStyle=P[2];ctx.beginPath();ctx.ellipse(cx,cy,r,r*.68,0,0,TAU);ctx.fill();
+    ctx.globalAlpha=.75*fade;ctx.strokeStyle=P[3];ctx.lineWidth=4;ctx.setLineDash([12,7]);ctx.lineDashOffset=fx.dir<0?now*60:-now*60;ctx.beginPath();ctx.ellipse(cx,cy,r,r*.68,0,0,TAU);ctx.stroke();
+    ctx.setLineDash([]);ctx.globalAlpha=.55*fade;ctx.strokeStyle=P[4];ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,cy,r*.55,r*.38,0,0,TAU);ctx.stroke();
+    for(let i=0;i<6;i++){const a=now*2.2+i*TAU/6;ctx.fillStyle=P[4];ctx.beginPath();ctx.arc(cx+Math.cos(a)*r*.78,cy+Math.sin(a)*r*.53,4,0,TAU);ctx.fill();}
+    ctx.restore();
+   }else if(fx.kind==='mine'){
+    ctx.save();const blink=Math.sin(now*14+fx.x)>0;
+    ctx.globalAlpha=.24*fade;ctx.fillStyle=P[2];ctx.beginPath();ctx.ellipse(cx,cy,fx.r,fx.r*.65,0,0,TAU);ctx.fill();
+    ctx.globalAlpha=.85*fade;ctx.strokeStyle=blink?P[4]:P[3];ctx.lineWidth=3;ctx.setLineDash([7,5]);ctx.beginPath();ctx.ellipse(cx,cy,fx.r,fx.r*.65,0,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    if(G.VFX?.draw)G.VFX.draw(ctx,fx.shape||'star',fx.pal||P,cx,cy-6,{scale:2.1,alpha:fade,frame:Math.floor(now*10)});
+    ctx.restore();
+   }else if(fx.kind==='meteor'){
+    G.FX?.drawMeteorShadow?.(ctx,fx);
+   }else if(fx.kind==='turret'){
+    ctx.save();ctx.globalAlpha=.38*fade;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(cx,cy,18,7,0,0,TAU);ctx.fill();
+    ctx.strokeStyle=P[3];ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,cy,26,13,0,0,TAU);ctx.stroke();ctx.restore();
+   }else if(fx.kind==='dashBand'){
+    ctx.save();ctx.translate(fx.x,fx.y);ctx.rotate(fx.angle||0);ctx.globalAlpha=.38*fade;ctx.fillStyle=P[2];ctx.fillRect(0,-fx.w/2,fx.len,fx.w);
+    ctx.globalAlpha=.8*fade;ctx.fillStyle=P[4];ctx.fillRect(0,-fx.w*.18,fx.len,fx.w*.36);ctx.restore();
+   }
+  }
+ }
+ function drawAir(ctx){
+  if(!active()||!ctx)return;const s=state(),c=captain(),now=s.time||performance.now()/1000;
+  for(const fx of zFxList){
+   if(fx.kind==='beam'){G.FX?.drawBeam?.(ctx,fx);}
+   else if(fx.kind==='meteor'){G.FX?.drawMeteor?.(ctx,fx);}
+   else if(fx.kind==='turret'&&G.VFX?.draw){
+    const fade=Math.min(1,(fx.life-fx.t)*3,fx.t*6+.25),bob=Math.sin(now*5+fx.x)*3,P=zPaletteCols(fx.type,fx.pal);
+    ctx.save();ctx.globalAlpha=.85*fade;ctx.strokeStyle=P[3];ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(fx.x,fx.y-18+bob,24,0,TAU);ctx.stroke();ctx.restore();
+    G.VFX.draw(ctx,fx.shape||'star',fx.pal||P,fx.x,fx.y-18+bob,{scale:2.3,alpha:fade,frame:Math.floor(now*10)});
+   }else if(fx.kind==='charge'){
+    const cx=fx.follow?fx.follow.x:fx.x,cy=fx.follow?fx.follow.y:fx.y,k=fx.t/fx.life,P=zPaletteCols(fx.type,fx.pal);
+    ctx.save();ctx.strokeStyle=P[4];ctx.lineWidth=4;ctx.globalAlpha=.85;const r=Math.max(22,fx.r*(1-k*.72));
+    ctx.beginPath();ctx.arc(cx,cy-12,r,0,TAU);ctx.stroke();
+    ctx.strokeStyle=P[2];ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy-12,r*1.18,k*8,k*8+Math.PI*1.3);ctx.stroke();ctx.restore();
+   }
+  }
+  if(c&&!c.dead&&(s.zUntil>s.time||(s.zGuardUntil||0)>s.time)){
+   const activeZ=s.zUntil>s.time,rem=(s.zGuardUntil||0)-s.time;
+   if(!activeZ&&rem<.5&&Math.floor(rem*16)%2===1)return;
+   const P=zPaletteCols(c.mon?.types?.[0],s.zPal),spin=now*(activeZ?3.2:1.6),rad=activeZ?36:30;
+   ctx.save();ctx.translate(c.x,c.y-16);
+   ctx.globalAlpha=activeZ?.9:.75;ctx.strokeStyle=activeZ?P[3]:'#ffe478';ctx.lineWidth=activeZ?3.5:2.5;
+   ctx.beginPath();for(let i=0;i<=8;i++){const a=spin+i*TAU/8,px=Math.cos(a)*rad,py=Math.sin(a)*rad*.78;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();
+   ctx.globalAlpha=activeZ?.45:.22;ctx.fillStyle=activeZ?P[2]:'#fff199';ctx.beginPath();ctx.ellipse(0,0,rad*.9,rad*.7,0,0,TAU);ctx.fill();
+   if(activeZ){ctx.globalAlpha=.95;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,rad*1.12,spin*-1.5,spin*-1.5+Math.PI*1.2);ctx.stroke();}
+   ctx.restore();
+  }
+ }
  function finishBattle(){
   if(!active())return;const f=profile(),s=state();
   if(f.bankDamage){run().leaderGold=(run().leaderGold||0)+Math.min(2,Math.floor((s.teamKills||0)/20));run().gold+=Math.min(2,Math.floor((s.teamKills||0)/20));}
   if(f.endHeal)for(const p of actors())if(!p.dead)p.heal((p.maxHp-p.hp)*f.endHeal);
   if(f.endCleanse)for(const p of actors()){p.slowT=0;p.attackDebuffT=0;p.attackDebuff=0;}
-  fields=[];jobs=[];food=[];s.z=null;s.zUntil=0;for(const p of actors())own(p).shield=0;
+  fields=[];jobs=[];food=[];zFxList=[];s.z=null;s.zUntil=0;s.zGuardUntil=0;s.zStart=0;s.zPal=null;for(const p of actors())own(p).shield=0;
  }
  function refreshCost(value){return active()?Math.ceil(value*(profile().shopRefreshFactor||1)):value;}
  function healEvent(p,n){if(team(p)&&n>0){event('heal',n);if(profile().overhealShield&&p.hp>=p.maxHp)shield(p,n*profile().overhealShield);}}
@@ -491,9 +566,9 @@ G.LeaderAbilities=(()=>{
   function description(dex){const d=definition(dex);return d?{definition:d,profile:active()&&dex===captain().dex?profile():d.base,unlocked:G.LeaderMedals.unlocked(dex)}:null;}
  function activate(){return false;} // Filled by the explicit Z dispatch below.
  return {definition,profile,active,state,begin,beginBattle,tick(dt){tick(dt);tickFood(dt);},sync,move,rate,agility,ppCost,regen,xp,allowed,learnPool,legalFixed,
-  factor,onCast,outgoing,penetration,crit,critMultiplier,hit,statusApplied,enemyTick,beforeHurt,incoming,hurt,rescue,killed,finishBattle,refreshCost,healEvent,pickup,slowImmune,phase,extraEliteItems,description,draw,
-  restore(){cachedRun=null;cachedKey='';fields=[];jobs=[];food=[];},
+  factor,onCast,outgoing,penetration,crit,critMultiplier,hit,statusApplied,enemyTick,beforeHurt,incoming,hurt,rescue,killed,finishBattle,refreshCost,healEvent,pickup,slowImmune,phase,extraEliteItems,description,draw,drawAir,zGuardOn,
+  restore(){cachedRun=null;cachedKey='';fields=[];jobs=[];food=[];zFxList=[];},
   activate, get fields(){return fields;},
-  _z:{actors,enemies,captain,state,profile,definition,team,own,zOn,inZ,screenRadius,shield,heal,healTeam,stun,vulnerable,pull,clearShots,direct,blast,percent,budget,field,schedule,synthetic,event,clamp,withoutCharge}
+  _z:{actors,enemies,captain,state,profile,definition,team,own,zOn,inZ,zGuardOn,addFx,screenRadius,shield,heal,healTeam,stun,vulnerable,pull,clearShots,direct,blast,percent,budget,field,schedule,synthetic,event,clamp,withoutCharge}
  };
 })();
