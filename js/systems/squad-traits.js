@@ -122,8 +122,8 @@ G.SquadTraits=(()=>{
   xpProgress=0;squadKillsProgress=0;recruitProgress=0;inXpTrigger=false;
   schemaVersion=G.SquadTraitDefs?.version||'4.0.0';
  }
- function description(p){
-  if(!enabled())return '';const d=def(p);if(!d)return '';const n=value(p),lang=G.I18n.lang,zh={
+ function textFor(d,n){
+  if(!d)return '';const lang=G.I18n.lang,zh={
    indep_heal_allies:'触发技能时，恢复编队前后宝可梦生命，数值为自身最大生命的'+n+'%',
    indep_bond_type_atk:'自身每有10层已激活的属性羁绊，物攻及特攻提高'+n+'%',
    indep_bond_type_def:'自身每有10层已激活的属性羁绊，物防及特防提高'+n+'%',
@@ -136,7 +136,10 @@ G.SquadTraits=(()=>{
   const es={indep_heal_allies:'Al lanzar, cura al aliado anterior y posterior por '+n+'% de los PS máximos propios.',indep_bond_type_atk:'Por cada 10 capas propias de tipo activas, ambos ataques +'+n+'%.',indep_bond_type_def:'Por cada 10 capas propias de tipo activas, ambas defensas +'+n+'%.',indep_bond_class_stat:'Por cada 10 capas propias de oficio activas, agilidad y aguante +'+n+'%.',indep_legendary_all:'Por cada 10 capas propias activas, ambos ataques, ambas defensas, PS y tamaño +'+n+'%.',indep_mythical_revive:'Por cada 50 capas propias activas, obtiene '+n+' resurrecciones por combate con PS completos tras tres segundos.',bond_self:'Vínculos propios activos +'+n+' capas.',bond_adjacent:'Vínculos activos de aliados anterior y posterior +'+n+' capas.',bond_max_type:'El vínculo de tipo activo con más capas recibe '+n+'.',heal_captain:'Recupera '+n+'% de los PS máximos del capitán.',stat_atk_spa:'Aliados anterior y posterior ganan permanentemente '+n+' en ambos ataques.',stat_agi_sta:'Aliados anterior y posterior ganan permanentemente '+n+' de agilidad y aguante.',stat_crit:'Aliados anterior y posterior ganan permanentemente '+n+'% de probabilidad crítica.',gold:'Obtiene '+n+' de oro.',mon_xp:'Obtiene '+n+' EXP Pokémon.',free_refresh:'Obtiene '+n+' renovaciones gratuitas de tienda.'};
   let text=({zh,en,es}[lang]||en)[d.effect]||'';
   const event={day_end:L('Al terminar el día: ','On day end: ','每天结束时，'),rest_end:L('Al terminar el descanso: ','On rest end: ','休息结束时，'),xp_gain_3:L('Cada 3 EXP de entrenador obtenida: ','Every 3 trainer XP gained: ','每获得3点训练家经验，'),kill_30:L('Cada 30 derrotas propias: ','Every 30 own kills: ','自身每击败30个宝可梦，'),squad_kill_90:L('Cada 90 derrotas del equipo: ','Every 90 squad kills: ','小队每累计击败90名敌人，'),recruit_3:L('Cada 3 Pokémon reclutados: ','Every 3 Pokémon recruited: ','每招募3个宝可梦，'),star_up:L('Al ascender un compañero del equipo: ','Whenever a squad companion ranks up: ','队伍宝可梦升星时，')}[d.event];
-  if(event)text=event+text;
+  return event?event+text:text;
+ }
+ function description(p){
+  if(!enabled())return '';const d=def(p);if(!d)return '';let text=textFor(d,value(p));
   if(represented(p)&&d.category==='independent'&&d.effect!=='indep_heal_allies'){
    const key=d.effect==='indep_bond_type_atk'?'atk':d.effect==='indep_bond_type_def'?'defense':d.effect==='indep_bond_class_stat'?'agility':'hp';
    text+=' '+(d.effect==='indep_mythical_revive'?L('Restantes: ','Remaining: ','当前剩余：')+Math.max(0,reviveTotal(p)-state(p).usedRevives):L('Ahora: +','Current: +','当前提升：+')+Number(((factor(p,key)-1)*100).toFixed(2))+'%');
@@ -158,6 +161,6 @@ G.SquadTraits=(()=>{
   actors.forEach((p,i)=>{const st=saved?.states?.[i];records.set(p,{kills:st?.kills||0,usedRevives:0,reviveWait:null,rankEvents:new Set(st?.rankEvents||[]),cache:null});});
  }
  const noop=()=>{},neutral=()=>({factor:1,execute:false,contributions:[]});
- return {snapshot,restore,assign,reset,def,state,weight,value,local,activeTags,layers,adjacent,factor,agilityExtra:()=>0,flat,crit,visualScale,sync,trigger,cast,kill,hurt,tick,restEnd,buyXp:noop,trainerXpGained,finishBattle,recruited,rankUp,merge,beginBattle,description,draw,reviveTotal,absorb:(p,n)=>n,shield:()=>0,pendingWageCount:()=>0,get schemaVersion(){return schemaVersion;},get xpProgress(){return xpProgress;},get squadKillsProgress(){return squadKillsProgress;},get recruitProgress(){return recruitProgress;},
+ return {snapshot,restore,assign,reset,def,state,weight,value,local,activeTags,layers,adjacent,factor,agilityExtra:()=>0,flat,crit,visualScale,sync,trigger,cast,kill,hurt,tick,restEnd,buyXp:noop,trainerXpGained,finishBattle,recruited,rankUp,merge,beginBattle,textFor,description,draw,reviveTotal,absorb:(p,n)=>n,shield:()=>0,pendingWageCount:()=>0,get schemaVersion(){return schemaVersion;},get xpProgress(){return xpProgress;},get squadKillsProgress(){return squadKillsProgress;},get recruitProgress(){return recruitProgress;},
   hit:noop,release:noop,visitShop:noop,dayEnd,beforeHit:neutral,cooldown:()=>1,move:(p,m)=>m,price:base=>base,get coinCarry(){return 0;}};
 })();

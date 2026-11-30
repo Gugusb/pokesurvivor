@@ -39,12 +39,14 @@ G.DexUI = (() => {
     cone: ['Abanico', 'Cone', '扇形']
   };
 
+  let dexMode = 'pokemon'; // 'pokemon' | 'items' | 'bonds'
   let dexGen = 1;       // 'all' | 'mega' | 1..9
   let dexCat = 'all';   // 'all' | 'own' | 'miss' | 'shiny'
   let dexRarity = 'all'; // 'all' | '1'..'5'
   let dexSearch = '';
   let dexSel = null;
   let activeTab = 'overview'; // overview | moves | stats | types | abilities | research
+  let traitPreviewRank = 1; // 1 | 2 | 3
   let viewShiny = false;
   let filterOpen = false;
   let lastRenderedDex = null;
@@ -234,32 +236,112 @@ G.DexUI = (() => {
       if (e.key === 'Escape') {
         G.MenuUI.open();
       } else if (e.key === 'Enter') {
-        const pick = $('dex-pick');
-        if (pick && !pick.disabled) { e.preventDefault(); pick.click(); }
+        if (dexMode === 'pokemon') {
+          const pick = $('dex-pick');
+          if (pick && !pick.disabled) { e.preventDefault(); pick.click(); }
+        }
       } else if (e.key === 'ArrowRight') {
-        e.preventDefault(); stepSelection(1);
+        e.preventDefault();
+        if (dexMode === 'pokemon') stepSelection(1);
+        else G.DexCatalog?.step?.(dexMode, 1);
       } else if (e.key === 'ArrowLeft') {
-        e.preventDefault(); stepSelection(-1);
+        e.preventDefault();
+        if (dexMode === 'pokemon') stepSelection(-1);
+        else G.DexCatalog?.step?.(dexMode, -1);
       }
     });
   }
 
-  function open() {
-    bindKeys();
-    G.UI.show('scr-dex', true);
+  function renderTopNav() {
+    const nav = $('dex-top-nav');
+    const scr = $('scr-dex');
+    if (scr) scr.dataset.dexMode = dexMode;
+    if (!nav) return;
     const s = G.DB.save;
+    const owned = Object.keys(s.owned || {}).filter(d => G.DEX_BY[d]).length;
+    const modes = [
+      { id: 'pokemon', ico: 'ball', label: L('Pokédex', 'Pokémon', '宝可梦图鉴'), count: `${owned}/${G.DEX.length}` },
+      { id: 'items', ico: 'bag', label: L('Objetos', 'Items', '道具图鉴'), count: G.DexCatalog?.itemSummary?.(s) || '' },
+      { id: 'bonds', ico: 'bond', label: L('Vínculos', 'Bonds', '羁绊图鉴'), count: G.DexCatalog?.bondSummary?.() || '' }
+    ];
+    nav.innerHTML = '';
+    const bar = document.createElement('div');
+    bar.className = 'dex-mode-bar';
+    bar.setAttribute('role', 'tablist');
+    bar.setAttribute('aria-label', L('Categorías de enciclopedia', 'Encyclopedia sections', '图鉴一级菜单'));
+    for (const m of modes) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dex-mode-btn' + (dexMode === m.id ? ' on' : '');
+      b.dataset.dexMode = m.id;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(dexMode === m.id));
+      b.innerHTML = `<span class="dex-mode-ico">${G.Icons.html(m.ico, 15)}</span><span>${m.label}</span>${m.count ? `<small translate="no">${m.count}</small>` : ''}`;
+      b.onclick = () => setMode(m.id);
+      bar.appendChild(b);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'dex-top-actions';
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'dex-pill-btn';
+    back.setAttribute('data-back', '');
+    back.innerHTML = '← ' + L('Volver', 'Back', '返回');
+    back.onclick = () => G.MenuUI.open();
+    actions.appendChild(back);
+    nav.append(bar, actions);
+  }
+
+  function setMode(mode) {
+    if (!['pokemon', 'items', 'bonds'].includes(mode) || dexMode === mode) return;
+    dexMode = mode;
+    G.Audio?.sfx?.('select');
+    renderMode();
+  }
+
+  function renderMode() {
+    const scr = $('scr-dex');
+    if (scr) scr.scrollTop = 0;
+    renderTopNav();
+    if (dexMode === 'pokemon') {
+      const fBtn = $('dex-filter-toggle');
+      if (fBtn) fBtn.classList.remove('hidden');
+      $('dex-filters')?.classList.toggle('collapsed', !filterOpen);
+      wireStaticControls();
+      renderAll();
+    } else if (G.DexCatalog?.render) {
+      G.DexCatalog.render(dexMode, {
+        openPokemon: (dex, tab) => open({ mode: 'pokemon', dex, tab }),
+        openCardPacks: () => G.CardPacksUI?.open?.(),
+        onBack: () => G.MenuUI.open()
+      });
+    }
+  }
+
+  function open(opts = {}) {
+    bindKeys();
+    const s = G.DB.save;
+    if (opts && opts.dex != null && G.DEX_BY[opts.dex]) {
+      dexMode = 'pokemon';
+      dexSel = opts.dex;
+      dexGen = G.DEX_BY[opts.dex].gen || 1;
+      if (opts.tab) activeTab = opts.tab;
+    } else if (opts && ['pokemon', 'items', 'bonds'].includes(opts.mode)) {
+      dexMode = opts.mode;
+    } else if (!opts || !opts.keepMode) {
+      dexMode = 'pokemon';
+    }
     if (dexSel === null || !G.DEX_BY[dexSel]) {
       dexSel = s.partner;
       dexGen = G.DEX_BY[s.partner]?.gen || 1;
     }
-    wireStaticControls();
-    renderAll();
+    G.UI.show('scr-dex', true);
+    renderMode();
   }
 
   function wireStaticControls() {
     const search = $('dex-search');
-    if (search && !search.dataset.wired) {
-      search.dataset.wired = '1';
+    if (search) {
       search.oninput = () => {
         dexSearch = search.value;
         $('dex-search-clear')?.classList.toggle('hidden', !dexSearch);
@@ -267,8 +349,7 @@ G.DexUI = (() => {
       };
     }
     const clr = $('dex-search-clear');
-    if (clr && !clr.dataset.wired) {
-      clr.dataset.wired = '1';
+    if (clr) {
       clr.onclick = () => {
         dexSearch = '';
         if (search) search.value = '';
@@ -277,8 +358,7 @@ G.DexUI = (() => {
       };
     }
     const fBtn = $('dex-filter-toggle');
-    if (fBtn && !fBtn.dataset.wired) {
-      fBtn.dataset.wired = '1';
+    if (fBtn) {
       fBtn.onclick = () => {
         filterOpen = !filterOpen;
         fBtn.classList.toggle('on', filterOpen || dexRarity !== 'all');
@@ -286,8 +366,7 @@ G.DexUI = (() => {
       };
     }
     const rnd = $('dex-random');
-    if (rnd && !rnd.dataset.wired) {
-      rnd.dataset.wired = '1';
+    if (rnd) {
       rnd.onclick = () => {
         const vis = visibleList();
         if (!vis.length) return;
@@ -827,6 +906,84 @@ G.DexUI = (() => {
     box.appendChild(footer);
   }
 
+  /* ---------------- 远征队员特性卡片 ---------------- */
+  function buildSquadTraitCard(p) {
+    const def = G.SquadTraitDefs?.forDex?.(p.dex);
+    if (!def) return null;
+    const quality = G.ExpeditionQuality?.quality?.(p.dex) || def.quality || 1;
+    const qColor = G.ExpeditionQuality?.COLORS?.[quality] || '#edf3ff';
+    const rankUnlocked = G.LeagueRank?.allows?.('traits') ?? true;
+    const eventMap = {
+      day_end: L('Fin del día', 'Day End', '每天结束时'),
+      squad_kill_90: L('90 bajas del equipo', '90 Squad Kills', '小队90击杀'),
+      recruit_3: L('3 reclutamientos', '3 Recruits', '招募3伙伴'),
+      xp_gain_3: L('3 EXP entrenador', '3 Trainer XP', '训练家+3经验'),
+      kill_30: L('30 bajas propias', '30 Own Kills', '自身30击杀'),
+      rest_end: L('Fin del descanso', 'Rest End', '休息结束时'),
+      star_up: L('Ascenso de compañero', 'Star Up', '队伍升星时')
+    };
+    const isIndep = def.category === 'independent';
+    const triggerLabel = isIndep
+      ? L('Rasgo independiente', 'Independent', '独立型')
+      : (eventMap[def.event] || def.event);
+    const kindLabel = ['gold', 'mon_xp', 'free_refresh'].includes(def.effect)
+      ? L('Economía', 'Economy', '经济')
+      : ['indep_heal_allies', 'heal_captain', 'stat_atk_spa', 'stat_agi_sta', 'stat_crit'].includes(def.effect)
+        ? L('Apoyo / Buff', 'Support / Buff', '增益支援')
+        : def.effect === 'indep_mythical_revive'
+          ? L('Especial', 'Special', '特殊')
+          : L('Vínculo / Capas', 'Bond / Stack', '羁绊叠层');
+
+    const fmtVal = v => {
+      if (['indep_heal_allies', 'indep_bond_type_atk', 'indep_bond_type_def', 'indep_bond_class_stat', 'indep_legendary_all', 'heal_captain', 'stat_crit'].includes(def.effect)) return v + '%';
+      if (def.effect === 'gold') return v + 'G';
+      if (def.effect === 'mon_xp') return v + ' XP';
+      if (def.effect === 'free_refresh') return v + ' ' + L('ren.', 'ref.', '次');
+      if (def.effect === 'indep_mythical_revive') return v + ' ' + L('veces', 'rev.', '次');
+      if (['bond_self', 'bond_adjacent', 'bond_max_type'].includes(def.effect)) return '+' + v + ' ' + L('capas', 'st.', '层');
+      return '+' + v;
+    };
+
+    const card = document.createElement('div');
+    card.className = 'dex-card dex-squad-trait-card';
+    card.style.setProperty('--q-c', qColor);
+
+    const paint = () => {
+      const rank = Math.max(1, Math.min(3, traitPreviewRank || 1));
+      const vals = def.values || [0, 0, 0];
+      const val = vals[rank - 1] ?? vals[0] ?? 0;
+      const descText = G.SquadTraits?.textFor ? G.SquadTraits.textFor(def, val) : (def.descriptions?.[rank] || '');
+      card.innerHTML = `
+        <div class="dex-card-title dex-trait-head">
+          <div class="dex-trait-title-wrap">
+            <span>${L('Rasgo de compañero en expedición', 'Expedition Squad Trait', '远征队员特性')}</span>
+            <span class="dex-trait-qual" style="color:${qColor};border-color:${qColor}55;background:${qColor}18;">${L(`Calidad ${quality}`, `Quality ${quality}`, `品质 ${quality}`)}</span>
+            <span class="dex-status-tag ${isIndep ? 'ok' : ''}">${triggerLabel}</span>
+            <span class="dex-status-tag">${kindLabel}</span>
+            ${rankUnlocked ? '' : `<span class="dex-status-tag warn">${L('Desbloqueo R3', 'Unlocks R3', 'R3 段位解锁')}</span>`}
+          </div>
+          <div class="dex-trait-stars" role="group" aria-label="${L('Rango de estrella', 'Star rank', '星级预览')}">
+            ${[1, 2, 3].map(r => `<button type="button" class="dex-trait-star-btn${r === rank ? ' on' : ''}" data-trait-rank="${r}" translate="no">${'★'.repeat(r)}</button>`).join('')}
+          </div>
+        </div>
+        <p class="dex-ability-desc dex-trait-desc"></p>
+        <div class="dex-trait-scale-row">
+          ${[1, 2, 3].map(r => `<button type="button" class="dex-mini-pill info dex-trait-scale-pill${r === rank ? ' on' : ''}" data-trait-rank="${r}" translate="no">${'★'.repeat(r)} ${fmtVal(vals[r - 1] ?? 0)}</button>`).join('')}
+        </div>
+        <p class="note" style="margin:7px 0 0;">${L('Compartido por toda la familia evolutiva · Activo en expedición mientras el compañero esté desplegado y vivo.', 'Shared across evolution family · Active in Expedition while deployed and alive.', '同进化家族共享该队员特性；仅在远征中作为队员上阵且存活时生效。')}</p>
+      `;
+      card.querySelector('.dex-trait-desc').textContent = descText;
+      card.querySelectorAll('[data-trait-rank]').forEach(btn => {
+        btn.onclick = () => {
+          traitPreviewRank = +btn.dataset.traitRank;
+          paint();
+        };
+      });
+    };
+    paint();
+    return card;
+  }
+
   /* ---------------- Tab 1: 概览 ---------------- */
   function renderTabOverview(body, p, s, own, inv, rs, diffRows, diffWon) {
     const dex = p.dex;
@@ -919,6 +1076,9 @@ G.DexUI = (() => {
 
     topGrid.append(leftCard, rightCard);
     body.appendChild(topGrid);
+
+    const squadTraitCard = buildSquadTraitCard(p);
+    if (squadTraitCard) body.appendChild(squadTraitCard);
 
     // 中间 4 张彩色斜纹招式卡（初始招式 + 3 个代表池招式）
     const startId = G.startMoveOf(dex);
@@ -1264,6 +1424,9 @@ G.DexUI = (() => {
     topSplit.append(gearCard, megaCard);
     body.appendChild(topSplit);
 
+    const squadTraitCard = buildSquadTraitCard(p);
+    if (squadTraitCard) body.appendChild(squadTraitCard);
+
     // 2. 完整特性勋章 & 队长特性五段卡片
     const abCard = document.createElement('div');
     abCard.className = 'dex-card';
@@ -1385,5 +1548,5 @@ G.DexUI = (() => {
     }
   }
 
-  return { open, selectDex };
+  return { open, selectDex, setMode };
 })();

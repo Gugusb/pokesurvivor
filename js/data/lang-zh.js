@@ -4575,3 +4575,12 @@ G.I18n.addChinese({
   "Klefki añade una elección real de objeto entre tres tras las élites. Xerneas dispone de un rescate de equipo compartido por combate, sin reducir la vida de aliados que siguen en pie.": "钥匙圈在精英通关后额外提供真正的道具三选一；哲尔尼亚斯每战可触发一次全队救援，存活伙伴不会被降低生命值。",
   "Marqué las treinta y siete fichas con pequeñas banderas de colores. Quien cocina ajustó las cuentas; yo aparté un sitio junto a la ventana para que podamos revisar juntos las nuevas rutas.": "我给三十七张特性卡都夹好了彩色小旗。做饭的那家伙算完了账，我在窗边留了个位置，咱们可以慢慢挑下一条路线啦。"
 });
+
+G.I18n.addChinese({
+  "Rasgos de compañero en la Pokédex y nuevos índices de Objetos y Vínculos · v0.43.0-alpha.92": "图鉴新增队员特性与道具/羁绊双图鉴 · v0.43.0-alpha.92",
+  "La ficha de cada Pokémon incorpora ahora su rasgo de compañero en expedición (calidad, condición, categoría y selector interactivo ★ / ★★ / ★★★) tanto en la vista de Resumen como en la pestaña de Habilidades y Equipo.": "宝可梦图鉴在「概览」与「特性装备」中新增远征队员特性展示，支持查看品质、触发条件、类型标签并切换 ★ / ★★ / ★★★ 星级数值。",
+  "La Pokédex estrena un menú superior para alternar entre Pokémon (por defecto), Objetos y Vínculos con el mismo estilo visual en doble columna.": "图鉴顶部新增一级导航菜单，可在「宝可梦图鉴（默认）」「道具图鉴」「羁绊图鉴」之间自由切换，统一沿用双栏展示风格。",
+  "El índice de Objetos reúne objetos activos, pasivos, de paquete, de jefe/grieta, exclusivos de expedición, Cristales Z y Megapiedras con filtros de desbloqueo, búsqueda y acceso directo a paquetes o Pokémon compatibles.": "道具图鉴收录携带主动道具、被动道具、卡包解锁、首领/裂隙专属、远征专属、Z 招式石与 Mega 进化石，支持状态筛选、检索与直达卡包或对应宝可梦。",
+  "El índice de Vínculos reúne los 18 vínculos de tipo, los 9 de oficio y los 15 grupos huevo, con calculadora interactiva de capas y lista clicable de Pokémon asociados.": "羁绊图鉴收录 18 种属性羁绊、9 种职业羁绊与 15 个蛋组标签，内置层数滑块数值预览器，并支持在关联宝可梦列表点击直跳宝可梦详情。",
+  "Ordené en el mismo escritorio la guía de rasgos de expedición, el catálogo de objetos y la tabla de vínculos para que podamos preparar el equipo antes de zarpar sin andar pasando hojas. Quien cocina conectó hasta el simulador de capas y los enlaces directos a cada compañero; yo solo dejé una tacita tibia al lado por si nos quedamos comparando builds un buen rato.": "我把远征队员特性、道具手册和羁绊图录都摆到同一张图鉴桌面上啦，出发前挑阵容再也不用满柜子翻纸条。做饭的那家伙连层数预览滑块和宝可梦直跳都串好了，我在旁边放了杯温热饮，陪咱们慢慢琢磨新搭配。"
+});

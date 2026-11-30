@@ -34,6 +34,19 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.92 — 2026-11-30
+
+- **宝可梦图鉴新增远征队员特性展示**（`js/systems/squad-traits.js`、`js/ui/dex-ui.js`、`css/pokedex.css`）：
+  - 在 `G.SquadTraits` 提取无全局状态依赖的 `textFor(def, n)` 文案格式化接口，在 `G.DexUI` 概览与特性装备页签中统一展示当前宝可梦家族的远征队员特性。
+  - 卡片展示品质标签、触发时机/独立型分类、效应类型及 R3 段位解锁提示，支持 `★ / ★★ / ★★★` 星级切换预览不同星级下的特性描述与数值。
+- **图鉴一级菜单与道具图鉴 / 羁绊图鉴**（`dev.html`、`js/ui/dex-ui.js`、`js/ui/dex-catalog.js`、`css/pokedex.css`）：
+  - 在图鉴顶部新增一级导航栏 `#dex-top-nav`，支持切换「宝可梦图鉴（默认）」「道具图鉴」「羁绊图鉴」；沿用双栏英雄横幅、悬浮胶囊标签与右侧筛选网格的统一视觉风格，并支持桌面端与手机横/竖屏（含 `#topbar` 安全间距适配）。
+  - **道具图鉴**：汇总 `116` 项道具与携带装备（携带主动道具、常规被动、卡包基础增益、首领/裂隙专属、远征专属、18 种 Z 招式石与 Mega 进化石），支持按解锁状态/首领/远征/叠加规则/子分类筛选、搜索、查看机制详情与获取途径，并支持跳转卡包或对应 Mega 宝可梦图鉴。
+  - **羁绊图鉴**：汇总 `42` 项羁绊（18 种属性羁绊、9 种职业羁绊、15 个种族蛋组），在 `G.SquadBonds` 新增 `describeAt(kind, n, tier)` 共用全段效果格式化；支持层数滑块与预设档位实时预览插值数值，以及在「关联宝可梦」页签点击一键跳转至宝可梦图鉴。
+- **验证**：
+  - `node --test tools/test_squad_traits.cjs`（15/15 通过）；`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 构建导出通过。
+  - 无头 Edge 浏览器端到端实机验证 `/dev.html`、`/`、`/en/`（桌面 `1366×860`、竖屏 `390×844`、横屏 `844×390`）：确认队员特性星级切换、道具图鉴检索与跳转、羁绊图鉴滑块预览与宝可梦跳转及三端排版正常，零 `pageerror`。
+
 ### v0.43.0-alpha.91 — 2026-11-30
 
 - **备战席 4→8 格扩展与两列八格排版**（`js/data/expedition-cards.js`、`js/systems/card-packs.js`、`js/systems/expedition-supplies.js`、`js/systems/squad.js`、`js/ui/squad-ui.js`、`css/expedition.css`）：
