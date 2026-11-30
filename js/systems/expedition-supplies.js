@@ -4,7 +4,8 @@ G.ExpeditionSupplies=(()=>{
   const perks=s=>s?.permanentPerks||{};
   const count=(id,s=run())=>G.Items?.count(s?.captain,id)||0;
   const unlimited=id=>G.Items.BY[id]?.infinite!==false;
-  function snapshot(save){const p=G.CardPacks.normalize(save),v={};for(const d of defs().PERKS)v[d.key]=p.taken[d.id]||0;v.events=Object.fromEntries(defs().EVENTS.map(d=>[d.key,!!p.taken[d.id]]));return v;}
+  function snapshot(save){const p=G.CardPacks.normalize(save),v={};for(const d of defs().PERKS)v[d.key]=p.taken[d.id]||0;v.reserveSlots=(defs().RESERVES||[]).reduce((n,d)=>n+(p.taken[d.id]?1:0),0);v.events=Object.fromEntries(defs().EVENTS.map(d=>[d.key,!!p.taken[d.id]]));return v;}
+  const reserveLimit=(s=run())=>{const save=G.DB?.save;const unlocked=perks(s).reserveSlots!=null?perks(s).reserveSlots:(save&&G.CardPacks?(defs().RESERVES||[]).reduce((n,d)=>n+(G.CardPacks.normalize(save).taken[d.id]?1:0),0):0);return 4+Math.max(0,Math.min(4,unlocked));};
   const maxHp=s=>(G.EconomyConfig.initial.squadHp||100)+2*(perks(s).maxHp||0);
   const jarMax=s=>Math.round(5000*(1+.1*(perks(s).jarCapacity||0)));
   const extraction=s=>1+.05*(perks(s).jarExtraction||0);
@@ -63,5 +64,5 @@ G.ExpeditionSupplies=(()=>{
     if(s.phase!=='peddler'||G.TrainerTalentsUI?.busy)return false;const o=s.merchantOffers?.[index];if(!o||o.sold||s.gold<o.cost)return false;if(!G.Squad.recruit(o.dex,o.moveId,o.rank,{poolCopies:o.poolCopies??1}))return false;s.gold-=o.cost;o.sold=true;return true;
   }
   function leave(s){for(const o of s.merchantOffers||[])s.unitPool.putBack(o);s.merchantOffers=null;s.merchantMode=null;s.itemShopOffers=null;}
-  return {snapshot,perks,maxHp,jarMax,extraction,deposit,begin,restore,canGain,gained,battleEnd,absorb,refreshed,eventEnd,inviteBonus,xpFactor,bossDex,scoutPanel,unlimited,itemPrice,prepareItems,buyItem,premium,merchant,buyMon,leave};
+  return {snapshot,perks,reserveLimit,maxHp,jarMax,extraction,deposit,begin,restore,canGain,gained,battleEnd,absorb,refreshed,eventEnd,inviteBonus,xpFactor,bossDex,scoutPanel,unlimited,itemPrice,prepareItems,buyItem,premium,merchant,buyMon,leave};
 })();

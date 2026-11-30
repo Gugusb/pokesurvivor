@@ -2,35 +2,16 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'data/trait_rework_index.json')),data=JSON.parse(source);
 const ctx=vm.createContext({G:{}});for(const file of ['js/data/pokedex.js','js/data/evolutions.js','js/systems/progression-mon.js','js/data/expedition-quality.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
-const bases={indep_heal_allies:2,indep_bond_type_atk:5,indep_bond_type_def:5,indep_bond_class_stat:5,indep_legendary_all:1,indep_mythical_revive:1,bond_self:2,bond_adjacent:1,bond_max_type:3,heal_captain:20,stat_atk_spa:5,stat_agi_sta:1,stat_crit:1,gold:1,exp:1.5,mon_xp:200,free_refresh:1};
-const v3Calc={
-  v3_wage_gold:()=>1,
-  v3_trainer_xp:()=>1,
-  v3_mon_xp:star=>[20,30,40][star-1],
-  v3_xp_jar:star=>[20,30,40][star-1],
-  v3_free_refresh:()=>1,
-  v3_stack_own_class:(star,q,m)=>Math.floor(2*m.star[star]*m.quality[q]+1e-9),
-  v3_stack_own_type1:(star,q,m)=>Math.floor(2*m.star[star]*m.quality[q]+1e-9),
-  v3_stack_adj:(star,q,m)=>Math.floor(1*m.star[star]*m.quality[q]+1e-9),
-  v3_stack_main_class:(star,q,m)=>Math.floor(2*m.star[star]*m.quality[q]+1e-9),
-  v3_stack_max_type:(star,q,m)=>Math.floor(3*m.star[star]*m.quality[q]+1e-9),
-  v3_buff_adj_atk:(star,q,m)=>Math.min(15,Number((4*m.star[star]*m.quality[q]).toFixed(1))),
-  v3_buff_adj_agi:(star,q,m)=>Math.min(18,Number((6*m.star[star]*m.quality[q]).toFixed(1))),
-  v3_buff_adj_def:(star,q,m)=>Math.min(20,Number((6*m.star[star]*m.quality[q]).toFixed(1))),
-  v3_buff_adj_heal:()=>2,
-  v3_buff_adj_shield:star=>[3,4,5][star-1],
-  v3_buff_adj_pp:()=>1
-};
-const conditions=new Set(['battle_end','rest_end','buy_xp','xp_gain_3','cast_100','kill_30','star_up','battle_win_2','battle_win_3','battle_start','cast_6','cast_20','cast_25','cast_30','cast_80','kill_15','kill_20']),seen=new Set(),roots=new Set();
+const bases={indep_heal_allies:2,indep_bond_type_atk:5,indep_bond_type_def:5,indep_bond_class_stat:5,indep_legendary_all:1,indep_mythical_revive:1,bond_self:2,bond_adjacent:1,bond_max_type:3,heal_captain:20,stat_atk_spa:5,stat_agi_sta:1,stat_crit:1,gold:1,mon_xp:200,free_refresh:1};
+const conditions=new Set(['day_end','rest_end','xp_gain_3','kill_30','squad_kill_90','recruit_3','star_up']),seen=new Set(),roots=new Set();
 for(const f of data.families){
  assert.ok(!roots.has(f.rootDex),'duplicate root');roots.add(f.rootDex);assert.equal(f.quality,ctx.G.ExpeditionQualityMap[f.rootDex]);
  assert.ok(f.category==='independent'||f.category==='conditional');assert.ok(f.category==='independent'||conditions.has(f.conditionId),'unknown condition '+f.conditionId);
  const eff=f.effectId||f.traitId;
- const isV3=Object.hasOwn(v3Calc,eff);
- assert.ok(isV3||bases[eff]!=null,'unknown effect '+eff);
- if(f.quality===5)assert.ok(!isV3,'Q5 families must remain frozen: '+f.rootDex);
+ assert.ok(bases[eff]!=null,'unknown effect '+eff);
+ if(f.quality===5&&f.category==='conditional')assert.ok(['stat_agi_sta','stat_crit'].includes(eff),'Q5 conditional must remain untouched: '+f.rootDex);
  for(let star=1;star<=3;star++){
-  const n=isV3?v3Calc[eff](star,f.quality,data.meta.modifiers):Math.floor(bases[eff]*(['rest_end','star_up'].includes(f.conditionId)?2:1)*data.meta.modifiers.star[star]*data.meta.modifiers.quality[f.quality]+1e-9);
+  const n=Math.floor(bases[eff]*(['rest_end','star_up'].includes(f.conditionId)?2:1)*data.meta.modifiers.star[star]*data.meta.modifiers.quality[f.quality]+1e-9);
   assert.equal(f.values[star-1],n,'star '+star+' mismatch for root '+f.rootDex+' ('+eff+')');assert.ok(f.descriptionsByStar[star]);
  }
  for(const m of f.members){assert.ok(!seen.has(m.dex),'duplicate species');seen.add(m.dex);assert.equal(ctx.G.MonProgression.rootFor(m.dex),f.rootDex);}

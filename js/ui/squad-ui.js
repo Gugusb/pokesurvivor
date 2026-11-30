@@ -136,7 +136,7 @@ G.SquadUI=(()=>{
     const warehouse=node('section','squad-warehouse');
     const label=node('div','squad-warehouse-label');label.append(node('h3','',L('Reserva de compañeros','Companion reserves','候补仓库')+' '+G.Squad.reserves().length+' / '+G.Squad.RESERVE_LIMIT));
     warehouse.append(label);
-    const strip=node('div','squad-warehouse-strip'),reserve=G.Squad.reserves();strip.dataset.squadDrop='bench';strip.style.setProperty('--reserve-rows',G.Squad.RESERVE_LIMIT);
+    const strip=node('div','squad-warehouse-strip'),reserve=G.Squad.reserves();strip.dataset.squadDrop='bench';strip.style.setProperty('--reserve-rows',Math.max(1,Math.ceil(G.Squad.RESERVE_LIMIT/2)));
     for(let i=0;i<G.Squad.RESERVE_LIMIT;i++){const slot=node('div','squad-reserve-slot');slot.dataset.squadDrop='bench';slot.dataset.reserveSlot=i;if(reserve[i])slot.append(unit(reserve[i],true));else slot.append(node('div','squad-bench-empty','+ '+L('Reserva','Reserve','候补空位')));strip.append(slot);}warehouse.append(strip);list.append(warehouse);strip.scrollTop=scrollState.warehouse;
     const finish=node('div','squad-finish');finish.append(button(canEdit()?L('Formación lista','Formation ready','完成编队'):L('Volver al combate','Return to battle','返回战斗'),close,'btn gold'));list.append(finish);
   }

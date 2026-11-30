@@ -622,7 +622,7 @@ function createApp(opts = {}) {
     }
     if(route==='/packs/action'){
       const result=atomic(()=>{const old=saved(u.uid);if(b.rev!==old.rev)throw fail(409,'Save changed on another device. Reload before continuing.');const s=old.save;
-        try{switch(b.action){case 'draw':G.CardPacks.draw(s,Math.random,b.pack||'beginner',b.token===true);break;case 'choose':G.CardPacks.choose(s,b.seq,b.index);break;case 'toggle':G.CardPacks.toggle(s,b.id);break;case 'theme':G.CardPacks.equip(s,b.id);break;default:throw Error('Invalid pack action');}}catch(e){throw fail(400,e.message);}
+        try{switch(b.action){case 'draw':if(b.count===100)G.CardPacks.drawBulk(s,Math.random,b.pack||'beginner',100);else if(b.count===10)G.CardPacks.drawMany(s,Math.random,b.pack||'beginner',b.token===true);else G.CardPacks.draw(s,Math.random,b.pack||'beginner',b.token===true);break;case 'choose':G.CardPacks.choose(s,b.seq,b.index);break;case 'toggle':G.CardPacks.toggle(s,b.id);break;case 'theme':G.CardPacks.equip(s,b.id);break;default:throw Error('Invalid pack action');}}catch(e){throw fail(400,e.message);}
         if(s.tickets.t1>1e7||s.abilityGems>1e8)throw fail(400,'Wallet limit reached');return save(u.uid,s);});return json(res,200,result);
     }
     if (route === "/offline") {

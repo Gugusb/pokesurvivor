@@ -133,6 +133,7 @@
     },
     {
       "id": "silver_exp_share",
+      "enabled": false,
       "tier": "silver",
       "category": "ECONOMY",
       "name": {
@@ -1884,6 +1885,7 @@
     },
     {
       "id": "ultra_reroll_master",
+      "enabled": false,
       "tier": "ultra",
       "category": "ECONOMY",
       "name": {

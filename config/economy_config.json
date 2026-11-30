@@ -272,7 +272,7 @@
     "squadHp": 100
   },
   "compatibility": {
-    "mergeCopies": 2,
+    "mergeCopies": 3,
     "maxRank": 3,
     "shopSellsItems": false,
     "enableMega": false,

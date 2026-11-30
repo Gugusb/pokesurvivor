@@ -22,6 +22,10 @@ G.ExpeditionCards=(()=>{
     ['jarExtraction',10,'经验提取','XP Extraction','经验罐提取量+5%。','XP jar withdrawal amount +5%.','book'],
     ['inviteChance',10,'伙伴亲和','Companion Affinity','全歼后的邀请概率+1%。','Full-clear invitation chance +1%.','ball']
   ].map(([key,max,zh,en,dzh,den,icon])=>({id:'expedition:'+key,kind:'expedition',key,max,name:name(zh,en),desc:name(dzh,den),icon}));
+  const RESERVES=[1,2,3,4].map(n=>{
+    const rom=['I','II','III','IV'][n-1];
+    return permission('expedition:reserve:'+n,'reserve:'+n,name('候补扩充 '+rom,'Reserve Expansion '+rom,'Reserva Ampliada '+rom),name('远征候补仓库格子 +1（基础 4 格，集齐 4 张共 8 格）。','Increase expedition reserve slots by +1 (base 4, up to 8 with all 4 cards).','Aumenta la reserva de expedición en +1 (base 4, hasta 8).'),'cards');
+  });
   const ITEMS=[
     ['campkit','急救背包','Camp Kit','战后恢复队长25%已损生命。','After battle, restore 25% of captain missing HP.',false,'heart'],
     ['talentseal','灵感印章','Inspiration Seal','强化下一张选中的潜能，随后消耗。','Enhance the next selected talent, then consume.',false,'medal3'],
@@ -33,7 +37,7 @@ G.ExpeditionCards=(()=>{
     ['interestbond','联盟存折','League Passbook','远征唯一首领道具：战斗结算时按开战金币每10G获得1G利息（上限5G）。','Unique expedition Boss item: battle settlements grant 1G interest per 10G held at battle start (cap 5G).',false,'coin',true]
   ].map(([id,zh,en,dzh,den,infinite,icon,boss])=>({id,name:name(zh,en),desc:name(dzh,den),icon,infinite,boss:!!boss,expeditionOnly:true}));
   const EVENTS=[permission('event:item-shop','item-shop',name('道具商店','Supply Shop'),name('解锁道具商店事件。','Unlock supply-shop events.'),'bag'),permission('event:peddler','peddler',name('流浪商人','Wandering Merchant'),name('解锁流浪商人事件。','Unlock wandering-merchant events.'),'coin')];
-  return {TYPES,SKILLS,FRUITS,PERKS,ITEMS,EVENTS};
+  return {TYPES,SKILLS,FRUITS,PERKS,RESERVES,ITEMS,EVENTS};
 })();
 if(G.Items){
   for(const d of G.ExpeditionCards.ITEMS){const it={id:d.id,name:d.name.es,desc:d.desc.es,unlock:true,icon:d.icon,infinite:d.infinite,boss:!!d.boss,expeditionOnly:true};G.Items.LIST.push(it);G.Items.BY[it.id]=it;G.I18n.add({[d.name.es]:d.name.en,[d.desc.es]:d.desc.en});G.I18n.addChinese({[d.name.es]:d.name.zh,[d.desc.es]:d.desc.zh});}

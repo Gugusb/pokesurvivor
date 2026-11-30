@@ -30,7 +30,7 @@ G.TrainerTalents=(()=>{
  }
  function eligible(s,p,tierOverride=null){
   const tiers=tierOverride?[tierOverride]:allowedTiers(p);
-  return catalogue().filter(d=>permitted(d,s)&&tiers.includes(d.tier)&&!p.seen.includes(d.id)&&!(d.unique&&has(d.id,s)));
+  return catalogue().filter(d=>permitted(d,s)&&tiers.includes(d.tier)&&!p.seen.includes(d.id)&&!has(d.id,s));
  }
  function affinity(d,s){
   const cap=s.captain,types=new Map();for(const p of G.Squad?.actors?.()||[cap])for(const type of p.mon.types)types.set(type,(types.get(type)||0)+1);
@@ -69,9 +69,9 @@ G.TrainerTalents=(()=>{
   s.talentRecentSeen=[...(s.talentRecentSeen||[]),...p.offers].slice(-9);
   return p.offers.map(by);
  }
- function current(s=run()){ensure(s);const p=s?.pendingTalentPicks[0];if(!p)return null;if(p.offers?.some(id=>!permitted(by(id),s))){p.seen=p.seen.filter(id=>!p.offers.includes(id));p.offers=null;}if(!p.offers)deal(s,p);return p;}
- function canReroll(s=run()){const p=current(s);return !!p&&s.talentRerolls>0&&eligible(s,p).length>=3;}
- function reroll(s=run(),serial,rng=Math.random){const p=current(s);if(!p||p.serial!==serial||!canReroll(s))return false;const cards=deal(s,p,rng);if(!cards)return false;s.talentRerolls--;return true;}
+ function current(s=run()){ensure(s);const p=s?.pendingTalentPicks[0];if(!p)return null;if(p.offers?.some(id=>!permitted(by(id),s)||has(id,s))){p.seen=p.seen.filter(id=>!p.offers.includes(id));p.offers=null;}if(!p.offers)deal(s,p);return p;}
+ function canReroll(s=run(),index=0){const p=current(s);return !!p&&s.talentRerolls>0&&eligible(s,p).length>=1&&(index==null||Number.isInteger(index)&&index>=0&&index<(p.offers?.length||0));}
+ function reroll(s=run(),serial,index=0,rng=Math.random){if(typeof index==='function'){rng=index;index=0;}const p=current(s);if(!p||p.serial!==serial||!canReroll(s,index))return false;let pool=eligible(s,p);if(!pool.length)return false;const odds=p.mixedTiers&&p.targetLevel?cfg()?.levelDropOdds?.[p.targetLevel]:null;if(odds){const slotTier=rollTier(odds,rng),tierPool=pool.filter(d=>d.tier===slotTier);if(tierPool.length)pool=tierPool;}const others=p.offers.filter((_,i)=>i!==index).map(by).filter(Boolean),card=weighted(pool,s,rng,others);if(!card)return false;p.offers[index]=card.id;p.seen.push(card.id);if(p.mixedTiers){p.tier=p.offers.map(by).filter(Boolean).reduce((best,d)=>(TIER_RANK[d.tier]||0)>(TIER_RANK[best]||0)?d.tier:best,card.tier);}s.talentRecentSeen=[...(s.talentRecentSeen||[]),card.id].slice(-9);s.talentRerolls--;return true;}
  function moveChoices(s=run()){const p=s.captain;return G.Moves.poolFor(p.mon).filter(id=>!p.hasMove(id)&&!p.banned?.has(id));}
  function applyMove(s,id,slot,level=3){const p=s.captain;if(!moveChoices(s).includes(id))return false;if(p.slots.length>=p.maxMoves){if(!Number.isInteger(slot)||!p.slots[slot])return false;const removed=p.slots[slot];for(const m of removed)G.Projectiles.clearOrbs(p,m.id);p.moves=p.moves.filter(m=>!removed.includes(m));p.slots.splice(slot,1);}p.addMove(id);const m=p.moves.find(m=>m.id===id);while(m.lvl<Math.min(level,m.def.maxLvl))G.Moves.levelUp(m);p.active=Math.min(p.active,p.slots.length-1);G.Squad.refresh();return true;}
  function grantType(s,type){
@@ -80,7 +80,7 @@ G.TrainerTalents=(()=>{
  }
  function receiveGifts(s=run()){ensure(s);if(s.phase==='combat')return;for(let i=s.talentGifts.length-1;i>=0;i--){const gift=s.talentGifts[i];if(G.Squad.canRecruit(gift.dex)&&G.Squad.recruit(gift.dex,null,1,{poolCopies:0}))s.talentGifts.splice(i,1);}}
  function choose(s,serial,id,options={}){
-  const p=current(s),d=choiceDefinition(s,id);if(!p||p.serial!==serial||!p.offers?.includes(id)||!d)return false;
+  const p=current(s),d=choiceDefinition(s,id);if(!p||p.serial!==serial||!p.offers?.includes(id)||!d||has(id,s))return false;
   if(d.effects.promptMoveDraft&&!applyMove(s,options.moveId,options.slot,d.effects.draftMoveLevel||3))return false;
   s.pendingTalentPicks.shift();const inst={id,tier:d.tier||p.tier,acquiredAtLevel:p.targetLevel,day:s.day,timestamp:Date.now(),enhanced:!!d.enhanced};if(d.enhanced)G.Items.remove(s.captain,'talentseal');s.trainerTalents.push(inst);
   const e=d.effects;if(e.instantGold)s.gold+=e.instantGold;if(e.freeRefreshes)s.talentFreeRefreshes=(s.talentFreeRefreshes||0)+e.freeRefreshes;if(e.grantRerolls)s.talentRerolls+=e.grantRerolls;if(e.nextShopThreeStarCharges){s.talentThreeStarCharges=(s.talentThreeStarCharges||0)+e.nextShopThreeStarCharges;s.talentThreeStarMaxQ=Math.max(s.talentThreeStarMaxQ||0,e.nextShopThreeStarMaxQuality||3);}

@@ -1,7 +1,8 @@
 /* Run-only companions. Expedition traits replace legacy primary-type support. */
 G.Squad = (() => {
   let captain=null,roster=[],trail=[],formation=[],level=1,nextId=1,bonus={},still=0,leaderPos=null,gathering=false;
-  const RESERVE_LIMIT=4;
+  const mergeNeed=()=>Math.max(2,G.EconomyConfig?.compatibility?.mergeCopies||3);
+  const reserveLimit=()=>{const s=G.Expedition?.run;if(G.ExpeditionSupplies?.reserveLimit)return G.ExpeditionSupplies.reserveLimit(s);const save=G.DB?.save,cards=G.ExpeditionCards?.RESERVES||[];const unlocked=save&&G.CardPacks?cards.reduce((n,d)=>n+(G.CardPacks.normalize(save).taken[d.id]?1:0),0):0;return 4+Math.max(0,Math.min(4,unlocked));};
   const starSnapshot=p=>({dex:p.dex,spriteDex:p.spriteDex,shiny:!!p.shiny,rank:p.isSquadMember?p.rank:p.trainerRank||1,name:p.mon.name});
   const showRankUp=(before,p)=>G.SquadUI?.rankUp?.(before,starSnapshot(p));
   const support={
@@ -32,7 +33,7 @@ G.Squad = (() => {
       dex=G.ExpeditionRules.formForRank(dex,rank);
       const perks=G.Upgrades.perks(G.DB.upgradesOf(dex)),iv=G.MonProgression.normalizeIV(G.DB.save?.owned?.[dex]?.iv);super(G.DEX_BY[dex],perks,false,dex,iv);
       this.isSquadMember=true;this.squadId=nextId++;this.rank=rank;this.ability=null;this.activeItem=null;
-      this.poolCopies=(G.EconomyConfig?.compatibility.mergeCopies||2)**(rank-1);
+      this.poolCopies=mergeNeed()**(rank-1);
       this.megaState=null;this.zState=null;this.x=captain?.x||0;this.y=captain?.y||0;this.permanentGrowth={...(perks.statGrowth||{})};
       const ids=G.Moves.poolFor(this.mon),fixed=G.FIXED_SKILLS?.[dex];this.addMove(moveId&&(moveId===fixed||ids.includes(moveId))?moveId:(fixed||G.Moves.startFor(this.mon)));
       const legal=G.LeaderAbilities?.legalFixed(this.mon,this.moves[0].id);if(legal&&legal!==this.moves[0].id){this.moves=[];this.slots=[];this.addMove(legal);}this.moveId=this.moves[0].id;G.SquadTraits?.assign(this);rankMove(this);G.ExpeditionQuality?.sync(this);this.invuln=1;
@@ -81,20 +82,35 @@ G.Squad = (() => {
     G.Sprites.preload([dex]);
   }
   function consolidate(){
-    let merged=true;while(merged){merged=false;
-      for(let i=0;i<roster.length&&!merged;i++)for(let j=i+1;j<roster.length;j++){
-        const a=roster[i],b=roster[j];if(G.MonProgression.rootFor(a.dex)!==G.MonProgression.rootFor(b.dex)||a.rank!==b.rank||a.rank>=3)continue;
-        const before=starSnapshot(a),ai=formation.indexOf(a),bi=formation.indexOf(b);if(bi>=0){formation[bi]=ai<0?a:null;if(ai<0){a.x=b.x;a.y=b.y;}}
-        a.poolCopies=(a.poolCopies??2**(a.rank-1))+(b.poolCopies??2**(b.rank-1));a.rank++;a.dead=a.dead&&b.dead;a.hp=a.dead?0:Math.max(a.hp,b.hp,1);G.Projectiles.clearOrbs(b);roster.splice(j,1);evolve(a);rankMove(a);refresh();G.SquadTraits?.merge(a,b);showRankUp(before,a);merged=true;break;
+    const need=mergeNeed(),maxRank=G.EconomyConfig?.compatibility?.maxRank||3;
+    let merged=true;
+    while(merged){
+      merged=false;
+      const groups=new Map();
+      for(const m of roster){
+        if(m.rank>=maxRank)continue;
+        const k=G.MonProgression.rootFor(m.dex)+':'+m.rank;
+        let list=groups.get(k);if(!list){list=[];groups.set(k,list);}
+        list.push(m);
+      }
+      for(const list of groups.values()){
+        if(list.length<need)continue;
+        const picked=list.slice(0,need);
+        picked.sort((x,y)=>{const fx=formation.indexOf(x),fy=formation.indexOf(y);if((fx>=0)!==(fy>=0))return fx>=0?-1:1;if(fx>=0&&fy>=0)return fx-fy;return roster.indexOf(x)-roster.indexOf(y);});
+        const a=picked[0],mats=picked.slice(1),before=starSnapshot(a);
+        for(const b of mats){const bi=formation.indexOf(b);if(bi>=0)formation[bi]=null;G.Projectiles.clearOrbs(b);const ri=roster.indexOf(b);if(ri>=0)roster.splice(ri,1);}
+        a.poolCopies=picked.reduce((sum,m)=>sum+(m.poolCopies??need**(m.rank-1)),0);
+        a.rank++;a.dead=picked.every(m=>m.dead);a.hp=a.dead?0:Math.max(1,...picked.map(m=>m.hp));
+        evolve(a);rankMove(a);refresh();for(const b of mats)G.SquadTraits?.merge(a,b);showRankUp(before,a);merged=true;break;
       }
     }
     refresh();
   }
   function recruit(dex,moveId=null,rank=1,options={}){
     dex=G.ExpeditionRules.formForRank(dex,rank);if(!canRecruit(dex,rank))return null;
-    const p=new Member(dex,rank,moveId);if(options.poolCopies!=null)p.poolCopies=options.poolCopies;p.level=captain.level;roster.push(p);G.ExpeditionGrowth?.sync(p);const slot=formation.indexOf(null);if(slot>=0)formation[slot]=p;consolidate();G.Sprites.preload([dex]);return p;
+    const p=new Member(dex,rank,moveId);if(options.poolCopies!=null)p.poolCopies=options.poolCopies;p.level=captain.level;roster.push(p);G.ExpeditionGrowth?.sync(p);const slot=formation.indexOf(null);if(slot>=0)formation[slot]=p;consolidate();G.Sprites.preload([dex]);G.SquadTraits?.recruited?.(p);return p;
   }
-  function canRecruit(dex,rank=1){dex=G.ExpeditionRules.formForRank(dex,rank);return !!captain&&(!G.LeaderAbilities?.active()||!!G.LeaderAbilities.legalFixed(G.DEX_BY[dex],G.FIXED_SKILLS?.[dex]||G.Moves.startFor(G.DEX_BY[dex])))&&Number.isInteger(rank)&&rank>=1&&rank<=3&&!!G.DEX_BY[dex]&&!!G.SPRITE_META[dex]&&(formation.includes(null)||reserves().length<RESERVE_LIMIT||rank<3&&roster.some(p=>G.MonProgression.rootFor(p.dex)===G.MonProgression.rootFor(dex)&&p.rank===rank));}
+  function canRecruit(dex,rank=1){dex=G.ExpeditionRules.formForRank(dex,rank);const need=mergeNeed(),maxRank=G.EconomyConfig?.compatibility?.maxRank||3,root=G.MonProgression.rootFor(dex),canMerge=rank<maxRank&&roster.filter(p=>G.MonProgression.rootFor(p.dex)===root&&p.rank===rank).length>=need-1;return !!captain&&(!G.LeaderAbilities?.active()||!!G.LeaderAbilities.legalFixed(G.DEX_BY[dex],G.FIXED_SKILLS?.[dex]||G.Moves.startFor(G.DEX_BY[dex])))&&Number.isInteger(rank)&&rank>=1&&rank<=maxRank&&!!G.DEX_BY[dex]&&!!G.SPRITE_META[dex]&&(formation.includes(null)||reserves().length<reserveLimit()||canMerge);}
   function remove(p,sell){const i=roster.indexOf(p);if(i<0)return false;const r=G.Expedition?.run;if(r?.unitPool){if(sell)r.gold+=r.unitPool.sellValue(p);r.unitPool.returnCopies(p.dex,p.poolCopies??r.unitPool.copies(p.rank));}if(sell)G.SquadTraits?.release(p);const slot=formation.indexOf(p);if(slot>=0)formation[slot]=null;for(const shot of [...G.Projectiles.all()])if(shot.owner===p)G.Projectiles.remove(shot);G.Combat?.clearFields(p);roster.splice(i,1);refresh();return true;}
   const release=p=>remove(p,true);
   const consume=p=>remove(p,false);
@@ -112,7 +128,7 @@ G.Squad = (() => {
     const old=formation.indexOf(p),other=formation[slot];if(old===slot)return false;
     if(old>=0)formation[old]=other;formation[slot]=p;refresh();return true;
   }
-  function bench(p){const i=formation.indexOf(p);if(i<0||reserves().length>=RESERVE_LIMIT)return false;formation[i]=null;refresh();return true;}
+  function bench(p){const i=formation.indexOf(p);if(i<0||reserves().length>=reserveLimit())return false;formation[i]=null;refresh();return true;}
   function swap(p,q){
     if(!roster.includes(p)||!roster.includes(q)||p===q)return false;
     const qi=formation.indexOf(q),pi=formation.indexOf(p);if(qi>=0)return place(p,qi);if(pi>=0)return place(q,pi);
@@ -174,6 +190,6 @@ G.Squad = (() => {
   function tags(p){return {types:p.mon.types,eggs:G.EGG_GROUPS[p.dex]||[15],skill:G.SquadBonds.group(p.moves[0]?.kind)};}
   function talent(p){if(G.SquadTraits){const d=G.SquadTraits.def(p);return {...d,name:'',description:G.SquadTraits.description(p)};}const [key,value,name]=support[p.mon.types[0]]||support.normal;return {key,value:value*p.rank,name};}
   function restore(members,slots,savedLevel){roster=members;formation=slots.map(id=>members.find(p=>p.squadId===id)||null);level=savedLevel;nextId=Math.max(0,...members.map(p=>p.squadId))+1;trail=[{x:captain.x,y:captain.y}];resetFollow();}
-  return {restore,refresh,begin,reset,recruit,canRecruit,release,consume,promote,RESERVE_LIMIT,buffTargets,consolidate,reorder,place,bench,swap,reserves,upgrade,syncTrainer,tick,recover,deployed,actors,growth,tags,talent,support,Member,rankMove,
-    get gathering(){return gathering;},get active(){return !!captain;},get roster(){return roster;},get formation(){return formation.slice();},get shopLevel(){return level;},get capacity(){return capacity();}};
+  return {restore,refresh,begin,reset,recruit,canRecruit,release,consume,promote,buffTargets,consolidate,reorder,place,bench,swap,reserves,upgrade,syncTrainer,tick,recover,deployed,actors,growth,tags,talent,support,Member,rankMove,
+    get RESERVE_LIMIT(){return reserveLimit();},get gathering(){return gathering;},get active(){return !!captain;},get roster(){return roster;},get formation(){return formation.slice();},get shopLevel(){return level;},get capacity(){return capacity();}};
 })();

@@ -34,6 +34,22 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.91 — 2026-11-30
+
+- **备战席 4→8 格扩展与两列八格排版**（`js/data/expedition-cards.js`、`js/systems/card-packs.js`、`js/systems/expedition-supplies.js`、`js/systems/squad.js`、`js/ui/squad-ui.js`、`css/expedition.css`）：
+  - 在「长征之路」卡包新增 4 张备战扩展卡 `expedition:reserve:1..4`（单卡 +1 备战上限，4 张全部解锁后由初始 4 格升至 8 格）。
+  - `G.Squad.reserveLimit()` 动态读取当前局远征补给 `reserveLimit`（4–8），并调整 `.squad-warehouse-strip` 为 2 列多行紧凑布局以容纳两列八个备战格。
+- **卡包九折百连随机直抽**（`js/systems/card-packs.js`、`server/server.cjs`、`js/ui/card-packs-ui.js`、`css/style.css`）：
+  - 新增 `G.CardPacks.drawBulk(s, rng, id, 100)` 与服务端 `/api/packs/action` `count === 100` 支持：按 `Math.floor(price * count * 0.9)` 原子扣费，若剩余卡数不足 100 则抽取剩余全部；直接随机抽取不进入三选一队列，并在 UI 中展示集中汇总回执 `.pack-bulk-receipt`。
+- **宝可梦升星三合一改造**（`config/economy_config.json`、`js/systems/squad.js`、`js/systems/expedition.js`）：
+  - 将 `mergeCopies` 由 `2` 调整为 `3`；`G.Squad.consolidate()`、`canRecruit()` 与 `Member.poolCopies`（`1 / 3 / 9`）及商店「可合成升星」标记（需已持有至少 `mergeCopies - 1 = 2` 个同名同星同伴）统一适配三合一。
+- **训练家潜能池与单卡刷新改造**（`config/trainer_talents.json`、`js/systems/trainer-talents.js`、`js/ui/trainer-talents-ui.js`、`css/trainer-talents.css`）：
+  - 禁用 `silver_exp_share`（「战斗经验值+1」）与 `ultra_reroll_master`（「有概率刷新更高品质宝可梦」），生效潜能池共 `57` 个；全潜能强制单局持有上限 `1`，获取后在后续刷新与升级发牌中不再出现。
+  - 重构 `G.TrainerTalents.reroll(s, serial, index, rng)` 与单卡刷新按钮（支持 `Shift+1/2/3` 快捷键），仅重随指定的单张潜能槽位并维持原槽位顺序。
+- **队员特性解耦重构 v4.0.0 与 Buff -20% 并入 Stacker**（`docs/TRAIT_DECOUPLING_PROPOSAL.md`、`data/trait_rework_index.json`、`js/data/trait-rework.js`、`js/data/squad-traits.js`、`js/systems/squad-traits.js`、`docs/TRAIT_CATALOG.md`、`tools/import_trait_rework.cjs`、`tools/export_squad_traits.cjs`）：
+  - 移除训练家经验条件收益及原 Plan B 的 `v3_*` 16 套条件模板；确立 7 类正交触发条件（每类严格 49 个家族：`day_end` ×1、`squad_kill_90` ×1、`recruit_3` ×1、`xp_gain_3` ×1、`kill_30` ×1、`rest_end` ×2、`star_up` ×2）与 10 类通用条件收益（经济 `gold`/`mon_xp`/`free_refresh`、叠层 `bond_self`/`bond_adjacent`/`bond_max_type`、Buff `heal_captain`/`stat_atk_spa`/`stat_agi_sta`/`stat_crit`），并保留 6 个独立型特性（`166` 家族 / `244` 物种）。
+  - 将约 20% Buff 家族（`-23` 家族 / `-36` 物种，`114 → 91`）并入 Stacker 叠层类（`154 → 177`，`59/59/59` 均分），保持全图鉴非终端∶终端 `368:141` 家族、`773:193` 物种（`80.02% : 19.98%`）。
+
 ### v0.43.0-alpha.90 — 2026-11-29
 
 - **966 形态 / 509 家族生得技能体系与公有技能池分离**（`tools/generate_innate_skills.cjs`、`js/data/fixed-skills.js`、`js/data/moves.js`、`js/data/support-skills.js`、`js/data/starters.js`、`js/systems/squad.js`、`js/systems/progression-mon.js`、`js/systems/expedition-training.js`、`js/systems/leader-hoenn.js`、`js/systems/leader-sinnoh.js`、`js/systems/leader-unova.js`）：

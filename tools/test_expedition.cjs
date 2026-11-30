@@ -10,18 +10,19 @@ function controller(s){
 function setup(){const s=context('zh',false),g=s.G;for(const f of ['js/core/settings.js','js/data/egg-groups.js','js/entities/projectile.js','js/systems/expedition-rules.js','js/systems/squad.js','js/systems/squad-bonds.js','js/systems/move-control.js','js/systems/move-pp.js'])s.load(f);g.Sprites.preload=noop;g.Sprites.Animator.prototype._start=noop;return s;}
 
 test('run-only recruitment, rank evolution and release never register an unowned species or overwrite collection IVs',()=>{
- const s=setup(),g=s.G,leader=s.player(25);g.Squad.begin(leader);const before=JSON.stringify(g.DB.save.owned);for(let i=0;i<4;i++)g.Squad.recruit(4,'ember');const p=g.Squad.roster[0];assert.equal(p.dex,6);assert.equal(p.rank,3);assert.equal(g.DB.owns(4),false);assert.equal(g.DB.owns(6),false);g.Squad.release(p);assert.equal(JSON.stringify(g.DB.save.owned),before);
+ const s=setup(),g=s.G,leader=s.player(25);g.Squad.begin(leader);const before=JSON.stringify(g.DB.save.owned);for(let i=0;i<9;i++)g.Squad.recruit(4,'ember');const p=g.Squad.roster[0];assert.equal(p.dex,6);assert.equal(p.rank,3);assert.equal(g.DB.owns(4),false);assert.equal(g.DB.owns(6),false);g.Squad.release(p);assert.equal(JSON.stringify(g.DB.save.owned),before);
  g.DB.save.owned[7]={iv:Array(8).fill(31)};const a=g.Squad.recruit(7);close(a.baseHp,g.MonProgression.stats(7,Array(8).fill(31)).hp);g.Squad.release(a);assert.ok(g.DB.save.owned[7].iv.every(n=>n===31));
 });
 
-test('reserve warehouse has four slots, rejects overflow without changes, allows merging when full and release frees a slot',()=>{
- const s=setup(),g=s.G;g.Squad.begin(s.player(4));const team=[6,9,3,26,65,68,94].map(d=>g.Squad.recruit(d));assert.ok(team.every(Boolean));assert.equal(g.Squad.reserves().length,4);assert.equal(g.Squad.roster.length,7);
- assert.equal(g.Squad.recruit(143),null);assert.equal(g.Squad.roster.length,7);assert.equal(g.Squad.bench(team[0]),false);assert.equal(g.Squad.release(g.Squad.actors()[0]),false);
- assert.ok(g.Squad.recruit(94));assert.equal(g.Squad.roster.length,7);assert.equal(g.Squad.roster.find(p=>p.dex===93).rank,2);assert.ok(g.Squad.release(team[3]));assert.equal(g.Squad.reserves().length,3);assert.ok(g.Squad.recruit(143));assert.equal(g.Squad.reserves().length,4);
+test('reserve warehouse has four base slots, rejects overflow, allows 3-to-1 merging when full and release frees a slot',()=>{
+ const s=setup(),g=s.G;g.Squad.begin(s.player(4));const team=[6,9,3,26,65].map(d=>g.Squad.recruit(d));assert.ok(team.every(Boolean));assert.equal(g.Squad.reserves().length,4);assert.equal(g.Squad.roster.length,5);
+ assert.equal(g.Squad.recruit(143),null);assert.equal(g.Squad.roster.length,5);assert.equal(g.Squad.bench(team[0]),false);assert.equal(g.Squad.release(g.Squad.actors()[0]),false);
+ assert.ok(g.Squad.release(team[3]));assert.equal(g.Squad.reserves().length,3);assert.ok(g.Squad.recruit(94));assert.equal(g.Squad.recruit(94),null);
+ assert.ok(g.Squad.release(team[4]));assert.ok(g.Squad.recruit(94));assert.equal(g.Squad.roster.filter(p=>p.rank===2).length,1);assert.ok(g.Squad.recruit(143));assert.equal(g.Squad.reserves().length,4);
 });
 
 test('rank-one, rank-two and rank-three companion attacks use level 2, level 5 and the actual evolved move',()=>{
- const s=setup(),g=s.G;g.Squad.begin(s.player(25));const a=g.Squad.recruit(4,'ember');assert.equal(a.moves[0].lvl,2);g.Squad.recruit(4,'tackle');assert.equal(a.moves[0].lvl,5);assert.equal(a.moves[0].evolved,undefined);g.Squad.recruit(4);g.Squad.recruit(4);assert.equal(a.rank,3);assert.equal(a.moves[0].evolved,true);assert.equal(a.moves[0].name,g.Moves.EVO.ember[0]);assert.ok(a.moves[0].dmg>g.Moves.instance('ember',5).dmg);
+ const s=setup(),g=s.G;g.Squad.begin(s.player(25));const a=g.Squad.recruit(4,'ember');assert.equal(a.moves[0].lvl,2);g.Squad.recruit(4,'tackle');g.Squad.recruit(4,'tackle');assert.equal(a.moves[0].lvl,5);assert.equal(a.moves[0].evolved,undefined);for(let i=0;i<6;i++)g.Squad.recruit(4);assert.equal(a.rank,3);assert.equal(a.moves[0].evolved,true);assert.equal(a.moves[0].name,g.Moves.EVO.ember[0]);assert.ok(a.moves[0].dmg>g.Moves.instance('ember',5).dmg);
  const b=new g.Squad.Member(4,3,'swords-dance');assert.equal(b.moves[0].evolved,true);assert.equal(b.moves[0].stacks,g.Moves.instance('swords-dance',5).stacks*2);
 });
 
@@ -88,10 +89,10 @@ test('cycle transition is a discrete large increase; finite waves have bounded s
 test('recruitment immediately deploys one random legal move at level two, with half agility and half stamina, independent of click controls',()=>{
  const s=setup(),g=s.G,leader=s.player(4);g.Squad.begin(leader);leader.level=17;const p=g.Squad.recruit(6);assert.equal(p.level,17);assert.equal(p.moves.length,1);assert.equal(p.moves[0].lvl,2);assert.ok(g.Moves.poolFor(p.mon).includes(p.moves[0].id));close(p.agilityFor(p.moves[0]),p.agility*.5);close(p.staminaFor(p.moves[0]),p.stamina*.5);close(p.ppIntervalFor(),g.MonProgression.ppInterval(p.stamina*.5));g.Settings.set('castMode','click');assert.equal(g.MoveControl.wants(p,p.moves[0]),true);p.gainXp(100000);assert.equal(p.level,17);assert.equal(p.moves[0].lvl,2);assert.ok(g.Squad.actors().includes(p));
 });
-test('two equal species and equal ranks combine, evolve one stage and never exceed rank three',()=>{
- const s=setup(),g=s.G;g.Squad.begin(s.player(25));for(let i=0;i<2;i++)g.Squad.recruit(4);assert.equal(g.Squad.roster.length,1);assert.equal(g.Squad.roster[0].dex,5);assert.equal(g.Squad.roster[0].rank,2);assert.equal(g.Squad.roster[0].moves[0].lvl,5);const move=g.Squad.roster[0].moves[0].id;
- for(let i=0;i<2;i++)g.Squad.recruit(4);assert.equal(g.Squad.roster.length,1);assert.equal(g.Squad.roster[0].dex,6);assert.equal(g.Squad.roster[0].rank,3);assert.equal(g.Squad.roster[0].moves[0].id,move);assert.equal(g.Squad.roster[0].moves[0].lvl,5);assert.equal(g.Squad.roster[0].moves[0].evolved,true);
- for(let i=0;i<4;i++)g.Squad.recruit(4);assert.equal(g.Squad.roster.length,2);assert.ok(g.Squad.roster.every(p=>p.dex===6&&p.rank===3));
+test('three equal species and equal ranks combine, evolve one stage and never exceed rank three',()=>{
+ const s=setup(),g=s.G;g.Squad.begin(s.player(25));for(let i=0;i<3;i++)g.Squad.recruit(4);assert.equal(g.Squad.roster.length,1);assert.equal(g.Squad.roster[0].dex,5);assert.equal(g.Squad.roster[0].rank,2);assert.equal(g.Squad.roster[0].moves[0].lvl,5);const move=g.Squad.roster[0].moves[0].id;
+ for(let i=0;i<6;i++)g.Squad.recruit(4);assert.equal(g.Squad.roster.length,1);assert.equal(g.Squad.roster[0].dex,6);assert.equal(g.Squad.roster[0].rank,3);assert.equal(g.Squad.roster[0].moves[0].id,move);assert.equal(g.Squad.roster[0].moves[0].lvl,5);assert.equal(g.Squad.roster[0].moves[0].evolved,true);
+ for(let i=0;i<9;i++)g.Squad.recruit(4);assert.equal(g.Squad.roster.length,2);assert.ok(g.Squad.roster.every(p=>p.dex===6&&p.rank===3));
 });
 test('tags include both types, both egg groups, and the actual random skill class',()=>{
  const s=setup(),g=s.G;g.Squad.begin(s.player(25));const p=g.Squad.recruit(6,null,3),t=g.Squad.tags(p);assert.deepEqual(Array.from(t.types),['fire','flying']);assert.deepEqual(Array.from(t.eggs),[1,14]);assert.equal(t.skill,p.moves[0].kind);
@@ -131,8 +132,8 @@ test('drag formation can swap active and reserve partners, leave an empty field 
  assert.ok(g.Squad.place(d,0));assert.equal(g.Squad.formation[0],d);assert.ok(g.Squad.reserves().includes(a));assert.equal(g.Squad.growth(leader,'atk'),0);assert.ok(g.Squad.bench(b));assert.equal(g.Squad.formation[1],null);assert.equal(g.Squad.deployed().length,2);assert.ok(g.Squad.place(a,1));assert.equal(g.Squad.formation[1],a);assert.ok(g.Squad.growth(leader,'atk')>0);assert.ok(g.Squad.swap(c,b));assert.equal(g.Squad.formation[2],b);assert.ok(g.Squad.reserves().includes(c));assert.deepEqual(g.Squad.roster.map(p=>p.squadId),ids);
  assert.equal(g.Squad.place(leader,0),false);assert.equal(g.Squad.place(a,8),false);assert.equal(g.Squad.place(a,-1),false);assert.equal(new Set(g.Squad.deployed()).size,g.Squad.deployed().length);
 });
-test('new recruits fill vacancies, and merging an active copy into a reserve copy preserves its formation slot',()=>{
- const s=setup(),g=s.G;g.Squad.begin(s.player(25));const a=g.Squad.recruit(4);g.Squad.bench(a);g.Squad.recruit(4);assert.equal(g.Squad.roster.length,1);assert.equal(g.Squad.formation[0],a);assert.equal(a.dex,5);assert.equal(a.rank,2);g.Squad.bench(a);const b=g.Squad.recruit(7);assert.equal(g.Squad.formation[0],b);assert.ok(g.Squad.reserves().includes(a));
+test('new recruits fill vacancies, and three-copy merging an active copy into reserve preserves its formation slot',()=>{
+ const s=setup(),g=s.G;g.Squad.begin(s.player(25));const a=g.Squad.recruit(4);g.Squad.bench(a);g.Squad.recruit(4);g.Squad.recruit(4);assert.equal(g.Squad.roster.length,1);assert.equal(g.Squad.formation[0],a);assert.equal(a.dex,5);assert.equal(a.rank,2);g.Squad.bench(a);const b=g.Squad.recruit(7);assert.equal(g.Squad.formation[0],b);assert.ok(g.Squad.reserves().includes(a));
 });
 test('shop border uses all eight IVs and perfect values are red; unregistered species stay white',()=>{
  const g=setup().G,R=g.ExpeditionRules,s={owned:{}};assert.equal(R.border(s,4),'white');for(const [v,color]of [[1,'blue'],[16,'purple'],[25,'orange'],[31,'red']]){s.owned[4]={iv:Array(8).fill(v)};assert.equal(R.border(s,4),color);}

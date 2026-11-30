@@ -53,6 +53,9 @@ test('explicit trained public moves survive same-species merging and evolution i
   const p = g.Squad.recruit(1, 'vine-whip');
   assert.equal(p.moves[0].id, 'vine-whip');
   g.Squad.recruit(1);
+  assert.equal(g.Squad.roster.length, 2);
+  assert.equal(p.rank, 1);
+  g.Squad.recruit(1);
   assert.equal(g.Squad.roster.length, 1);
   assert.equal(p.dex, 2);
   assert.equal(p.rank, 2);
