@@ -1648,19 +1648,88 @@
 }
 
 /* 世代横向条 */
+.dex-gen-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 6px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.dex-gen-arrow {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: #1b2238;
+  color: #dbe6ff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  opacity: .28;
+  pointer-events: none;
+  transition: opacity .15s, background .15s, border-color .15s;
+}
+
+.dex-gen-wrap.has-overflow .dex-gen-arrow {
+  display: inline-flex;
+}
+
+.dex-gen-arrow:hover {
+  background: #2b3656;
+  border-color: rgba(255, 212, 71, .55);
+  color: #fff;
+}
+
+.dex-gen-wrap.can-prev .dex-gen-arrow.prev,
+.dex-gen-wrap.can-next .dex-gen-arrow.next {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 #dex-gens.dex-gen-strip {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 0 10px 7px;
+  padding: 0 2px 5px;
   margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: auto;
-  flex: 0 0 auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(169, 184, 216, .42) rgba(255, 255, 255, .05);
+  cursor: grab;
+  user-select: none;
+}
+
+#dex-gens.dex-gen-strip.dragging {
+  cursor: grabbing;
 }
 
 #dex-gens.dex-gen-strip::-webkit-scrollbar {
-  display: none;
+  height: 5px;
+}
+
+#dex-gens.dex-gen-strip::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, .05);
+  border-radius: 999px;
+}
+
+#dex-gens.dex-gen-strip::-webkit-scrollbar-thumb {
+  background: rgba(169, 184, 216, .42);
+  border-radius: 999px;
+}
+
+#dex-gens.dex-gen-strip::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 212, 71, .6);
 }
 
 #dex-gens.dex-gen-strip .gen-tab {

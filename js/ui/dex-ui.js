@@ -51,6 +51,9 @@ G.DexUI = (() => {
   let filterOpen = false;
   let lastRenderedDex = null;
   let keysBound = false;
+  let genStripWired = false;
+  let savedGenScroll = 0;
+  let genDragSuppressClick = false;
 
   const megaDexes = () => new Set((G.Mega?.LIST || []).map(f => f.dex));
   const genLabel = g => {
@@ -295,14 +298,93 @@ G.DexUI = (() => {
   function setMode(mode) {
     if (!['pokemon', 'items', 'bonds'].includes(mode) || dexMode === mode) return;
     dexMode = mode;
+    savedGenScroll = 0;
     G.Audio?.sfx?.('select');
     renderMode();
+  }
+
+  function updateGenArrows() {
+    const wrap = $('dex-gen-wrap'), tabs = $('dex-gens');
+    if (!wrap || !tabs) return;
+    const maxScroll = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
+    wrap.classList.toggle('has-overflow', maxScroll > 2);
+    wrap.classList.toggle('can-prev', tabs.scrollLeft > 2);
+    wrap.classList.toggle('can-next', maxScroll > 2 && tabs.scrollLeft < maxScroll - 2);
+  }
+
+  function syncGenStrip(ensureActive = true) {
+    const tabs = $('dex-gens');
+    if (!tabs) return;
+    if (savedGenScroll > 0) tabs.scrollLeft = savedGenScroll;
+    if (ensureActive) {
+      const on = tabs.querySelector('.gen-tab.on');
+      if (on && tabs.scrollWidth > tabs.clientWidth + 2) {
+        const tr = tabs.getBoundingClientRect(), or = on.getBoundingClientRect();
+        const relLeft = or.left - tr.left, relRight = or.right - tr.left;
+        if (relLeft < 4) tabs.scrollLeft = Math.max(0, tabs.scrollLeft + relLeft - 8);
+        else if (relRight > tabs.clientWidth - 4) tabs.scrollLeft += (relRight - tabs.clientWidth) + 8;
+        savedGenScroll = tabs.scrollLeft;
+      }
+    }
+    updateGenArrows();
+  }
+
+  function wireGenStrip() {
+    if (genStripWired) { syncGenStrip(false); return; }
+    const tabs = $('dex-gens'), prev = $('dex-gen-prev'), next = $('dex-gen-next');
+    if (!tabs) return;
+    genStripWired = true;
+    const stepBy = dir => {
+      const step = Math.max(140, Math.round(tabs.clientWidth * 0.55));
+      tabs.scrollBy({ left: dir * step, behavior: 'smooth' });
+    };
+    if (prev) prev.onclick = () => stepBy(-1);
+    if (next) next.onclick = () => stepBy(1);
+    tabs.addEventListener('wheel', e => {
+      if (tabs.scrollWidth <= tabs.clientWidth + 2) return;
+      if (Math.abs(e.deltaY) >= Math.abs(e.deltaX) && e.deltaY !== 0) {
+        e.preventDefault();
+        tabs.scrollLeft += e.deltaY;
+        savedGenScroll = tabs.scrollLeft;
+        updateGenArrows();
+      }
+    }, { passive: false });
+    tabs.addEventListener('scroll', () => {
+      savedGenScroll = tabs.scrollLeft;
+      updateGenArrows();
+    }, { passive: true });
+    let dragX = 0, dragScroll = 0, dragging = false, moved = false;
+    tabs.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      dragging = true; moved = false; dragX = e.clientX; dragScroll = tabs.scrollLeft;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - dragX;
+      if (!moved && Math.abs(dx) > 5) { moved = true; tabs.classList.add('dragging'); }
+      if (moved) { tabs.scrollLeft = dragScroll - dx; savedGenScroll = tabs.scrollLeft; updateGenArrows(); }
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false; tabs.classList.remove('dragging');
+      if (moved) { genDragSuppressClick = true; setTimeout(() => { genDragSuppressClick = false; }, 0); }
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    tabs.addEventListener('click', e => {
+      if (genDragSuppressClick) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    window.addEventListener('resize', updateGenArrows, { passive: true });
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(() => requestAnimationFrame(() => syncGenStrip(true))).observe(tabs, { childList: true });
+    }
   }
 
   function renderMode() {
     const scr = $('scr-dex');
     if (scr) scr.scrollTop = 0;
     renderTopNav();
+    wireGenStrip();
     if (dexMode === 'pokemon') {
       const fBtn = $('dex-filter-toggle');
       if (fBtn) fBtn.classList.remove('hidden');
@@ -439,6 +521,7 @@ G.DexUI = (() => {
   function renderGenTabs() {
     const tabs = $('dex-gens');
     if (!tabs) return;
+    savedGenScroll = tabs.scrollLeft;
     const s = G.DB.save;
     const mSet = megaDexes();
     tabs.innerHTML = '';
@@ -467,6 +550,7 @@ G.DexUI = (() => {
       const have = G.DEX.filter(p => p.gen === g && s.owned[p.dex]).length;
       mkTab(g, `<b>${genLabel(g)}</b><small>${have}/${total}</small>`);
     });
+    syncGenStrip(true);
   }
 
   function renderRarityFilters() {

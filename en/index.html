@@ -73,8 +73,8 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="css/style.css?v=cd17c037ec">
-<link rel="stylesheet" href="css/expedition.css?v=cd17c037ec">
+<link rel="stylesheet" href="css/style.css?v=77aaa5561d">
+<link rel="stylesheet" href="css/expedition.css?v=77aaa5561d">
 <link rel="stylesheet" href="css/trainer-talents.css">
 <link rel="stylesheet" href="css/league-rank.css">
 <link rel="stylesheet" href="css/leader-abilities.css">
@@ -560,7 +560,11 @@
         <button type="button" id="dex-filter-toggle" class="dex-tool-btn">Filtrar ▾</button>
         <button type="button" id="dex-random" class="dex-tool-btn">↻ Aleatorio</button>
       </div>
-      <div class="gen-tabs dex-gen-strip" id="dex-gens"></div>
+      <div class="dex-gen-wrap" id="dex-gen-wrap">
+        <button type="button" class="dex-gen-arrow prev" id="dex-gen-prev" aria-label="Scroll left">‹</button>
+        <div class="gen-tabs dex-gen-strip" id="dex-gens"></div>
+        <button type="button" class="dex-gen-arrow next" id="dex-gen-next" aria-label="Scroll right">›</button>
+      </div>
       <div class="filters dex-filter-tray collapsed" id="dex-filters"></div>
       <div class="grid dex-roster-grid" id="dex-grid"></div>
       <div class="dex-roster-foot">
@@ -754,6 +758,6 @@
 <button id="squad-open" class="bag-open squad-open hidden" type="button">♧<kbd>T</kbd></button>
 
 <!-- datos generados -->
-<script defer src="js/app.min.js?v=cd17c037ec"></script>
+<script defer src="js/app.min.js?v=77aaa5561d"></script>
 </body>
 </html>

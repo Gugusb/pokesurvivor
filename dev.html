@@ -567,7 +567,11 @@
         <button type="button" id="dex-filter-toggle" class="dex-tool-btn">Filtrar ▾</button>
         <button type="button" id="dex-random" class="dex-tool-btn">↻ Aleatorio</button>
       </div>
-      <div class="gen-tabs dex-gen-strip" id="dex-gens"></div>
+      <div class="dex-gen-wrap" id="dex-gen-wrap">
+        <button type="button" class="dex-gen-arrow prev" id="dex-gen-prev" aria-label="Scroll left">‹</button>
+        <div class="gen-tabs dex-gen-strip" id="dex-gens"></div>
+        <button type="button" class="dex-gen-arrow next" id="dex-gen-next" aria-label="Scroll right">›</button>
+      </div>
       <div class="filters dex-filter-tray collapsed" id="dex-filters"></div>
       <div class="grid dex-roster-grid" id="dex-grid"></div>
       <div class="dex-roster-foot">

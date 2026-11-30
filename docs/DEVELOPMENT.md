@@ -59,6 +59,16 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.95 — 2026-11-30
+
+- **修复图鉴横向世代／分类条无法查看或翻阅后续世代的问题**（`dev.html`、`css/pokedex.css`、`js/ui/dex-ui.js`）：
+  - 在 `#dex-gens` 外包裹 `#dex-gen-wrap` 并新增左右翻页箭头 `#dex-gen-prev` / `#dex-gen-next`（依据横向溢出自动显隐，左右端点以半透明防抖动占位），同时将原隐藏滚动条改为细长可见横向滚动条。
+  - 为 `#dex-gens` 绑定鼠标滚轮横向滚动（`deltaY -> scrollLeft`）、鼠标左键拖拽平移防误触点击、触摸原生滑动与 `Resize`/`MutationObserver` 自动同步。
+  - 切换筛选条件或选择第 6–9 世代时保留横向滚动位置，并基于 `getBoundingClientRect` 将激活页签自动维持在视口可见范围内（宝可梦、道具、羁绊三大图鉴共用，切换一级模式自动重置至左侧）。
+- **验证**：
+  - `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 构建与 SEO 导出通过（`app.min.js?v=77aaa5561d`）。
+  - 无头 Edge 浏览器实机验证 `/`（`1366×860` 与 `390×844`）：确认鼠标滚轮（`scrollLeft: 0 -> 260`）、左右箭头、点击第 9 世代帕底亚保持可见（`sl: 270`、`firstDex: 906`）以及道具图鉴条溢出箭头均正常，零 `pageerror`。
+
 ### v0.43.0-alpha.94 — 2026-11-30
 
 - **146 项游戏图标全面换新**（`js/ui/icons.js`、`js/data/items.js`、`js/data/starter-items.js`、`js/data/breakthrough-items.js`、`js/data/expedition-cards.js`、`js/data/upgrades.js`、`js/systems/levelup.js`、`js/systems/card-packs.js`、`js/ui/menu.js`、`tools/test_icon_tools.cjs`）：
