@@ -61,6 +61,48 @@ G.Sprites = (() => {
     return c;
   }
 
+  const blacks = new WeakMap();
+  function black(img) {
+    let c = blacks.get(img);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = '#000000';
+    x.fillRect(0, 0, c.width, c.height);
+    blacks.set(img, c);
+    return c;
+  }
+
+  // Precompute desaturated sheets once per image so fainted/downed units never trigger per-frame ctx.filter stalls.
+  const grays = new WeakMap();
+  function gray(img) {
+    let c = grays.get(img);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d');
+    if ('filter' in x) {
+      x.filter = 'grayscale(1)';
+      x.drawImage(img, 0, 0);
+    } else {
+      x.drawImage(img, 0, 0);
+      try {
+        const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+        for (let i = 0; i < p.length; i += 4) {
+          if (!p[i + 3]) continue;
+          const y = (p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114) | 0;
+          p[i] = p[i + 1] = p[i + 2] = y;
+        }
+        x.putImageData(d, 0, 0);
+      } catch (e) { /* keep source image if pixel access is blocked */ }
+    }
+    grays.set(img, c);
+    return c;
+  }
+
   /** ¿Tiene versión shiny? (assets/pokemon/{dex}/s/) */
   function hasShiny(dex) { const m = meta(dex); return !!(m && m.sh); }
 
@@ -89,7 +131,7 @@ G.Sprites = (() => {
   // Hojas en memoria como mucho. Antes no se soltaba ninguna: en partidas de
   // más de una hora pasaban cientos de especies, se llenaba la memoria gráfica
   // y la pantalla se quedaba en negro hasta que el navegador recargaba la página.
-  const MAX_SHEETS = 200, IDLE_MS = 20000;   // ~0,66 MB cada una ya dibujada: ~130 MB
+  const MAX_SHEETS = 420, IDLE_MS = 25000;   // avoids thrashing active Faint/Attack sheets mid-wave
   function evict(now) {
     const old = [...sheets].filter(([, s]) => now - s.at > IDLE_MS).sort((a, b) => a[1].at - b[1].at);
     const drop = old.slice(0, Math.max(sheets.size - Math.floor(MAX_SHEETS * 0.75), 0));
@@ -245,17 +287,18 @@ G.Sprites = (() => {
       }
     }
 
-    /** Dibuja con los pies en (x, y). opts: { flash, alpha } */
+    /** Dibuja con los pies en (x, y). opts: { flash, softFlash, alpha, gray, black, color } */
     draw(ctx, x, y, opts = {}) {
       let m = animMeta(this.dex, this.cur, this.shiny);
-      let s = sheet(this.dex, this.cur, this.shiny);
+      const curSheet = sheet(this.dex, this.cur, this.shiny);
+      let s = curSheet;
       const k = PX * this.scale;
       if (s && !s.ready) {
         // Mientras carga esta animación, enseña Idle si ya está.
         const idle = sheet(this.dex, 'Idle', this.shiny);
         if (idle && idle.ready) { s = idle; m = animMeta(this.dex, 'Idle', this.shiny); }
       }
-      const frame = s === sheet(this.dex, this.cur, this.shiny) ? this.frame : 0;
+      const frame = s === curSheet ? this.frame : 0;
       if (!m || !s || !s.ready) {
         // Respaldo: bolita, por si falta el fichero.
         ctx.fillStyle = opts.color || '#6b7a94';
@@ -269,8 +312,9 @@ G.Sprites = (() => {
       const dx = Math.round(x - m.ax * k), dy = Math.round(y - m.ay * k);
       const prev = ctx.globalAlpha;
       if (alpha < 1) ctx.globalAlpha = prev * alpha;
+      const src = opts.black ? black(s.img) : opts.gray ? gray(s.img) : s.img;
       // Destello: blanco entero (enemigos) o medio blanco encima (tu Pokémon).
-      if (!opts.flash || opts.softFlash) ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
+      if (!opts.flash || opts.softFlash) ctx.drawImage(src, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
       if (opts.flash) {
         if (opts.softFlash) ctx.globalAlpha = prev * alpha * 0.55;
         ctx.drawImage(white(s.img), sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
@@ -279,6 +323,6 @@ G.Sprites = (() => {
     }
   }
 
-  return { PX, meta, themeColors, hasShiny, hovers, white, animMeta, sheet, preload, dirFromAngle, bodyRadius, bodyHeight,
+  return { PX, meta, themeColors, hasShiny, hovers, white, black, gray, animMeta, sheet, preload, dirFromAngle, bodyRadius, bodyHeight,
            drawShadow, Animator, ANIMS, get sheetCount() { return sheets.size; } };
 })();

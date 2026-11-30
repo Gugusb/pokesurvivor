@@ -583,8 +583,8 @@ G.Player = class Player {
     const protection = Math.max(this.invuln, this.dashGuardT);
     const alpha = protection > 0 && !this.dead ? (Math.floor(protection * 18) % 2 ? 0.45 : 1) : 1;
     ctx.save();
-    if(this.squadCaptain||this.isSquadMember){ctx.shadowColor='#49c9ff';ctx.shadowBlur=9;}
-    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });
+    if((this.squadCaptain||this.isSquadMember)&&!this.dead){ctx.shadowColor='#49c9ff';ctx.shadowBlur=9;}
+    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, gray: !!this.dead, color: '#ffcb3d' });
     ctx.restore();
 
     // Arcos de buff alrededor de los pies.

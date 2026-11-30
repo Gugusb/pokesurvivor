@@ -266,11 +266,7 @@ G.UI = (() => {
         ctx.beginPath(); ctx.ellipse(fx, fy, 9 * k, 3.4 * k, 0, 0, 6.2832); ctx.fill();
       }
       if (s.opts.silhouette) {
-        ctx.save();
-        ctx.filter = 'brightness(0)';
-        ctx.globalAlpha = 0.55;
-        s.a.draw(ctx, fx, fy);
-        ctx.restore();
+        s.a.draw(ctx, fx, fy, { black: true, alpha: 0.55 });
       } else {
         s.a.draw(ctx, fx, fy);
       }

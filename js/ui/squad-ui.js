@@ -11,14 +11,16 @@ G.SquadUI=(()=>{
     clearTimeout(rankTimer);rankOverlay?.remove();rankOverlay=null;
     if(!rankQueue.length){const focus=rankFocus?.isConnected?rankFocus:$('journey-upgrade')||$('squad-close');focus?.focus({preventScroll:true});rankFocus=null;return;}
     const {before,after}=rankQueue.shift();if(!rankFocus)rankFocus=document.activeElement;
-    const overlay=node('div','squad-rankup');overlay.id='squad-rankup';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',L('¡Ascenso!','Star up!','升星成功'));overlay.setAttribute('translate','no');overlay.dataset.rank=after.rank;overlay.dataset.dex=after.dex;
+    G.Sprites?.preload?.([before.spriteDex||before.dex,after.spriteDex||after.dex],1500,!!(before.shiny||after.shiny));
+    const overlay=node('div','squad-rankup'+(G.Settings?.get?.('calm')?' rankup-calm':''));overlay.id='squad-rankup';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',L('¡Ascenso!','Star up!','升星成功'));overlay.setAttribute('translate','no');overlay.dataset.rank=after.rank;overlay.dataset.dex=after.dex;
     const card=node('section','squad-rankup-card');card.append(node('small','',L('UN NUEVO PASO','A NEW MILESTONE','伙伴成长时刻')),node('h2','',L('¡Ascenso!','Star up!','升星成功')));
-    const art=node('div','squad-rankup-art'),oldArt=node('div','rankup-before'),newArt=node('div','rankup-after');
-    oldArt.append(portrait(before,150));newArt.append(portrait(after,150));art.append(node('i','rankup-ring'),oldArt,newArt);
+    const art=node('div','squad-rankup-art'),oldArt=node('div','rankup-before'),newArt=node('div','rankup-after'),ring=node('i','rankup-ring'),burst=node('i','rankup-burst');
+    ring.setAttribute('aria-hidden','true');burst.setAttribute('aria-hidden','true');
+    oldArt.append(portrait(before,150));newArt.append(portrait(after,150));art.append(ring,burst,oldArt,newArt);
     card.append(art,node('strong','rankup-stars','★'.repeat(after.rank)),node('b','rankup-name',T(after.name)),node('p','',T(before.name)+' '+('★'.repeat(before.rank))+' → '+T(after.name)+' '+('★'.repeat(after.rank))));
-    const skip=button(L('Continuar','Continue','继续'),showNextRankUp,'btn gold');skip.dataset.sfx='none';card.append(skip);overlay.append(card);document.body.append(overlay);rankOverlay=overlay;G.Audio.sfx('levelup');skip.focus({preventScroll:true});
+    const skip=button(L('Continuar','Continue','继续'),showNextRankUp,'btn gold');skip.dataset.sfx='none';card.append(skip);overlay.append(card);document.body.append(overlay);rankOverlay=overlay;G.UI?.tick?.(0);G.Audio.sfx('levelup');skip.focus({preventScroll:true});
     overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();showNextRankUp();}else if(e.key==='Tab'){e.preventDefault();skip.focus();}};
-    rankTimer=setTimeout(showNextRankUp,1800);
+    rankTimer=setTimeout(showNextRankUp,2400);
   }
   const isOpen=()=>G.UI.isOpen('scr-squad');
   const leader=()=>G.Expedition.run?.captain;

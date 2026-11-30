@@ -59,6 +59,19 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.97 — 2026-11-30
+
+- **修复倒地／晕倒宝可梦导致急剧掉帧**（`js/core/sprites.js`、`js/systems/squad.js`、`js/entities/player.js`、`js/ui/ui.js`）：
+  - 在 `G.Sprites` 新增基于 `WeakMap` 的单次离线图集缓存 `gray(img)` 与 `black(img)`，并在 `Animator.draw` 中直接通过 `opts.gray` / `opts.black` 绘制预处理离屏图集，同时合并重复的 `sheet()` 查询，将图集缓存上限 `MAX_SHEETS` 从 `200` 调整至 `420`（`IDLE_MS = 25000`）以减少激战与 `Faint` 图集频繁驱逐重建。
+  - 移除 `G.Squad.Member.draw(ctx)` 中每帧全画布 `ctx.filter = 'grayscale(1)'` 与 `Player.draw(ctx)` 中倒地状态下仍启用的 `ctx.shadowBlur = 9`，并将 `G.UI.tick` 剪影分支的每帧 `ctx.filter = 'brightness(0)'` 改为复用 `opts.black` 缓存绘制。
+- **修复并强化宝可梦升星动画**（`js/ui/squad-ui.js`、`css/expedition.css`）：
+  - 在 `showNextRankUp()` 弹窗打开时立即预载前后形态精灵表并调用 `G.UI?.tick?.(0)` 完成首帧绘制，新增 `.rankup-burst` 金色星爆光晕与星级弹出动画（`@keyframes rankup-burst` / `rankup-stars`），展示窗口由 `1800ms` 调整为 `2400ms`（支持「继续」与 `Esc` 随时跳过）。
+  - 修复系统开启 `prefers-reduced-motion: reduce` 或游戏内 `calm` 模式时原样式强制隐藏 `.rankup-before` 并禁用全部关键帧导致升星过渡完全消失的问题，改为柔和淡出／淡入过渡（`rankup-calm-out` / `rankup-calm-in`）。
+- **验证**：
+  - `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 构建与导出通过（`app.min.js?v=4310aafcf1`）；`node --test tools/test_pokemon_training.cjs` 9/9 通过。
+  - 无头 Edge 实机对比测试 `/dev.html`（60 帧 `requestAnimationFrame` 均值）：修复前 3 名倒地队友导致单帧耗时由 `9.96ms`（`100.4 FPS`）飙升至 `19.99ms`（`50.0 FPS`）；修复后在 `gray`/`black` 缓存命中下，活体基线 `9.97ms`（`100.3 FPS`）、3 名倒地队友 `10.00ms`（`100.1 FPS`）、倒地队友 + 4 只场内晕倒可捕捉宝可梦 `10.00ms`（`100.0 FPS`），零 `pageerror`。
+  - 实机验证正常模式（`rankup-fuse` / `rankup-reveal` / `rankup-burst` / `rankup-stars`）及 `prefers-reduced-motion: reduce`（`rankup-calm-out` / `rankup-calm-in`，`.rankup-before` 保持可见）与前后画布非零像素绘制。
+
 ### v0.43.0-alpha.96 — 2026-11-30
 
 - **流浪商人特殊招募严格遵循训练家等级品质上限**（`js/systems/unit-pool.js`、`js/systems/expedition-supplies.js`、`js/ui/expedition-market-ui.js`、`tools/test_expedition_supplies.cjs`）：

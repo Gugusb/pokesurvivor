@@ -56,7 +56,7 @@ G.Squad = (() => {
     }
     gainXp(){} // Only the captain receives experience and upgrade choices.
     draw(ctx){
-      ctx.save();if(this.dead){ctx.filter='grayscale(1)';ctx.globalAlpha=.55;}super.draw(ctx);ctx.restore();
+      ctx.save();if(this.dead)ctx.globalAlpha=.55;super.draw(ctx);ctx.restore();
       const w=28,x=this.x-w/2,y=this.y-this.bodyH-12;
       ctx.strokeStyle=G.ExpeditionQuality?.color(this)||'#7addff';ctx.lineWidth=1.5;ctx.strokeRect(x-1,y-1,w+2,5);ctx.fillStyle='#10213c';ctx.fillRect(x,y,w,3);ctx.fillStyle=this.dead?'#8792a4':'#7addff';ctx.fillRect(x,y,w*Math.max(0,this.hp/this.maxHp),3);
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillStyle=this.dead?'#9ca3af':'#bfeeff';ctx.fillText('★'.repeat(this.rank),this.x,y-3);
