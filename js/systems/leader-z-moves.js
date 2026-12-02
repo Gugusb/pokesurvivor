@@ -1,13 +1,20 @@
 /* Expedition Captain Z-Move dispatch.
- * Gen 1 executes Z-moves matched to the captain's Innate Skill (`zMeta`),
- * with long channeling, enlarged coverage, custom Z VFX palettes, and
- * full cast + 2s post-cast captain invulnerability. Gens 2-9 register via registerZ.
+ * All generations (1–9) execute Z-moves matched to the captain's current Innate Skill (`zMeta`),
+ * with long channeling (2.2s–5.3s), enlarged coverage, custom Z VFX palettes, and
+ * full cast + 2s post-cast captain invulnerability. Generation modules register utility/advance hooks via registerZ.
  */
 (()=>{
  const L=G.LeaderAbilities,Z=L._z;
  const {actors,enemies,captain,state,profile,definition,own,addFx,screenRadius,shield,healTeam,stun,vulnerable,pull,clearShots,direct,blast,percent,budget,field,schedule,synthetic}=Z;
- const durations={furyFang:4,tyrantBarrage:3,petalDance:5,butterflyBeam:4,rageFists:4,flameGallop:3,shellSmash:5,harvest:4,parentFury:4,quantumEcho:4,dataOverflow:3,scytheDance:2,bellyDrum:6,outrage:5,genesis:4,psychicStop:2,blizzard:2.5};
- const GEN1_DURATIONS={aura:4.0,cone:3.0,beam:3.0,nova:2.4,melee:2.4,boomerang:2.6,dash:2.2,mine:2.8,chain:5.0,orbit:5.0,trail:4.0,meteor:3.4,projectile:2.4,turret:5.3,buff:3.0};
+ const durations={aura:4.0,cone:3.0,beam:3.0,nova:2.4,melee:2.4,boomerang:2.6,dash:2.2,mine:2.8,chain:5.0,orbit:5.0,trail:4.0,meteor:3.4,projectile:2.4,turret:5.3,buff:3.0};
+ const INNATE_DURATIONS=durations;
+ function resolveEffectiveType(p,d,inn,m){
+  const gen=d?.generation||1;
+  if(gen===4&&d?.root===479&&G.LeaderSinnoh?.applianceType){const app=G.LeaderSinnoh.applianceType();if(app)return app;}
+  if(gen===5&&d?.root===646){const km=G.Expedition?.run?.unovaConfig?.kyurem;if(km==='black')return 'electric';if(km==='white')return 'fire';}
+  if(gen===5&&d?.root===649&&G.Expedition?.run?.unovaConfig?.drive)return G.Expedition.run.unovaConfig.drive;
+  return inn?.type||m?.type||p?.mon?.types?.[0]||'normal';
+ }
  const mPower=(p,n,m)=>n/Math.max(1,(m&&p.attackFor?p.attackFor(m):0)||Math.max(p.atk,p.spa));
  const aimNearest=(p,r=520)=>{const e=G.Projectiles?.nearest?G.Projectiles.nearest(enemies(),p.x,p.y,r):enemies()[0];return e?Math.atan2(e.y-p.y,e.x-p.x):p.aim;};
  let innateMap=null;
@@ -77,18 +84,25 @@
   G.FX?.ring?.(x,y,8,r*.78,st.col,.36,4);
   G.FX?.burst?.(x,y-8,st.col,14,190);
  }
- function runGen1InnateZ(c,d,f){
-  const s=state(),{inn,m}=resolveInnate(c,d);
-  const profileKey=inn?.zMeta?.profile||inn?.kind||m?.kind||'aura';
-  const type=inn?.type||m?.type||c.mon?.types?.[0]||'normal';
-  const pf=inn?.zMeta?.powerFactor||1.2;
-  let bz=budget(c)*.65*(pf/1.2);if(f.overchargeFocus)bz*=1.3;
-  const st=zStyle(type,m),totals=new Map(),dur=GEN1_DURATIONS[profileKey]||3.0;
+ function runInnateZ(c,d,f,hooks={}){
+  const s=state(),{inn,m}=resolveInnate(c,d),gen=d?.generation||1;
+  const profileKey=hooks.profile||inn?.zMeta?.profile||inn?.kind||m?.kind||'aura';
+  const type=hooks.type||resolveEffectiveType(c,d,inn,m);
+  const pf=hooks.powerFactor||inn?.zMeta?.powerFactor||1.2;
+  let bz=budget(c)*.65*(pf/1.2);if(f.overchargeFocus)bz*=1.3;if(hooks.powerScale)bz*=hooks.powerScale;
+  const st=zStyle(type,m),totals=new Map(),dur=INNATE_DURATIONS[profileKey]||3.0;
   s.zPal=st.pal;
-  const extraOpts={vulnerable:f.thrustVulnerable||0,execute:f.executeThreshold||0,poison:m?.poison||0,burn:m?.burn||0};
-  const synBase={type,zFx:true,zPalette:st.pal,bondColor:st.col,phaseWalls:true,zMove:true,visualScale:2.4,leaderStun:m?.leaderStun||0};
+  const genFlags={
+   ...(gen===2?{johtoZ:true}:{}),
+   ...(gen===3?{hoennZ:true}:{}),
+   ...(gen===4?{sinnohZ:true}:{}),
+   ...(gen===5?{sinnohZ:true,unovaZ:true}:{}),
+   ...(gen>=6?{kalosZ:true}:{})
+  };
+  const extraOpts={...genFlags,vulnerable:f.thrustVulnerable||0,execute:f.executeThreshold||0,poison:m?.poison||0,burn:m?.burn||0};
+  const synBase={...genFlags,type,zFx:true,zPalette:st.pal,bondColor:st.col,phaseWalls:true,zMove:true,visualScale:2.4,leaderStun:m?.leaderStun||0};
 
-  triggerGen1Advances(c,f,type,st,totals,bz);
+  if(gen===1)triggerGen1Advances(c,f,type,st,totals,bz);
 
   switch(profileKey){
    case 'aura':{
@@ -362,7 +376,7 @@
     addFx({kind:'domain',follow:c,r,life:dur,type,pal:st.pal,dir:1});
     addFx({kind:'domain',follow:c,r:r*.55,life:dur,type,pal:st.pal,dir:-1});
     clearShots(c.x,c.y,r*1.2);
-    for(const ally of actors()){shield(ally,ally.maxHp*.15,5);healTeam(.03,false);}
+    for(const ally of actors()){shield(ally,ally.maxHp*.15,5);if(!hooks.noBuffHeal)healTeam(.03,false);}
     for(let i=0;i<6;i++){
      schedule(i*.5,()=>{
       if(c.dead)return;
@@ -374,8 +388,9 @@
     break;
    }
   }
-  return dur;
+  return {dur,st,type,bz,totals,extraOpts,synBase,hitCap:(target,raw,cap=bz,opts=extraOpts)=>hitCap(c,target,raw,type,cap,totals,opts),profileKey};
  }
+ function runGen1InnateZ(c,d,f){return runInnateZ(c,d,f).dur;}
 
  function allControl(seconds,opts={}){for(const e of enemies()){if(!opts.noBoss||!e.boss)stun(e,seconds);if(opts.slow)e.applySlow(opts.slow,3);if(opts.weak){e.leaderDamage=.7;e.leaderDamageUntil=state().time+3;}if(opts.pull)pull(e,captain().x,captain().y,opts.pull);}}
  const handlers={
@@ -458,19 +473,18 @@
   if(!L.active()||p!==captain()||p.dead||G.Game.state!=='playing'||G.Expedition.run.phase!=='combat'||!G.LeaderMedals.unlocked(p.dex))return false;
   const s=state(),d=definition(p.dex);if(s.charge<1-1e-9||s.zUntil>s.time)return false;
   const fn=handlers[d.active.kind];if(!fn)throw Error('Missing leader Z '+d.active.kind);
-  let dur=durations[d.active.kind]||.4;
-  if(!d.generation||d.generation===1){
-   const {inn,m}=resolveInnate(p,d);
-   dur=GEN1_DURATIONS[inn?.zMeta?.profile||inn?.kind||m?.kind||'aura']||3.0;
-  }
+  const {inn,m}=resolveInnate(p,d);
+  const profileKey=inn?.zMeta?.profile||inn?.kind||m?.kind||'aura';
+  const dur=INNATE_DURATIONS[profileKey]||durations[d.active.kind]||3.0;
+  const styleType=resolveEffectiveType(p,d,inn,m);
   s.charge=0;s.chargeBoost=0;s.types=[];s.z=d.active.kind;s.zStart=s.time;s.zUntil=s.time+dur;s.zGuardUntil=s.zUntil+2;s.zCasts=(s.zCasts||0)+1;
-  s.zPal=G.VFX?.zPal?G.VFX.zPal(p.mon?.types?.[0]):'normal';
-  G.Audio.sfx('shot',{kind:'beam',type:p.mon.types[0]});G.Camera.kick(.22);
+  s.zPal=G.VFX?.zPal?G.VFX.zPal(styleType):'normal';
+  G.Audio.sfx('shot',{kind:'beam',type:styleType});G.Camera.kick(.22);
   G.FX.ring(p.x,p.y,12,180,'#fff2a3',.5,6);G.FX.ring(p.x,p.y,8,120,'#ffd028',.38,4);
   if(profile().postZWeakness)for(const ally of actors())own(ally).postZUntil=s.time+7;
   Z.withoutCharge(()=>fn(p,profile()));return true;
  }
  L.activate=activate;L.zKinds=Object.freeze(Object.keys(handlers));
  L.registerZ=(entries,timing={})=>{for(const [id,fn]of Object.entries(entries)){if(handlers[id])throw Error('Duplicate Z handler '+id);handlers[id]=fn;}Object.assign(durations,timing);L.zKinds=Object.freeze(Object.keys(handlers));};
- L._gen1ZResolve=resolveInnate;
+ L._gen1ZResolve=resolveInnate;L._innateZResolve=resolveInnate;L._innateZ=runInnateZ;L._innateZDurations=INNATE_DURATIONS;
 })();

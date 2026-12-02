@@ -137,7 +137,7 @@
             "自然回复速率 +30%"
           ],
           "active": [
-            "【轰擂狂鼓大地裂】半径280爆发，造成 55% 主招10秒草伤；定身 2 秒、减速 50%、额外产 2 份补给果。",
+            "【鼓枝重击·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【近战命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -161,7 +161,7 @@
             "Natural regen rate +30%"
           ],
           "active": [
-            "280px nova for 55% Grass dmg; 2s stun, 50% slow, +2 bonus fruits.",
+            "[Innate Z · 鼓枝重击] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Melee hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -316,7 +316,7 @@
             "非本系招式伤害 +20%"
           ],
           "active": [
-            "【超极巨火焰球射门】向高血目标发射追踪导弹并引爆半径240冲击，共造成 50% 主招10秒火必暴伤；3层灼伤。",
+            "【兔足火弹·Z】3轮120°8发4倍大穿障Z彩巨弹（含强追踪，2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【投射物命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -339,7 +339,7 @@
             "Non-STAB move damage +20%"
           ],
           "active": [
-            "Fires homing missile exploding in 240px for 50% Fire crit dmg total; +3 Burn.",
+            "[Innate Z · 兔足火弹] Launches 3 salvos of 8 giant piercing/homing Z-shots (2.4s); captain invulnerable + 2s.",
             "Charge: 120s base; [Projectile hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -476,7 +476,7 @@
             "能量柱伤害 +25%；投射物射程 +30%；首次命中生命 >80% 敌人必暴；暴击伤害提至 1.8倍"
           ],
           "active": [
-            "【指尖极水狙击炮】射出3道贯穿光柱，共造成 50% 主招10秒水必暴伤；定身 1.5 秒。",
+            "【潜影水弹·Z】3轮120°8发4倍大穿障Z彩巨弹（含强追踪，2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【招式暴击】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -498,7 +498,7 @@
             "Beam: damage +25%; Projectile: range +30%; First hit on foes >80% HP crits; Crit damage increased to 1.8×"
           ],
           "active": [
-            "Fires 3 piercing beams for 50% Water crit dmg total; 1.5s stun.",
+            "[Innate Z · 潜影水弹] Launches 3 salvos of 8 giant piercing/homing Z-shots (2.4s); captain invulnerable + 2s.",
             "Charge: 120s base; [Crits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -630,7 +630,7 @@
             "每20击杀产1份大粮（战后回10%最大生命，每战上限2）"
           ],
           "active": [
-            "【大快朵颐饱腹盾】释放12发半径280爆发，造成 35% 主招10秒一般伤；全队 35% 白盾、全队回 20% 最大生命。",
+            "【栗尾拍击·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【拾取/生成补给果】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -651,7 +651,7 @@
             "Every 20 kills yields 1 ration (post-battle +10% HP, max 2)"
           ],
           "active": [
-            "12-shot 280px nova for 35% Normal dmg; 35% team shield, heals team 20% HP.",
+            "[Innate Z · 栗尾拍击] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Fruit drops/pickups] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -787,7 +787,7 @@
             "物防 +30%；位移伤害 +25%；免疫敌方降攻；物理接触承伤 -20%"
           ],
           "active": [
-            "【黑铁钢翼空降冲锋】突进650距离并引发半径220震荡，共造成 50% 主招10秒钢/飞行伤；定身 1.5 秒、全队 30% 白盾。",
+            "【鸦甲突阵·Z】2.2秒三段约5倍宽Z彩连环突进接终结震爆，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【队伍受伤】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -807,7 +807,7 @@
             "Defense +30%; Dash: damage +25%; Immune to attack debuffs; Physical contact damage taken -20%"
           ],
           "active": [
-            "Dashes 650px into a 220px blast for 50% Steel/Flying dmg total; 1.5s stun, 30% team shield.",
+            "[Innate Z · 鸦甲突阵] Executes 3 wide Z-blitz dashes & slam over 2.2s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Team hits taken] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -937,7 +937,7 @@
             "光环命中减速 30%（1秒）"
           ],
           "active": [
-            "【天罩重力折射波】半径280爆发，造成 40% 主招10秒超能伤；反射全屏敌弹、定身 2 秒、减速 60%。",
+            "【复眼虫束·Z】Z彩4倍宽全屏巨束锁定轰击3秒6段伤，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【拦截弹幕】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -959,7 +959,7 @@
             "Aura hits slow 30% (1s)"
           ],
           "active": [
-            "280px nova for 40% Psychic dmg; reflects shots, 2s stun, 60% slow.",
+            "[Innate Z · 复眼虫束] Fires a 4× wide full-screen Z beam for 3s (6 ticks); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Shot intercepts] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -1092,7 +1092,7 @@
             "对异常敌人伤害 +20%"
           ],
           "active": [
-            "【暗影盗取瞬步击】向前突进500距离，造成 50% 主招10秒恶必暴伤；无敌 1 秒、碎盾、定身 1.5 秒、易伤 30%。",
+            "【狐面暗击·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【招式暴击】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -1113,7 +1113,7 @@
             "Damage vs statused foes +20%"
           ],
           "active": [
-            "Dashes 500px for 50% Dark crit dmg; 1s invuln, breaks shields, 1.5s stun, +30% vuln.",
+            "[Innate Z · 狐面暗击] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Crits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -1246,7 +1246,7 @@
             "自然回复速率 +30%"
           ],
           "active": [
-            "【丰盈棉绒治愈阵】全屏爆发，造成 35% 主招10秒草伤；清除敌弹、减速 60%、全队 30% 白盾、全队回 15% 最大生命。",
+            "【棉籽润养·Z】展开280半径Z彩圣域3秒6次脉冲，授15%白盾并全速增幅，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【队伍治疗(每5%最大生命)】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -1270,7 +1270,7 @@
             "Natural regen rate +30%"
           ],
           "active": [
-            "full-screen nova for 35% Grass dmg; clears shots, 60% slow, 30% team shield, heals team 15% HP.",
+            "[Innate Z · 棉籽润养] Projects a 3s 6-pulse Z-sanctuary (r=280, +15% shield, team buff); captain invulnerable + 2s.",
             "Charge: 120s base; [Team heals (per 5% MaxHP)] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -1398,7 +1398,7 @@
             "物理接触承伤 -35%"
           ],
           "active": [
-            "【棉花圆滚大冲撞】向前突进600距离，造成 50% 主招10秒一般伤；全队 40% 白盾。",
+            "【毛辫滚撞·Z】2.2秒三段约5倍宽Z彩连环突进接终结震爆，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【队伍受伤】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -1420,7 +1420,7 @@
             "Physical contact damage taken -35%"
           ],
           "active": [
-            "Dashes 600px for 50% Normal dmg; 40% team shield.",
+            "[Innate Z · 毛辫滚撞] Executes 3 wide Z-blitz dashes & slam over 2.2s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Team hits taken] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -1567,7 +1567,7 @@
             "每 3 秒自动格挡 1 次正面近战接触攻击"
           ],
           "active": [
-            "【紧咬水岩碎骨斩】半径240强力斩击，造成 60% 主招10秒水/岩石伤；定身 2 秒、破甲 40%。",
+            "【锯颚碎潮·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【近战命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -1590,7 +1590,7 @@
             "Parries 1 frontal contact hit every 3s"
           ],
           "active": [
-            "240px melee strike for 60% Water/Rock dmg; 2s stun, -40% def.",
+            "[Innate Z · 锯颚碎潮] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Melee hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -1726,7 +1726,7 @@
             "移速 +20%；回旋伤害 +25%；电属性招式暴击率 +15%；回旋折返命中必暴；回旋折返拉回非BOSS敌人"
           ],
           "active": [
-            "【百里奔雷球回击】全队掷出回旋并连锁打击至多4敌，共造成 55% 主招10秒电伤；定身 1.5 秒。",
+            "【犬尾电镖·Z】掷出3枚3倍大穿障Z彩回旋刃（2.6秒往返），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【回旋折返命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -1746,7 +1746,7 @@
             "Speed +20%; Boomerang: damage +25%; Electric move crit +15%; Boomerang return hits crit; Boomerang return pulls non-bosses"
           ],
           "active": [
-            "Team boomerangs + 4-target chain sharing 55% Electric dmg; 1.5s stun.",
+            "[Innate Z · 犬尾电镖] Throws 3 giant piercing Z-boomerangs (2.6s out/back); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Boomerang return hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -1887,7 +1887,7 @@
             "击杀 12% 概率产补给果（战后结算回8%已损血+1PP，每战上限4）"
           ],
           "active": [
-            "【苹果酸万有引力】锁定高血目标引爆半径260天降打击，造成 55% 主招10秒草/龙伤；定身 1.5 秒、破甲 40%。",
+            "【果壳龙息·Z】Z彩扇形放大穿障，3秒连喷6轮90°+巨弹，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【拾取/生成补给果】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -1909,7 +1909,7 @@
             "12% kill chance for fruit (post-battle +8% missing HP & 1 PP, max 4)"
           ],
           "active": [
-            "Blasts highest-HP foe (r=260) for 55% Grass/Dragon dmg; 1.5s stun, -40% def.",
+            "[Innate Z · 果壳龙息] Channels 6 giant wall-piercing 90°+ Z volleys over 3s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Fruit drops/pickups] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -2050,7 +2050,7 @@
             "地面轨迹半径 +25%；战斗常驻沙暴；免疫地面属性伤害；队长连续移动每 6 秒触发 1.1 秒遁地无敌；免疫沙暴持续伤害"
           ],
           "active": [
-            "【流沙螺旋塌陷】展开 3 秒半径250领域，持续造成共 50% 主招10秒地面伤；无敌 1.1 秒、减速 60%。",
+            "【沙囊伏径·Z】沿前方铺5块≥150半径Z彩巨域（4秒8轮脉冲），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【队长移动(每80px)】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -2070,7 +2070,7 @@
             "Trail: radius +25%; Permanent Sand weather; Immune to Ground damage; Captain gains 1.1s burrow invuln every 6s moving; Immune to Sand chip damage"
           ],
           "active": [
-            "3s field (r=250) dealing 50% Ground dmg total; 1.1s invuln, 60% slow.",
+            "[Innate Z · 沙囊伏径] Lays 5 linked giant Z-trail fields (r≥150) pulsing 4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Captain movement (per 80px)] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -2206,7 +2206,7 @@
             "受击每2秒向四周发射 4 枚水弹（各20%主招伤）"
           ],
           "active": [
-            "【特大号皮卡丘反吐炮】向高血目标发射追踪导弹并引爆半径300冲击，共造成 60% 主招10秒水/电伤；定身 2 秒、破甲 35%。",
+            "【海囊水束·Z】Z彩4倍宽全屏巨束锁定轰击3秒6段伤，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【队伍受伤】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -2229,7 +2229,7 @@
             "On hit (2s CD): fires 4 Water bolts (20% primary)"
           ],
           "active": [
-            "Fires homing missile exploding in 300px for 60% Water/Electric dmg total; 2s stun, -35% def.",
+            "[Innate Z · 海囊水束] Fires a 4× wide full-screen Z beam for 3s (6 ticks); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Team hits taken] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -2357,7 +2357,7 @@
             "移速 +25%；雨天移速 +25%；基础移速转化为位移伤害（上限 +40%）；首次命中生命 >80% 敌人必暴"
           ],
           "active": [
-            "【水流裂破超音速穿刺】往返两次突进750距离，共造成 50% 主招10秒水必暴伤；定身 1.5 秒、破甲 40%。",
+            "【梭身突流·Z】2.2秒三段约5倍宽Z彩连环突进接终结震爆，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【位移施法】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -2378,7 +2378,7 @@
             "Speed +25%; Rain Speed +25%; Base Speed boosts Dash damage (max +40%); First hit on foes >80% HP crits"
           ],
           "active": [
-            "Dashes out and back (750px) for 50% Water crit dmg total; 1.5s stun, -40% def.",
+            "[Innate Z · 梭身突流] Executes 3 wide Z-blitz dashes & slam over 2.2s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Dash casts] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -2521,7 +2521,7 @@
             "冲击波伤害 +20%、数量 +2；免疫声波伤害；电属性招式暴击率 +15%；对中毒或感电敌人伤害 +20%"
           ],
           "active": [
-            "【电吉他破音超全频】释放24发半径260爆发，造成 55% 主招10秒电/毒伤；定身 1.5 秒、2层中毒。",
+            "【音弦电爆·Z】3轮360°放大Z彩穿障冲击波，清弹爆发2.4秒，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【冲击波施法】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -2543,7 +2543,7 @@
             "Nova: damage +20%, count +2; Immune to sound damage; Electric move crit +15%; Damage +20% vs poisoned or shocked foes"
           ],
           "active": [
-            "24-shot 260px nova for 55% Electric/Poison dmg; 1.5s stun, +2 Poison.",
+            "[Innate Z · 音弦电爆] Emits 3 enlarged 360° Z-shockwave rings over 2.4s & clears shots; captain invulnerable + 2s.",
             "Charge: 120s base; [Nova casts] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -2673,7 +2673,7 @@
             "火属性对灼伤敌人伤害 +25%"
           ],
           "active": [
-            "【火焰鞭百足炽焰旋】半径320横扫并留下5座3秒火阵，共造成 60% 主招10秒火/虫伤；3层灼伤、破甲 35%。",
+            "【炉节焰域·Z】Z彩光环扩大至≥240半径，4秒8次脉冲减速并轰击，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【施加灼伤】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -2697,7 +2697,7 @@
             "Fire damage vs burned foes +25%"
           ],
           "active": [
-            "320px sweep + five 3s fire zones sharing 60% Fire/Bug dmg; +3 Burn, -35% def.",
+            "[Innate Z · 炉节焰域] Expands into a 4s 8-pulse Z aura (r≥240, slow ≥55%); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Burn stacks applied] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -2838,7 +2838,7 @@
             "接触攻击者减速 50%（2秒）"
           ],
           "active": [
-            "【八爪锁死关节绞杀】半径240爆发，造成 55% 主招10秒格斗伤；定身 2 秒、破甲 35%。",
+            "【绞臂连拳·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【近战命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -2862,7 +2862,7 @@
             "Contact attackers slowed 50% (2s)"
           ],
           "active": [
-            "240px nova for 55% Fighting dmg; 2s stun, -35% def.",
+            "[Innate Z · 绞臂连拳] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Melee hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -3000,7 +3000,7 @@
             "按已损生命比例提升敏捷，最高 +35%"
           ],
           "active": [
-            "【真品破壳茶会大爆发】释放20发半径280爆发，造成 45% 主招10秒幽灵伤；定身 1.5 秒、5秒双攻 +30%/移速 +35%/物防 -35%。",
+            "【茶涡幽爆·Z】3轮360°放大Z彩穿障冲击波，清弹爆发2.4秒，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【队伍受伤】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -3021,7 +3021,7 @@
             "Up to +35% Agility by missing HP%"
           ],
           "active": [
-            "20-shot 280px nova for 45% Ghost dmg; 1.5s stun, 5s Atk/SpA +30%/Spd +35%/Def -35%.",
+            "[Innate Z · 茶涡幽爆] Emits 3 enlarged 360° Z-shockwave rings over 2.4s & clears shots; captain invulnerable + 2s.",
             "Charge: 120s base; [Team hits taken] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -3152,7 +3152,7 @@
             "特攻 +20%；队长160半径光墙减速敌弹 35%，50内清除；主体攻击无视敌方 25% 双防；减速与减攻持续时间 -50%"
           ],
           "active": [
-            "【超极巨天谴静寂反射】半径260爆发，造成 40% 主招10秒超能/妖精伤；反射全屏敌弹、定身 2 秒。",
+            "【静帽护念·Z】展开280半径Z彩圣域3秒6次脉冲，授15%白盾并全速增幅，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【拦截弹幕】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -3174,7 +3174,7 @@
             "Sp. Atk +20%; 160px barrier slows enemy shots 35%, erases <50px; Main attacks ignore 25% enemy defenses; Slow & attack-debuff duration -50%"
           ],
           "active": [
-            "260px nova for 40% Psychic/Fairy dmg; reflects shots, 2s stun.",
+            "[Innate Z · 静帽护念] Projects a 3s 6-pulse Z-sanctuary (r=280, +15% shield, team buff); captain invulnerable + 2s.",
             "Charge: 120s base; [Shot intercepts] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -3315,7 +3315,7 @@
             "属性提升冷却 -25%；近战伤害 +25%；队长140半径光墙减速敌弹 35%，50内清除；施放属性提升时向队友同步 30% 效果（上限5秒）"
           ],
           "active": [
-            "【假跪真刺长毛乱舞】连续 3 段半径260斩击，共造成 50% 主招10秒恶/妖精必暴伤；定身 1.5 秒。",
+            "【妖发暗击·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【近战暴击】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -3336,7 +3336,7 @@
             "Buff: CD -25%; Melee: damage +25%; 140px barrier slows enemy shots 35%, erases <50px; Buff casts sync 30% effect to allies (max 5s)"
           ],
           "active": [
-            "3 rapid 260px slashes for 50% Dark/Fairy crit dmg total; 1.5s stun.",
+            "[Innate Z · 妖发暗击] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Melee crits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -3474,7 +3474,7 @@
             "属性提升效果 +25%；光环半径 +25%；免疫敌方降攻；自然回复速率 +40%"
           ],
           "active": [
-            "【超极巨幸福奶油盛宴】半径260爆发，造成 35% 主招10秒妖精伤；减速 50%、全队 35% 白盾、全队回 22% 最大生命。",
+            "【奶霜祝福·Z】展开280半径Z彩圣域3秒6次脉冲，授15%白盾并全速增幅，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【队伍治疗(每5%最大生命)】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -3495,7 +3495,7 @@
             "Buff: strength +25%; Aura: radius +25%; Immune to attack debuffs; Natural regen rate +40%"
           ],
           "active": [
-            "260px nova for 35% Fairy dmg; 50% slow, 35% team shield, heals team 22% HP.",
+            "[Innate Z · 奶霜祝福] Projects a 3s 6-pulse Z-sanctuary (r=280, +15% shield, team buff); captain invulnerable + 2s.",
             "Charge: 120s base; [Team heals (per 5% MaxHP)] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -3638,7 +3638,7 @@
             "受接触攻击每1秒电击220内至多 3 敌（共30%主招伤）"
           ],
           "active": [
-            "【麻麻刺刺海胆雷爆】在周边引爆 8 处半径130爆点，共造成 55% 主招10秒电伤；定身 2 秒、减速 50%。",
+            "【棘胆电雷·Z】650内布6枚放大Z彩环雷连爆，2.8秒终爆清场，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【电系招式命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -3661,7 +3661,7 @@
             "Contact hits zap up to 3 foes within 220px (30% primary, 1s CD)"
           ],
           "active": [
-            "Detonates 8 blasts (r=130) sharing 55% Electric dmg; 2s stun, 50% slow.",
+            "[Innate Z · 棘胆电雷] Plants 6 huge Z-mines erupting into a 2.8s finale blast; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Electric move hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -3800,7 +3800,7 @@
             "远程承伤 -35%；战斗常驻降雪；降雪移速 +20%；队长160半径寒霜场持续减速敌人 30%"
           ],
           "active": [
-            "【蝶舞极地暴风雪】全屏爆发，造成 45% 主招10秒冰/虫伤；清除敌弹、定身 2.5 秒、5秒双攻 +25%/敏捷 +25%。",
+            "【霜翅虫击·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【冰系招式命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -3821,7 +3821,7 @@
             "Ranged damage taken -35%; Permanent Snow weather; Snow Speed +20%; 160px frost aura slows foes 30%"
           ],
           "active": [
-            "full-screen nova for 45% Ice/Bug dmg; clears shots, 2.5s stun, 5s Atk/SpA +25%/Agi +25%.",
+            "[Innate Z · 霜翅虫击] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Ice move hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -3955,7 +3955,7 @@
             "队长站立超过 1 秒时双防 +35%"
           ],
           "active": [
-            "【巨石环列坠地崩击】降下 6 枚半径140陨石，共造成 50% 主招10秒岩石伤；定身 2 秒、全队 35% 白盾。",
+            "【巨石护势·Z】展开280半径Z彩圣域3秒6次脉冲，授15%白盾并全速增幅，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【陨石/位移命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -3978,7 +3978,7 @@
             "Captain Defense & Sp. Def +35% when stationary >1s"
           ],
           "active": [
-            "Drops 6 meteors (r=140) sharing 50% Rock dmg; 2s stun, 35% team shield.",
+            "[Innate Z · 巨石护势] Projects a 3s 6-pulse Z-sanctuary (r=280, +15% shield, team buff); captain invulnerable + 2s.",
             "Charge: 120s base; [Meteor/Dash hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -4109,7 +4109,7 @@
             "每 3 秒自动格挡 1 次正面近战接触攻击；每战每名队员1次致死锁血并无敌 2 秒；队长150半径寒霜场持续减速敌人 30%；生命 >50% 时移速 -20%"
           ],
           "active": [
-            "【滑冰冻风冲撞突袭】突进650距离并引发半径220震荡，共造成 55% 主招10秒冰伤；定身 2 秒、4秒移速 +35%。",
+            "【冰面寒束·Z】Z彩4倍宽全屏巨束锁定轰击3秒6段伤，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【冰系招式命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -4129,7 +4129,7 @@
             "Parries 1 frontal contact hit every 3s; Once/battle/ally: survive lethal with 2s invuln; 150px frost aura slows foes 30%; Speed -20% above 50% HP"
           ],
           "active": [
-            "Dashes 650px into a 220px blast for 55% Ice dmg total; 2s stun, 4s Spd +35%.",
+            "[Innate Z · 冰面寒束] Fires a 4× wide full-screen Z beam for 3s (6 ticks); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Ice move hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -4263,7 +4263,7 @@
             "施放属性提升时向队友同步 30% 效果（上限5秒）"
           ],
           "active": [
-            "【广域跟我来精神守护】展开全队战术守护；反射全屏敌弹、全队 30% 白盾、全队回 18% 最大生命。",
+            "【侍耳护念·Z】展开280半径Z彩圣域3秒6次脉冲，授15%白盾并全速增幅，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【拦截弹幕】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -4286,7 +4286,7 @@
             "Buff casts sync 30% effect to allies (max 5s)"
           ],
           "active": [
-            "Activates team tactical ward; reflects shots, 30% team shield, heals team 18% HP.",
+            "[Innate Z · 侍耳护念] Projects a 3s 6-pulse Z-sanctuary (r=280, +15% shield, team buff); captain invulnerable + 2s.",
             "Charge: 120s base; [Shot intercepts] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -4426,7 +4426,7 @@
             "位移伤害 +20%；近战伤害 +20%；电属性招式暴击率 +15%；击杀 12% 概率产补给果（战后结算回8%已损血+1PP，每战上限4）"
           ],
           "active": [
-            "【气场轮双极暴走冲击】半径250爆发，造成 55% 主招10秒电/恶伤；定身 1.5 秒、5秒移速 +35%。",
+            "【双色电爪·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【拾取/生成补给果】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -4446,7 +4446,7 @@
             "Dash: damage +20%; Melee: damage +20%; Electric move crit +15%; 12% kill chance for fruit (post-battle +8% missing HP & 1 PP, max 4)"
           ],
           "active": [
-            "250px nova for 55% Electric/Dark dmg; 1.5s stun, 5s Spd +35%.",
+            "[Innate Z · 双色电爪] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Fruit drops/pickups] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -4583,7 +4583,7 @@
             "首次命中生命 >80% 敌人必暴"
           ],
           "active": [
-            "【十倍电喙撕咬大雷暴】突进500距离并引发半径200震荡，共造成 50% 主招10秒电/龙必暴伤；定身 2 秒。",
+            "【鸟颚雷咬·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【近战暴击】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -4606,7 +4606,7 @@
             "First hit on foes >80% HP crits"
           ],
           "active": [
-            "Dashes 500px into a 200px blast for 50% Electric/Dragon crit dmg total; 2s stun.",
+            "[Innate Z · 鸟颚雷咬] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Melee crits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -4742,7 +4742,7 @@
             "降雪移速 +25%；电属性招式暴击率 +15%；对冻结/定身敌人伤害 +20%；队长160半径寒霜场持续减速敌人 30%"
           ],
           "active": [
-            "【冻电交加冰砾电喙】在周边引爆 8 处半径140爆点，共造成 55% 主招10秒电/冰伤；定身 2 秒、减速 50%、20秒降雪。",
+            "【冻鸟电束·Z】Z彩4倍宽全屏巨束锁定轰击3秒6段伤，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【冰系招式命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -4762,7 +4762,7 @@
             "Snow Speed +25%; Electric move crit +15%; Damage +20% vs frozen/stunned foes; 160px frost aura slows foes 30%"
           ],
           "active": [
-            "Detonates 8 blasts (r=140) sharing 55% Electric/Ice dmg; 2s stun, 50% slow, 20s Snow.",
+            "[Innate Z · 冻鸟电束] Fires a 4× wide full-screen Z beam for 3s (6 ticks); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Ice move hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -4911,7 +4911,7 @@
             "近战命中后追加 20% 实际伤害水/龙系回响"
           ],
           "active": [
-            "【鳃咬暴走水龙破灭】连续 3 段半径280斩击，共造成 50% 主招10秒水/龙必暴伤；定身 1.5 秒、12秒雨天。",
+            "【鳃颚碎浪·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【近战命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -4936,7 +4936,7 @@
             "Melee triggers 20% Water/Dragon echo"
           ],
           "active": [
-            "3 rapid 280px slashes for 50% Water/Dragon crit dmg total; 1.5s stun, 12s Rain.",
+            "[Innate Z · 鳃颚碎浪] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Melee hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -5068,7 +5068,7 @@
             "免疫水属性伤害并排队回复 2% 最大生命"
           ],
           "active": [
-            "【冰冻干鳃极寒水炮】半径280爆发，造成 50% 主招10秒水/冰伤；定身 2 秒、减速 60%、全队 30% 白盾。",
+            "【鳃甲潮域·Z】Z彩光环扩大至≥240半径，4秒8次脉冲减速并轰击，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【护盾/水幕/免疫吸收(每5%最大生命)】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -5090,7 +5090,7 @@
             "Immune to Water; queues 2% Max HP heal"
           ],
           "active": [
-            "280px nova for 50% Water/Ice dmg; 2s stun, 60% slow, 30% team shield.",
+            "[Innate Z · 鳃甲潮域] Expands into a 4s 8-pulse Z aura (r≥240, slow ≥55%); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Absorbed damage (per 5% MaxHP)] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -5227,7 +5227,7 @@
             "开战金币 ≥60G 时全队获等额白盾（上限 40% 最大生命）"
           ],
           "active": [
-            "【彻底破坏钢龙极光炮】射出宽幅贯穿光柱，共造成 55% 主招10秒钢/龙必暴伤；消耗队长 15% 当前生命、定身 1.5 秒。",
+            "【铝塔钢束·Z】Z彩4倍宽全屏巨束锁定轰击3秒6段伤，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【能量柱命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -5250,7 +5250,7 @@
             "Combat start with ≥60G grants gold-value shield (cap 40% HP)"
           ],
           "active": [
-            "Fires piercing beam for 55% Steel/Dragon crit dmg total; costs captain 15% current HP, 1.5s stun.",
+            "[Innate Z · 铝塔钢束] Fires a 4× wide full-screen Z beam for 3s (6 ticks); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Beam hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -5383,7 +5383,7 @@
             "移速 +20%；投射物数量 +1；免疫敌方降攻；投射物获得追踪转向能力；投射物穿透墙体障碍"
           ],
           "active": [
-            "【幽灵潜袭极速龙箭】齐射 12 枚追踪龙箭，共造成 50% 主招10秒龙/幽灵必暴伤；无敌 1 秒、定身 1.5 秒。",
+            "【隐龙飞弹·Z】3轮120°8发4倍大穿障Z彩巨弹（含强追踪，2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【投射物命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -5404,7 +5404,7 @@
             "Speed +20%; Projectile: count +1; Immune to attack debuffs; Projectiles gain homing; Projectiles pierce walls"
           ],
           "active": [
-            "Launches 12 homing darts sharing 50% Dragon/Ghost crit dmg; 1s invuln, 1.5s stun.",
+            "[Innate Z · 隐龙飞弹] Launches 3 salvos of 8 giant piercing/homing Z-shots (2.4s); captain invulnerable + 2s.",
             "Charge: 120s base; [Projectile hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -5547,7 +5547,7 @@
             "首次命中生命 >80% 敌人必暴"
           ],
           "active": [
-            "【王者巨兽斩断一切】半径320强力斩击，造成 50% 主招10秒钢/妖精必暴伤；碎盾、定身 2 秒、破甲 40%。",
+            "【苍剑星斩·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【近战暴击】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -5571,7 +5571,7 @@
             "First hit on foes >80% HP crits"
           ],
           "active": [
-            "320px melee strike for 50% Steel/Fairy crit dmg; breaks shields, 2s stun, -40% def.",
+            "[Innate Z · 苍剑星斩] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Melee crits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -5709,7 +5709,7 @@
             "物防 +35%；物理接触承伤 -15%；远程承伤 -15%；每 3 秒自动格挡 1 次正面近战接触攻击"
           ],
           "active": [
-            "【王者巨兽弹护国大盾】突进600距离并引发半径260震荡，共造成 50% 主招10秒钢/格斗伤；定身 2 秒、全队 40% 白盾。",
+            "【藏盾拳击·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【队伍受伤】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -5729,7 +5729,7 @@
             "Defense +35%; Physical contact damage taken -15%; Ranged damage taken -15%; Parries 1 frontal contact hit every 3s"
           ],
           "active": [
-            "Dashes 600px into a 260px blast for 50% Steel/Fighting dmg total; 2s stun, 40% team shield.",
+            "[Innate Z · 藏盾拳击] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Team hits taken] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -5865,7 +5865,7 @@
             "全图敌人攻击频率降低 25%"
           ],
           "active": [
-            "【无极巨龙终焉光线】射出宽幅贯穿光柱，共造成 50% 主招10秒毒/龙真实必暴伤；定身 1.5 秒。",
+            "【毒极贯光·Z】Z彩4倍宽全屏巨束锁定轰击3秒6段伤，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【能量柱命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -5889,7 +5889,7 @@
             "All enemies attack 25% slower map-wide"
           ],
           "active": [
-            "Fires piercing beam for 50% Poison/Dragon true crit dmg total; 1.5s stun.",
+            "[Innate Z · 毒极贯光] Fires a 4× wide full-screen Z beam for 3s (6 ticks); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Beam hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -6033,7 +6033,7 @@
             "主体近战直接无视敌人护盾"
           ],
           "active": [
-            "【暗冥强击·水流连打】连续 3 段半径280斩击，共造成 50% 主招10秒恶/格斗必暴伤；碎盾、定身 1.5 秒。",
+            "【武道重拳·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【近战暴击】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -6057,7 +6057,7 @@
             "Main Melee attacks bypass enemy shields"
           ],
           "active": [
-            "3 rapid 280px slashes for 50% Dark/Fighting crit dmg total; breaks shields, 1.5s stun.",
+            "[Innate Z · 武道重拳] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Melee crits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -6197,7 +6197,7 @@
             "移速 +30%；连锁数量 +2、伤害 +20%；电属性招式暴击率 +20%；电系命中叠层，全队每层敏捷 +3%（上限 +30%）"
           ],
           "active": [
-            "【雷电囚笼全图电弧矩阵】在高血目标处展开 4 秒半径260领域，共造成 56% 主招10秒电伤；定身 0.5 秒、减速 60%。",
+            "【电柱连闪·Z】5秒10轮Z彩巨弧连锁（800索敌、24跳、80%减速），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【电系招式命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -6218,7 +6218,7 @@
             "Speed +30%; Chain: count +2, damage +20%; Electric move crit +20%; Electric hits stack +3% team Agility (max +30%)"
           ],
           "active": [
-            "4s field on highest-HP foe (r=260) for 56% Electric dmg total; 0.5s stun, 60% slow.",
+            "[Innate Z · 电柱连闪] Unleashes 10 Z-chain lightning waves over 5s (24 jumps, 80% slow); captain invulnerable + 2s.",
             "Charge: 120s base; [Electric move hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -6359,7 +6359,7 @@
             "生命 +20%；能量柱伤害 +25%；扇形伤害 +25%；队长最大生命 +40%；生命 >85% 时伤害 +25%"
           ],
           "active": [
-            "【巨龙威能爆裂射流】射出宽幅贯穿光柱，共造成 60% 主招10秒龙伤；定身 1.5 秒、减速 50%。",
+            "【龙柱贯流·Z】Z彩4倍宽全屏巨束锁定轰击3秒6段伤，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【能量柱命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -6381,7 +6381,7 @@
             "Max HP +20%; Beam: damage +25%; Cone: damage +25%; Captain Max HP +40%; Damage +25% above 85% HP"
           ],
           "active": [
-            "Fires piercing beam for 60% Dragon dmg total; 1.5s stun, 50% slow.",
+            "[Innate Z · 龙柱贯流] Fires a 4× wide full-screen Z beam for 3s (6 ticks); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Beam hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -6527,7 +6527,7 @@
             "队长160半径寒霜场持续减速敌人 30%"
           ],
           "active": [
-            "【雪矛冰山重踏冲击】突进700距离并引发半径240震荡，共造成 60% 主招10秒冰伤；定身 2 秒。",
+            "【雪蹄重击·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【近战命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -6550,7 +6550,7 @@
             "160px frost aura slows foes 30%"
           ],
           "active": [
-            "Dashes 700px into a 240px blast for 60% Ice dmg total; 2s stun.",
+            "[Innate Z · 雪蹄重击] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Melee hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -6686,7 +6686,7 @@
             "特攻 +25%、移速 +20%；能量柱伤害 +20%；位移伤害 +20%；接触攻击者定身 1 秒"
           ],
           "active": [
-            "【星碎暗影奔袭激光】射出4道贯穿光柱，共造成 50% 主招10秒幽灵必暴伤；清除敌弹、定身 1.5 秒。",
+            "【幽鬃灵束·Z】Z彩4倍宽全屏巨束锁定轰击3秒6段伤，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【队伍击杀】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -6708,7 +6708,7 @@
             "Sp. Atk +25%, Speed +20%; Beam: damage +20%; Dash: damage +20%; Contact attackers stunned 1s"
           ],
           "active": [
-            "Fires 4 piercing beams for 50% Ghost crit dmg total; clears shots, 1.5s stun.",
+            "[Innate Z · 幽鬃灵束] Fires a 4× wide full-screen Z beam for 3s (6 ticks); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Team kills] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -6852,7 +6852,7 @@
             "光环伤害 +20%；能量柱伤害 +20%；队员伤害 +20%；队长250半径内敌人攻击频率降低 25%；队长移速 -10%"
           ],
           "active": [
-            "【星辰雪原二重天敕令】全屏爆发，造成 45% 主招10秒冰/超能伤；定身 2 秒、全队 30% 白盾、全队回 18% 最大生命。",
+            "【冠蕾念域·Z】Z彩光环扩大至≥240半径，4秒8次脉冲减速并轰击，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【施放不同属性招式】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -6873,7 +6873,7 @@
             "Aura: damage +20%; Beam: damage +20%; Ally damage +20%; Foes within 250px attack 25% slower; Captain Speed -10%"
           ],
           "active": [
-            "full-screen nova for 45% Ice/Psychic dmg; 2s stun, 30% team shield, heals team 18% HP.",
+            "[Innate Z · 冠蕾念域] Expands into a 4s 8-pulse Z aura (r≥240, slow ≥55%); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Distinct move types cast] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
@@ -7015,7 +7015,7 @@
             "光环伤害 +20%；冲击波伤害 +20%；减速与减攻持续时间 -50%；持有金币 <30G 时双防 +35%；免疫天气持续伤害"
           ],
           "active": [
-            "【百花春风大风暴】半径280爆发，造成 45% 主招10秒妖精/飞行伤；定身 1.5 秒、减速 50%、全队 30% 白盾、5秒双攻 +25%。",
+            "【恋云星域·Z】Z彩光环扩大至≥240半径，4秒8次脉冲减速并轰击，施法期与结束后2秒队长无敌。",
             "充能：120秒基础充能，【光环命中】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
@@ -7036,7 +7036,7 @@
             "Aura: damage +20%; Nova: damage +20%; Slow & attack-debuff duration -50%; Defense & Sp. Def +35% below 30G; Immune to weather chip damage"
           ],
           "active": [
-            "280px nova for 45% Fairy/Flying dmg; 1.5s stun, 50% slow, 30% team shield, 5s Atk/SpA +25%.",
+            "[Innate Z · 恋云星域] Expands into a 4s 8-pulse Z aura (r≥240, slow ≥55%); captain invulnerable during cast + 2s.",
             "Charge: 120s base; [Aura hits] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [

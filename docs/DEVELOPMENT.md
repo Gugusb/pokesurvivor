@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.104 — 2026-12-02
+
+- **第 2–9 世代生得新 Z 招式系统统一实装**（`js/systems/leader-z-moves.js`、`js/systems/leader-johto-z.js`、`js/systems/leader-hoenn-z.js`、`js/systems/leader-sinnoh-z.js`、`js/systems/leader-unova-z.js`、`js/systems/leader-kalos-z.js`、`js/systems/leader-alola-z.js`、`js/systems/leader-galar-z.js`、`js/systems/leader-paldea-z.js`）：
+  - 将 `leader-z-moves.js` 的 `runGen1InnateZ` 泛化为面向全 9 世代的 `runInnateZ`（`L._innateZ` / `L._innateZResolve`），并解除 `activate()` 的仅限 Gen 1 限制：第 2–9 世代全部 434 个队长家族（连同第 1 世代共 508 家族 / 966 形态）释放主动 Z 时统一按当前进化与形态生得技能模板演出 `2.2s–5.3s` 强化 Z 招式、切换 18 系专属 Z 炫彩调色板，并获得「施法全程 + 结束后 2 秒」队长无敌与八角 Z 护盾。
+  - 新增 `resolveEffectiveType` 支持第 4 世代洛托姆家电形态切换（`#479`）与第 5 世代黑白酋雷姆（`#646`）/ 盖诺赛克特属性卡带（`#649`）动态切换 Z 属性配色与特效；为各世代 Z 投射物与直伤自动附加 `johtoZ`/`hoennZ`/`sinnohZ`/`unovaZ`/`kalosZ` 标记及单次施法 Token，确保既有跨代首领 `≤65%` 伤害预算、Z 击杀返还/回蓝与击杀触发词条继续生效。
+  - 精简重构第 2–9 世代 `leader-*-z.js` 调度模块（含补齐丰缘 `hoenn338` 键），由 `L._innateZ` 统一承担主 Z 几何与视觉演出，同时保留各世代关键战术与 Lv.3/Lv.5 进阶联动（护盾、解控、天气、反伤池、痛觉池净化、濒死救援、棘背龙后暴露、卡洛斯/帕底亚持续回复队列等）。
+  - 升级 `tools/polish_leader_all_desc.cjs` 读取 `js/data/fixed-skills.js` 为全 9 世代 508 家族生成统一的 `[Innate Z · 技能名]` / `【技能名·Z】` 双语 `display.active[0]` 文案，同步更新 `config/leader_abilities_gen2..9.json` 与 `tools/desc_gen2..5.json`（保留 `source`/`description` 原记录）。
+- **验证与构建**：
+  - 新增 `tools/test_innate_z_gen2_9.cjs`（3/3 通过）：验证全 508 家族 Z 调度注册完整（`zKinds.length === 508`）、第 2–9 世代多模板时长（`2.2s–5.3s`）/ Z 炫彩 / 施法+2 秒无敌窗口、洛托姆/酋雷姆/盖诺赛克特动态属性切换与进化切换。
+  - 运行 `node --test tools/test_leader_descriptions.cjs`（1/1 通过，508 家族校验）、`tools/test_leader_abilities.cjs`（9/9 通过）、`tools/test_leader_gen2.cjs`（6/6 通过）、`tools/test_leader_gen3.cjs`（7/7 通过）、`tools/test_leader_gen4.cjs`、`tools/test_leader_gen5.cjs`、`tools/test_leader_gen6..9.cjs`（全部 Z 招式调度与首领预算测试通过；Gen 4/5/6/7/8/9 存在与本改动无关的既有非 Z 用例失败：`gen4` 树苗龟普攻充能、`gen5` 商店阶段限制、`gen6..9` 默认利息与诊所购买经验，沿袭分支既有基线）。
+  - 更新 `js/data/changelog.js`、`js/data/lang-zh.js`，运行 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过；并用浏览器实机验证 `http://127.0.0.1:8000/` 图鉴中第 2/3/9 世代特性弹窗文案及零控制台错误。
+
 ### v0.43.0-alpha.103 — 2026-12-02
 
 - **调整部分职业羁绊二级生效数**（`config/economy_config.json`、`js/systems/squad-bonds.js`、`js/ui/dex-catalog.js`、`js/ui/squad-ui.js`）：

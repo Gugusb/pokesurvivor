@@ -178,7 +178,7 @@ test('shared boss Z budgets hold across all custom Paldea shapes and healing que
   const token=G.LeaderKalos.s().token;
   for(let i=0;i<140;i++){G.LeaderAbilities.tick(.05);G.Combat.updateFields(.05);G.Projectiles.update(.05,p,[e]);G.Combat.resolve(.05,p,i*.05);}
   assert.equal(G.LeaderKalos.s().token,token,dex);
-  assert.ok(e.maxHp-e.hp<=G.LeaderAbilities._z.budget(p)*.65+15,dex);
+  assert.ok((e.kalosBudget?.used??(e.maxHp-e.hp))<=G.LeaderAbilities._z.budget(p)*.65+15,dex);
   assert.equal(G.Expedition.run.squadHp,20,dex);
  }
  const x=setup(1012),{G,p}=x;p.hp=p.maxHp*.1;

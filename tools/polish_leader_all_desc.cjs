@@ -1,7 +1,10 @@
 /* Compile and validate standardized, concise, exact-runtime-value display descriptions
  * across ALL 9 generations (508 families) into `family.display.{zh,en}.{base,active,cost,five,eight}`.
  * Preserves `source` and original `description` untouched for historical traceability & tests. */
-const fs=require('node:fs');
+const fs=require('node:fs'),vm=require('node:vm');
+const _fsCtx={G:{}};vm.createContext(_fsCtx);
+vm.runInContext(fs.readFileSync('js/data/fixed-skills.js','utf8'),_fsCtx);
+const FIXED_SKILLS=_fsCtx.G.FIXED_SKILLS||{},INNATE_BY_ID=Object.fromEntries((_fsCtx.G.INNATE_SKILLS||[]).map(x=>[x.id,x]));
 
 const TYPE_ZH={normal:'一般',fire:'火',water:'水',electric:'电',grass:'草',ice:'冰',fighting:'格斗',poison:'毒',ground:'地面',flying:'飞行',psychic:'超能',bug:'虫',rock:'岩石',ghost:'幽灵',dragon:'龙',dark:'恶',steel:'钢',fairy:'妖精'};
 const TYPE_EN={normal:'Normal',fire:'Fire',water:'Water',electric:'Electric',grass:'Grass',ice:'Ice',fighting:'Fighting',poison:'Poison',ground:'Ground',flying:'Flying',psychic:'Psychic',bug:'Bug',rock:'Rock',ghost:'Ghost',dragon:'Dragon',dark:'Dark',steel:'Steel',fairy:'Fairy'};
@@ -424,106 +427,33 @@ function extractZTitle(f){
  return m?m[1].trim().replace(/\s*Z$/,''):f.name.zh;
 }
 
+function innateZLine(f,lang){
+ const zh=lang==='zh',sid=FIXED_SKILLS[f.root]||f.members.map(m=>FIXED_SKILLS[m]).find(Boolean);
+ const inn=sid?INNATE_BY_ID[sid]:null,name=inn?.name||f.name?.zh||String(f.root),prof=inn?.zMeta?.profile||inn?.kind||'aura';
+ const templates={
+  aura:[`【${name}·Z】Z彩光环扩大至≥240半径，4秒8次脉冲减速并轰击，施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Expands into a 4s 8-pulse Z aura (r≥240, slow ≥55%); captain invulnerable during cast + 2s.`],
+  cone:[`【${name}·Z】Z彩扇形放大穿障，3秒连喷6轮90°+巨弹，施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Channels 6 giant wall-piercing 90°+ Z volleys over 3s; captain invulnerable during cast + 2s.`],
+  beam:[`【${name}·Z】Z彩4倍宽全屏巨束锁定轰击3秒6段伤，施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Fires a 4× wide full-screen Z beam for 3s (6 ticks); captain invulnerable during cast + 2s.`],
+  nova:[`【${name}·Z】3轮360°放大Z彩穿障冲击波，清弹爆发2.4秒，施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Emits 3 enlarged 360° Z-shockwave rings over 2.4s & clears shots; captain invulnerable + 2s.`],
+  melee:[`【${name}·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.`],
+  boomerang:[`【${name}·Z】掷出3枚3倍大穿障Z彩回旋刃（2.6秒往返），施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Throws 3 giant piercing Z-boomerangs (2.6s out/back); captain invulnerable during cast + 2s.`],
+  dash:[`【${name}·Z】2.2秒三段约5倍宽Z彩连环突进接终结震爆，施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Executes 3 wide Z-blitz dashes & slam over 2.2s; captain invulnerable during cast + 2s.`],
+  mine:[`【${name}·Z】650内布6枚放大Z彩环雷连爆，2.8秒终爆清场，施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Plants 6 huge Z-mines erupting into a 2.8s finale blast; captain invulnerable during cast + 2s.`],
+  chain:[`【${name}·Z】5秒10轮Z彩巨弧连锁（800索敌、24跳、80%减速），施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Unleashes 10 Z-chain lightning waves over 5s (24 jumps, 80% slow); captain invulnerable + 2s.`],
+  orbit:[`【${name}·Z】5秒2.5倍大Z彩双环逆转（外环扫荡+内涡减速80%），施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Spawns dual opposing giant Z-orbit rings for 5s (80% inner slow); captain invulnerable + 2s.`],
+  trail:[`【${name}·Z】沿前方铺5块≥150半径Z彩巨域（4秒8轮脉冲），施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Lays 5 linked giant Z-trail fields (r≥150) pulsing 4s; captain invulnerable during cast + 2s.`],
+  meteor:[`【${name}·Z】3秒30颗3倍范围Z彩陨星接600半径终结巨陨（3.4秒），施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Drops 30 giant Z-meteors over 3s & r=600 finale (3.4s); captain invulnerable during cast + 2s.`],
+  projectile:[`【${name}·Z】3轮120°8发4倍大穿障Z彩巨弹（含强追踪，2.4秒），施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Launches 3 salvos of 8 giant piercing/homing Z-shots (2.4s); captain invulnerable + 2s.`],
+  buff:[`【${name}·Z】展开280半径Z彩圣域3秒6次脉冲，授15%白盾并全速增幅，施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Projects a 3s 6-pulse Z-sanctuary (r=280, +15% shield, team buff); captain invulnerable + 2s.`],
+  turret:[`【${name}·Z】召唤3座Z彩巨型浮游炮900索敌连射10轮（5.3秒），施法期与结束后2秒队长无敌。`,`[Innate Z · ${name}] Deploys 3 giant Z-turrets firing 10 homing salvos over 5.3s; captain invulnerable + 2s.`]
+ };
+ return (templates[prof]||templates.aura)[zh?0:1];
+}
 function formatZ(f,lang){
- const zh=lang==='zh',a=f.active,titleZh=extractZTitle(f),tZh=typesZh(a.types||['normal']),tEn=typesEn(a.types||['normal']);
- const pow=a.power?pct(a.power):'';
- const critTagZh=a.critical?'必暴':'',critTagEn=a.critical?'crit ':'';
- const trueTagZh=a.trueDamage?'真实':'',trueTagEn=a.trueDamage?'true ':'';
- const dmgZh=a.power?`${pow} 主招10秒${tZh}${trueTagZh}${critTagZh}伤`:'';
- const dmgEn=a.power?`${pow} ${tEn} ${trueTagEn}${critTagEn}dmg`:'';
-
- let coreZh='',coreEn='';
- switch(a.shape){
-  case 'nova': coreZh=`${a.count?`释放${a.count}发`:''}${a.radius?`半径${a.radius}`:'全屏'}爆发，造成 ${dmgZh}`;coreEn=`${a.count?`${a.count}-shot `:''}${a.radius?`${a.radius}px`:'full-screen'} nova for ${dmgEn}`;break;
-  case 'delayedNova': coreZh=`蓄力 ${nfmt(a.delay||1)} 秒后引爆半径${a.radius||260}冲击，造成 ${dmgZh}`;coreEn=`After ${nfmt(a.delay||1)}s, blasts ${a.radius||260}px for ${dmgEn}`;break;
-  case 'targetNova': coreZh=`瞬移至高血目标旁引爆半径${a.radius||240}冲击，造成 ${dmgZh}`;coreEn=`Warps to highest-HP foe and blasts ${a.radius||240}px for ${dmgEn}`;break;
-  case 'rush': coreZh=`向前突进${a.range||650}距离，造成 ${dmgZh}`;coreEn=`Dashes ${a.range||650}px for ${dmgEn}`;break;
-  case 'doubleRush': coreZh=`往返两次突进${a.range||700}距离，共造成 ${dmgZh}`;coreEn=`Dashes out and back (${a.range||700}px) for ${dmgEn} total`;break;
-  case 'rushNova': coreZh=`突进${a.range||600}距离并引发半径${a.radius||220}震荡，共造成 ${dmgZh}`;coreEn=`Dashes ${a.range||600}px into a ${a.radius||220}px blast for ${dmgEn} total`;break;
-  case 'astralRush': coreZh=`发射贯穿射线并引爆半径${a.radius||220}冲击，共造成 ${dmgZh}`;coreEn=`Fires piercing beam into ${a.radius||220}px blast for ${dmgEn} total`;break;
-  case 'beam': coreZh=`射出${a.count>1?`${a.count}道`:'宽幅'}贯穿光柱，共造成 ${dmgZh}`;coreEn=`Fires ${a.count>1?`${a.count} `:''}piercing beam${a.count>1?'s':''} for ${dmgEn} total`;break;
-  case 'beamNova': coreZh=`射出贯穿光柱并引爆半径${a.radius||230}冲击，共造成 ${dmgZh}`;coreEn=`Fires beam + ${a.radius||230}px blast for ${dmgEn} total`;break;
-  case 'cone': coreZh=`向前方扇区释放${a.count?`${a.count}发`:''}冲击，共造成 ${dmgZh}`;coreEn=`Fires ${a.count?`${a.count}-shot `:''}cone volley for ${dmgEn} total`;break;
-  case 'melee': coreZh=`半径${a.range||260}强力斩击，造成 ${dmgZh}`;coreEn=`${a.range||260}px melee strike for ${dmgEn}`;break;
-  case 'multiMelee': coreZh=`连续 ${a.count||3} 段半径${a.range||260}斩击，共造成 ${dmgZh}`;coreEn=`${a.count||3} rapid ${a.range||260}px slashes for ${dmgEn} total`;break;
-  case 'meleeChain': coreZh=`向至多 ${a.count||6} 名敌人连续电拳连闪，共造成 ${dmgZh}`;coreEn=`Strikes up to ${a.count||6} targets with rapid melee chains for ${dmgEn} total`;break;
-  case 'targets': coreZh=`锁定至多 ${a.count||8} 名敌人齐射打击，共造成 ${dmgZh}`;coreEn=`Strikes up to ${a.count||8} targets for ${dmgEn} total`;break;
-  case 'field': coreZh=`展开 ${nfmt(a.duration||4)} 秒半径${a.radius||250}领域，持续造成共 ${dmgZh}`;coreEn=`${nfmt(a.duration||4)}s field (r=${a.radius||250}) dealing ${dmgEn} total`;break;
-  case 'targetField': coreZh=`在高血目标处展开 ${nfmt(a.duration||4)} 秒半径${a.radius||260}领域，共造成 ${dmgZh}`;coreEn=`${nfmt(a.duration||4)}s field on highest-HP foe (r=${a.radius||260}) for ${dmgEn} total`;break;
-  case 'projectile': coreZh=`发射 ${a.count||1} 枚追踪弹丸，共造成 ${dmgZh}`;coreEn=`Fires ${a.count||1} homing projectile${(a.count||1)>1?'s':''} for ${dmgEn} total`;break;
-  case 'boomerang': coreZh=`掷出 ${a.count||1} 枚穿透回旋，往返共造成 ${dmgZh}`;coreEn=`Throws ${a.count||1} piercing boomerang${(a.count||1)>1?'s':''} for ${dmgEn} total`;break;
-  case 'teamBoomerang': coreZh=`全队齐掷穿透回旋，共造成 ${dmgZh}`;coreEn=`All allies throw piercing boomerangs sharing ${dmgEn}`;break;
-  case 'teamFetch': coreZh=`全队掷出回旋并连锁打击至多4敌，共造成 ${dmgZh}`;coreEn=`Team boomerangs + 4-target chain sharing ${dmgEn}`;break;
-  case 'missile': coreZh=`向高血目标发射追踪导弹并引爆半径${a.radius||260}冲击，共造成 ${dmgZh}`;coreEn=`Fires homing missile exploding in ${a.radius||260}px for ${dmgEn} total`;break;
-  case 'multiMissile': coreZh=`向敌群连发 ${a.count||3} 枚追踪爆破弹（半径${a.radius||180}），共造成 ${dmgZh}`;coreEn=`Fires ${a.count||3} homing blast orbs (r=${a.radius||180}) for ${dmgEn} total`;break;
-  case 'darts': coreZh=`齐射 ${a.count||12} 枚追踪龙箭，共造成 ${dmgZh}`;coreEn=`Launches ${a.count||12} homing darts sharing ${dmgEn}`;break;
-  case 'targetBlast': coreZh=`锁定高血目标引爆半径${a.radius||260}天降打击，造成 ${dmgZh}`;coreEn=`Blasts highest-HP foe (r=${a.radius||260}) for ${dmgEn}`;break;
-  case 'anchor': coreZh=`锁定高血目标重砸半径${a.radius||240}区域，造成 ${dmgZh}`;coreEn=`Slams highest-HP foe (r=${a.radius||240}) for ${dmgEn}`;break;
-  case 'scatter': coreZh=`在周边引爆 ${a.count||8} 处半径${a.radius||140}爆点，共造成 ${dmgZh}`;coreEn=`Detonates ${a.count||8} blasts (r=${a.radius||140}) sharing ${dmgEn}`;break;
-  case 'meteor': coreZh=`降下 ${a.count||8} 枚半径${a.radius||140}陨石，共造成 ${dmgZh}`;coreEn=`Drops ${a.count||8} meteors (r=${a.radius||140}) sharing ${dmgEn}`;break;
-  case 'fireLash': coreZh=`半径${a.range||320}横扫并留下5座3秒火阵，共造成 ${dmgZh}`;coreEn=`${a.range||320}px sweep + five 3s fire zones sharing ${dmgEn}`;break;
-  case 'fireCross': coreZh=`${a.coneRange?'扇形喷射':a.beamWidth?'高能光柱':'引导'}并在敌群布下5座${nfmt(a.duration||4)}秒火阵，共造成 ${dmgZh}`;coreEn=`${a.coneRange?'Cone':a.beamWidth?'Beam':'Calls'} + 5 cross fire zones (${nfmt(a.duration||4)}s) sharing ${dmgEn}`;break;
-  case 'torchSong': coreZh=`连续 ${a.count||3} 轮扇形加半径${a.radius||220}咏唱爆破，共造成 ${dmgZh}`;coreEn=`${a.count||3} waves of cone + ${a.radius||220}px blasts sharing ${dmgEn}`;break;
-  case 'beamMelee': coreZh=`发射光柱并连续3段半径${a.meleeRange||260}斩击，共造成 ${dmgZh}`;coreEn=`Beam + 3 slashes (r=${a.meleeRange||260}) sharing ${dmgEn}`;break;
-  case 'tripleDive': coreZh=`连续 ${a.waves||3} 轮三连水流扇形齐射，共造成 ${dmgZh}`;coreEn=`${a.waves||3} waves of triple water volleys sharing ${dmgEn}`;break;
-  case 'poisonDetonate': coreZh=`发动范围打击并引爆全屏中毒目标，共造成 ${dmgZh}`;coreEn=`Area strike + detonates all poisoned foes sharing ${dmgEn}`;break;
-  case 'poisonNova': coreZh=`${a.poisonOnly?'引爆中毒敌人':'半径'+(a.radius||'全屏')+'毒爆'}，造成 ${dmgZh}${a.percent?` + ${pct(a.percent)}当前生命`:''}`;coreEn=`${a.poisonOnly?'Detonates poisoned foes':'Poison nova'} for ${dmgEn}${a.percent?` + ${pct(a.percent)} current HP`:''}`;break;
-  case 'percentNova': coreZh=`全屏冲击造成 ${dmgZh} + ${a.missingPercent?`${pct(a.missingPercent)}已损生命`:`${pct(a.percent||0)}当前生命`}`;coreEn=`Full-screen blast for ${dmgEn} + ${a.missingPercent?`${pct(a.missingPercent)} missing HP`:`${pct(a.percent||0)} current HP`}`;break;
-  case 'devourNova': coreZh=`半径${a.radius||260}吞噬冲击，造成 ${dmgZh} + ${pct(a.missingPercent||a.percent||0)}${a.missingPercent?'已损':'当前'}生命`;coreEn=`${a.radius||260}px devour blast for ${dmgEn} + ${pct(a.missingPercent||a.percent||0)} HP`;break;
-  case 'painPurge': coreZh=`清空全队痛觉池引爆全屏真伤（痛觉总量上限100% + ${pow}），${pct(a.painHeal||0)}痛觉转治疗`;coreEn=`Purges team pain pools for full-screen true blast (pool + ${pow}) and heals ${pct(a.painHeal||0)} of pool`;break;
-  case 'quadMask': coreZh=`依次挥出草/火/水/岩4记半径${a.range||260}重击，共造成 ${dmgZh}`;coreEn=`4 sequential Grass/Fire/Water/Rock strikes (r=${a.range||260}) sharing ${dmgEn}`;break;
-  case 'teraStarstorm': coreZh=`释放 ${a.waves||6} 轮交替光束与半径${a.radius||280}星陨，共造成 ${dmgZh}`;coreEn=`${a.waves||6} alternating beam & ${a.radius||280}px starstorm waves sharing ${dmgEn}`;break;
-  case 'support': case 'screenWard': coreZh=`展开全队战术守护`;coreEn=`Activates team tactical ward`;break;
-  default: throw Error('Unhandled Z shape: '+a.shape+' in #'+f.root);
- }
-
- const extrasZh=[],extrasEn=[];
- if(a.captainCost){extrasZh.push(`消耗队长 ${pct(a.captainCost)} 当前生命`);extrasEn.push(`costs captain ${pct(a.captainCost)} current HP`);}
- if(a.selfCost){extrasZh.push(`消耗全队 ${pct(a.selfCost)} 当前生命`);extrasEn.push(`costs team ${pct(a.selfCost)} current HP`);}
- if(a.guard){extrasZh.push(`无敌 ${nfmt(a.guard)} 秒`);extrasEn.push(`${nfmt(a.guard)}s invuln`);}
- if(a.reflect){extrasZh.push(`反射全屏敌弹`);extrasEn.push(`reflects shots`);}
- else if(a.clear){extrasZh.push(`清除敌弹`);extrasEn.push(`clears shots`);}
- if(a.breakShield){extrasZh.push(`碎盾`);extrasEn.push(`breaks shields`);}
- if(a.execute){extrasZh.push(`处决 <${pct(a.execute)} 血普通怪${a.resetOnExecute?'并重置冷却':''}`);extrasEn.push(`executes <${pct(a.execute)} normal foes`);}
- if(a.stun){extrasZh.push(`定身 ${nfmt(a.stun)} 秒`);extrasEn.push(`${nfmt(a.stun)}s stun`);}
- if(a.nonBossStun){extrasZh.push(`非BOSS定身 ${nfmt(a.nonBossStun)} 秒`);extrasEn.push(`${nfmt(a.nonBossStun)}s non-boss stun`);}
- if(a.returnStun){extrasZh.push(`折返定身 ${nfmt(a.returnStun)} 秒`);extrasEn.push(`${nfmt(a.returnStun)}s return stun`);}
- if(a.freeze){extrasZh.push(`冻结 ${nfmt(a.freeze)} 秒`);extrasEn.push(`${nfmt(a.freeze)}s freeze`);}
- if(a.slow){extrasZh.push(`减速 ${pct(a.slow)}`);extrasEn.push(`${pct(a.slow)} slow`);}
- if(a.silence){extrasZh.push(`沉默 ${nfmt(a.silence)} 秒`);extrasEn.push(`${nfmt(a.silence)}s silence`);}
- if(a.burn){extrasZh.push(`${a.burn}层灼伤`);extrasEn.push(`+${a.burn} Burn`);}
- if(a.poison){extrasZh.push(`${a.poison}层中毒`);extrasEn.push(`+${a.poison} Poison`);}
- if(a.armor){extrasZh.push(`破甲 ${pct(a.armor)}`);extrasEn.push(`-${pct(a.armor)} def`);}
- if(a.vulnerable){extrasZh.push(`易伤 ${pct(a.vulnerable)}`);extrasEn.push(`+${pct(a.vulnerable)} vuln`);}
- if(a.attackDown||a.globalDebuff){const v=a.attackDown||a.globalDebuff;extrasZh.push(`降攻 ${pct(v)}`);extrasEn.push(`-${pct(v)} foe atk`);}
- if(a.sun){extrasZh.push(`${a.sun}秒晴天`);extrasEn.push(`${a.sun}s Sun`);}
- if(a.rain){extrasZh.push(`${a.rain}秒雨天`);extrasEn.push(`${a.rain}s Rain`);}
- if(a.snow){extrasZh.push(`${a.snow}秒降雪`);extrasEn.push(`${a.snow}s Snow`);}
- if(a.shield){extrasZh.push(`全队 ${pct(a.shield)} 白盾`);extrasEn.push(`${pct(a.shield)} team shield`);}
- if(a.physicalGuard){extrasZh.push(`${nfmt(a.duration||5)}秒物理减伤 ${pct(a.physicalGuard)}`);extrasEn.push(`${pct(a.physicalGuard)} phys guard`);}
- if(a.heal){extrasZh.push(`全队回 ${pct(a.heal)} 最大生命`);extrasEn.push(`heals team ${pct(a.heal)} HP`);}
- if(a.healMissing){extrasZh.push(`全队回 ${pct(a.healMissing)} 已损生命`);extrasEn.push(`heals ${pct(a.healMissing)} missing HP`);}
- if(a.damageHeal){extrasZh.push(`${pct(a.damageHeal)} 伤害转团队治疗`);extrasEn.push(`${pct(a.damageHeal)} dmg heals team`);}
- if(a.healingTrail){extrasZh.push(`沿途每敌回 ${pct(a.healPerTarget||.005)} 血`);extrasEn.push(`heals per foe hit`);}
- if(a.supplies){extrasZh.push(`额外产 ${a.supplies} 份补给果`);extrasEn.push(`+${a.supplies} bonus fruits`);}
- if(a.pp){extrasZh.push(`全队回 ${a.pp} PP`);extrasEn.push(`+${a.pp} team PP`);}
- if(a.reduceCd){extrasZh.push(`冷却 -${pct(a.reduceCd)}`);extrasEn.push(`-${pct(a.reduceCd)} CD`);}
- const buffsZh=[],buffsEn=[];
- if(a.attackBuff){buffsZh.push(`双攻 +${pct(a.attackBuff)}`);buffsEn.push(`Atk/SpA +${pct(a.attackBuff)}`);}
- if(a.spaBuff){buffsZh.push(`特攻 +${pct(a.spaBuff)}`);buffsEn.push(`SpA +${pct(a.spaBuff)}`);}
- if(a.speedBuff){buffsZh.push(`移速 +${pct(a.speedBuff)}`);buffsEn.push(`Spd +${pct(a.speedBuff)}`);}
- if(a.agilityBuff){buffsZh.push(`敏捷 +${pct(a.agilityBuff)}`);buffsEn.push(`Agi +${pct(a.agilityBuff)}`);}
- if(a.haste){buffsZh.push(`冷却加速 +${pct(a.haste)}`);buffsEn.push(`Haste +${pct(a.haste)}`);}
- if(a.defenseBuff){buffsZh.push(`物防 ${sPct(a.defenseBuff)}`);buffsEn.push(`Def ${sPct(a.defenseBuff)}`);}
- if(buffsZh.length){const d=nfmt(a.buffDuration||a.duration||5);extrasZh.push(`${d}秒${buffsZh.join('/')}`);extrasEn.push(`${d}s ${buffsEn.join('/')}`);}
- if(a.postExposure){extrasZh.push(`落地后 ${nfmt(a.postExposure)} 秒承伤 +25%`);extrasEn.push(`+25% dmg taken for ${nfmt(a.postExposure)}s after`);}
-
- const ev=f.charge.event;
- const line1Zh=`【${titleZh}】${coreZh}${extrasZh.length?'；'+extrasZh.join('、'):''}。`;
- const line2Zh=`充能：120秒基础充能，【${CHARGE_ZH[ev]||ev}】每次+1秒双倍加速；上限1发，跨战保留。`;
- const line1En=`${coreEn}${extrasEn.length?'; '+extrasEn.join(', '):''}.`;
- const line2En=`Charge: 120s base; [${CHARGE_EN[ev]||ev}] adds +1s of 2× speed. Holds 1 charge across battles.`;
- return zh?[line1Zh,line2Zh]:[line1En,line2En];
+ const zh=lang==='zh',ev=f.charge.event;
+ const line1=innateZLine(f,lang);
+ const line2=zh?`充能：120秒基础充能，【${CHARGE_ZH[ev]||ev}】每次+1秒双倍加速；上限1发，跨战保留。`:`Charge: 120s base; [${CHARGE_EN[ev]||ev}] adds +1s of 2× speed. Holds 1 charge across battles.`;
+ return [line1,line2];
 }
 
 function validateDisplay(gen,f){
@@ -551,7 +481,7 @@ if(!only6to9){
  for(const f of c1.families){f.display=f.description;validateDisplay(1,f);total++;}
  fs.writeFileSync('config/leader_abilities_gen1.json',JSON.stringify(c1,null,2)+'\n');
 
- // Gen 2-5: merge authored concise maps from tools/desc_gen{2..5}.json
+ // Gen 2-5: merge authored concise maps from tools/desc_gen{2..5}.json & apply Innate Z line 0
  for(const g of [2,3,4,5]){
   const mapPath=`tools/desc_gen${g}.json`;
   if(!fs.existsSync(mapPath))throw Error('Missing '+mapPath);
@@ -560,10 +490,13 @@ if(!only6to9){
   for(const f of c.families){
    const entry=map[String(f.root)];
    if(!entry)throw Error(`Missing entry for G${g} #${f.root} in ${mapPath}`);
+   entry.zh.active[0]=innateZLine(f,'zh');
+   entry.en.active[0]=innateZLine(f,'en');
    f.display=entry;
    validateDisplay(g,f);
    total++;
   }
+  fs.writeFileSync(mapPath,JSON.stringify(map,null,2)+'\n');
   fs.writeFileSync(`config/leader_abilities_gen${g}.json`,JSON.stringify(c,null,2)+'\n');
  }
 }
