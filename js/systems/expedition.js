@@ -425,7 +425,7 @@ G.Expedition = (() => {
       // Fixed total and an absolute schedule: surviving enemies never delay later spawns.
       const due=Math.min(run.wave.count,Math.floor(run.wave.count*run.elapsed/run.wave.spawnDuration+1e-8));
       while(run.spawned<due){if(!spawn())break;run.spawned++;}
-      const alive=G.EnemyMgr.all().filter(e=>!e.dead).length,cleared=run.spawned>=run.wave.count&&alive===0&&G.EnemyMgr.count===0&&!run.pendingSpawns?.length;
+      const cleared=run.spawned>=run.wave.count&&G.EnemyMgr.count===0&&!run.pendingSpawns?.length&&!G.EnemyMgr.all().some(e=>!e.dead);
       if(cleared||run.elapsed>=run.wave.duration){if(!G.Capture?.hasActive())finishBattle(cleared);}
     }else if(run.bossDead&&!G.EnemyMgr.all().some(e=>e.boss&&!e.dead)){if(!G.Capture?.hasActive())finishBattle(true);}else if(run.elapsed>=run.wave.duration){if(run.kind==='rift')G.UI.toast(L('¡Se acabó el tiempo! Expulsado de la grieta.','Time up! Expelled from the rift.','时间到！你被驱逐出了裂隙区域。'),3500);finishBattle(false);}else if(!run.spawned){if(spawn(true))run.spawned=1;}
   }

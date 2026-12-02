@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.100 — 2026-12-02
+
+- **战斗大量怪物同屏 CPU 占用与掉帧优化**（`js/world/world.js`、`js/entities/enemy.js`、`js/game.js`、`js/systems/pathing.js`、`js/systems/squad.js`、`js/systems/type-bonds.js`、`js/systems/abilities.js`、`js/systems/leader-abilities.js`、`js/systems/weather.js`、`js/systems/expedition.js`）：
+  - **世界地形与碰撞零字符串查询**（`js/world/world.js`）：新增数字区块索引 `dataByNum`、单槽热缓存 `getChunk` 与区块内每格实心道具数组 `solidAt`，消除 `terrainAt`/`propAtTile`/`collide` 每帧高频 `cx+','+cy` 与 `tx+','+ty` 字符串分配；`collide` 首轮无碰撞立即早退（免除第二遍扫描），同时缓存 `drawVignette` 径向渐变。
+  - **怪物主循环与空间网格**（`js/entities/enemy.js`、`js/game.js`）：`EnemyMgr.rebuildGrid` 复用桶数组并移至 `e.update` 后、移除 `game.js` 中紧随其后的重复 `rebuildGrid` 调用；`EnemyMgr.separate` 在累积 6 个相邻挤压后外层立即跳出；`Enemy.updateAI` 内联距离与单位向量计算、复用单次 `nearestPlayer` 并在 `Enemy.draw` 中为非淡出存活怪物省略多余 `ctx.save/restore`。
+  - **小队与寻路**（`js/systems/pathing.js`、`js/systems/squad.js`）：远征模式下距队长 180px 内的队友复用队长 BFS 寻路场（7 次 BFS 降至 1 次）；缓存 `G.Squad.deployed()` 与 `G.Squad.actors()` 数组避免每帧数千次临时数组分配，并将 `Squad.tick` 中的 `refresh()` 节流至 0.15s 或存活位掩码变化时即时触发。
+  - **每怪每帧系统快路径**（`js/systems/type-bonds.js`、`js/systems/abilities.js`、`js/systems/leader-abilities.js`、`js/systems/weather.js`、`js/systems/expedition.js`）：`TypeBonds` 在无 `typeBondState` 时直接返回且 `drawEnemy` 在无图标时跳过 `ctx.save` 与 `ctx.font` 赋值；`Abilities.enemyTick` 仅在队伍存在 `baddreams` 时查询天气/液面；`LeaderAbilities.enemyTick` 改用 O(1) 距离判断替代 `queryCircle` 并在无相关状态/光环时早退；`Weather.speedFor` 在无天气时直返 `1`；`Expedition.tick` 改用 `some` 做 O(1) 存活检测。
+- **构建与验证**：
+  - 浏览器（无头 Edge，全 6 名随行伙伴）同条件性能基准对比：100 怪 1× 由 `48.0 FPS` 升至 `56.1 FPS`（`World.collide` `0.61→0.16 ms/f`、`Path.update` `0.56→<0.05 ms/f`、`Squad.tick` `1.63→0.68 ms/f`）；180 怪 1× `EnemyMgr.update` 由 `3.93→2.76 ms/f`、`Enemy.update` 由 `3.07→2.11 ms/f`、`World.collide` 由 `0.97→0.29 ms/f`；180 怪 3× 保持 `33.1 FPS`（软件渲染器下 `EnemyMgr.update` `6.42 ms/f`）。
+  - 单元测试 `test_difficulty.cjs`、`test_agility_cooldown.cjs`（11/11）、`test_expedition_supplies.cjs`（9/9）全部通过；构建 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过。
+- **已知限制**：`test_expedition_damage.cjs` 第 15 行（4 vs 5）为此前 3 合 1 改版后的既有旧断言失败，与本次性能优化无关。
+
 ### v0.43.0-alpha.99 — 2026-12-02
 
 - **开局随行品质 1 伙伴与「随行伙伴」卡包**（`js/data/expedition-cards.js`、`js/systems/expedition-supplies.js`、`js/systems/expedition.js`）：

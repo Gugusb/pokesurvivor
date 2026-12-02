@@ -358,8 +358,9 @@
       }
 
       const spd = this.spd * G.Abilities.slowFactor(this, terrainMul * G.Weather.speedFor(this.types))*(G.TypeBonds?G.TypeBonds.enemySpeed(this):1);
-      let [dx, dy] = G.U.norm(pl.x - this.x, pl.y - this.y);
-      const dist = G.U.dist(this.x, this.y, pl.x, pl.y);
+      const rx = pl.x - this.x, ry = pl.y - this.y;
+      const dist = Math.hypot(rx, ry);
+      let dx = dist > 1e-6 ? rx / dist : 0, dy = dist > 1e-6 ? ry / dist : 0;
       this.contactHold=Math.max(0,(this.contactHold||0)-dt);
       if(!this.boss&&!this.keepsDistance()&&this.behavior!=='bomber'&&this.behavior!=='thief'&&dist<=this.r+pl.r&&this.contactHold<=0)this.contactHold=.65;
       if(this.freezeT>0){this.freezeT=Math.max(0,this.freezeT-dt);this.kx=this.ky=0;this.anim.loop('Idle');return;}
@@ -789,14 +790,17 @@
         ctx.restore();
       }
 
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      G.Sprites.drawShadow(ctx, this.spriteDex, this.x, this.y, this.scale);
-      // Los que flotan ya van en el aire en su sprite: sólo se mecen un poco.
-      // (Y los que saltan, en arco.)
       const lift = (this.flying && !this.boss ? 1 + Math.sin(this.bob) * 1.5 : 0) + (this.jumpLift || 0);
-      this.anim.draw(ctx, this.x, this.y - lift, { flash: this.flash > 0, alpha });
-      ctx.restore();
+      if (alpha < 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        G.Sprites.drawShadow(ctx, this.spriteDex, this.x, this.y, this.scale);
+        this.anim.draw(ctx, this.x, this.y - lift, { flash: this.flash > 0, alpha });
+        ctx.restore();
+      } else {
+        G.Sprites.drawShadow(ctx, this.spriteDex, this.x, this.y, this.scale);
+        this.anim.draw(ctx, this.x, this.y - lift, { flash: this.flash > 0, alpha: 1 });
+      }
 
       if (this.dead) return;
       if(this.elite){
@@ -898,9 +902,10 @@
     let corpses = [];         // cayendo / desvaneciéndose
     const CELL = 52;
     const grid = new Map();
+    const bucketPool = [];
 
     const byId = new Map();
-    function clear() { list = []; corpses = []; grid.clear(); byId.clear(); }
+    function clear() { list = []; corpses = []; for (const b of grid.values()) { b.length = 0; bucketPool.push(b); } grid.clear(); byId.clear(); }
     function all() { return list; }
     function add(e) {
       list.push(e);
@@ -965,12 +970,14 @@
     function key(cx, cy) { return cx * 73856093 ^ cy * 19349663; }
 
     function rebuildGrid() {
+      for (const b of grid.values()) { b.length = 0; bucketPool.push(b); }
       grid.clear();
-      for (const e of list) {
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
         if (e.dead) continue;
         const k = key(Math.floor(e.x / CELL), Math.floor(e.y / CELL));
         let b = grid.get(k);
-        if (!b) grid.set(k, b = []);
+        if (!b) { b = bucketPool.length ? bucketPool.pop() : []; grid.set(k, b); }
         b.push(e);
       }
     }
@@ -999,11 +1006,12 @@
         if (e.dead) continue;
         const cx = Math.floor(e.x / CELL), cy = Math.floor(e.y / CELL);
         let px = 0, py = 0, n = 0;
-        for (let j = -1; j <= 1; j++) {
+        outer: for (let j = -1; j <= 1; j++) {
           for (let i = -1; i <= 1; i++) {
             const b = grid.get(key(cx + i, cy + j));
             if (!b) continue;
-            for (const o of b) {
+            for (let k = 0; k < b.length; k++) {
+              const o = b[k];
               if (o === e || o.dead) continue;
               const min = (e.r + o.r) * 0.82;
               const dx = e.x - o.x, dy = e.y - o.y;
@@ -1012,7 +1020,7 @@
               const d = Math.sqrt(d2);
               const f = (min - d) / min;
               px += (dx / d) * f; py += (dy / d) * f;
-              if (++n > 6) break;
+              if (++n >= 6) break outer;
             }
           }
         }
@@ -1055,12 +1063,18 @@
         } else { p._vx = 0; p._vy = 0; }
         p._px = p.x; p._py = p.y;
       }
-      rebuildGrid();
-      for (const e of list) {
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
         if (e.remote) e.netUpdate(dt);
-        else e.update(dt, nearestPlayer(players, e.x, e.y) || pl);
+        else {
+          const near = players.length === 1 ? pl : (nearestPlayer(players, e.x, e.y) || pl);
+          e._near = near;
+          e.update(dt, near);
+        }
       }
+      rebuildGrid();
       if (!G.Coop.active || G.Coop.isHost) separate(dt);
+      const outerR = G.Camera.outerRadius() + 40, outerR2 = outerR * outerR;
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         if (e.remote) continue;
@@ -1075,7 +1089,7 @@
           if (G.Coop.isHost) G.Coop.enemyGone(e, true);
           continue;
         }
-        const near = nearestPlayer(players, e.x, e.y) || pl;
+        const near = e._near || pl;
         // El duende del tesoro se escapa si no lo atrapas a tiempo.
         if (e.behavior === 'thief' && (e.life -= dt) <= 0) {
           G.FX.burst(e.x, e.y - 10, '#ffd23f', 16, 140);
@@ -1089,12 +1103,12 @@
         // FUERA DE LA VISTA (de todos) vuelven a salir por delante de ti. Así
         // no se puede huir sin más, y nunca desaparece uno que estés viendo.
         const d2 = G.U.dist2(e.x, e.y, near.x, near.y);
-        const R = G.Camera.outerRadius() + 40;
-        const unseen = d2 > R * R && !G.Camera.sees(e.x, e.y, 60);
-        const sp = Math.hypot(near._vx || 0, near._vy || 0);
-        const behind = sp > 40 && ((e.x - near.x) * near._vx + (e.y - near.y) * near._vy) < -0.2 * Math.sqrt(d2) * sp;
-        if (unseen && behind) e.lagT += dt;
-        else if (!unseen) e.lagT = 0;
+        const unseen = d2 > outerR2 && !G.Camera.sees(e.x, e.y, 60);
+        if (unseen) {
+          const sp = Math.hypot(near._vx || 0, near._vy || 0);
+          const behind = sp > 40 && ((e.x - near.x) * near._vx + (e.y - near.y) * near._vy) < -0.2 * Math.sqrt(d2) * sp;
+          if (behind) e.lagT += dt;
+        } else e.lagT = 0;
         if ((unseen && e.lagT > LAG_T) || d2 > 1400 * 1400) {
           e.lagT = 0;
           if (!G.Spawner.ahead(e, near) && !e.expedition) { list.splice(i, 1); byId.delete(e.id); if (G.Coop.isHost) G.Coop.enemyGone(e, false); }

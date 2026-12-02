@@ -398,10 +398,12 @@ G.LeaderAbilities=(()=>{
   if(f.statusDuration){if(kind==='burn')e.burnT*=f.statusDuration;else e.poisonT*=f.statusDuration;}
  }
  function enemyTick(e,dt){
-  if(!active()||e.dead)return;const f=profile(),s=state();
-  if(zOn('dataOverflow'))e.applySlow(.6,.15);
+  if(e.dead||!active())return;const f=profile(),hasZ=zOn('dataOverflow');
+  if(!hasZ&&!e.poison&&!e.burn&&!e.leaderParasite&&!e.leaderVenomLeft&&!e.leaderSilenceUntil&&!f.pressure&&!f.globalPressure)return;
+  const s=state();
+  if(hasZ)e.applySlow(.6,.15);
   if(e.leaderSilenceUntil>s.time){e.shotCd=Math.max(e.shotCd,.2);e.skillCd=Math.max(e.skillCd,.2);}
-  if(e.poison>0){event('poisonHit',dt/.6);if(f.poisonRate&&G.EnemyMgr.queryCircle(captain().x,captain().y,180).includes(e))e.poisonTick-=dt*(f.poisonRate-1);}
+  if(e.poison>0){event('poisonHit',dt/.6);if(f.poisonRate&&G.U.dist2(e.x,e.y,captain().x,captain().y)<=(180+e.r)**2)e.poisonTick-=dt*(f.poisonRate-1);}
   if(e.burn>0)event('burnHit',dt/.5);
   if((f.pressure||f.globalPressure)&&(!f.pressure||Math.hypot(e.x-captain().x,e.y-captain().y)<250)){e.shotCd+=dt*(f.pressure||f.globalPressure);e.skillCd+=dt*(f.pressure||f.globalPressure);}
   if(e.leaderParasite>0){e.leaderParasite-=dt;direct(e.leaderParasiteOwner||captain(),e,Math.min(e.maxHp*.015,budget(captain())*.025)*dt,'poison');}

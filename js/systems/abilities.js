@@ -122,15 +122,23 @@ G.Abilities = (() => {
     return true;
   }
   function pressure(e) {
-    return players().some(p => has(p, 'pressure') && G.U.dist2(p.x, p.y, e.x, e.y) <= PRESSURE_RADIUS ** 2) ? 0.8 : 1;
+    const ps = players(), r2 = PRESSURE_RADIUS * PRESSURE_RADIUS;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (has(p, 'pressure') && G.U.dist2(p.x, p.y, e.x, e.y) <= r2) return 0.8;
+    }
+    return 1;
   }
   function slowStrength(factor) {
-    const k = players().some(p => has(p, 'synchronize')) ? 1.1 : 1;
-    return Math.min(0.95, Math.max(0, factor) * k);
+    if (factor <= 0) return 0;
+    const ps = players();
+    let k = 1;
+    for (let i = 0; i < ps.length; i++) if (has(ps[i], 'synchronize')) { k = 1.1; break; }
+    return Math.min(0.95, factor * k);
   }
   function slowFactor(e, environmental = 1) {
     const raw = 1 - (1 - (e.slow || 0)) * (e.staticT > 0 ? 0.9 : 1) * (e.repelT > 0 ? 0.5 : 1) * environmental;
-    return 1 - slowStrength(raw);
+    return raw <= 0 ? 1 : 1 - slowStrength(raw);
   }
   function show(p, text, color) { if (G.FX) G.FX.dmgText(p.x, p.y - (p.bodyH || 0) - 10, text, color); }
   function beforeHurt(p, source) {
@@ -244,21 +252,25 @@ G.Abilities = (() => {
   }
   function enemyTick(e, dt) {
     // El anfitrión calcula el drenaje global una vez, incluso con varios Darkrai.
-    const nightmare = players().find(p => has(p, 'baddreams'));
-    let environmental = G.Weather.speedFor(e.types || []);
-    if (!e.flying && !e.legend && !e.judge && G.World.isLiquid(e.x, e.y)) {
-      const le = G.World.liquidEffect(e.types || []);
-      if (!le.dmg && le.slow) environmental *= le.slow < 0.5 ? 0.45 : 0.55;
-    }
-    if (nightmare && slowFactor(e, environmental) < 1) {
-      const active = environmental < 1 ? dt : Math.min(dt, Math.max(e.slow > 0 ? e.slowT || 0 : 0, e.staticT || 0));
-      e.nightmareTick = (e.nightmareTick == null ? 1 : e.nightmareTick) - active;
-      while (e.nightmareTick <= 1e-8 && !e.dead) { e.nightmareTick += 1; e.hurt(e.hp * 0.05, '#a878dc', 0, 0, 0, null, nightmare); }
-    } else e.nightmareTick = 1;
-    e.staticT = Math.max(0, (e.staticT || 0) - dt);
-    e.unnerveT = Math.max(0, (e.unnerveT || 0) - dt);
-    e.fearT = Math.max(0, (e.fearT || 0) - dt);
-    e.repelT = Math.max(0, (e.repelT || 0) - dt);
+    const ps = players();
+    let nightmare = null;
+    for (let i = 0; i < ps.length; i++) if (has(ps[i], 'baddreams')) { nightmare = ps[i]; break; }
+    if (nightmare) {
+      let environmental = G.Weather.speedFor(e.types || []);
+      if (!e.flying && !e.legend && !e.judge && G.World.isLiquid(e.x, e.y)) {
+        const le = G.World.liquidEffect(e.types || []);
+        if (!le.dmg && le.slow) environmental *= le.slow < 0.5 ? 0.45 : 0.55;
+      }
+      if (slowFactor(e, environmental) < 1) {
+        const active = environmental < 1 ? dt : Math.min(dt, Math.max(e.slow > 0 ? e.slowT || 0 : 0, e.staticT || 0));
+        e.nightmareTick = (e.nightmareTick == null ? 1 : e.nightmareTick) - active;
+        while (e.nightmareTick <= 1e-8 && !e.dead) { e.nightmareTick += 1; e.hurt(e.hp * 0.05, '#a878dc', 0, 0, 0, null, nightmare); }
+      } else e.nightmareTick = 1;
+    } else if (e.nightmareTick != null) e.nightmareTick = 1;
+    if (e.staticT > 0) e.staticT = Math.max(0, e.staticT - dt);
+    if (e.unnerveT > 0) e.unnerveT = Math.max(0, e.unnerveT - dt);
+    if (e.fearT > 0) e.fearT = Math.max(0, e.fearT - dt);
+    if (e.repelT > 0) e.repelT = Math.max(0, e.repelT - dt);
     const b = e.abilityBurn;
     if (!b) return;
     const active = Math.min(dt, b.remaining);

@@ -92,12 +92,23 @@ G.World = (() => {
 
   // ---------------- datos de chunk ----------------
 
+  const dataByNum = new Map();
+  let lastCx = NaN, lastCy = NaN, lastChunk = null;
+  const chunkKeyNum = (cx, cy) => (cx + 0x40000) * 0x80000 + (cy + 0x40000);
+  function getChunk(cx, cy) {
+    if (cx === lastCx && cy === lastCy && lastChunk) return lastChunk;
+    let c = dataByNum.get(chunkKeyNum(cx, cy));
+    if (!c) c = chunkData(cx, cy);
+    lastCx = cx; lastCy = cy; lastChunk = c;
+    return c;
+  }
+
   function chunkData(cx, cy) {
     const k = cx + ',' + cy;
     let c = data.get(k);
     if (c) return c;
 
-    c = { cx, cy, terr: new Uint8Array(N * N),
+    c = { cx, cy, terr: new Uint8Array(N * N), solidAt: new Array(N * N),
           props: [], propAt: new Map(), liquids: [] };
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const tx = cx * N + i, ty = cy * N + j;
@@ -105,15 +116,24 @@ G.World = (() => {
       c.terr[j * N + i] = t;
       if (t === LIQUID) c.liquids.push(tx, ty);
     }
-    if (data.size > MAX_DATA) data.delete(data.keys().next().value);
+    if (data.size > MAX_DATA) {
+      const oldK = data.keys().next().value;
+      const oldC = data.get(oldK);
+      data.delete(oldK);
+      if (oldC) {
+        dataByNum.delete(chunkKeyNum(oldC.cx, oldC.cy));
+        if (lastChunk === oldC) { lastCx = lastCy = NaN; lastChunk = null; }
+      }
+    }
     data.set(k, c);
+    dataByNum.set(chunkKeyNum(cx, cy), c);
     placeProps(c);
     return c;
   }
 
   function terrainAt(tx, ty) {
     const cx = Math.floor(tx / N), cy = Math.floor(ty / N);
-    const c = data.get(cx + ',' + cy) || chunkData(cx, cy);
+    const c = getChunk(cx, cy);
     return c.terr[(ty - cy * N) * N + (tx - cx * N)];
   }
 
@@ -140,7 +160,7 @@ G.World = (() => {
         if (open && hh < (pr.tree || 0)) at = 'tree';
         else if (open && hh < (pr.tree || 0) + (pr.rock || 0)) at = 'rock';
         else if (hh > 1 - (pr.grass || 0)) at = 'grass';
-        if (at) { const p = makeProp(at, tx, ty); c.props.push(p); if (p.solid) c.propAt.set(tx + ',' + ty, p); }
+        if (at) { const p = makeProp(at, tx, ty); c.props.push(p); if (p.solid) { c.propAt.set(tx + ',' + ty, p); c.solidAt[j * N + i] = p; } }
         continue;
       }
 
@@ -162,7 +182,7 @@ G.World = (() => {
 
       const p = makeProp(type, tx, ty, kind);
       c.props.push(p);
-      if (p.solid) c.propAt.set(tx + ',' + ty, p);
+      if (p.solid) { c.propAt.set(tx + ',' + ty, p); c.solidAt[j * N + i] = p; }
     }
   }
 
@@ -220,8 +240,8 @@ G.World = (() => {
 
   function propAtTile(tx, ty) {
     const cx = Math.floor(tx / N), cy = Math.floor(ty / N);
-    const c = data.get(cx + ',' + cy) || chunkData(cx, cy);
-    return c.propAt.get(tx + ',' + ty) || null;
+    const c = getChunk(cx, cy);
+    return c.solidAt[(ty - cy * N) * N + (tx - cx * N)] || null;
   }
 
   /** ¿Se puede pasar por esta casilla andando? (pathing.js) */
@@ -312,16 +332,18 @@ G.World = (() => {
     const r = e.r;
     let hit = false;
     for (let pass = 0; pass < 2; pass++) {
+      let passHit = false;
       const t0x = tileOf(e.x - r), t1x = tileOf(e.x + r), t0y = tileOf(e.y - r), t1y = tileOf(e.y + r);
       for (let ty = t0y; ty <= t1y; ty++) for (let tx = t0x; tx <= t1x; tx++) {
-        if (terrainAt(tx, ty) === WALL) {
+        const cx = Math.floor(tx / N), cy = Math.floor(ty / N), c = getChunk(cx, cy), idx = (ty - cy * N) * N + (tx - cx * N);
+        if (c.terr[idx] === WALL) {
           // Punto más cercano de la caja del tile al centro del círculo.
           const bx0 = tx * TS, by0 = ty * TS, bx1 = bx0 + TS, by1 = by0 + TS;
           const qx = G.U.clamp(e.x, bx0, bx1), qy = G.U.clamp(e.y, by0, by1);
           let dx = e.x - qx, dy = e.y - qy;
           const d2 = dx * dx + dy * dy;
           if (d2 >= r * r) continue;
-          hit = true;
+          hit = passHit = true;
           if (d2 > 1e-6) {
             const d = Math.sqrt(d2);
             e.x += dx / d * (r - d); e.y += dy / d * (r - d);
@@ -333,17 +355,18 @@ G.World = (() => {
             else if (m === u) e.y = by0 - r; else e.y = by1 + r;
           }
         }
-        const p = propAtTile(tx, ty);
-        if (p && p.solid) {
+        const p = c.solidAt[idx];
+        if (p) {
           const dx = e.x - p.x, dy = e.y - p.y;
           const min = r + p.r, d2 = dx * dx + dy * dy;
           if (d2 < min * min) {
-            hit = true;
+            hit = passHit = true;
             const d = Math.sqrt(d2) || 0.01;
             e.x = p.x + dx / d * min; e.y = p.y + dy / d * min;
           }
         }
       }
+      if (!passHit) break;
     }
     return hit;
   }
@@ -400,6 +423,7 @@ G.World = (() => {
     if (c) {
       c.props.splice(c.props.indexOf(p), 1);
       c.propAt.delete(p.tx + ',' + p.ty);
+      c.solidAt[(p.ty - cy * N) * N + (p.tx - cx * N)] = null;
     }
     const B = G.Tiles.BIOMES[biome];
     G.Audio.sfx(p.type === 'grass' ? 'grass' : p.type === 'chest' ? 'chest' : 'break');
@@ -586,7 +610,8 @@ G.World = (() => {
 
   function reset(s) {
     seed = (s | 0) || 1;
-    data.clear(); images.clear(); broken.clear();
+    data.clear(); dataByNum.clear(); lastCx = lastCy = NaN; lastChunk = null;
+    images.clear(); broken.clear();
     fade = null; arena = null;
   }
 
@@ -609,12 +634,16 @@ G.World = (() => {
 
   function biomeName() { return G.Tiles.BIOMES[biome].name; }
 
+  let vigW = 0, vigH = 0, vigG = null;
   /** Viñeta en coordenadas de pantalla. */
   function drawVignette(ctx, w, h) {
-    const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34, w / 2, h / 2, Math.max(w, h) * 0.78);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(0,0,0,.5)');
-    ctx.fillStyle = g;
+    if (w !== vigW || h !== vigH || !vigG) {
+      vigW = w; vigH = h;
+      vigG = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34, w / 2, h / 2, Math.max(w, h) * 0.78);
+      vigG.addColorStop(0, 'rgba(0,0,0,0)');
+      vigG.addColorStop(1, 'rgba(0,0,0,.5)');
+    }
+    ctx.fillStyle = vigG;
     ctx.fillRect(0, 0, w, h);
   }
 
@@ -632,8 +661,9 @@ G.World = (() => {
       const R = a.r + 9;
       for (const k of [...data.keys(), ...images.keys()]) {
         const [cx, cy] = k.split(',').map(Number);
-        if (Math.abs(cx * N + N / 2 - a.tx) < R + N && Math.abs(cy * N + N / 2 - a.ty) < R + N) { data.delete(k); images.delete(k); }
+        if (Math.abs(cx * N + N / 2 - a.tx) < R + N && Math.abs(cy * N + N / 2 - a.ty) < R + N) { data.delete(k); dataByNum.delete(chunkKeyNum(cx, cy)); images.delete(k); }
       }
+      lastCx = lastCy = NaN; lastChunk = null;
     },
     get arena() { return arena; }, drawGround, drawLiquid, visibleProps, drawProp, drawVignette,
     get biome() { return biome; }

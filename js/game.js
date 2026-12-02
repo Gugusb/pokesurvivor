@@ -895,7 +895,6 @@ G.Game = (() => {
     if (!coop || G.Coop.isHost) { G.Path.update(dt, all); if(!G.Expedition?.active)G.Spawner.update(dt, all, time); else G.Spawner.tickBanner(dt); }
     else G.Spawner.tickBanner(dt);
     G.EnemyMgr.update(dt, all);
-    G.EnemyMgr.rebuildGrid();
     G.Combat.tick(dt, pl, time);
     if(G.Squad?.active)for(const p of G.Squad.deployed())G.Combat.tick(dt,p,time);
     G.Projectiles.update(dt, pl, G.EnemyMgr.all());

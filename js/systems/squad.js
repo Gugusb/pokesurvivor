@@ -1,6 +1,6 @@
 /* Run-only companions. Expedition traits replace legacy primary-type support. */
 G.Squad = (() => {
-  let captain=null,roster=[],trail=[],formation=[],level=1,nextId=1,bonus={},still=0,leaderPos=null,gathering=false;
+  let captain=null,roster=[],trail=[],formation=[],level=1,nextId=1,bonus={},still=0,leaderPos=null,gathering=false,refreshT=0,aliveMask=-1,deployedCache=[],actorsCache=[];
   const mergeNeed=()=>Math.max(2,G.EconomyConfig?.compatibility?.mergeCopies||3);
   const reserveLimit=()=>{const s=G.Expedition?.run;if(G.ExpeditionSupplies?.reserveLimit)return G.ExpeditionSupplies.reserveLimit(s);const save=G.DB?.save,cards=G.ExpeditionCards?.RESERVES||[];const unlocked=save&&G.CardPacks?cards.reduce((n,d)=>n+(G.CardPacks.normalize(save).taken[d.id]?1:0),0):0;return 4+Math.max(0,Math.min(4,unlocked));};
   const starSnapshot=p=>({dex:p.dex,spriteDex:p.spriteDex,shiny:!!p.shiny,rank:p.isSquadMember?p.rank:p.trainerRank||1,name:p.mon.name});
@@ -12,13 +12,18 @@ G.Squad = (() => {
     bug:['stamina',.05,'Reserva natural'],poison:['stamina',.05,'Metabolismo'],psychic:['stamina',.05,'Concentración'],ghost:['stamina',.05,'Vigor espectral'],
     electric:['agility',.05,'Impulso eléctrico'],ice:['agility',.05,'Mente fría'],flying:['agility',.05,'Viento favorable']
   };
-  const deployed=()=>formation.filter(p=>p&&roster.includes(p));
-  const reserves=()=>roster.filter(p=>!deployed().includes(p));
-  const actors=()=>captain?[captain,...deployed()]:[];
+  function syncActorCaches(){
+    deployedCache=formation.filter(p=>p&&roster.includes(p));
+    actorsCache=captain?[captain,...deployedCache]:[];
+  }
+  const deployed=()=>deployedCache;
+  const reserves=()=>roster.filter(p=>!deployedCache.includes(p));
+  const actors=()=>actorsCache;
   const capacity=()=>G.Expedition?.run?.trainerLevel?G.Economy.capacity(G.Expedition.run):G.ExpeditionRules.capacity(level);
   function buffTargets(p){const team=actors(),i=team.indexOf(p);return i<0?[p]:team.slice(Math.max(0,i-1),i+2).filter(q=>!q.dead);}
   function growth(p,key){return captain&&actors().includes(p)?bonus[key]||0:0;}
   function refresh(){
+    syncActorCaches();
     G.SquadBonds?.refresh();
     bonus={};for(const p of (G.SquadTraits?[]:deployed())){const [key,value]=support[p.mon.types[0]]||support.normal;bonus[key]=(bonus[key]||0)+value*p.rank;}
     for(const p of [captain,...roster].filter(Boolean)){
@@ -63,9 +68,9 @@ G.Squad = (() => {
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillStyle=this.dead?'#9ca3af':'#bfeeff';ctx.fillText('★'.repeat(this.rank),this.x,y-3);
     }
   }
-  function resetFollow(){still=0;gathering=false;leaderPos=captain?{x:captain.x,y:captain.y}:null;for(const p of roster)p.idleTarget=null;}
+  function resetFollow(){still=0;gathering=false;refreshT=0;aliveMask=-1;leaderPos=captain?{x:captain.x,y:captain.y}:null;for(const p of roster)p.idleTarget=null;}
   function begin(p){G.TypeBonds?.reset();captain=p;roster=[];trail=[{x:p.x,y:p.y}];level=1;formation=Array(G.ExpeditionRules.capacity(level)-1).fill(null);bonus={};nextId=1;p.squadCaptain=true;resetFollow();G.SquadBonds?.reset();G.ExpeditionGrowth?.reset();G.ExpeditionDamage?.reset();G.SquadTraits?.reset();G.ExpeditionGrowth?.sync();refresh();}
-  function reset(){G.SquadUI?.clearRankUps?.();G.TypeBonds?.reset();captain=null;roster=[];trail=[];formation=[];bonus={};resetFollow();G.SquadBonds?.reset();G.SquadTraits?.reset();G.SquadSupport?.reset();}
+  function reset(){G.SquadUI?.clearRankUps?.();G.TypeBonds?.reset();captain=null;roster=[];trail=[];formation=[];bonus={};syncActorCaches();resetFollow();G.SquadBonds?.reset();G.SquadTraits?.reset();G.SquadSupport?.reset();}
   function rankMove(p){
     G.Projectiles.clearOrbs(p);
     const m=p.moves[0],target=[0,1,3,5][p.rank];
@@ -136,7 +141,10 @@ G.Squad = (() => {
     const a=roster.indexOf(p),b=roster.indexOf(q);[roster[a],roster[b]]=[roster[b],roster[a]];return true;
   }
   function tick(dt){
-    if(!captain)return;refresh();G.LeaderAbilities?.tick(dt);G.SquadSupport?.tick(dt);G.SquadTraits?.tick(dt);const delta=leaderPos?Math.hypot(captain.x-leaderPos.x,captain.y-leaderPos.y):0,moving=delta>.01;
+    if(!captain)return;
+    let mask=captain.dead?0:1;for(let i=0;i<roster.length;i++)if(!roster[i].dead)mask|=1<<(i+1);
+    refreshT-=dt;if(refreshT<=0||mask!==aliveMask){refreshT=.15;aliveMask=mask;refresh();}
+    G.LeaderAbilities?.tick(dt);G.SquadSupport?.tick(dt);G.SquadTraits?.tick(dt);const delta=leaderPos?Math.hypot(captain.x-leaderPos.x,captain.y-leaderPos.y):0,moving=delta>.01;
     leaderPos={x:captain.x,y:captain.y};still=moving?0:still+dt;
     if(moving&&gathering){trail=[{...leaderPos}];gathering=false;for(const p of roster)p.idleTarget=null;}
     if(still>(G.TrainerTalents?.gatherDelay()??.22))gathering=true;
@@ -190,7 +198,7 @@ G.Squad = (() => {
   function recover(){for(const p of roster){p.level=captain.level;G.SquadAssault?.reset(p);p.dead=false;p.walking=false;p.walkGrace=0;p.followSpeed=0;p.hp=p.maxHp;p.invuln=1;G.MovePP?.restore(p,p.moves);p.anim._start?.('Idle',false);G.Projectiles.clearOrbs(p);}trail=[{x:captain.x,y:captain.y}];resetFollow();for(const p of roster){p.x=captain.x;p.y=captain.y;}}
   function tags(p){return {types:p.mon.types,eggs:G.EGG_GROUPS[p.dex]||[15],skill:G.SquadBonds.group(p.moves[0]?.kind)};}
   function talent(p){if(G.SquadTraits){const d=G.SquadTraits.def(p);return {...d,name:'',description:G.SquadTraits.description(p)};}const [key,value,name]=support[p.mon.types[0]]||support.normal;return {key,value:value*p.rank,name};}
-  function restore(members,slots,savedLevel){roster=members;formation=slots.map(id=>members.find(p=>p.squadId===id)||null);level=savedLevel;nextId=Math.max(0,...members.map(p=>p.squadId))+1;trail=[{x:captain.x,y:captain.y}];resetFollow();}
+  function restore(members,slots,savedLevel){roster=members;formation=slots.map(id=>members.find(p=>p.squadId===id)||null);level=savedLevel;nextId=Math.max(0,...members.map(p=>p.squadId))+1;trail=[{x:captain.x,y:captain.y}];syncActorCaches();resetFollow();}
   return {restore,refresh,begin,reset,recruit,canRecruit,release,consume,promote,buffTargets,consolidate,reorder,place,bench,swap,reserves,upgrade,syncTrainer,tick,recover,deployed,actors,growth,tags,talent,support,Member,rankMove,
     get RESERVE_LIMIT(){return reserveLimit();},get gathering(){return gathering;},get active(){return !!captain;},get roster(){return roster;},get formation(){return formation.slice();},get shopLevel(){return level;},get capacity(){return capacity();}};
 })();

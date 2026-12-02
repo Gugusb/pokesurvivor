@@ -68,6 +68,7 @@ G.Weather = (() => {
 
   /** Factor de velocidad (nieve) para un Pokémon con estos tipos. */
   function speedFor(types) {
+    if (!cur) return 1;
     if (suppressed()) return 1;
     const d = def();
     return d && d.slow && !types.includes('ice') ? 1 - 0.1 * level() : 1;

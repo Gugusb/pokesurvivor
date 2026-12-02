@@ -60,8 +60,16 @@ G.Path = (() => {
     timer -= dt;
     if (timer > 0) return;
     timer = EVERY;
+    const lead = players[0];
     for (const p of [...fields.keys()]) if (!players.includes(p)) fields.delete(p);
-    for (const p of players) if (!p.dead) build(p);
+    for (const p of players) {
+      if (p.dead) continue;
+      if (p !== lead && p.isSquadMember && lead && !lead.dead && G.U.dist2(p.x, p.y, lead.x, lead.y) < 180 * 180) {
+        fields.delete(p);
+        continue;
+      }
+      build(p);
+    }
   }
 
   /**
@@ -69,7 +77,7 @@ G.Path = (() => {
    * obstáculos, o null si no hace falta (cerca, fuera del campo o sin camino).
    */
   function dirFor(e, pl) {
-    const f = fields.get(pl);
+    const f = fields.get(pl) || (pl?.isSquadMember && G.Game?.player ? fields.get(G.Game.player) : null);
     if (!f) return null;
     const TS = G.World.TS;
     const tx = Math.floor(e.x / TS) - f.ox, ty = Math.floor(e.y / TS) - f.oy;

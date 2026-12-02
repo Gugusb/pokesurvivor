@@ -136,12 +136,17 @@ G.TypeBonds=(()=>{
     earth--;if(state('ground').tier===5)impact(p.x,p.y,180,'ground');else ring(p.x,p.y,50,'ground');if(state('ground').tier===5){const owner=source('ground')||p;for(const e of G.EnemyMgr.all().filter(e=>!e.dead)){deal(e,base('ground')*value('ground','quake'),owner,'ground');e.freezeT=Math.max(e.freezeT||0,2);}ring(p.x,p.y,380,'ground');}return true;
   }
   function contact(p,e){if(ready(p,'steel',5))impact(p.x,p.y,45,'steel');if(ready(p,'steel'))deal(e,(p.defenseFor({kind:'contact'})+p.defenseFor({kind:'ranged'}))*.5*value('steel','reflect'),p,'steel',{knock:260});}
-  function enemySpeed(e){const s=es(e);return s.root>0||s.fear?.left>0?0:Math.max(0,1-.15*s.frost)*(s.wet>0?Math.max(0,1-value('water','slow')):1);}
-  const enemyRate=e=>Math.max(.05,1-.15*es(e).frost);
+  function enemySpeed(e){const s=e.typeBondState;if(!s)return 1;if(s.root>0||s.fear?.left>0)return 0;const f=s.frost?Math.max(0,1-.15*s.frost):1;return s.wet>0?f*Math.max(0,1-value('water','slow')):f;}
+  const enemyRate=e=>{const s=e.typeBondState;return s&&s.frost?Math.max(.05,1-.15*s.frost):1;};
+  const DOT_KEYS=['ignite','poison','fear'];
   function enemyTick(e,dt){
-    if(!active()||e.dead)return;const s=es(e);for(const k of ['wet','shock','frozen','root'])s[k]=Math.max(0,s[k]-dt);
-    for(const key of ['ignite','poison','fear']){
-      const d=s[key];if(!d||d.left<=0)continue;const step=Math.min(dt,d.left),remaining=Math.max(0,d.left-dt);d.tick-=step;
+    const s=e.typeBondState;if(!s||!active()||e.dead)return;
+    if(s.wet>0)s.wet=Math.max(0,s.wet-dt);
+    if(s.shock>0)s.shock=Math.max(0,s.shock-dt);
+    if(s.frozen>0)s.frozen=Math.max(0,s.frozen-dt);
+    if(s.root>0)s.root=Math.max(0,s.root-dt);
+    for(let i=0;i<3;i++){
+      const key=DOT_KEYS[i],d=s[key];if(!d||d.left<=0)continue;const step=Math.min(dt,d.left),remaining=Math.max(0,d.left-dt);d.tick-=step;
       while(d.tick<=1e-8&&!e.dead){d.tick+=1;let amount;
         if(d.type==='dark')amount=key==='fear'?e.hp*G.TypeBondDefs.interpolate([.02,.04,.05],state('dark').level)*((e.boss||e.legend)? .25:1):base('dark')*G.TypeBondDefs.interpolate(key==='poison'?[.1,.2,.3]:[.35,.8,1.5],state('dark').level)*(key==='poison'?d.n:1);
         else amount=key==='fear'?e.hp*value(d.type,'drain')*((e.boss||e.legend)? .25:1):base(d.type)*value(d.type,'dot')*(key==='poison'?d.n:1);
@@ -149,7 +154,7 @@ G.TypeBonds=(()=>{
       }
       d.left=remaining;
     }
-    if(!dotPresent(e))s.amp=1;
+    if(s.amp!==1&&!dotPresent(e))s.amp=1;
   }
   function death(e){
     if(!active()||e.typeBondDeathDone)return;e.typeBondDeathDone=true;const s=es(e),p=e.lastAttacker,a=e.lastTypeBondAttack||{},flags={noDragonCount:!!a.noDragonCount};
@@ -182,10 +187,11 @@ G.TypeBonds=(()=>{
   function drawEnemy(ctx,e){
     if(!active()||!e.typeBondState||e.dead)return;const s=e.typeBondState,icons=[];
     if(s.normal)icons.push(['normal','']);if(s.ignite?.left>0)icons.push(['fire','']);if(s.wet>0)icons.push(['water','']);if(s.shock>0)icons.push(['electric','']);if(s.frost||s.frozen>0)icons.push(['ice',s.frost||'']);if(s.poison?.left>0)icons.push(['poison',s.poison.n]);if(s.fear?.left>0)icons.push(['ghost','']);if(s.psychic)icons.push(['psychic',s.psychic]);if(s.root>0)icons.push(['grass','']);
+    if(!icons.length)return;
     ctx.save();ctx.font='bold 9px monospace';ctx.fillStyle='#fff';ctx.textAlign='left';icons.forEach(([type,n],i)=>{const x=e.x-icons.length*10+i*20,y=e.y-e.bodyH-43;G.Icons.draw(ctx,'type:'+type,x,y,12);if(n)ctx.fillText(String(n),x+10,y+12);});ctx.restore();
   }
   function snapshot(){return {time,nextCast,earth,earthTime,windTime,dragonKills,psychicUntil,psychicCdUntil,rockUntil,rockStacks,bug,hpAdded};}
   function restore(s){if(!s)return;({time,nextCast,earth,earthTime,windTime,dragonKills,psychicUntil,rockUntil,bug,hpAdded}=s);psychicCdUntil=s.psychicCdUntil||0;rockStacks=s.rockStacks||0;hpOwner=G.Squad.actors()[0];if(!active()){if(hpOwner&&hpAdded){const ratio=hpOwner.hp/hpOwner.maxHp;hpOwner.maxHp=Math.max(1,hpOwner.maxHp-hpAdded);hpOwner.hp=hpOwner.dead?0:hpOwner.maxHp*ratio;}hpAdded=0;bug={stacks:0,ascended:false,bonus:{},inherited:{}};}fields=[];pulses=[];records=new WeakMap();}
   return {snapshot,restore,state,value,base,reset,beginStage,baseBonus,agility,agilityPct,agilityFlat,speed,regen,defense,damageMultiplier,move,cast,beforeHit,afterHit,forceCrit,critBonus,knock,onDamage,block,contact,enemySpeed,enemyRate,enemyTick,death,tick,
-    drawGround,drawAir,drawEnemy,immobile:e=>active()&&(es(e).root>0||es(e).fear?.left>0),get fields(){return fields;},get shields(){return earth;},get cluster(){return bug.stacks;},get ascended(){return bug.ascended;},get clock(){return time;},get rockStacks(){return rockStacks;},get psychicCdUntil(){return psychicCdUntil;}};
+    drawGround,drawAir,drawEnemy,immobile:e=>{const s=e.typeBondState;return !!s&&active()&&(s.root>0||s.fear?.left>0);},get fields(){return fields;},get shields(){return earth;},get cluster(){return bug.stacks;},get ascended(){return bug.ascended;},get clock(){return time;},get rockStacks(){return rockStacks;},get psychicCdUntil(){return psychicCdUntil;}};
 })();
