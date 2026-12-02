@@ -392,6 +392,13 @@ G.Expedition = (() => {
     if(G.Sprites.hasShiny(mon.dex)&&Math.random()<G.Spawner.SHINY_RATE)e.makeShiny();
     run.pendingSpawns.push({enemy:e,left:2});G.Sprites.preload([mon.dex]);return e;
   }
+  function requeueEnemy(enemy,anchor=run?.captain){
+    if(!run||run.phase!=='combat'||!enemy||!anchor)return false;
+    const pt=G.EnemyMgr?.findFreeNear?G.EnemyMgr.findFreeNear(anchor,Math.max(20,enemy.r||20)):[anchor.x,anchor.y];
+    enemy.resetFullState(pt[0],pt[1]);
+    run.pendingSpawns||=[];run.pendingSpawns.push({enemy,left:2});
+    return true;
+  }
   function battlePressure(){
     if(run.elapsed<(run.wave.enrageAt??run.wave.standardDuration))return null;
     return run.kind==='battle'?'chase':'enraged';
@@ -606,5 +613,5 @@ G.Expedition = (() => {
   function restoreData(saved,goods){run=saved;G.LeaderAbilities?.restore?.();G.ExpeditionSupplies?.restore(run);run.leagueTier??=G.LeagueRank?.view(G.DB.save).tier||1;G.LeagueRank?.filterMap(run);if(!(G.LeagueRank?.allows('types',run)??true))run.bossEmblemChoices=null;if(!(G.LeagueRank?.allows(run.phase,run)??true)){run.phase='rest';run.eventKind='rest';}offer=goods||[];draft=null;note='';clearBattleResult();}
   function restoreView(){G.Game.expeditionPause();if(run.phase==='training')G.ExpeditionTraining.open(run,()=>finishStage(),true);else if(run.phase==='pokemon-training')G.PokemonTraining.open(run,()=>{if(run.labChoice==='train'){run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();}else finishStage();});else if(run.phase==='rest')openRest();else refreshScreen();if(run.pendingTalentPicks?.length)G.TrainerTalentsUI.showPickModal(()=>restoreView());}
   return {restoreData,restoreView,skillLabel:kind=>G.SquadBonds.label(kind),tags,talentText,progressPanel,refreshScreen,restChoice,recordPokemonXp,recordPickup,bankGroundXp,takeStoredXp,showLoot,claimCompanion,setup,begin,reset,choose,buy,refreshShop,toggleShopLock,upgrade,tick,tickPresentation,killed,depart,continueAfterVictory,hud,summary,showRoute,
-    drawWarnings,drawEnemyPointers,get active(){return !!run;},get inCombat(){return run?.phase==='combat';},get phase(){return run?.phase;},get run(){return run;},get offers(){return offer;}};
+    drawWarnings,drawEnemyPointers,requeueEnemy,get active(){return !!run;},get inCombat(){return run?.phase==='combat';},get phase(){return run?.phase;},get run(){return run;},get offers(){return offer;}};
 })();

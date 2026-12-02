@@ -72,6 +72,7 @@
       this.shotCd = def.shotCd ? G.U.rand(0.3, def.shotCd) : 0;
       // desatasco
       this.stuckT = 0; this.sideT = 0; this.side = 1;
+      this.wallStuckT = 0; this.wallAnchorX = x; this.wallAnchorY = y;
       this.bob = Math.random() * 6.28;
       this.shiny = false;
       this.sparkT = 0;
@@ -88,6 +89,30 @@
     }
 
     cy() { return this.y; }
+
+    /** Restaura vida, estados y posición para reaparecer tras atascarse en edificios. */
+    resetFullState(x, y) {
+      this.id = nextId++;
+      this.x = x; this.y = y;
+      this.hp = this.maxHp;
+      this.dead = false; this.fade = 0; this.flash = 0;
+      this.slow = 0; this.slowT = 0;
+      this.burn = 0; this.burnT = 0; this.burnTick = 0; this.burnOwner = null;
+      this.poison = 0; this.poisonT = 0; this.poisonTick = 0; this.poisonOwner = null;
+      this.lavaTick = 0; this.kx = 0; this.ky = 0; this.touchCd = 0;
+      this.staticT = 0; this.unnerveT = 0; this.fearT = 0; this.repelT = 0;
+      this.abilityBurn = null; this.nightmareTick = 1;
+      this.freezeT = 0; this.classStunT = 0;
+      delete this.typeBondState; delete this.typeBondDeathDone;
+      this.leaderSilenceUntil = 0; this.leaderParasite = 0; this.leaderVenom = 0; this.leaderVenomLeft = 0;
+      this.shield = 0; this.shieldT = 0;
+      this.phase = 'walk'; this.pt = 0; this.dx = 0; this.dy = 0;
+      this.jump = null; this.jumpLift = 0; this.contactHold = 0;
+      this.stuckT = 0; this.sideT = 0; this.wallStuckT = 0;
+      this.wallAnchorX = x; this.wallAnchorY = y; this.lagT = 0;
+      this.lastAttacker = null;
+      this.anim = new G.Sprites.Animator(this.spriteDex, this.scale, !!this.shiny);
+    }
 
     /** Lo convierte en shiny: otro sprite, más aguante y mucha más XP. */
     makeShiny() {
@@ -464,10 +489,11 @@
       this.kx *= Math.pow(0.0015, dt); this.ky *= Math.pow(0.0015, dt);
       this.x += vx * dt; this.y += vy * dt;
 
-      if (!this.flying && G.World.collide(this)) {
+      const want = Math.hypot(vx, vy) * dt;
+      const collided = !this.flying && G.World.collide(this);
+      const got = Math.hypot(this.x - ox, this.y - oy);
+      if (collided) {
         // ¿Ha avanzado bastante menos de lo que quería?
-        const want = Math.hypot(vx, vy) * dt;
-        const got = Math.hypot(this.x - ox, this.y - oy);
         if (want > 0.5 && got < want * 0.35) {
           this.stuckT += dt;
           if (this.stuckT > 0.35 && this.sideT <= 0) {
@@ -475,6 +501,18 @@
             this.side = Math.random() < 0.5 ? -1 : 1;
           }
         } else this.stuckT = 0;
+        if (want > 0.25 && (got < want * 0.45 || G.U.dist2(this.x, this.y, this.wallAnchorX, this.wallAnchorY) < 28 * 28)) {
+          if (this.wallStuckT <= 0) { this.wallAnchorX = ox; this.wallAnchorY = oy; }
+          this.wallStuckT += dt;
+        } else {
+          this.wallStuckT = 0; this.wallAnchorX = this.x; this.wallAnchorY = this.y;
+        }
+      } else if (this.wallStuckT > 0) {
+        if (G.U.dist2(this.x, this.y, this.wallAnchorX, this.wallAnchorY) > 28 * 28) {
+          this.wallStuckT = 0; this.wallAnchorX = this.x; this.wallAnchorY = this.y;
+        } else if (want > 0.25 && got >= want * 0.6) {
+          this.wallStuckT = Math.max(0, this.wallStuckT - dt * 2);
+        }
       }
 
       // --- animación ---
@@ -900,12 +938,14 @@
   G.EnemyMgr = (() => {
     let list = [];            // vivos
     let corpses = [];         // cayendo / desvaneciéndose
+    let pendingRespawns = []; // avisos de reaparición por atasco
+    const WALL_STUCK_LIMIT = 5;
     const CELL = 52;
     const grid = new Map();
     const bucketPool = [];
 
     const byId = new Map();
-    function clear() { list = []; corpses = []; for (const b of grid.values()) { b.length = 0; bucketPool.push(b); } grid.clear(); byId.clear(); }
+    function clear() { list = []; corpses = []; pendingRespawns = []; for (const b of grid.values()) { b.length = 0; bucketPool.push(b); } grid.clear(); byId.clear(); }
     function all() { return list; }
     function add(e) {
       list.push(e);
@@ -938,13 +978,13 @@
     function stash() {
       stashed = list.filter(e => !e.dead);
       for (const e of stashed) byId.delete(e.id);
-      list = []; corpses = [];
+      list = []; corpses = []; pendingRespawns = [];
     }
 
     /** Al volver: quita los de la arena y devuelve los del mapa (avisando a los demás). */
     function restore() {
       for (const e of list) { byId.delete(e.id); if (G.Coop.isHost) G.Coop.enemyGone(e, false); }
-      list = []; corpses = [];
+      list = []; corpses = []; pendingRespawns = [];
       for (const e of stashed || []) add(e);
       stashed = null;
     }
@@ -1098,6 +1138,20 @@
           if (G.Coop.isHost) G.Coop.enemyGone(e, false);
           continue;
         }
+        if (e.wallStuckT >= WALL_STUCK_LIMIT) {
+          if (G.Camera.sees(e.x, e.y, 40)) G.FX.ring(e.x, e.y, e.r * 0.5, e.r * 1.8, '#9ca3af', 0.25, 2);
+          list.splice(i, 1);
+          byId.delete(e.id);
+          if (G.Coop.isHost) G.Coop.enemyGone(e, false);
+          if (G.Expedition?.active && G.Expedition.inCombat && G.Expedition.requeueEnemy) {
+            G.Expedition.requeueEnemy(e, near);
+          } else {
+            const pt = findFreeNear(near, Math.max(16, e.r));
+            e.resetFullState(pt[0], pt[1]);
+            pendingRespawns.push({ enemy: e, left: 2 });
+          }
+          continue;
+        }
         if (e.boss || e.shiny || G.Rift.inArena) continue;
         // Rezagados: los que se quedan atrás mientras corres y llevan un rato
         // FUERA DE LA VISTA (de todos) vuelven a salir por delante de ti. Así
@@ -1119,6 +1173,42 @@
         if (corpses[i].fade <= 0) corpses.splice(i, 1);
       }
       if (corpses.length > 120) corpses.splice(0, corpses.length - 120);
+      for (let i = pendingRespawns.length - 1; i >= 0; i--) {
+        pendingRespawns[i].left -= dt;
+        if (pendingRespawns[i].left <= 0) {
+          const w = pendingRespawns.splice(i, 1)[0];
+          add(w.enemy);
+        }
+      }
+    }
+
+    function findFreeNear(anchor, radius = 20) {
+      const maxR = Math.max(180, G.Camera?.outerRadius?.() || 300);
+      for (let i = 0; i < 24; i++) {
+        const a = Math.random() * Math.PI * 2, d = 100 + Math.sqrt(Math.random()) * maxR;
+        const px = anchor.x + Math.cos(a) * d, py = anchor.y + Math.sin(a) * d;
+        if (!G.World.isFree || G.World.isFree(px, py, radius)) return [px, py];
+      }
+      for (let r = 100; r <= maxR + 180; r += 40) {
+        for (let j = 0; j < 32; j++) {
+          const a = j * Math.PI / 16, px = anchor.x + Math.cos(a) * r, py = anchor.y + Math.sin(a) * r;
+          if (!G.World.isFree || G.World.isFree(px, py, radius)) return [px, py];
+        }
+      }
+      return [anchor.x, anchor.y];
+    }
+
+    function drawWarnings(ctx) {
+      if (!pendingRespawns.length) return;
+      ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 15px sans-serif';
+      for (const w of pendingRespawns) {
+        const e = w.enemy, r = e.boss ? 65 : 30, k = 1 - w.left / 2;
+        ctx.globalAlpha = 0.55 + 0.35 * Math.sin(k * Math.PI * 8) ** 2;
+        ctx.fillStyle = '#571438'; ctx.strokeStyle = '#fff494'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(e.x, e.y, r, r * 0.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.fillText('! ' + Math.max(0, w.left).toFixed(1), e.x, e.y + 5);
+      }
+      ctx.restore();
     }
 
     /** Lo que hay que dibujar ordenado por Y junto al resto de la escena. */
@@ -1132,7 +1222,7 @@
     function bossAlive() { return list.some(e => e.boss && !e.dead); }
     function shinies() { return list.filter(e => e.shiny && !e.dead); }
 
-    return { clear, all, add, get, addRemote, removeRemote, stash, restore, clearRemote, update, drawables, queryCircle, rebuildGrid, bossAlive, shinies, nearestPlayer,
-             get count() { return list.length; } };
+    return { clear, all, add, get, addRemote, removeRemote, stash, restore, clearRemote, update, drawables, drawWarnings, findFreeNear, queryCircle, rebuildGrid, bossAlive, shinies, nearestPlayer,
+             get count() { return list.length; }, get pendingCount() { return pendingRespawns.length; } };
   })();
 })();

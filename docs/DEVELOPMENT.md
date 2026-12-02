@@ -59,6 +59,16 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.101 — 2026-12-02
+
+- **建筑卡住超 5 秒敌方宝可梦满状态预警重刷**（`js/entities/enemy.js`、`js/systems/expedition.js`、`js/game.js`）：
+  - 在 `Enemy` 新增 `wallStuckT` / `wallAnchorX` / `wallAnchorY` 计时追踪与 `resetFullState(x, y)`：当非飞行敌人与墙壁或实心建筑碰撞且无法有效脱离锚点（28px 内）持续达到 `5s`（冰冻/眩晕/正常贴身静止不触发），由 `EnemyMgr.update` 将其移出战场（不计击败、不触发掉落、联机通知 `enemyGone(e, false)`），重置为满血、清空全部异常/羁绊状态与新实体 ID。
+  - 在远征战斗中通过 `G.Expedition.requeueEnemy(enemy, anchor)` 将重置后的敌人放入 `run.pendingSpawns`（2 秒地面预警圈，且计入波次未清空判定，不重复计入 `run.spawned`）；在非远征/联机房主模式通过 `G.EnemyMgr` 内置 `pendingRespawns` 与 `drawWarnings(ctx)`（接入 `game.js` 地面绘制层）同样显示 2 秒预警后在玩家附近空旷位置刷新。
+- **验证与构建**：
+  - 新增 `tools/test_stuck_respawn.cjs`（3/3 通过），覆盖非远征 5 秒移除/满状态重置/2 秒预警重刷、远征 `requeueEnemy` 重入 `pendingSpawns`、冰冻与自由移动不误触发。
+  - 无头 Edge 访问 `/dev.html` 实测远征战斗卡墙重刷全流程通过（`QA_STUCK_RESPAWN_PASS`，0 页面异常）。
+  - 更新 `js/data/changelog.js`、`js/data/lang-zh.js`，执行 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过。
+
 ### v0.43.0-alpha.100 — 2026-12-02
 
 - **战斗大量怪物同屏 CPU 占用与掉帧优化**（`js/world/world.js`、`js/entities/enemy.js`、`js/game.js`、`js/systems/pathing.js`、`js/systems/squad.js`、`js/systems/type-bonds.js`、`js/systems/abilities.js`、`js/systems/leader-abilities.js`、`js/systems/weather.js`、`js/systems/expedition.js`）：

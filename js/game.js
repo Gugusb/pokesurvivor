@@ -948,7 +948,7 @@ G.Game = (() => {
 
   function drawScene(cam, extra) {
     const t = performance.now() / 1000;
-    G.World.drawGround(ctx, cam);G.Expedition?.drawWarnings(ctx);
+    G.World.drawGround(ctx, cam);G.Expedition?.drawWarnings(ctx);G.EnemyMgr?.drawWarnings?.(ctx);
     G.World.drawLiquid(ctx, cam, t);
     G.Hazards.draw(ctx);
     G.Combat.drawGroundFields(ctx);G.LeaderAbilities?.draw(ctx);
