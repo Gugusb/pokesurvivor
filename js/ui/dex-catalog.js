@@ -669,19 +669,19 @@ G.DexCatalog = (() => {
       const pal = visuals[kind] || [];
       const col = pal[1] || (kind === 'buff' ? '#5fe08a' : '#7b8cff');
       const col2 = pal[0] || shadeHex(col, 0.56);
-      const th2 = kind === 'buff' ? 5 : 7;
+      const [th1, th2] = G.SquadBonds?.thresholds ? G.SquadBonds.thresholds(kind) : [3, kind === 'buff' ? 5 : 7];
       list.push({
         id: 'class:' + kind,
         rawId: kind,
         cat: 'class',
         name: name + ' · ' + L('Vínculo de oficio', 'Class Bond', '职业羁绊'),
         shortName: name,
-        badge: `3 / ${th2}`,
+        badge: `${th1} / ${th2}`,
         icon: sampleMoveIconForClass(kind),
         color: col,
         color2: col2,
         palette: pal,
-        thresholds: [3, th2],
+        thresholds: [th1, th2],
         subs: classKindSubs(kind),
         desc: G.SquadBonds.describeAt(kind, 0, th2)
       });
@@ -817,7 +817,7 @@ G.DexCatalog = (() => {
       for (const [k, label, cnt] of [
         ['all', L('Todos', 'All', '全部'), all.length],
         ['type', L('2/5 Tipo', '2/5 Type', '属性 2/5'), 18],
-        ['class', L('3/7 Oficio', '3/7 Class', '职业 3/7'), 9],
+        ['class', L('3/5–8 Oficio', '3/5–8 Class', '职业 3/5–8'), 9],
         ['egg', L('15 Huevos', '15 Egg Groups', '蛋组'), 15]
       ]) {
         const b = document.createElement('button');

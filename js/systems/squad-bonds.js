@@ -32,36 +32,38 @@ G.SquadBonds=(()=>{
     const v=cfg()[group(id)]?.[stat];if(!Array.isArray(v))return v||0;const [a,b,c]=cfg().layerNodes;
     return n<=b?v[0]+(v[1]-v[0])*(n-a)/(b-a):n<=c?v[1]+(v[2]-v[1])*(n-b)/(c-b):v[2]+(v[2]-v[1])*(n-c)/(c-b)*cfg().after500SlopeFactor;
   }
-  function state(kind){kind=group(kind);const n=count('skill',kind),l=layer('skill',kind);return {kind,count:n,layers:l,tier:!KINDS.includes(kind)?0:n>=(kind==='buff'?cfg().buff.thresholds[1]:cfg().thresholds[1])?(kind==='buff'?5:7):n>=3?3:0,scale:scale(l)};}
+  function thresholds(kind){kind=group(kind);const t=cfg()[kind]?.thresholds||cfg().thresholds||[3,7];return [t[0]??3,t[1]??7];}
+  function state(kind){kind=group(kind);const n=count('skill',kind),l=layer('skill',kind),[t1,t2]=thresholds(kind);return {kind,count:n,layers:l,tier:!KINDS.includes(kind)?0:n>=t2?t2:n>=t1?t1:0,scale:scale(l)};}
   const applies=(p,m)=>!!p?.isSquadMember&&G.Squad?.active&&G.Squad.deployed().includes(p)&&!m?.zMove;
   function stats(p,m){return applies(p,m)?state(m?.kind):{count:0,layers:0,tier:0,scale:0};}
+  const isTier2=b=>!!(b?.tier&&b.tier>=thresholds(b.kind)[1]);
   function crowd(p){const c=cfg().melee;return Math.min(c.maxCrowd,G.EnemyMgr.queryCircle(p.x,p.y,c.crowdRadius).filter(e=>!e.dead).length);}
-  function agilityPct(p,m){const b=stats(p,m);if(!b.tier)return 0;return b.kind==='projectile'||b.kind==='area'?value(b.kind,'agility'):b.kind==='chain'&&b.tier===7?.3*b.scale:b.kind==='melee'&&b.tier===7?crowd(p)*cfg().melee.agilityPerEnemy:0;}
+  function agilityPct(p,m){const b=stats(p,m),full=isTier2(b);if(!b.tier)return 0;return b.kind==='projectile'||b.kind==='area'?value(b.kind,'agility'):b.kind==='chain'&&full?.3*b.scale:b.kind==='melee'&&full?crowd(p)*cfg().melee.agilityPerEnemy:0;}
   function agility(p,m){return 1+agilityPct(p,m);}
   function stamina(p,m){const b=stats(p,m);return 1+(b.tier&&(b.kind==='projectile'||b.kind==='area')?value(b.kind,'stamina'):0);}
   const sustain=()=>1;
   function damage(v,kind,k){v.dmg*=k;v.bondDamageContributions=[...(v.bondDamageContributions||[]),[kind,k]];}
   function move(p,m){
     if(m.bondApplied||!applies(p,m))return m;const b=stats(p,m);if(!b.tier||b.kind==='buff')return m;
-    const v={...m,bondApplied:true,bondScale:b.scale,bondTier:b.tier,bondKind:b.kind};
-    if(b.tier===7){v.bondPalette='class:'+b.kind;v.bondColor=cfg().visuals[b.kind][2];}
-    if(b.kind==='projectile'&&b.tier===7){v.bondRecall=true;v.pierce=(m.pierce||0)+(cfg().projectile.pierceBonus??3);v.bondCritFactor=(m.bondCritFactor||1)*(cfg().projectile.critDamageMultiplier??1.5);}
+    const full=isTier2(b),v={...m,bondApplied:true,bondScale:b.scale,bondTier:b.tier,bondKind:b.kind};
+    if(full){v.bondPalette='class:'+b.kind;v.bondColor=cfg().visuals[b.kind][2];}
+    if(b.kind==='projectile'&&full){v.bondRecall=true;v.pierce=(m.pierce||0)+(cfg().projectile.pierceBonus??3);v.bondCritFactor=(m.bondCritFactor||1)*(cfg().projectile.critDamageMultiplier??1.5);}
     if(b.kind==='melee'){const k=1+value('melee','range');if(m.kind==='dash')v.width=(m.width||34)*k;else v.radius=m.radius*k;}
-    if(b.kind==='beam'){v.radius=m.radius*(1+.35*b.scale);v.bondSustain=b.tier===7;}
-    if(b.kind==='chain'){v.count=(m.count||1)+Math.max(1,Math.floor(2*b.scale));v.bondChain=b.tier===7;}
-    if(b.kind==='area'&&b.tier===7){v.bondArea=true;v.bondPlacement=cfg().area.placementMultiplier;}
-    if(b.kind==='bloom'){damage(v,b.kind,1+value('bloom','damage'));if(b.tier===7){const k=1+cfg().bloom.rangeBonus;if(m.radius!=null)v.radius=m.radius*k;if(m.size!=null)v.size=m.size*k;if(m.kind==='nova'){v.speed=m.speed*k;v.bondVisualScale=(m.size>=8?1.5:1)*k;}v.bondStun=cfg().bloom.stunSeconds;v.bondStunChance=cfg().bloom.stunChance;v.bondSlow=0.5;v.slow=Math.max(m.slow||0,0.5);}}
-    if(b.kind==='orbit'){v.radius=m.radius*(1+cfg().orbit.radiusBonus);damage(v,b.kind,1+value('orbit','damage'));v.bondLaunch=b.tier===7;}
+    if(b.kind==='beam'){v.radius=m.radius*(1+.35*b.scale);v.bondSustain=full;}
+    if(b.kind==='chain'){v.count=(m.count||1)+Math.max(1,Math.floor(2*b.scale));v.bondChain=full;}
+    if(b.kind==='area'&&full){v.bondArea=true;v.bondPlacement=cfg().area.placementMultiplier;}
+    if(b.kind==='bloom'){damage(v,b.kind,1+value('bloom','damage'));if(full){const k=1+cfg().bloom.rangeBonus;if(m.radius!=null)v.radius=m.radius*k;if(m.size!=null)v.size=m.size*k;if(m.kind==='nova'){v.speed=m.speed*k;v.bondVisualScale=(m.size>=8?1.5:1)*k;}v.bondStun=cfg().bloom.stunSeconds;v.bondStunChance=cfg().bloom.stunChance;v.bondSlow=0.5;v.slow=Math.max(m.slow||0,0.5);}}
+    if(b.kind==='orbit'){v.radius=m.radius*(1+cfg().orbit.radiusBonus);damage(v,b.kind,1+value('orbit','damage'));v.bondLaunch=full;}
     if(b.kind==='summon'){
       v.dur=(m.dur||(m.kind==='mine'?7:6))*(1+value('summon','life'));v.bondQuantity=1+value('summon','quantity');
-      if(b.tier===7){if(m.kind==='turret'){v.bondTargets=1+cfg().summon.turretTargetsBonus;v.rate=(m.rate||.6)/cfg().summon.fireRateMultiplier;damage(v,b.kind,1+value('summon','turretDamage'));}
+      if(full){if(m.kind==='turret'){v.bondTargets=1+cfg().summon.turretTargetsBonus;v.rate=(m.rate||.6)/cfg().summon.fireRateMultiplier;damage(v,b.kind,1+value('summon','turretDamage'));}
         else{v.radius=m.radius*(1+cfg().summon.mineRadiusBonus);damage(v,b.kind,1+value('summon','mineDamage'));v.bondStun=cfg().summon.mineStunSeconds;v.bondStunChance=1;}}
     }
     return v;
   }
   function afterHit(p,e,m,dealt){
     if(!(dealt>0)||!applies(p,m))return;
-    if(group(m.kind)==='melee'&&stats(p,m).tier===7)p.heal(dealt*crowd(p)*cfg().melee.lifestealPerEnemy);
+    if(group(m.kind)==='melee'&&isTier2(stats(p,m)))p.heal(dealt*crowd(p)*cfg().melee.lifestealPerEnemy);
     if(m.bondStun&&!e.dead&&Math.random()<(m.bondStunChance??1)){e.classStunT=Math.max(e.classStunT||0,m.bondStun*(e.boss?cfg().bossStunFactor:1));G.FX.ring(e.x,e.y,e.r,e.r+8,m.bondColor||'#fff',.18,2);}
     if(m.bondSlow&&!e.dead)e.applySlow(m.bondSlow,2.5);
   }
@@ -76,11 +78,12 @@ G.SquadBonds=(()=>{
     const factors=[...(p.bondDamageContributions||[])],i=factors.findIndex(([id])=>id==='projectile');
     if(i>=0)factors[i]=['projectile',factors[i][1]*damageK];else factors.push(['projectile',damageK]);p.bondDamageContributions=factors;
   }
-  function describeAt(kind,n=0,tier=7){
-    const k=group(kind),c=cfg(),sep=G.I18n.lang==='zh'?'。':'. ',pct=n=>Number((n*100).toFixed(2))+'%',num=n=>Number(n.toFixed(2)),val=(id,stat)=>value(id,stat,n),sc=scale(n);
+  function describeAt(kind,n=0,tier){
+    const k=group(kind),[t1,t2]=thresholds(k),c=cfg(),sep=G.I18n.lang==='zh'?'。':'. ',pct=n=>Number((n*100).toFixed(2))+'%',num=n=>Number(n.toFixed(2)),val=(id,stat)=>value(id,stat,n),sc=scale(n);
+    if(tier===undefined)tier=t2;
     if(k==='buff')return L('3 aliados: reducción de daño del equipo ','3 allies: squad damage reduction ','3人激活：全队减伤 ')+pct(val('buff','reduction'))+sep+L('5 aliados: cada apoyo gana una venda cada 5s; cura al aliado con menos del 50% de vida por el 10% de la vida máxima total de apoyos.','5 allies: each support gains a bandage every 5s; heal an ally below half HP for 10% of support total max HP.','5人激活：辅助队员每5秒获得绷带；友方生命低于50%时，消耗绷带治疗辅助队员最大生命总和的10%。');
     if(!KINDS.includes(k))return L('Sin efecto activo todavía.','No active effect yet.','暂不激活羁绊效果。');
-    if(!tier)return L('Se activa con 3 especies.','Activates with 3 species.','3名不同宝可梦激活。')+(k==='bloom'?L(' Las habilidades de Floración rompen Escudo Innato +150% más rápido.',' Bloom moves break Innate Shield 150% faster.',' 绽放类技能削弱生得护盾效率+150%。'):'');
+    if(!tier)return L('Se activa con '+t1+' especies.','Activates with '+t1+' species.',t1+'名不同宝可梦激活。')+(k==='bloom'?L(' Las habilidades de Floración rompen Escudo Innato +150% más rápido.',' Bloom moves break Innate Shield 150% faster.',' 绽放类技能削弱生得护盾效率+150%。'):'');
     const base={
       projectile:()=>L('Agilidad base +','Base agility +','基础敏捷+')+pct(val(k,'agility'))+L(', aguante +',', stamina +','，结算耐力+')+pct(val(k,'stamina')),
       melee:()=>L('Alcance de impacto +','Splash range +','溅射范围+')+pct(val(k,'range')),
@@ -91,7 +94,7 @@ G.SquadBonds=(()=>{
       orbit:()=>L('Radio +','Orbit radius +','环绕半径+')+pct(c.orbit.radiusBonus)+L(', daño +',', damage +','，伤害+')+pct(val(k,'damage')),
       summon:()=>L('Duración +','Lifetime +','持续时间+')+pct(val(k,'life'))+L(', límite +',', capacity +','，数量上限+')+pct(val(k,'quantity'))
     }[k]();
-    if(tier<7)return base+sep+L('El segundo efecto requiere 7 especies.','The second effect requires 7 species.','7名不同宝可梦解锁二级效果。');
+    if(tier<t2)return base+sep+L('El segundo efecto requiere '+t2+' especies.','The second effect requires '+t2+' species.',t2+'名不同宝可梦解锁二级效果。');
     const extra={
       projectile:()=>L('Penetración +'+c.projectile.pierceBonus+', los golpes críticos infligen ×'+c.projectile.critDamageMultiplier+' de daño crítico; si el proyectil conserva penetración tras cierta distancia, regresa al lanzador y desaparece al agotarla.','Pierce +'+c.projectile.pierceBonus+', critical hits deal '+c.projectile.critDamageMultiplier+'× crit damage; projectiles with remaining pierce after flying a set distance return to the caster and vanish once pierce is spent.','穿透+'+c.projectile.pierceBonus+'，造成'+c.projectile.critDamageMultiplier+'倍的暴击伤害；投射物飞行至一定距离后若仍有穿透次数，则将其召回至发射者身边，穿透次数耗尽后消失。'),
       melee:()=>L('Cada enemigo cercano: agilidad +','Per nearby enemy: agility +','周围每名敌人：敏捷+')+pct(c.melee.agilityPerEnemy)+L(', robo de vida +',', lifesteal +','，吸血率+')+pct(c.melee.lifestealPerEnemy)+L('; máximo ','; up to ','；最多')+c.melee.maxCrowd+L(' enemigos.',' enemies.','名敌人。'),
@@ -106,5 +109,5 @@ G.SquadBonds=(()=>{
   }
   function description(kind){const b=state(kind);return describeAt(b.kind,b.layers,b.tier);}
   function restore(saved){reset();for(const [k,n]of Object.entries(saved||{})){const i=k.indexOf(':');setLayer(k.slice(0,i),k.slice(i+1),n);}refresh();}
-  return {snapshot:()=>({...layers}),restore,GROUPS,KINDS,ALL_KINDS,group,label,reset,refresh,count,layer,setLayer,addLayer,state,stats,scale,value,crowd,agility,agilityPct,stamina,sustain,move,afterHit,onPierce,describeAt,description,palette:id=>cfg().visuals[id.replace('class:','')],get revision(){return revision;}};
+  return {snapshot:()=>({...layers}),restore,GROUPS,KINDS,ALL_KINDS,group,label,thresholds,reset,refresh,count,layer,setLayer,addLayer,state,stats,scale,value,crowd,agility,agilityPct,stamina,sustain,move,afterHit,onPierce,describeAt,description,palette:id=>cfg().visuals[id.replace('class:','')],get revision(){return revision;}};
 })();

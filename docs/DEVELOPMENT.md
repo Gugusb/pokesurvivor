@@ -59,6 +59,16 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.103 — 2026-12-02
+
+- **调整部分职业羁绊二级生效数**（`config/economy_config.json`、`js/systems/squad-bonds.js`、`js/ui/dex-catalog.js`、`js/ui/squad-ui.js`）：
+  - 在保持一级阈值 `3` 不变的基础上，为 `classBonds.projectile`（`[3, 6]`）、`classBonds.melee`（`[3, 6]`）、`classBonds.bloom`（`[3, 5]`）、`classBonds.area`（`[3, 8]`）、`classBonds.orbit`（`[3, 8]`）设置各自二级阈值；其余职业维持默认（`beam` / `chain` / `summon` 为 `[3, 7]`，`buff` 为 `[3, 5]`）。
+  - `G.SquadBonds` 新增 `thresholds(kind)` 并用 `isTier2(b)` 替代 `agilityPct`、`move`、`afterHit` 中的硬编码 `tier === 7` 判断；`state(kind).tier` 在达到二级时返回对应二级阈值（5/6/7/8），`describeAt` 动态显示各自二级所需数量。
+  - 同步更新 `js/ui/dex-catalog.js`（图鉴职业羁绊徽章与 `thresholds` 展示）和 `js/ui/squad-ui.js`（队内羁绊计数分母）以读取 `G.SquadBonds.thresholds`。
+- **验证与构建**：
+  - 更新 `tools/test_projectile_tier7_bond.cjs` 适配投射物 6 人二级阈值，新增 `tools/test_class_bond_thresholds.cjs` 校验全部 9 个职业的一/二级阈值、`state().tier`、未达标/达标时的战斗效果门控及描述文本；`node --test tools/test_class_bond_thresholds.cjs tools/test_projectile_tier7_bond.cjs` 3/3 通过。
+  - 更新 `js/data/changelog.js`、`js/data/lang-zh.js`，运行 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过。
+
 ### v0.43.0-alpha.102 — 2026-12-02
 
 - **加强 7 投射物职业羁绊**（`config/economy_config.json`、`js/systems/squad-bonds.js`、`js/systems/combat.js`）：

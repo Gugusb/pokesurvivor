@@ -397,6 +397,10 @@
     "after500SlopeFactor": 0.5,
     "bossStunFactor": 0.5,
     "projectile": {
+      "thresholds": [
+        3,
+        6
+      ],
       "agility": [
         0.2,
         0.5,
@@ -414,6 +418,10 @@
       "maxRadius": 128
     },
     "melee": {
+      "thresholds": [
+        3,
+        6
+      ],
       "range": [
         0.5,
         1,
@@ -425,6 +433,10 @@
       "maxCrowd": 10
     },
     "area": {
+      "thresholds": [
+        3,
+        8
+      ],
       "agility": [
         0.2,
         0.5,
@@ -444,6 +456,10 @@
       "placementAttempts": 16
     },
     "bloom": {
+      "thresholds": [
+        3,
+        5
+      ],
       "damage": [
         0.2,
         1,
@@ -454,6 +470,10 @@
       "stunSeconds": 1
     },
     "orbit": {
+      "thresholds": [
+        3,
+        8
+      ],
       "radiusBonus": 1,
       "damage": [
         0.5,

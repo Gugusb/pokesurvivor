@@ -49,19 +49,20 @@ function makeEnemy(s, x = 60, y = 0) {
   return e;
 }
 
-test('tier-7 projectile bond adds +3 pierce, 1.5x crit damage, and updates description', () => {
-  const ctx6 = setup(5);
-  assert.equal(ctx6.g.SquadBonds.state('projectile').count, 6);
-  assert.equal(ctx6.g.SquadBonds.state('projectile').tier, 3);
-  const v6 = ctx6.g.SquadBonds.move(ctx6.p, ctx6.m);
-  assert.equal(v6.pierce, ctx6.m.pierce);
-  assert.equal(v6.bondCritFactor, undefined);
-  assert.equal(v6.bondRecall, undefined);
+test('tier-2 (6 species) projectile bond adds +3 pierce, 1.5x crit damage, and updates description', () => {
+  const ctx5 = setup(4);
+  assert.equal(ctx5.g.SquadBonds.state('projectile').count, 5);
+  assert.equal(ctx5.g.SquadBonds.state('projectile').tier, 3);
+  assert.match(ctx5.g.SquadBonds.description('projectile'), /6名不同宝可梦解锁二级效果/);
+  const v5 = ctx5.g.SquadBonds.move(ctx5.p, ctx5.m);
+  assert.equal(v5.pierce, ctx5.m.pierce);
+  assert.equal(v5.bondCritFactor, undefined);
+  assert.equal(v5.bondRecall, undefined);
 
-  const ctx7 = setup(6);
-  const { s, g, p, cap, m } = ctx7;
-  assert.equal(g.SquadBonds.state('projectile').count, 7);
-  assert.equal(g.SquadBonds.state('projectile').tier, 7);
+  const ctx6 = setup(5);
+  const { s, g, p, cap, m } = ctx6;
+  assert.equal(g.SquadBonds.state('projectile').count, 6);
+  assert.equal(g.SquadBonds.state('projectile').tier, 6);
   assert.match(g.SquadBonds.description('projectile'), /穿透\+3.*1\.5倍的暴击伤害/);
 
   m.count = 1; m.pierce = 0; m.t = 0;
@@ -106,13 +107,13 @@ test('tier-7 projectile bond adds +3 pierce, 1.5x crit damage, and updates descr
   assert.equal(g.Projectiles.all().length, 0);
 });
 
-test('tier-7 projectile bond applies +3 pierce to cone moves and 1.5x crit damage to cone & boomerang', () => {
-  const coneCtx = setup(6, 'flamethrower');
+test('tier-2 projectile bond applies +3 pierce to cone moves and 1.5x crit damage to cone & boomerang', () => {
+  const coneCtx = setup(5, 'flamethrower');
   const coneMoved = coneCtx.g.SquadBonds.move(coneCtx.p, coneCtx.m);
   assert.equal(coneMoved.pierce, (coneCtx.m.pierce || 0) + 3);
   assert.equal(coneMoved.bondCritFactor, 1.5);
 
-  const boomCtx = setup(6, 'bonemerang');
+  const boomCtx = setup(5, 'bonemerang');
   const boomMoved = boomCtx.g.SquadBonds.move(boomCtx.p, boomCtx.m);
   assert.equal(boomMoved.bondCritFactor, 1.5);
   boomCtx.p.critChance = 1;
