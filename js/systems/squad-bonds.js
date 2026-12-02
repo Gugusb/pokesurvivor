@@ -45,7 +45,7 @@ G.SquadBonds=(()=>{
     if(m.bondApplied||!applies(p,m))return m;const b=stats(p,m);if(!b.tier||b.kind==='buff')return m;
     const v={...m,bondApplied:true,bondScale:b.scale,bondTier:b.tier,bondKind:b.kind};
     if(b.tier===7){v.bondPalette='class:'+b.kind;v.bondColor=cfg().visuals[b.kind][2];}
-    if(b.kind==='projectile'&&b.tier===7)v.bondRecall=true;
+    if(b.kind==='projectile'&&b.tier===7){v.bondRecall=true;v.pierce=(m.pierce||0)+(cfg().projectile.pierceBonus??3);v.bondCritFactor=(m.bondCritFactor||1)*(cfg().projectile.critDamageMultiplier??1.5);}
     if(b.kind==='melee'){const k=1+value('melee','range');if(m.kind==='dash')v.width=(m.width||34)*k;else v.radius=m.radius*k;}
     if(b.kind==='beam'){v.radius=m.radius*(1+.35*b.scale);v.bondSustain=b.tier===7;}
     if(b.kind==='chain'){v.count=(m.count||1)+Math.max(1,Math.floor(2*b.scale));v.bondChain=b.tier===7;}
@@ -93,7 +93,7 @@ G.SquadBonds=(()=>{
     }[k]();
     if(tier<7)return base+sep+L('El segundo efecto requiere 7 especies.','The second effect requires 7 species.','7名不同宝可梦解锁二级效果。');
     const extra={
-      projectile:()=>L('Si el proyectil conserva penetración tras cierta distancia, regresa al lanzador; desaparece al agotarla.','Projectiles with remaining pierce after flying a set distance return to the caster; they vanish once pierce is spent.','投射物飞行至一定距离后若仍有穿透次数，则将其召回至发射者身边；穿透次数耗尽后消失。'),
+      projectile:()=>L('Penetración +'+c.projectile.pierceBonus+', los golpes críticos infligen ×'+c.projectile.critDamageMultiplier+' de daño crítico; si el proyectil conserva penetración tras cierta distancia, regresa al lanzador y desaparece al agotarla.','Pierce +'+c.projectile.pierceBonus+', critical hits deal '+c.projectile.critDamageMultiplier+'× crit damage; projectiles with remaining pierce after flying a set distance return to the caster and vanish once pierce is spent.','穿透+'+c.projectile.pierceBonus+'，造成'+c.projectile.critDamageMultiplier+'倍的暴击伤害；投射物飞行至一定距离后若仍有穿透次数，则将其召回至发射者身边，穿透次数耗尽后消失。'),
       melee:()=>L('Cada enemigo cercano: agilidad +','Per nearby enemy: agility +','周围每名敌人：敏捷+')+pct(c.melee.agilityPerEnemy)+L(', robo de vida +',', lifesteal +','，吸血率+')+pct(c.melee.lifestealPerEnemy)+L('; máximo ','; up to ','；最多')+c.melee.maxCrowd+L(' enemigos.',' enemies.','名敌人。'),
       beam:()=>L('Mantén el rayo gastando PP.','Sustain the beam by spending PP.','持续消耗PP维持光柱。'),
       chain:()=>L('Agilidad +','Agility +','敏捷+')+pct(.3*sc)+L('; saltos retardados que detienen al blanco brevemente.','; delayed jumps briefly stagger targets.','；延迟连锁使目标短暂停顿，可同时释放新连锁。'),

@@ -407,6 +407,8 @@
         1,
         1.5
       ],
+      "pierceBonus": 3,
+      "critDamageMultiplier": 1.5,
       "pierceGrowth": 0.2,
       "maxSizeMultiplier": 6,
       "maxRadius": 128

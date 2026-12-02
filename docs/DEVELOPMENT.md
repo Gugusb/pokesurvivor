@@ -59,6 +59,15 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.102 — 2026-12-02
+
+- **加强 7 投射物职业羁绊**（`config/economy_config.json`、`js/systems/squad-bonds.js`、`js/systems/combat.js`）：
+  - 在 `classBonds.projectile` 新增 `pierceBonus: 3`、`critDamageMultiplier: 1.5` 配置。
+  - `G.SquadBonds.move` 在 `b.kind === 'projectile' && b.tier === 7` 时为 `v.pierce` 增加 `+3` 并设置 `v.bondCritFactor = 1.5`；`G.Combat` 的 `critMul` 将 `m?.bondCritFactor || 1` 乘入暴击伤害倍率（尊重 `G.LeaderAlola.finalCrit` 上限），并同步更新 `describeAt` 三语文案。
+- **验证与构建**：
+  - 新增 `tools/test_projectile_tier7_bond.cjs`（2/2 通过）：验证 6 人（3 阶）不触发、7 人（7 阶）对 `projectile` / `cone` / `boomerang` 的穿透 +3、暴击 1.5 倍暴击伤害倍率及与焦距镜（`zoomlens`）叠加、队长与 Z 招式隔离均符合预期。
+  - 更新 `js/data/changelog.js`、`js/data/lang-zh.js`，运行 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过。
+
 ### v0.43.0-alpha.101 — 2026-12-02
 
 - **建筑卡住超 5 秒敌方宝可梦满状态预警重刷**（`js/entities/enemy.js`、`js/systems/expedition.js`、`js/game.js`）：
