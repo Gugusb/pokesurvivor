@@ -16,7 +16,7 @@ G.Server = (() => {
     beatTimer = null,
     lastError = 0;
   let pendingSave=null,retryTimer=null,retryDelay=2000,beating=null,displayRun=null;
-  let packTimer=null,packSince=0,packDirty=false,localPacksSupported=false;
+  let packTimer=null,packSince=0,packDirty=false,localPacksSupported=false,inFlight=false;
   const ident=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
   const reconcile=(c,b,n)=>G.SaveSync?G.SaveSync.rebase(c,b,n):G.DB.merge(c,n);
   const changed=(a,b)=>G.SaveSync?G.SaveSync.changed(a,b):JSON.stringify(a)!==JSON.stringify(b);
@@ -299,14 +299,17 @@ G.Server = (() => {
       clearTimeout(packTimer);packTimer=null;packSince=0;
       pendingSave ||= {operation:ident(),localPacks:packDirty,base:copy(baseline||G.DB.save),save:copy(G.DB.save)};
       const sent=pendingSave;remember();G.DB.serverSync('syncing');
+      inFlight=true;
       try{
         if(sent.localPacks&&!localPacksSupported){const h=await api('/health');localPacksSupported=h.localPacks===true;if(!localPacksSupported)throw Object.assign(new Error(text('Paquete guardado aquí; se sincronizará más tarde.','Pack progress is saved here and will sync later.','卡包进度已保存在本机，稍后自动同步。')),{status:503});}
         const r=await api('/save',{rev,...sent});if(user?.uid!==target)return;
         accept(r,true,sent.save);pendingSave=null;packDirty=packDirty&&JSON.stringify(G.DB.save.cardPack)!==JSON.stringify(baseline.cardPack);dirty=changed(G.DB.save,baseline);conflict=false;retryDelay=2000;lastError=0;remember();
         G.DB.serverSync(dirty?'pending':'ok');if(dirty)commit();
       }catch(e){dirty=true;remember();error(e);throw e;}
+      finally{inFlight=false;}
   }
   function flush(){return enqueue(upload);}
+  function markPackDirty(){dirty=true;packDirty=true;if(pendingSave&&!inFlight){pendingSave.localPacks=true;pendingSave.save=copy(G.DB.save);}remember();G.DB.serverSync('pending');}
   function packLocal(data){
     const result=G.CardPacks.apply(G.DB.save,data);G.DB.save.updated=Date.now();dirty=true;packDirty=true;remember();G.DB.serverSync('pending');
     const at=Date.now();if(!packSince)packSince=at;clearTimeout(packTimer);
@@ -498,7 +501,7 @@ G.Server = (() => {
     restore,
     authenticate,
     commit,
-    flush,packAction,packLocal,
+    flush,packAction,packLocal,markPackDirty,
     settleOffline,
     socialAction,
     exchangeAction,

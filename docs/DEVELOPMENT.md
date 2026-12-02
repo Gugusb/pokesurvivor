@@ -59,6 +59,21 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.99 — 2026-12-02
+
+- **开局随行品质 1 伙伴与「随行伙伴」卡包**（`js/data/expedition-cards.js`、`js/systems/expedition-supplies.js`、`js/systems/expedition.js`）：
+  - 在 `G.ExpeditionCards.PERKS`（`long-march` 长征之路卡包）新增 `expedition:startCompanion`（随行伙伴 / Starting Companion，上限 `max: 3`），每张提供开局随机品质 1 宝可梦 +1；并补全 `ES` 西班牙语映射与 `tools/qa_expedition.cjs` 商店人数断言。
+  - 新增 `G.ExpeditionSupplies.grantStartingCompanions(s)`，在 `G.Expedition.begin(captain)` 完成 `unitPool` 与 `LeaderAbilities` 初始化后调用，默认加入 1 只（连同卡包加成合计 `1..4` 只）来自当前池品质 1 家族的随机伙伴并扣减对应卡池库存，随行信息写入首日日程提示与初始存档节点。
+- **调试面板一键解锁卡包同步与多倍速/候补栏位生效修复**（`js/net/server-client.js`、`js/ui/developer.js`、`js/game.js`）：
+  - 在 `G.Server` 暴露 `markPackDirty()` 并跟踪 `inFlight` 状态：当调试面板执行 `unlockAllCards()` 时标记 `packDirty = true`（并在未发送状态同步更新 `pendingSave.localPacks = true` 而不篡改飞行中请求的 `base` 快照），确保 `/api/save` 通过 `localPacks` 校验并立即 `flush()`，解决服务器模式下 `speed:1.5/2/3` 与 `expedition:reserve:1..4` 在 600ms 定时保存或 `/api/run/start` 时被静默回滚的问题。
+  - `unlockAllCards()` 同步刷新活动远征中的 `run.permanentPerks.reserveSlots` 以及已打开的设置、小队与卡包界面。
+  - `G.Game.setSpeed` 新增允许 `'journey'` 非战斗远征状态切换倍速，且 `G.Game.expeditionResume()` 恢复战斗前从 `G.Settings.get('runSpeed')` 同步有效倍速（遵循解锁权限与联机房主权限）。
+- **构建、发布与验证**：
+  - 更新 `js/data/changelog.js`、`js/data/lang-zh.js`，运行 `node tools/build.js`（`185` 脚本、`app.min.js?v=55a9537814`）、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过。
+  - 单元测试 `test_pack_server.cjs`（1/1）、`test_sync_recovery.cjs`（12/12）、`test_server.cjs`（18/18）、`test_card_packs.cjs`（7/7）、`test_debug_recent.cjs`（2/2）、`test_icon_resources.cjs`（6/6）、`test_expedition_supplies.cjs`（9/9）共 55/55 全部通过；`test_abilities.cjs` 保持 63/76 通过（13 项既有基线失败未变）。
+  - 隔离 `:memory:` 服务端 + 无头 Edge 访问 `/dev.html` 实测通过（`QA_DEV_SPEED_PASS`）：账号登录点击 F2 一键解锁后 `speed:*`、`expedition:reserve:1..4` 与 `expedition:startCompanion` 持久写入服务端并于刷新后保留，设置 `3×` 进入远征、`'journey'` 态改 `2×`、进入战斗按 `V` 切回 `3×`（实测流速约 `2.95×`）、`/api/run/beat` 与 `RESERVE_LIMIT = 8` 及开局 4 份品质 1 随行均正常；新鲜账号未解锁卡包开局自动加入 1 只品质 1 伙伴并上阵，局中解锁后 `RESERVE_LIMIT` 立即变为 `8`。
+- **已知限制**：`tools/test_expedition.cjs` 仍保留历史远征配置改动前的 17 项旧失败；`tools/qa_expedition.cjs` 仅更新开局伙伴数断言（第 19 行），未重跑全语种全流程浏览器 QA。
+
 ### v0.43.0-alpha.98 — 2026-11-30
 
 - **彻底移除战斗画布灰阶滤镜与屏幕外倒地队友空绘**（`js/core/sprites.js`、`js/systems/squad.js`）：

@@ -14,6 +14,28 @@ G.ExpeditionSupplies=(()=>{
     s.permanentPerks=snapshot(G.DB.save);s.gold+=s.permanentPerks.startGold;s.squadHp=maxHp(s);s.squadShield=2*s.permanentPerks.startShield;
     const p=s.captain;for(let i=0;i<s.permanentPerks.startLevel;i++){p.level++;G.Abilities.onLevel(p);}p.xp=0;p.xpNext=G.Player.xpFor(p.level);s.supplyClaims=new Set();s.supplyPurchases={};
   }
+  function recruitQualityOne(s){
+    if(!G.Squad?.active)return null;
+    const qOf=mon=>G.ExpeditionQuality?.quality?.(mon)??mon.rarity;
+    const filter=mon=>qOf(mon)===1&&(!G.Squad.canRecruit||G.Squad.canRecruit(mon.dex,1));
+    const offer=s.unitPool?.draw?.(1,Math.random,filter,[1,0,0,0,0]);
+    if(offer){
+      const got=G.Squad.recruit(offer.dex,offer.moveId,1);
+      if(got)return got;
+      s.unitPool.putBack(offer);
+    }
+    const candidates=G.ExpeditionRules.shopFamilies(s.pool||G.DEX).filter(m=>G.SPRITE_META?.[m.dex]&&filter(m));
+    const fallback=candidates.length?candidates:G.ExpeditionRules.shopFamilies(G.DEX).filter(m=>G.SPRITE_META?.[m.dex]&&filter(m));
+    if(!fallback.length)return null;
+    const mon=fallback[Math.floor(Math.random()*fallback.length)];
+    return G.Squad.recruit(mon.dex,G.FIXED_SKILLS?.[mon.dex]||G.Moves?.startFor?.(mon)||null,1,{poolCopies:0});
+  }
+  function grantStartingCompanions(s){
+    const count=1+Math.max(0,Math.min(3,perks(s).startCompanion||0));
+    const added=[];
+    for(let i=0;i<count;i++){const p=recruitQualityOne(s);if(p)added.push(p);}
+    return added;
+  }
   function restore(s){s.permanentPerks||={};s.supplyClaims=s.supplyClaims instanceof Set?s.supplyClaims:new Set(s.supplyClaims||[]);s.supplyPurchases||={};s.xpJar=Math.max(0,Math.min(jarMax(s),s.xpJar||0));}
   function canGain(p,id){
     const s=run(),it=G.Items.BY[id];
@@ -69,5 +91,5 @@ G.ExpeditionSupplies=(()=>{
     if(s.phase!=='peddler'||G.TrainerTalentsUI?.busy)return false;const o=s.merchantOffers?.[index];if(!o||o.sold||s.gold<o.cost)return false;if(!G.Squad.recruit(o.dex,o.moveId,o.rank,{poolCopies:o.poolCopies??1}))return false;s.gold-=o.cost;o.sold=true;return true;
   }
   function leave(s){for(const o of s.merchantOffers||[])s.unitPool.putBack(o);s.merchantOffers=null;s.merchantMode=null;s.itemShopOffers=null;}
-  return {snapshot,perks,reserveLimit,maxHp,jarMax,extraction,deposit,begin,restore,canGain,gained,battleEnd,absorb,refreshed,eventEnd,inviteBonus,xpFactor,bossDex,scoutPanel,unlimited,itemPrice,prepareItems,buyItem,premium,merchant,buyMon,leave};
+  return {snapshot,perks,reserveLimit,maxHp,jarMax,extraction,deposit,begin,grantStartingCompanions,restore,canGain,gained,battleEnd,absorb,refreshed,eventEnd,inviteBonus,xpFactor,bossDex,scoutPanel,unlimited,itemPrice,prepareItems,buyItem,premium,merchant,buyMon,leave};
 })();

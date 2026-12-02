@@ -86,7 +86,9 @@ G.Dev = (() => {
       if(c.kind==='gems')save.abilityGems=Math.min(1e8,save.abilityGems+missing*20);
     }
     // Existing paid offers are handled by the normal replacement/refund path.
-    G.CardPacks.normalize(save);return true;
+    G.CardPacks.normalize(save);
+    if(G.Expedition?.run?.permanentPerks)G.Expedition.run.permanentPerks.reserveSlots=(G.ExpeditionCards?.RESERVES||[]).reduce((n,d)=>n+(pack.taken[d.id]?1:0),0);
+    G.Server?.markPackDirty?.();return true;
   }
   function expeditionAction(id,value){
     if(!canUse())return false;const r=G.Expedition?.run;if(!r||!requireRun()){G.UI.toast('请先进入远征');return false;}
@@ -182,7 +184,7 @@ G.Dev = (() => {
             const e=new G.Enemy({dex:1,hp:200,spd:65,dmg:8,xp:20,behavior:'chase'},p.x+140,p.y,G.Enemies.scale(G.Game.st.time));e.makeElite();G.EnemyMgr.add(e);G.EnemyMgr.rebuildGrid();break;}
           case 'medals': for (const m of G.AbilityDefs.LIST) s.abilityMedals[m.id] = s.abilityMedals[m.id] || { at: Date.now(), from: 'dev' }; break;
           case 'all-pokemon': unlockAllPokemon();G.UI.toast('已解锁全部宝可梦');break;
-          case 'all-cards': unlockAllCards();G.UI.toast('全部卡包内容已解锁至上限；开局加成下局生效');break;
+          case 'all-cards': unlockAllCards();if(G.SettingsUI?.isOpen)G.SettingsUI.open();if(G.SquadUI?.isOpen?.())G.SquadUI.refresh();if(G.UI.isOpen('scr-upgrades'))G.CardPacksUI?.refresh?.();queueMicrotask(()=>G.Server?.flush?.().catch(()=>{}));G.UI.toast('全部卡包内容已解锁至上限；开局加成下局生效，多倍速与候补栏位已同步');break;
           case 'actor-status':case 'clear-status':case 'leader-charge':case 'leader-cast':case 'leader-reset':case 'trainer-level':case 'squad-health':case 'jar-fill':case 'wave-end':case 'test-enemies':
             expeditionAction(b.dataset.dev,b.dataset.dev==='actor-status'?panel.querySelector('#dev-actor-status').value:b.dataset.dev==='trainer-level'?Number(panel.querySelector('#dev-trainer-level').value):b.dataset.dev==='squad-health'?Number(panel.querySelector('#dev-squad-health').value):undefined);break;
           case 'force': G.AbilityGacha.debugMedal(medalId); G.UI.toast('下次抽卡将产出指定勋章，仍消耗宝石'); break;
