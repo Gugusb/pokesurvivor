@@ -175,102 +175,11 @@ G.HomesteadUI = (() => {
         await stage.playCapture({ success: !!res.caught, seed, ballId });
         topBar.querySelector('[data-cap-close]').disabled = false;
 
-        const medalText = res.medals
-          ? L(
-              `+${res.medals.total} Medallas de la Liga` + (res.medals.bonus ? ` (base ${res.medals.base} + calidad +${res.medals.bonus})` : ''),
-              `+${res.medals.total} League Medals` + (res.medals.bonus ? ` (base ${res.medals.base} + tier +${res.medals.bonus})` : ''),
-              `获得 +${res.medals.total} 联盟勋章` + (res.medals.bonus ? `（基础 ${res.medals.base} + 品质奖励 +${res.medals.bonus}）` : '')
-            )
-          : '';
-        const lvUpNote = res.nobility?.leveledUp
-          ? L(
-              `¡Rango de Nobleza subió a Nv.${res.nobility.after.level}!`,
-              `League Nobility reached Lv.${res.nobility.after.level}!`,
-              `联盟训练家爵位提升至 Lv.${res.nobility.after.level}！`
-            )
-          : '';
-
-        if (res.caught) {
-          G.Progress?.checkAch?.();
-          const tiers = G.Nobility?.IV_TIERS || [];
-          const targetTierId = res.ivTier?.id || 'common';
-          const targetIdx = Math.max(0, tiers.findIndex(t => t.id === targetTierId));
-          const tierBadge = document.createElement('div');
-          tierBadge.className = 'hs-tier-badge';
-          extra.appendChild(tierBadge);
-
-          for (let step = 0; step <= targetIdx; step++) {
-            const t = tiers[step];
-            tierBadge.dataset.tier = t.id;
-            tierBadge.style.setProperty('--tier-color', t.color);
-            tierBadge.style.setProperty('--tier-glow', t.glow);
-            tierBadge.innerHTML = `<span class="hs-tier-name">${t.label[lang] || t.label.zh}</span>`
-              + (step === targetIdx ? `<span class="hs-tier-avg">${L('Media IV', 'Avg IV', '个体均值')} ${res.ivAvg.toFixed(1)}</span>` : '');
-            shell.style.borderColor = t.color;
-            shell.style.boxShadow = `0 0 ${14 + step * 10}px ${t.glow}, 0 20px 60px rgba(0,0,0,.65)`;
-            tierBadge.classList.remove('jump');
-            void tierBadge.offsetWidth;
-            tierBadge.classList.add('jump');
-            G.Audio?.sfx?.(step === targetIdx ? (targetIdx >= 3 ? 'legend' : 'confirm') : 'tick');
-            await wait(step === targetIdx ? 360 : 320 + step * 50);
-          }
-
-          if (Array.isArray(res.iv) && res.iv.length === 8) {
-            // Match Pokédex (dex-ui.js & progression-mon.js) exact IV mapping:
-            // iv[0]=HP, iv[1]=ATK, iv[3]=SPA, iv[4]=DEF, iv[5]=SPD, iv[2]=SPE, iv[6]=AGI, iv[7]=STA
-            const statDefs = [
-              { idx: 0, zh: '生命', en: 'HP', es: 'PS' },
-              { idx: 1, zh: '物攻', en: 'ATK', es: 'AT.F' },
-              { idx: 3, zh: '特攻', en: 'SPA', es: 'AT.E' },
-              { idx: 4, zh: '物防', en: 'DEF', es: 'DF.F' },
-              { idx: 5, zh: '特防', en: 'SPD', es: 'DF.E' },
-              { idx: 2, zh: '速度', en: 'SPE', es: 'VEL' },
-              { idx: 6, zh: '敏捷', en: 'AGI', es: 'AGI' },
-              { idx: 7, zh: '耐力', en: 'STA', es: 'RES' }
-            ];
-            const ivGrid = document.createElement('div');
-            ivGrid.className = 'hs-iv-grid';
-            for (const st of statDefs) {
-              const v = res.iv[st.idx];
-              const cell = document.createElement('div');
-              cell.className = 'hs-iv-cell' + (v >= 30 ? ' max' : '') + (res.grant?.ivRaised?.includes(st.idx) ? ' up' : '');
-              cell.innerHTML = `<small>${st[lang] || st.zh}</small><b>${v}</b>`;
-              ivGrid.appendChild(cell);
-            }
-            extra.appendChild(ivGrid);
-          }
-        } else {
-          const leaveNote = document.createElement('div');
-          leaveNote.style.cssText = 'font-size:13px;color:#fda4af;font-weight:700;';
-          leaveNote.textContent = L(
-            `¡${G.T(mon.name)} se escapó y abandonó el Hogar!`,
-            `${G.T(mon.name)} broke free and left the Homestead!`,
-            `${G.T(mon.name)} 挣脱后离开了宝可梦家园。`
-          );
-          extra.appendChild(leaveNote);
-        }
-
-        if (medalText) {
-          const mBox = document.createElement('div');
-          mBox.className = 'hs-medal-gain' + (res.caught ? '' : ' fail');
-          mBox.innerHTML = `<b>${medalText}</b>` + (lvUpNote ? `<div class="hs-lvup">${lvUpNote}</div>` : '');
-          extra.appendChild(mBox);
-        }
+        await renderOutcomeDetails(entry, res, shell, extra);
 
         finished = true;
         const btnRow = document.createElement('div');
         btnRow.className = 'capture-result-actions';
-
-        const replayBtn = document.createElement('button');
-        replayBtn.type = 'button';
-        replayBtn.className = 'btn small ghost';
-        replayBtn.textContent = L('Repetir animación', 'Replay', '重播演出');
-        replayBtn.onclick = async () => {
-          if (stage.isPlaying) return;
-          replayBtn.disabled = true;
-          await stage.replay();
-          replayBtn.disabled = false;
-        };
 
         const doneBtn = document.createElement('button');
         doneBtn.type = 'button';
@@ -279,13 +188,98 @@ G.HomesteadUI = (() => {
         doneBtn.textContent = L('Confirmar', 'Confirm', '确认');
         doneBtn.onclick = cleanup;
 
-        btnRow.append(replayBtn, doneBtn);
+        btnRow.appendChild(doneBtn);
         extra.appendChild(btnRow);
       };
     });
   }
 
-  // 多实例同屏捕捉（最高十连捕捉同时播放）
+  // 通用捕获结果详情渲染（个体品质逐级跃迁 + 真实 8 项个体网格 + 联盟勋章与爵位升级）
+  async function renderOutcomeDetails(entry, res, shell, extra) {
+    const mon = G.DEX_BY[entry.dex];
+    const lang = G.I18n?.lang === 'zh' ? 'zh' : G.I18n?.lang === 'en' ? 'en' : 'es';
+    const medalText = res.medals
+      ? L(
+          `+${res.medals.total} Medallas de la Liga` + (res.medals.bonus ? ` (base ${res.medals.base} + calidad +${res.medals.bonus})` : ''),
+          `+${res.medals.total} League Medals` + (res.medals.bonus ? ` (base ${res.medals.base} + tier +${res.medals.bonus})` : ''),
+          `获得 +${res.medals.total} 联盟勋章` + (res.medals.bonus ? `（基础 ${res.medals.base} + 品质奖励 +${res.medals.bonus}）` : '')
+        )
+      : '';
+    const lvUpNote = res.nobility?.leveledUp
+      ? L(
+          `¡Rango de Nobleza subió a Nv.${res.nobility.after.level}!`,
+          `League Nobility reached Lv.${res.nobility.after.level}!`,
+          `联盟训练家爵位提升至 Lv.${res.nobility.after.level}！`
+        )
+      : '';
+
+    if (res.caught) {
+      G.Progress?.checkAch?.();
+      const tiers = G.Nobility?.IV_TIERS || [];
+      const targetTierId = res.ivTier?.id || 'common';
+      const targetIdx = Math.max(0, tiers.findIndex(t => t.id === targetTierId));
+      const tierBadge = document.createElement('div');
+      tierBadge.className = 'hs-tier-badge';
+      extra.appendChild(tierBadge);
+
+      for (let step = 0; step <= targetIdx; step++) {
+        const t = tiers[step];
+        tierBadge.dataset.tier = t.id;
+        tierBadge.style.setProperty('--tier-color', t.color);
+        tierBadge.style.setProperty('--tier-glow', t.glow);
+        tierBadge.innerHTML = `<span class="hs-tier-name">${t.label[lang] || t.label.zh}</span>`
+          + (step === targetIdx ? `<span class="hs-tier-avg">${L('Media IV', 'Avg IV', '个体均值')} ${res.ivAvg.toFixed(1)}</span>` : '');
+        shell.style.borderColor = t.color;
+        shell.style.boxShadow = `0 0 ${14 + step * 10}px ${t.glow}, 0 20px 60px rgba(0,0,0,.65)`;
+        tierBadge.classList.remove('jump');
+        void tierBadge.offsetWidth;
+        tierBadge.classList.add('jump');
+        G.Audio?.sfx?.(step === targetIdx ? (targetIdx >= 3 ? 'legend' : 'confirm') : 'tick');
+        await wait(step === targetIdx ? 360 : 320 + step * 50);
+      }
+
+      if (Array.isArray(res.iv) && res.iv.length === 8) {
+        const statDefs = [
+          { idx: 0, zh: '生命', en: 'HP', es: 'PS' },
+          { idx: 1, zh: '物攻', en: 'ATK', es: 'AT.F' },
+          { idx: 3, zh: '特攻', en: 'SPA', es: 'AT.E' },
+          { idx: 4, zh: '物防', en: 'DEF', es: 'DF.F' },
+          { idx: 5, zh: '特防', en: 'SPD', es: 'DF.E' },
+          { idx: 2, zh: '速度', en: 'SPE', es: 'VEL' },
+          { idx: 6, zh: '敏捷', en: 'AGI', es: 'AGI' },
+          { idx: 7, zh: '耐力', en: 'STA', es: 'RES' }
+        ];
+        const ivGrid = document.createElement('div');
+        ivGrid.className = 'hs-iv-grid';
+        for (const st of statDefs) {
+          const v = res.iv[st.idx];
+          const cell = document.createElement('div');
+          cell.className = 'hs-iv-cell' + (v >= 30 ? ' max' : '') + (res.grant?.ivRaised?.includes(st.idx) ? ' up' : '');
+          cell.innerHTML = `<small>${st[lang] || st.zh}</small><b>${v}</b>`;
+          ivGrid.appendChild(cell);
+        }
+        extra.appendChild(ivGrid);
+      }
+    } else {
+      const leaveNote = document.createElement('div');
+      leaveNote.style.cssText = 'font-size:13px;color:#fda4af;font-weight:700;';
+      leaveNote.textContent = L(
+        `¡${G.T(mon.name)} se escapó y abandonó el Hogar!`,
+        `${G.T(mon.name)} broke free and left the Homestead!`,
+        `${G.T(mon.name)} 挣脱后离开了宝可梦家园。`
+      );
+      extra.appendChild(leaveNote);
+    }
+
+    if (medalText) {
+      const mBox = document.createElement('div');
+      mBox.className = 'hs-medal-gain' + (res.caught ? '' : ' fail');
+      mBox.innerHTML = `<b>${medalText}</b>` + (lvUpNote ? `<div class="hs-lvup">${lvUpNote}</div>` : '');
+      extra.appendChild(mBox);
+    }
+  }
+
+  // 多实例同屏捕捉（最高十连捕捉同时播放；若成功捕获则依次展示每只宝可梦的捕获成功界面）
   async function playBatchCaptureModal(entries, save) {
     const count = entries.length;
     if (!count) return;
@@ -306,11 +300,13 @@ G.HomesteadUI = (() => {
         <button type="button" class="capture-pill-btn" data-cap-motion></button>
         <button type="button" class="capture-pill-btn" data-cap-close>✕</button>
       </div>`;
+    const titleSpan = topBar.querySelector('.capture-edge-title');
+    const closeIconBtn = topBar.querySelector('[data-cap-close]');
 
     const viewport = document.createElement('div');
     viewport.className = 'capture-stage-viewport multi-grid';
 
-    const stages = entries.map((entry, idx) => {
+    let stages = entries.map((entry, idx) => {
       const cell = document.createElement('div');
       cell.className = 'capture-multi-cell';
       const label = document.createElement('span');
@@ -326,6 +322,7 @@ G.HomesteadUI = (() => {
         audioGain: idx === 0 ? 0.9 : 0
       });
     });
+    let showcaseStage = null;
 
     const extra = document.createElement('div');
     extra.className = 'hs-attempt-extra';
@@ -348,6 +345,8 @@ G.HomesteadUI = (() => {
     return new Promise(resolve => {
       const cleanup = () => {
         for (const s of stages) s.destroy();
+        stages = [];
+        if (showcaseStage) { showcaseStage.destroy(); showcaseStage = null; }
         G.NobilityUI?.refreshBadge?.();
         overlay.remove();
         resolve(results);
@@ -357,60 +356,121 @@ G.HomesteadUI = (() => {
         if (!thrown || finished) cleanup();
       });
 
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay && (!thrown || finished)) cleanup();
+      });
+
       throwAllBtn.onclick = async () => {
         if (thrown) return;
         thrown = true;
         throwAllBtn.remove();
-        topBar.querySelector('[data-cap-close]').disabled = true;
+        closeIconBtn.disabled = true;
 
         const baseSeed = (Date.now() & 0x7fffffff) || 98765;
         const promises = entries.map((entry, idx) => {
           const r = G.Homestead.attempt(entry.id, 'pokeball', save);
           const ok = !!(r && !r.expired && r.caught);
-          if (r && !r.expired) results.push({ entry, res: r });
           const seed = (baseSeed + (idx + 1) * 104729) >>> 0;
+          if (r && !r.expired) results.push({ entry, res: r, seed });
           return stages[idx].playCapture({ success: ok, seed, ballId: 'pokeball' });
         });
 
         await Promise.all(promises);
-        topBar.querySelector('[data-cap-close]').disabled = false;
-        finished = true;
 
         const caughtList = results.filter(x => x.res.caught);
         const totalMedals = results.reduce((sum, x) => sum + (x.res.medals?.total || 0), 0);
-        if (caughtList.length) G.Progress?.checkAch?.();
+
+        // 若存在捕获成功的宝可梦，依次展示每一只的完整捕获成功界面（含 2D 待机场景、品质跃迁、8 项个体与勋章）
+        if (caughtList.length > 0) {
+          await wait(320);
+          for (const s of stages) s.destroy();
+          stages = [];
+          shell.classList.remove('batch-mode');
+          viewport.classList.remove('multi-grid');
+          viewport.replaceChildren();
+          showcaseStage = G.CaptureStage.create(viewport, {
+            dex: caughtList[0].entry.dex,
+            shiny: caughtList[0].entry.shiny,
+            ballId: 'pokeball'
+          });
+
+          for (let i = 0; i < caughtList.length; i++) {
+            const item = caughtList[i];
+            const mon = G.DEX_BY[item.entry.dex];
+            extra.replaceChildren();
+            shell.style.borderColor = '';
+            shell.style.boxShadow = '';
+            titleSpan.textContent = `${item.entry.shiny ? '★ ' : ''}${G.T(mon.name)} · ` + L(
+              `Capturado (${i + 1}/${caughtList.length})`,
+              `Caught (${i + 1}/${caughtList.length})`,
+              `捕获成功 (${i + 1}/${caughtList.length})`
+            );
+            showcaseStage.showSuccessIdle({
+              dex: item.entry.dex,
+              shiny: item.entry.shiny,
+              ballId: 'pokeball',
+              seed: item.seed
+            });
+
+            await renderOutcomeDetails(item.entry, item.res, shell, extra);
+
+            const isLast = i === caughtList.length - 1;
+            if (isLast) {
+              finished = true;
+              closeIconBtn.disabled = false;
+              const totalBox = document.createElement('div');
+              totalBox.style.cssText = 'font-size:12px;color:#cbd5e1;';
+              totalBox.textContent = L(
+                `Resumen del lote: ${caughtList.length}/${results.length} capturados · Total +${totalMedals} Medallas de la Liga`,
+                `Batch total: ${caughtList.length}/${results.length} caught · Total +${totalMedals} League Medals`,
+                `本次批量汇总：成功捕获 ${caughtList.length} / ${results.length} 只 · 合计获得 +${totalMedals} 联盟勋章`
+              );
+              extra.appendChild(totalBox);
+            }
+
+            await new Promise(nextStep => {
+              const btnRow = document.createElement('div');
+              btnRow.className = 'capture-result-actions';
+              const actionBtn = document.createElement('button');
+              actionBtn.type = 'button';
+              actionBtn.id = isLast ? 'hs-confirm-btn' : 'hs-next-caught-btn';
+              actionBtn.className = 'btn small gold';
+              actionBtn.textContent = isLast
+                ? L('Confirmar', 'Confirm', '确认')
+                : L(`Siguiente (${i + 1}/${caughtList.length})`, `Next (${i + 1}/${caughtList.length})`, `下一只 (${i + 1}/${caughtList.length})`);
+              actionBtn.onclick = () => {
+                if (isLast) cleanup();
+                nextStep();
+              };
+              btnRow.appendChild(actionBtn);
+              extra.appendChild(btnRow);
+            });
+          }
+          return;
+        }
+
+        // 0 只捕获成功时直接展示批量勋章汇总与确认按钮
+        closeIconBtn.disabled = false;
+        finished = true;
 
         const summary = document.createElement('div');
-        summary.className = 'hs-medal-gain';
-        const caughtNames = caughtList.map(x => `${G.T(G.DEX_BY[x.entry.dex].name)}(${x.res.ivTier?.label?.zh || '普通'})`).join('、');
+        summary.className = 'hs-medal-gain fail';
         summary.innerHTML = `<b>${L(
-          `Capturados ${caughtList.length}/${results.length} · +${totalMedals} Medallas de la Liga`,
-          `Caught ${caughtList.length}/${results.length} · +${totalMedals} League Medals`,
-          `批量结果：成功捕获 ${caughtList.length} / ${results.length} 只 · 共获 +${totalMedals} 联盟勋章`
-        )}</b>${caughtNames ? `<div style="font-size:12px;color:#86efac;margin-top:4px">${L('Capturas: ', 'Caught: ', '捕获名单：')}${caughtNames}</div>` : ''}`;
+          `Capturados 0/${results.length} · +${totalMedals} Medallas de la Liga`,
+          `Caught 0/${results.length} · +${totalMedals} League Medals`,
+          `批量结果：成功捕获 0 / ${results.length} 只 · 共获 +${totalMedals} 联盟勋章`
+        )}</b>`;
         extra.appendChild(summary);
 
         const btnRow = document.createElement('div');
         btnRow.className = 'capture-result-actions';
-        const replayBtn = document.createElement('button');
-        replayBtn.type = 'button';
-        replayBtn.className = 'btn small ghost';
-        replayBtn.textContent = L('Repetir ×' + count, 'Replay ×' + count, '重播同屏演出');
-        replayBtn.onclick = async () => {
-          if (stages.some(s => s.isPlaying)) return;
-          replayBtn.disabled = true;
-          await Promise.all(stages.map(s => s.replay()));
-          replayBtn.disabled = false;
-        };
-
         const doneBtn = document.createElement('button');
         doneBtn.type = 'button';
         doneBtn.id = 'hs-confirm-btn';
         doneBtn.className = 'btn small gold';
         doneBtn.textContent = L('Confirmar', 'Confirm', '确认');
         doneBtn.onclick = cleanup;
-
-        btnRow.append(replayBtn, doneBtn);
+        btnRow.appendChild(doneBtn);
         extra.appendChild(btnRow);
       };
     });
@@ -439,13 +499,8 @@ G.HomesteadUI = (() => {
             : L(`Probabilidad base: 2% (${pity.fails}/50 fallos)`, `Base rate: 2% (${pity.fails}/50 fails)`, `精灵球捕获率 2%（已累计失败 ${pity.fails}/50 次，满 50 次后每次 +2%）`)}
         </span>
         ${nob ? `<button type="button" class="homestead-pill nobility" id="hs-nobility-btn">${L(`Nobleza Nv.${nob.level} (${nob.xp}/${nob.xpNext})`, `Nobility Lv.${nob.level} (${nob.xp}/${nob.xpNext})`, `联盟爵位 Lv.${nob.level}（${nob.xp}/${nob.xpNext} 勋章）`)}</button>` : ''}
-        ${batchCount >= 2 ? `<button type="button" class="homestead-pill batch" id="hs-batch-btn">⚡ ${L(`Capturar ×${batchCount}`, `Multi-Catch ×${batchCount}`, batchCount === 10 ? '十连精灵球捕捉' : `批量捕捉 ×${batchCount}`)}</button>` : ''}
-        <button type="button" class="homestead-pill demo" id="hs-demo-btn">🎬 ${L('Demo de Captura', 'Capture Demo', '捕捉演出演示')}</button>`;
+        ${batchCount >= 2 ? `<button type="button" class="homestead-pill batch" id="hs-batch-btn">⚡ ${L(`Capturar ×${batchCount}`, `Multi-Catch ×${batchCount}`, batchCount === 10 ? '十连精灵球捕捉' : `批量捕捉 ×${batchCount}`)}</button>` : ''}`;
       $('hs-nobility-btn')?.addEventListener('click', () => G.NobilityUI?.open?.());
-      $('hs-demo-btn')?.addEventListener('click', () => {
-        if (busy) return;
-        G.CaptureStage?.openDemo?.({ dex: items[0]?.dex || save?.partner || 25, shiny: !!items[0]?.shiny });
-      });
       $('hs-batch-btn')?.addEventListener('click', async () => {
         if (busy || batchCount < 2) return;
         busy = true;
@@ -473,7 +528,7 @@ G.HomesteadUI = (() => {
       const empty = document.createElement('div');
       empty.className = 'homestead-empty';
       empty.innerHTML = `<b>${L('No hay Pokémon en el Hogar', 'No Pokémon resting here yet', '家园里还没有待捕捉的宝可梦')}</b>
-        <p>${L('Derrota Pokémon en combate para aturdirlos o usa «Demo de Captura» arriba para probar la escena 2D.', 'Defeat foes in battle to stun them here, or click "Capture Demo" above to preview the 2D animation.', '在战斗中击败宝可梦触发眩晕即可入驻；也可点击上方「🎬 捕捉演出演示」随时体验 2D 捕捉动画与十连同屏演出。')}</p>`;
+        <p>${L('Derrota Pokémon en combate para aturdirlos o quédate 5 s junto a un jefe debilitado.', 'Defeat foes in battle to stun them here, or stand 5s beside a fainted Boss.', '在战斗中击败普通/精英宝可梦有概率眩晕直接移送，击败首领晕倒后靠近 5 秒即可移送。')}</p>`;
       body.appendChild(empty);
       return;
     }

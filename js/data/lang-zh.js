@@ -1,6 +1,10 @@
 // 简体中文词典，移植自 Gugusb 的 PokeSurvivor-PC combined.js（2026-10-14）。
 // 只导入显示文本；使用游戏原生语言系统。
 G.I18n.addChinese({
+  "Secuencia individual de éxitos tras captura ×10 y limpieza de botones en el Hogar · v0.43.0-alpha.113": "十连捕获逐只展示成功结算与移除重播/演示按钮 · v0.43.0-alpha.113",
+  "En la captura múltiple (hasta ×10), tras finalizar el lanzamiento simultáneo se muestra ahora una tras otra la pantalla completa de éxito de cada Pokémon capturado (escena de espera, salto de calidad IV, las 8 estadísticas e insignias de la Liga).": "十连（批量）同屏捕捉演出结束后，若有成功捕获的宝可梦，将依次逐只展示每只宝可梦完整的捕获成功界面（含 2D 草地待机动画、个体品质逐级跃迁、8 项个体明细与联盟勋章）。",
+  "Se retiran los botones de repetir animación y de demostración de captura de la interfaz del Hogar Pokémon.": "移除宝可梦家园顶栏的「捕捉演出演示」按钮及捕捉结算界面的「重播演出」按钮，保持交互简洁。",
+  "Ordené la fila de bienvenidas para cuando lanzamos diez Poké Balls de golpe: ahora cada compañero que decide quedarse sale uno por uno al claro a enseñar sus IV y recoger su lazo antes del siguiente, y despejé los botones de ensayo para que el Hogar quede limpio y directo.": "把十连投球后的迎新队伍排好啦，现在只要有新伙伴乖乖进驻，就会一只接一只走到草地中央亮出品质光环和个体手账跟咱们打招呼；顺手把排练用的重播和演示按钮收进抽屉，家园桌面看着清爽多咯。",
   "Ajuste de barra 0–100, animación de espera tras captura y etiquetas reales de IV en el Hogar · v0.43.0-alpha.112": "捕捉指示条 0–100 循环变速、成功待机展示与真实个体值词条修正 · v0.43.0-alpha.112",
   "El indicador de captura recorre ahora repetidamente de 0 a 100 en dirección continua: arranca a velocidad normal, acelera en el tramo central y frena con suavidad hasta detenerse en la posición final.": "捕捉指示条指针改为从 0 到 100 单向反复循环滚动，滚动节奏由正常速度逐渐加快至高速，再平滑减速停靠在最终判定位置。",
   "Al completarse una captura con éxito, el Pokémon vuelve a aparecer en el claro reproduciendo su animación de espera junto a su Poké Ball iluminada.": "捕获成功演出结束时，被收服的宝可梦会重新现身于林间空地中央并持续播放待机动画，身旁伴随发光精灵球。",

@@ -1714,6 +1714,22 @@ G.CaptureStage = (() => {
           enterPhase('windup');
         });
       },
+      showSuccessIdle(params = {}) {
+        if (params.ballId) ballId = params.ballId === 'masterball' ? 'masterball' : 'pokeball';
+        if (params.dex) inst.setSubject({ dex: params.dex, shiny: params.shiny, ballId });
+        currentSuccess = true;
+        const seed = params.seed != null ? (Number(params.seed) >>> 0) : currentSeed;
+        resetState(seed);
+        lastPlan = buildPlan(true, currentSeed);
+        phase = 'done';
+        phaseT = 1;
+        completed = true;
+        const gp = getBallGroundPos();
+        spawnSuccessCelebration(gp.x, gp.y, lastPlan.rnd, prefersReducedMotion());
+        activeStages.add(inst);
+        ensureTicker();
+        drawFrame();
+      },
       replay() {
         return inst.playCapture({
           success: currentSuccess,
@@ -1779,9 +1795,7 @@ G.CaptureStage = (() => {
     bottomBar.className = 'capture-edge-bar bottom';
     bottomBar.innerHTML = `
       <button type="button" class="btn small gold" id="cap-demo-win">${L('Éxito', 'Play Success', '播放成功演出')}</button>
-      <button type="button" class="btn small" id="cap-demo-fail">${L('Fallo', 'Play Failure', '播放失败演出')}</button>
-      <button type="button" class="btn small ghost" id="cap-demo-replay">${L('Repetir', 'Replay', '重播')}</button>
-      <button type="button" class="btn small ghost" id="cap-demo-multi10">${L('×10 simultáneo', '10× Multi Demo', '十连同屏演示')}</button>`;
+      <button type="button" class="btn small" id="cap-demo-fail">${L('Fallo', 'Play Failure', '播放失败演出')}</button>`;
 
     shell.append(topBar, viewport, bottomBar);
     ov.appendChild(shell);
@@ -1796,8 +1810,6 @@ G.CaptureStage = (() => {
 
     const btnWin = ov.querySelector('#cap-demo-win');
     const btnFail = ov.querySelector('#cap-demo-fail');
-    const btnReplay = ov.querySelector('#cap-demo-replay');
-    const btnMulti = ov.querySelector('#cap-demo-multi10');
     const btnSound = ov.querySelector('#cap-demo-sound');
     const btnMotion = ov.querySelector('#cap-demo-motion');
 
@@ -1814,8 +1826,6 @@ G.CaptureStage = (() => {
     function setControlsBusy(b) {
       btnWin.disabled = b;
       btnFail.disabled = b;
-      btnReplay.disabled = b;
-      btnMulti.disabled = b;
     }
 
     function ensureSingleMode() {
@@ -1878,11 +1888,6 @@ G.CaptureStage = (() => {
     throwBtn.onclick = () => runSingle(true, (Date.now() & 0x7fffffff) || 12345);
     btnWin.onclick = () => runSingle(true, (Date.now() & 0x7fffffff) || 12345);
     btnFail.onclick = () => runSingle(false, (Date.now() & 0x7fffffff) || 54321);
-    btnReplay.onclick = () => {
-      if (isMulti) runMulti10(true);
-      else runSingle(lastDemoSuccess, lastDemoSeed);
-    };
-    btnMulti.onclick = () => runMulti10(false);
     btnSound.onclick = () => { CaptureAudio.setMuted(!CaptureAudio.isMuted()); if (!CaptureAudio.isMuted()) CaptureAudio.unlock(); syncToggles(); };
     btnMotion.onclick = () => { setReduceMotion(!userReduceMotion); syncToggles(); };
 
