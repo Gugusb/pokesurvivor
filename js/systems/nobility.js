@@ -95,17 +95,20 @@ G.Nobility = (() => {
     const nextStep = Math.floor(n.level / 5) * 5 + 5;
     const nextStepGain = nextStep <= 100 ? 0.02 : 0.005;
     const nextTitle = TITLES.find(t => n.level < t.level) || null;
+    const balls = dailyPokeballs(n.level);
     return {
       level: n.level,
       xp: n.xp,
       need,
+      xpNext: need,
       pct: Math.min(100, (n.xp / Math.max(1, need)) * 100),
       totalMedals: n.totalMedals,
       stunBoost: boost,
       stunBoostPct: Number((boost * 100).toFixed(1)),
       normalChancePct: Number((0.05 * (1 + boost)).toFixed(4)),
       eliteChancePct: Number((0.5 * (1 + boost)).toFixed(3)),
-      dailyPokeballs: dailyPokeballs(n.level),
+      dailyPokeballs: balls,
+      dailyBalls: balls,
       nextStep,
       nextStepGainPct: Number((nextStepGain * 100).toFixed(1)),
       unlockedTitles: TITLES.filter(t => n.level >= t.level),

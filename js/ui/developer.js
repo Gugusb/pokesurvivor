@@ -13,13 +13,24 @@ G.Dev = (() => {
     { id: 'coins', name: '金币', step: 1000 },
     { id: 't1', name: '单抽券', step: 10 },
     { id: 't10', name: '十连券', step: 1 },
-    { id: 'abilityGems', name: '特性宝石', step: 10 }
+    { id: 'abilityGems', name: '特性宝石', step: 10 },
+    { id: 'pokeball', name: '精灵球', step: 10 },
+    { id: 'masterball', name: '大师球', step: 1 }
   ];
   const canUse = () => enabled && G.DB.loggedIn && !G.Coop.active;
-  const balance = id => id === 't1' || id === 't10' ? G.DB.save.tickets[id] : G.DB.save[id];
+  const balance = id => {
+    if (id === 't1' || id === 't10') return G.DB.save.tickets[id];
+    if (id === 'pokeball' || id === 'masterball') return G.DB.save.pokeballs?.[id] || 0;
+    return G.DB.save[id];
+  };
   function adjustCurrency(id, delta) {
     if (!canUse() || !currencies.some(c => c.id === id) || !Number.isSafeInteger(delta)) return false;
     G.Game.debugMark();
+    if (id === 'pokeball' || id === 'masterball') {
+      G.DB.save.pokeballs ||= { pokeball: 5, masterball: 0 };
+      G.DB.save.pokeballs[id] = Math.max(0, Math.min(9999, (G.DB.save.pokeballs[id] || 0) + delta));
+      return true;
+    }
     const amount = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, balance(id) + delta));
     if (id === 't1' || id === 't10') G.DB.save.tickets[id] = amount;
     else G.DB.save[id] = amount;
@@ -71,6 +82,9 @@ G.Dev = (() => {
     if (G.DB.loggedIn) { G.DB.commit(true); G.UI.refreshCoins(); }
     if (G.UI.isOpen('scr-menu') && !G.UI.isOpen('scr-gacha')) G.MenuUI.open();
     if (G.UI.isOpen('scr-gacha') && !G.GachaUI.open_) G.GachaUI.refresh();
+    if (G.UI.isOpen('scr-homestead')) G.HomesteadUI?.render?.();
+    if (G.UI.isOpen('scr-nobility')) G.NobilityUI?.render?.();
+    G.NobilityUI?.refreshBadge?.();
     if (panel) renderPanel();
   }
 
@@ -140,6 +154,8 @@ G.Dev = (() => {
         '<button class="btn small" data-currency="' + c.id + '" data-sign="1" aria-label="增加' + c.name + '">＋</button></div>').join('') +
       '<p>勋章：' + Object.keys(save && save.abilityMedals || {}).length + '/' + G.AbilityDefs.LIST.length + '</p>' +
       '<div class="row wrap"><button class="btn small" data-dev="medals">解锁全部勋章</button><button class="btn small" data-dev="all-pokemon">解锁全部宝可梦</button><button class="btn small" data-dev="all-cards">解锁全部卡包内容</button></div>' +
+      '<h4>宝可梦家园与精灵球测试</h4>' +
+      '<div class="row wrap"><button class="btn small" data-dev="grant-pokeballs">获取精灵球 +10</button><button class="btn small" data-dev="grant-masterballs">获取大师球 +1</button><button class="btn small" data-dev="homestead-random">随机将宝可梦加入家园</button></div>' +
       '<label>测试伙伴 <select id="dev-partner">' + G.DEX.map(m=>m.dex).map(d => '<option value="' + d + '">' + G.T(G.DEX_BY[d].name) + '</option>').join('') + '</select></label>' +
       '<button class="btn small" data-dev="partner">选择伙伴（局外）</button>' +
       (G.Difficulty?'<h4>难度与精英测试</h4><label>测试难度 <select id="dev-difficulty">'+Array.from({length:8},(_,i)=>'<option value="'+(i+1)+'"'+(G.Difficulty.current===i+1?' selected':'')+'>'+(i+1)+'★</option>').join('')+'</select></label><div class="row wrap"><button class="btn small" data-dev="difficulty">本局切换难度</button><button class="btn small" data-dev="elite">生成测试精英</button></div>':'')+
@@ -184,6 +200,27 @@ G.Dev = (() => {
             const e=new G.Enemy({dex:1,hp:200,spd:65,dmg:8,xp:20,behavior:'chase'},p.x+140,p.y,G.Enemies.scale(G.Game.st.time));e.makeElite();G.EnemyMgr.add(e);G.EnemyMgr.rebuildGrid();break;}
           case 'medals': for (const m of G.AbilityDefs.LIST) s.abilityMedals[m.id] = s.abilityMedals[m.id] || { at: Date.now(), from: 'dev' }; break;
           case 'all-pokemon': unlockAllPokemon();G.UI.toast('已解锁全部宝可梦');break;
+          case 'grant-pokeballs':
+            s.pokeballs ||= { pokeball: 5, masterball: 0 };
+            s.pokeballs.pokeball = Math.min(9999, (s.pokeballs.pokeball || 0) + 10);
+            G.UI.toast('已获取精灵球 +10（当前 ×' + s.pokeballs.pokeball + '）');
+            break;
+          case 'grant-masterballs':
+            s.pokeballs ||= { pokeball: 5, masterball: 0 };
+            s.pokeballs.masterball = Math.min(9999, (s.pokeballs.masterball || 0) + 1);
+            G.UI.toast('已获取大师球 +1（当前 ×' + s.pokeballs.masterball + '）');
+            break;
+          case 'homestead-random': {
+            const pool = G.DEX.filter(m => G.SPRITE_META?.[m.dex]);
+            if (!pool.length || !G.Homestead) break;
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            const cats = ['normal', 'elite', 'boss'];
+            const cat = cats[Math.floor(Math.random() * cats.length)];
+            const shiny = Math.random() < 0.1;
+            const added = G.Homestead.add({ dex: pick.dex, name: pick.name, shiny, cat }, s);
+            if (added) G.UI.toast('已随机加入家园：' + (shiny ? '★ ' : '') + G.T(pick.name) + '（' + (cat === 'boss' ? '首领' : cat === 'elite' ? '精英' : '普通') + '）');
+            break;
+          }
           case 'all-cards': unlockAllCards();if(G.SettingsUI?.isOpen)G.SettingsUI.open();if(G.SquadUI?.isOpen?.())G.SquadUI.refresh();if(G.UI.isOpen('scr-upgrades'))G.CardPacksUI?.refresh?.();queueMicrotask(()=>G.Server?.flush?.().catch(()=>{}));G.UI.toast('全部卡包内容已解锁至上限；开局加成下局生效，多倍速与候补栏位已同步');break;
           case 'actor-status':case 'clear-status':case 'leader-charge':case 'leader-cast':case 'leader-reset':case 'trainer-level':case 'squad-health':case 'jar-fill':case 'wave-end':case 'test-enemies':
             expeditionAction(b.dataset.dev,b.dataset.dev==='actor-status'?panel.querySelector('#dev-actor-status').value:b.dataset.dev==='trainer-level'?Number(panel.querySelector('#dev-trainer-level').value):b.dataset.dev==='squad-health'?Number(panel.querySelector('#dev-squad-health').value):undefined);break;

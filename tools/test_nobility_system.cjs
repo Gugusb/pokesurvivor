@@ -42,6 +42,16 @@ test('Nobility XP curve, stun boost milestones (+2% up to Lv.100, +0.5% above), 
   // Titles every 40 levels up to Lv.200
   assert.equal(G.Nobility.TITLES.length, 5);
   assert.deepEqual([...G.Nobility.TITLES.map(t => t.level)], [40, 80, 120, 160, 200]);
+
+  // Nobility view exposes complete defined UI numbers (no undefined xpNext / dailyBalls)
+  const v1 = G.Nobility.view({ nobility: { level: 1, xp: 15, totalMedals: 15 } });
+  assert.equal(v1.xpNext, 50);
+  assert.equal(v1.need, 50);
+  assert.equal(v1.dailyBalls, 10);
+  assert.equal(v1.dailyPokeballs, 10);
+  for (const [k, val] of Object.entries(v1)) {
+    if (k !== 'nextTitle') assert.notEqual(val, undefined, `Nobility view field ${k} must be defined`);
+  }
 });
 
 test('IV tier boundaries and cumulative medal rewards (50 fail; 200/400/900/3900 caught)', () => {

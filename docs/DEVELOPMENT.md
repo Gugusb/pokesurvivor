@@ -59,6 +59,12 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.110 — 2026-12-03
+
+- **联盟爵位界面字段修复与调试功能扩展**：
+  - **修复 `undefined` 显示**（`js/systems/nobility.js`、`js/ui/nobility-ui.js`）：`G.Nobility.view` 补充导出 `xpNext`（等同 `need`）与 `dailyBalls`（等同 `dailyPokeballs`），并在 `G.NobilityUI.render` 添加兜底取值，修复爵位面板及家园顶栏中的 `undefined` 显示问题。
+  - **开发者模式扩展**（`js/ui/developer.js`）：货币增减列表加入 `pokeball`（精灵球）与 `masterball`（大师球）读写支持，并在调试面板新增「获取精灵球 +10」「获取大师球 +1」「随机将宝可梦加入家园」快捷操作；若家园/爵位界面开启中则同步刷新视图。
+
 ### v0.43.0-alpha.109 — 2026-12-03
 
 - **联盟训练家爵位、眩晕直传家园、品质跃迁揭示与每日邮箱**：

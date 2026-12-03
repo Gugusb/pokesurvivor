@@ -1,6 +1,10 @@
 // 简体中文词典，移植自 Gugusb 的 PokeSurvivor-PC combined.js（2026-10-14）。
 // 只导入显示文本；使用游戏原生语言系统。
 G.I18n.addChinese({
+  "Corrección de pantalla de Nobleza y herramientas de prueba para Hogar Pokémon · v0.43.0-alpha.110": "修复联盟爵位数值显示与调试新增精灵球/随机入驻家园 · v0.43.0-alpha.110",
+  "Se corrigen los campos que mostraban «undefined» en la pantalla de Nobleza de la Liga (experiencia necesaria al siguiente nivel y suministro diario de Poké Balls), exponiendo xpNext y dailyBalls de forma consistente en G.Nobility.view.": "修复「联盟爵位」界面中升级所需勋章数（xpNext）与每日登录精灵球数量（dailyBalls）显示为 undefined 的问题，在 G.Nobility.view 中补齐兼容字段确保各项数值准确展示。",
+  "El panel de desarrollo en modo local incorpora accesos para obtener Poké Balls / Master Balls y trasladar un Pokémon aleatorio directamente al Hogar Pokémon para pruebas.": "开发者调试面板（仅本地源码模式）新增获取精灵球／大师球快捷按钮、货币槽增减支持及「随机将宝可梦加入家园」调试功能。",
+  "Repasé la pizarra de Nobleza y rellené con tiza dorada las casillas donde faltaba la cifra de experiencia y el número de Poké Balls del día para que no vuelva a asomar ningún «undefined». También dejé un par de botones de prueba en el cajón del taller para invocar bolas de repuesto y traer un visitante al azar al Hogar sin dar toda la vuelta.": "把联盟爵位那块小黑板擦干净重新描好啦，缺掉的升级经验和每日精灵球数都用金粉笔填得整整齐齐，再也不会冒出怪怪的 undefined 咯；顺手在开发室抽屉里放了几个试玩按钮，想测家园直接捏出几颗精灵球、随机摇个小家伙进门就能动手啦。",
   "Nobleza de la Liga": "联盟爵位",
   "Rango, medallas y recompensas": "等级、勋章与眩晕/每日奖励",
   "Medallas, rango, probabilidad de aturdimiento y títulos": "联盟勋章、爵位等级、眩晕概率与专属称号",

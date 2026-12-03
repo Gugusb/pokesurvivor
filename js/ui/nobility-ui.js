@@ -39,7 +39,9 @@ G.NobilityUI = (() => {
     const save = G.DB.save;
     const v = G.Nobility.view(save);
     const lang = G.I18n?.lang === 'zh' ? 'zh' : G.I18n?.lang === 'en' ? 'en' : 'es';
-    const pct = Math.min(100, Math.round((v.xp / Math.max(1, v.xpNext)) * 1000) / 10);
+    const xpNext = v.xpNext || v.need || 50;
+    const dailyBalls = v.dailyBalls ?? v.dailyPokeballs ?? 10;
+    const pct = Math.min(100, Math.round((v.xp / Math.max(1, xpNext)) * 1000) / 10);
     const normalPct = (0.0005 * (1 + v.stunBoost) * 100).toFixed(4);
     const elitePct = (0.005 * (1 + v.stunBoost) * 100).toFixed(3);
     const toNext5 = 5 - (v.level % 5);
@@ -57,7 +59,7 @@ G.NobilityUI = (() => {
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700">
           <span>${L('Medallas de la Liga', 'League Medals EXP', '爵位升级经验（联盟勋章）')}</span>
-          <span style="color:#fde68a">${v.xp} / ${v.xpNext}</span>
+          <span style="color:#fde68a">${v.xp} / ${xpNext}</span>
         </div>
         <div class="nobility-bar-track"><div class="nobility-bar-fill" style="width:${pct}%"></div></div>
         <div style="font-size:12px;color:#94a3b8;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -87,7 +89,7 @@ G.NobilityUI = (() => {
       },
       {
         label: L('Correo diario (Poké Balls)', 'Daily Login Mail', '每日登录邮件精灵球'),
-        val: `×${v.dailyBalls}`,
+        val: `×${dailyBalls}`,
         sub: L('1-20: 10 · +10 cada 20 Nv.', '1-20: 10 · +10 per 20 Lv.', '1-20级 10 球 · 每升 20 级 +10 球')
       }
     ];
