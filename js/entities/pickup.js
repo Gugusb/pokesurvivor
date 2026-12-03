@@ -22,6 +22,7 @@ G.Pickups = (() => {
     treasure:{color:'#d59cff',glow:'#9c50d8',r:9},
     ticket:   { color: '#ffd23f', glow: '#c08a10', r: 7 },
     ticket10: { color: '#c47bff', glow: '#8a3fd0', r: 8 },
+    pokeball: { color: '#ef5350', glow: '#fca5a5', r: 8 },
     bossChest:{color:'#ffdc70',glow:'#ab6eee',r:14},
     item:     { color: '#ffd23f', glow: '#c08a10', r: 9 }       // value = id del objeto
   };
@@ -186,7 +187,7 @@ G.Pickups = (() => {
         ctx.beginPath(); ctx.ellipse(p.x, y, r * sx * 0.5, r * 0.5, 0, 0, 6.2832); ctx.fill();
       } else {
         // Baya, imán y bomba: su icono pixel art.
-        const ICON = { heal: 'berry', magnet: 'magnet', bomb: 'bomb', ticket: 'ticket', ticket10: 'ticket10',treasure:'coin' };
+        const ICON = { heal: 'berry', magnet: 'magnet', bomb: 'bomb', ticket: 'ticket', ticket10: 'ticket10',treasure:'coin', pokeball:'ball' };
         if(p.kind==='bossChest'){G.Icons.draw(ctx,p.value?.rift?'riftChest':'bossChest',p.x-16,y-16,32);if(G.Game.player&&G.U.dist2(p.x,p.y,G.Game.player.x,G.Game.player.y)<180*180){ctx.save();ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillStyle=p.value?.rift?'#eed4ff':'#fff1b0';ctx.fillText(G.T(p.value?.rift?'Cofre de grieta':'Cofre de jefe'),p.x,y-22);ctx.restore();}continue;}
         const sz = p.kind === 'ticket10' || p.kind === 'item' ? 24 : 18;
         if (p.kind === 'item') {

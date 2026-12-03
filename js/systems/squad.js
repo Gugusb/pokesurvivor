@@ -107,7 +107,7 @@ G.Squad = (() => {
         for(const b of mats){const bi=formation.indexOf(b);if(bi>=0)formation[bi]=null;G.Projectiles.clearOrbs(b);const ri=roster.indexOf(b);if(ri>=0)roster.splice(ri,1);}
         a.poolCopies=picked.reduce((sum,m)=>sum+(m.poolCopies??need**(m.rank-1)),0);
         a.rank++;a.dead=picked.every(m=>m.dead);a.hp=a.dead?0:Math.max(1,...picked.map(m=>m.hp));
-        evolve(a);rankMove(a);refresh();for(const b of mats)G.SquadTraits?.merge(a,b);showRankUp(before,a);merged=true;break;
+        evolve(a);rankMove(a);if(a.rank>=maxRank)G.Research?.recordSquadStar3?.(a.dex);refresh();for(const b of mats)G.SquadTraits?.merge(a,b);showRankUp(before,a);merged=true;break;
       }
     }
     refresh();
@@ -120,7 +120,7 @@ G.Squad = (() => {
   function remove(p,sell){const i=roster.indexOf(p);if(i<0)return false;const r=G.Expedition?.run;if(r?.unitPool){if(sell)r.gold+=r.unitPool.sellValue(p);r.unitPool.returnCopies(p.dex,p.poolCopies??r.unitPool.copies(p.rank));}if(sell)G.SquadTraits?.release(p);const slot=formation.indexOf(p);if(slot>=0)formation[slot]=null;for(const shot of [...G.Projectiles.all()])if(shot.owner===p)G.Projectiles.remove(shot);G.Combat?.clearFields(p);roster.splice(i,1);refresh();return true;}
   const release=p=>remove(p,true);
   const consume=p=>remove(p,false);
-  function promote(p,material){if(!roster.includes(p)||p.rank>=G.EconomyConfig.compatibility.maxRank)return false;const before=starSnapshot(p);p.rank++;evolve(p);rankMove(p);refresh();G.SquadTraits?.merge(p,material);showRankUp(before,p);consolidate();return true;}
+  function promote(p,material){const maxRank=G.EconomyConfig.compatibility.maxRank;if(!roster.includes(p)||p.rank>=maxRank)return false;const before=starSnapshot(p);p.rank++;evolve(p);rankMove(p);if(p.rank>=maxRank)G.Research?.recordSquadStar3?.(p.dex);refresh();G.SquadTraits?.merge(p,material);showRankUp(before,p);consolidate();return true;}
   function reorder(index,dir){const j=index+dir;if(j<0||j>=roster.length)return false;[roster[index],roster[j]]=[roster[j],roster[index]];formation=Array.from({length:capacity()-1},(_,i)=>roster[i]||null);refresh();return true;}
   function syncTrainer(){
     const r=G.Expedition?.run;if(r?.trainerLevel)level=Math.min(r.trainerLevel,G.Economy?.maxLevel?.(r)||r.trainerLevel);

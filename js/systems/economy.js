@@ -8,11 +8,11 @@ G.Economy=(()=>{
   const maxLevel=()=>config().levels.at(-1).level;
   const hasInterest=(s=G.Expedition?.run)=>!!(s?.captain&&G.Items?.count(s.captain,'interestbond')>0);
   const interest=(gold,s=G.Expedition?.run)=>{if(!hasInterest(s))return 0;const terms=G.LeaderKalos?.interest(s);return Math.max(0,Math.min(terms?.cap??G.TrainerTalents?.maxInterest(s)??config().interest.maxInterest,Math.floor(gold/(terms?.divisor||G.TrainerTalents?.interestDivisor(s)||config().interest.divisor))));};
-  const capacity=s=>levelRow(s.trainerLevel).squadCap+(s.extraPopPurchases||0)+(s.hasPopCapItem?1:0);
+  const capacity=s=>levelRow(s.trainerLevel).squadCap+(s.extraPopPurchases||0)+(s.hasPopCapItem?1:0)+(s.arceusSquadSlots||0);
   const refreshCost=s=>(G.LeaderAbilities?.refreshCost||((v)=>v))(Math.max(1,(s.cycle>=config().endless.unlockCycle+1?config().shop.endlessCycle5PlusRefreshCost:config().shop.baseRefreshCost)-(G.TrainerTalents?.refreshDiscount(s)||0)));
   const licenseCost=s=>config().endless.extraPopLicenseBaseCost+config().endless.extraPopLicenseStepCost*s.extraPopPurchases;
   const overclockCost=s=>config().endless.skillOverclockBaseCost+config().endless.skillOverclockStepCost*s.skillOverclockCount;
-  function create(){return {...config().initial,cycle:1,extraPopPurchases:0,flawlessStreak:0,skillOverclockCount:0,settledDays:new Set()};}
+  function create(){return {...config().initial,cycle:1,extraPopPurchases:0,arceusSquadSlots:0,arceusDefeats:0,flawlessStreak:0,skillOverclockCount:0,settledDays:new Set()};}
   function addXp(s,amount){
     const gain=Math.max(0,amount);
     const old=s.trainerLevel;s.trainerXp+=gain;

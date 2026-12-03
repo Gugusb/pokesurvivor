@@ -170,7 +170,7 @@ G.Expedition = (() => {
           const labels=[];
           if(foes.has(mon.dex))labels.push(L('Oleadas','Waves','战斗波次'));
           if(bossDex.has(mon.dex))labels.push('BOSS');
-          if(mon.dex===493)labels.push(L('Jefe del día 60','Day 60 boss','第 60 天首领'));
+          if(mon.dex===493)labels.push(L('Jefe cada 60 días','Every 60 days boss','每 60 天首领'));
           text.append(node('small','',labels.join(' · ')));
         }
         const glyph=G.UI.spriteCanvas(mon.dex,44,44,{portrait:true,hero:true,shadow:false});
@@ -238,7 +238,7 @@ G.Expedition = (() => {
     for(const row of run.map)for(const cell of row){
       const allowed=R.reachable(run.row,run.col,cell.row,cell.col),current=cell.row===run.row&&cell.col===run.col,visited=run.history.some(h=>h.day===cell.day&&h.col===cell.col);
       if(cell.kind==='elite'&&!cell.eliteType)cell.eliteType=G.U.pick(Object.keys(G.Types.CHART));
-      const title=cell.day===60&&cell.kind==='boss'?'Arceus':eventName(cell.kind),b=button('',()=>choose(cell.row,cell.col),'journey-event '+cell.kind+(allowed?' reachable':'')+(current?' current':'')+(visited?' visited':''));
+      const title=(cell.day>=60&&cell.day%60===0)&&cell.kind==='boss'?'Arceus':eventName(cell.kind),b=button('',()=>choose(cell.row,cell.col),'journey-event '+cell.kind+(allowed?' reachable':'')+(current?' current':'')+(visited?' visited':''));
       b.dataset.row=cell.row;b.dataset.col=cell.col;b.dataset.event=cell.kind;b.disabled=!allowed;
       b.append(node('small','',cell.row?String(cell.day):'⚑'),node('b','',eventIcon(cell.kind)),node('span','',T(title)));
       if(hasEliteScout&&cell.kind==='elite'&&cell.eliteType){const badge=node('div','route-elite-type');badge.innerHTML=G.UI.typeChips([cell.eliteType]);b.append(badge);}
@@ -356,7 +356,7 @@ G.Expedition = (() => {
     goods.append(node('p','note',L('Cinco invitaciones, sin objetos. Bloquear conserva todo al volver; renovar desbloquea la tienda.','Five invitations, no item sales. Lock to preserve all slots on your next visit; refreshing unlocks the shop.','固定5格宝可梦邀请，不出售道具。锁定保留整店至下次访问，手动刷新会解除锁定。')));layout.append(goods);box.append(layout);G.HoennMarketUI?.renderShop(box,run);G.UI.show('scr-journey');if(run.pendingTalentPicks?.length)G.TrainerTalentsUI?.showPickModal(renderShop);
   }
   function startBattle(kind,eliteType=null){
-    run.phase='combat';run.squadHealing={};run.kind=kind;run.elapsed=0;run.spawned=0;run.acc=0;run.kills=0;run.wave=R.wave(run.day,kind);run.bossDead=false;
+    run.phase='combat';run.squadHealing={};run.kind=kind;run.stars=G.Difficulty?.current||run.stars||1;run.elapsed=0;run.spawned=0;run.acc=0;run.kills=0;run.wave=R.wave(run.day,kind);run.bossDead=false;
     const poolTypes=[...new Set(run.pool.flatMap(p=>p.types))];
     run.eliteType=kind==='elite'?(eliteType||G.U.pick(poolTypes.length?poolTypes:Object.keys(G.Types.CHART))):null;
     run.waveType=kind==='elite'?run.eliteType:(Math.random()<.5?G.U.pick(poolTypes):null);
@@ -376,7 +376,8 @@ G.Expedition = (() => {
     const bias=run.kind==='elite'?.8:.85,same=Math.random()<bias;
     let typed=!boss&&run.waveType?candidates.filter(p=>p.types.includes(run.waveType)===same):null;
     if(run.kind==='elite'&&same&&(!typed||!typed.length)&&run.waveType)typed=run.pool.filter(p=>p.types.includes(run.waveType));
-    const mon=run.kind==='rift'&&boss?G.U.pick(riftPool?.length?riftPool:candidates):boss&&G.ExpeditionSupplies?G.DEX_BY[G.ExpeditionSupplies.bossDex(run,run.day)]:boss&&run.day===60?G.DEX_BY[493]:G.U.pick(typed?.length?typed:candidates.length?candidates:run.pool);
+    const isArceusDay=run.day>=60&&run.day%60===0;
+    const mon=run.kind==='rift'&&boss?G.U.pick(riftPool?.length?riftPool:candidates):boss&&G.ExpeditionSupplies?G.DEX_BY[G.ExpeditionSupplies.bossDex(run,run.day)]:boss&&isArceusDay?G.DEX_BY[493]:G.U.pick(typed?.length?typed:candidates.length?candidates:run.pool);
     let x=cap.x,y=cap.y,free=false;for(let i=0;i<24;i++){const a=Math.random()*Math.PI*2,d=100+Math.sqrt(Math.random())*Math.max(180,G.Camera.outerRadius());x=cap.x+Math.cos(a)*d;y=cap.y+Math.sin(a)*d;if(G.World.isFree(x,y,20)){free=true;break;}}if(!free){
       // A deterministic search keeps random misses from delaying the finite wave.
       for(let radius=100;radius<=Math.max(180,G.Camera.outerRadius())+180&&!free;radius+=40)for(let j=0;j<32;j++){
@@ -385,7 +386,7 @@ G.Expedition = (() => {
       }
     }if(!free)return null;
     const behavior=boss?'chase':G.Enemies.behaviorOf(mon),def={dex:mon.dex,name:mon.name,hp:boss?3*(350+run.day*24):12+(mon.baseStats?.hp||60)*.2,spd:boss?55:48+(mon.baseStats?.spe||60)*.15,dmg:boss?14:4+Math.min(8,mon.rarity),xp:boss?80:10+Math.floor(run.day/2),behavior,shotDmg:boss?14:5,shotCd:3.5,range:200};
-    const e=new G.Enemy(def,x,y,{hp:wave.hp*(boss?1.6:1),spd:wave.speed,dmg:wave.dmg},boss);e.expedition=true;e.expeditionArceus=boss&&run.day===60;
+    const e=new G.Enemy(def,x,y,{hp:wave.hp*(boss?1.6:1),spd:wave.speed,dmg:wave.dmg},boss);e.expedition=true;e.expeditionArceus=boss&&run.day>=60&&run.day%60===0;
     const eliteRatios=G.EconomyConfig?.eliteEnemyRatioByCycle||[.25,.35,.5],eliteRate=eliteRatios[Math.min(eliteRatios.length-1,Math.max(0,R.cycleOf(run.day)-1))];
     const promoteElite=run.kind==='elite'&&!boss&&(Math.floor((run.spawned+1)*eliteRate)>Math.floor(run.spawned*eliteRate));
     if(promoteElite)e.makeElite();if(!boss&&!e.elite&&Math.random()<G.Difficulty.eliteChance())e.makeElite();
@@ -489,21 +490,15 @@ G.Expedition = (() => {
     run.battleCleared=cleared;G.ExpeditionRecorder?.finish(cleared?'cleared':'survived');run.battlesCompleted++;battleCompanion();
     if(run.kind==='boss'&&(G.LeagueRank?.allows('types')??true)){const types=Object.keys(G.U.TYPE_NAME);run.bossEmblemChoices=[];while(run.bossEmblemChoices.length<G.EconomyConfig.bossEmblem.choices)run.bossEmblemChoices.push(types.splice(Math.floor(Math.random()*types.length),1)[0]);run.bossEmblemClaimed=false;}
     run.remainingHpRatio=Math.max(0,run.captain.hp/run.captain.maxHp);
-    G.SquadTraits?.finishBattle(cleared);if(run.day===G.EconomyConfig.cycleLengthDays*G.EconomyConfig.clearCycleThreshold&&run.kind==='boss'){run.arceus=true;run.cashout=true;}run.phase='battle-result';run.pendingSpawns=[];
+    const isArceusBoss=cleared&&run.kind==='boss'&&run.day>=60&&run.day%60===0;
+    G.SquadTraits?.finishBattle(cleared);if(isArceusBoss){run.arceus=true;if(run.day===G.EconomyConfig.cycleLengthDays*G.EconomyConfig.clearCycleThreshold)run.cashout=true;run.arceusDefeats=(run.arceusDefeats||0)+1;run.arceusSquadSlots=(run.arceusSquadSlots||0)+1;G.Squad.syncTrainer();run.loot.arceusSlot=(run.loot.arceusSlot||0)+1;}run.phase='battle-result';run.pendingSpawns=[];
     G.EnemyMgr.update(0,G.Squad.actors());
     bankGroundXp();G.TrainerTalents?.battleEnd(run);G.ExpeditionSupplies?.battleEnd(run,cleared);
-    note=cleared?L('¡Todos derrotados!','All foes defeated!','全歼奖励！'):L('Etapa superada','Stage survived','成功度过波次');
+    note=(cleared?L('¡Todos derrotados!','All foes defeated!','全歼奖励！'):L('Etapa superada','Stage survived','成功度过波次'))+(isArceusBoss?L(' ¡Arceus derrotado: +1 plaza de equipo!',' Arceus defeated: +1 squad slot!',' 击败阿尔宙斯：额外获得 +1 队伍位置！'):'');
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
     if(G.Sprites?.sheetCount>140)G.Sprites.trim([run.captain.spriteDex||run.captain.dex,...(G.Squad?.roster||[]).map(p=>p.spriteDex||p.dex)],90);
     const rewards=G.EconomyConfig.compatibility,itemCount=run.kind==='elite'?rewards.eliteVictoryItems+(G.LeaderAbilities?.extraEliteItems()||0):cleared&&run.kind==='battle'?rewards.normalClearItems:0;
     for(let i=0;i<itemCount;i++)G.Pickups.drop('item',run.captain.x,run.captain.y,G.Items.roll());
-    if(cleared&&G.DB?.save?.pokeballs){
-      const pb=G.DB.save.pokeballs;
-      if(run.kind==='boss'||run.kind==='rift'){pb.ultraball=(pb.ultraball||0)+1;pb.greatball=(pb.greatball||0)+1;}
-      else if(run.kind==='elite'){pb.greatball=(pb.greatball||0)+1;}
-      else if(Math.random()<0.35){pb.pokeball=(pb.pokeball||0)+1;}
-      G.DB.commit(true);
-    }
     G.Research?.recordBattle(run,cleared);
     showBattleResult(cleared);
   }
@@ -530,9 +525,7 @@ G.Expedition = (() => {
   }
   function bankGroundXp(){
     if(!run||!['battle-result','rewards'].includes(run.phase))return 0;
-    let stored=0;for(const p of [...(G.Pickups.all?.()||[])])if(p.kind==='xp'||p.kind==='xpBig'){
-      G.Pickups.removeId(p.id);const amount=Number(p.value);if(Number.isFinite(amount)&&amount>0)stored+=amount;
-    }
+    let stored=0;for(const p of [...(G.Pickups.all?.()||[])]){if(p.kind==='xp'||p.kind==='xpBig'){G.Pickups.removeId(p.id);const amount=Number(p.value);if(Number.isFinite(amount)&&amount>0)stored+=amount;}else if(p.kind==='pokeball'){G.Pickups.removeId(p.id);const cnt=Math.max(1,Math.floor(Number(p.value)||1));run.loot.pokeball=(run.loot.pokeball||0)+cnt;if(G.DB?.save?.pokeballs){G.DB.save.pokeballs.pokeball=Math.min(9999,(G.DB.save.pokeballs.pokeball||0)+cnt);G.DB.commit(true);}}}
     const added=G.ExpeditionSupplies?G.ExpeditionSupplies.deposit(run,stored):stored;if(!G.ExpeditionSupplies)run.xpJar=(run.xpJar||0)+stored;run.xpJarStored=(run.xpJarStored||0)+added;return added;
   }
   function takeStoredXp(amount){
@@ -549,7 +542,7 @@ G.Expedition = (() => {
     G.LeaderAbilities?.pickup();if(p.kind==='coin'||p.kind==='treasure')run.inWaveCoinDrops+=Math.max(0,Number(p.value)||0);
     const k=p.kind,key=k==='item'?'item:'+p.value:k;
     if(['xp','xpBig','coin','treasure'].includes(k))run.loot[key]=(run.loot[key]||0)+Number(p.value||0);
-    else if(['ticket','ticket10','item','bossChest'].includes(k))run.loot[key]=(run.loot[key]||0)+1;
+    else if(['ticket','ticket10','item','bossChest','pokeball'].includes(k))run.loot[key]=(run.loot[key]||0)+1;
   }
   function showLoot(levels=0){if(run?.phase!=='rewards')return;G.Economy.settleDay(run,{eventType:run.kind,victory:!run.captain.dead,cleared:run.battleCleared,remainingHpRatio:run.remainingHpRatio,inWaveCoinDrops:run.inWaveCoinDrops,lockedGoldAtBattleStart:run.lockedGoldAtBattleStart});G.Squad.syncTrainer();run.freeShopPending=run.settlement.grantFreePostBossShop;run.levels=levels;run.phase='loot';G.Game.expeditionPause();if(run.pendingTalentPicks?.length)G.TrainerTalentsUI.showPickModal(renderLoot);else renderLoot();}
   function claimCompanion(){
@@ -605,6 +598,7 @@ G.Expedition = (() => {
     else if(pressure==='enraged')objective+=L(' · Furia ',' · Enrage ',' · 激怒 ')+(1+Math.floor(Math.max(0,run.elapsed-run.wave.enrageAt)/G.EconomyConfig.battleTiming.enrageStepSeconds));
     else if(run.kind!=='battle')objective+=L(' · Furia en ',' · Enrage in ',' · 距激怒 ')+Math.max(0,Math.ceil(run.wave.enrageAt-run.elapsed))+'s';
     el.dataset.pressure=pressure||'';
+    el.dataset.timerWarn=seconds<=10?'10':seconds<=20?'20':'';
     const top=node('div','journey-status-timer'),meta=node('div','journey-status-meta');
     top.append(node('strong','',L('Restante ','Left ','本局剩余 ')+objective));
     const diff=(G.Difficulty?.current||1)+'★ · '+(G.Game.speed||1)+'×';

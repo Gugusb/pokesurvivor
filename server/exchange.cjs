@@ -4,16 +4,14 @@ const { randomUUID } = require("node:crypto");
 const MIN_PRICES = {
   abilityGem: 100,
   pokeball: 50,
-  greatball: 200,
-  ultraball: 1000,
   voucher: 2000,
 };
 
 function parseItem(G, itemKey) {
   if (typeof itemKey !== "string" || !itemKey) return null;
   if (itemKey === "abilityGem") return { kind: "abilityGem", minPrice: MIN_PRICES.abilityGem };
-  if (["pokeball", "greatball", "ultraball"].includes(itemKey)) {
-    return { kind: "ball", ball: itemKey, minPrice: MIN_PRICES[itemKey] };
+  if (itemKey === "pokeball") {
+    return { kind: "ball", ball: "pokeball", minPrice: MIN_PRICES.pokeball };
   }
   if (itemKey.startsWith("voucher:")) {
     const medalId = itemKey.slice(8);
@@ -24,6 +22,26 @@ function parseItem(G, itemKey) {
 }
 
 function createExchange({ db, G, q, all, exec, atomic, saved, save, displayName, now, fail }) {
+  function migrateLegacyBallListings() {
+    const legacy = all(
+      "SELECT id, seller_uid, item_key FROM exchange_listings WHERE status='active' AND item_key IN ('greatball','ultraball')",
+    );
+    if (!legacy.length) return;
+    atomic(() => {
+      for (const r of legacy) {
+        const rec = saved(r.seller_uid);
+        if (rec) {
+          const s = rec.save;
+          s.pokeballs = s.pokeballs || { pokeball: 0, masterball: 0 };
+          s.pokeballs.pokeball = Math.min(9999, (s.pokeballs.pokeball || 0) + (r.item_key === "ultraball" ? 5 : 2));
+          save(r.seller_uid, s);
+        }
+        exec("UPDATE exchange_listings SET status='cancelled' WHERE id=?", r.id);
+      }
+    });
+  }
+  migrateLegacyBallListings();
+
   function listAll(uid) {
     const rows = all(
       "SELECT id, seller_uid, seller_name, item_key, price, created FROM exchange_listings WHERE status='active' ORDER BY price ASC, created ASC",
@@ -69,7 +87,7 @@ function createExchange({ db, G, q, all, exec, atomic, saved, save, displayName,
       const rec = saved(u.uid);
       if (!rec) throw fail(404, "Save not found");
       const s = rec.save;
-      s.pokeballs = s.pokeballs || { pokeball: 0, greatball: 0, ultraball: 0 };
+      s.pokeballs = s.pokeballs || { pokeball: 0, masterball: 0 };
       s.abilityVouchers = s.abilityVouchers || {};
       if (parsed.kind === "abilityGem") {
         if ((s.abilityGems || 0) < 1) throw fail(400, "Insufficient Ability Gems");
@@ -120,7 +138,7 @@ function createExchange({ db, G, q, all, exec, atomic, saved, save, displayName,
       const seller = sellerRec.save;
       if ((buyer.leagueCoins || 0) < row.price) throw fail(400, "Insufficient League Coins");
       buyer.abilityMedals = buyer.abilityMedals || {};
-      buyer.pokeballs = buyer.pokeballs || { pokeball: 0, greatball: 0, ultraball: 0 };
+      buyer.pokeballs = buyer.pokeballs || { pokeball: 0, masterball: 0 };
 
       if (parsed.kind === "voucher") {
         if (buyer.abilityMedals[parsed.medalId]) throw fail(400, "Ability medal already owned");
@@ -161,7 +179,7 @@ function createExchange({ db, G, q, all, exec, atomic, saved, save, displayName,
       const rec = saved(u.uid);
       if (!rec) throw fail(404, "Save not found");
       const s = rec.save;
-      s.pokeballs = s.pokeballs || { pokeball: 0, greatball: 0, ultraball: 0 };
+      s.pokeballs = s.pokeballs || { pokeball: 0, masterball: 0 };
       s.abilityVouchers = s.abilityVouchers || {};
       if (parsed?.kind === "abilityGem") s.abilityGems = Math.min(1e8, (s.abilityGems || 0) + 1);
       else if (parsed?.kind === "ball") s.pokeballs[parsed.ball] = Math.min(9999, (s.pokeballs[parsed.ball] || 0) + 1);

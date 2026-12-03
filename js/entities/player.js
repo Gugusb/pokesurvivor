@@ -280,6 +280,7 @@ G.Player = class Player {
                    aura: 'Charge', buff: 'Charge', orbit: 'Charge', boomerang: 'Shoot', chain: 'Shoot',
                    mine: 'Charge', meteor: 'Charge', turret: 'Charge', dash: 'Attack', trail: 'Walk', cone: 'Shoot' }[m.kind] || 'Attack';
     G.LeaderAbilities?.onCast(this,m);G.Audio.sfx('shot', { kind: m.kind, type: m.type });G.TrainerTalents?.onCast(this,m);G.SquadSupport?.cast(this,m);
+    if (!this.remote && !m.extraCast && (m.def?.innate || G.Moves?.INNATE_BY_ID?.[m.id])) G.Research?.recordInnateCast?.(this.dex);
     if (m.kind === 'trail'||!this.isSquadMember&&!this.isPrimaryMove(m)) return;
     // No reinicies una animación que va por la mitad: se vería a tirones.
     if (this.anim.busy() && this.anim.progress() < 0.65) return;

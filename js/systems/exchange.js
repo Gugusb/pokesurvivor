@@ -5,16 +5,14 @@ G.Exchange = (() => {
   const MIN_PRICES = {
     abilityGem: 100,
     pokeball: 50,
-    greatball: 200,
-    ultraball: 1000,
     voucher: 2000
   };
 
   function parseItem(itemKey) {
     if (typeof itemKey !== 'string' || !itemKey) return null;
     if (itemKey === 'abilityGem') return { kind: 'abilityGem', minPrice: MIN_PRICES.abilityGem };
-    if (['pokeball', 'greatball', 'ultraball'].includes(itemKey)) {
-      return { kind: 'ball', ball: itemKey, minPrice: MIN_PRICES[itemKey] };
+    if (itemKey === 'pokeball') {
+      return { kind: 'ball', ball: 'pokeball', minPrice: MIN_PRICES.pokeball };
     }
     if (itemKey.startsWith('voucher:')) {
       const medalId = itemKey.slice(8);
@@ -36,16 +34,11 @@ G.Exchange = (() => {
       };
     }
     if (p.kind === 'ball') {
-      const info = {
-        pokeball: [L('Poké Ball', 'Poké Ball', '普通球'), 'ball'],
-        greatball: [L('Super Ball', 'Great Ball', '超级球'), 'ball2'],
-        ultraball: [L('Ultra Ball', 'Ultra Ball', '高级球'), 'ball3']
-      }[p.ball];
       return {
-        key: itemKey, kind: p.kind, ball: p.ball, minPrice: p.minPrice,
-        name: info[0],
-        desc: L('Usada para capturar Pokémon debilitados.', 'Used to capture fainted Pokémon in battle.', '用于战斗中捕捉倒下的宝可梦。'),
-        iconHtml: G.Icons ? G.Icons.html(info[1], 24) : '⚪'
+        key: itemKey, kind: p.kind, ball: 'pokeball', minPrice: p.minPrice,
+        name: L('Poké Ball', 'Poké Ball', '精灵球'),
+        desc: L('Usada para capturar Pokémon en el Hogar Pokémon.', 'Used to capture Pokémon in the Pokémon Homestead.', '用于在宝可梦家园尝试捕捉安置的宝可梦。'),
+        iconHtml: G.Icons ? G.Icons.html('ball', 24) : '⚪'
       };
     }
     const mon = G.DEX_BY?.[p.def.dex];
@@ -69,9 +62,7 @@ G.Exchange = (() => {
     const list = [];
     if ((save.abilityGems || 0) > 0) list.push({ ...itemMeta('abilityGem'), owned: save.abilityGems });
     const balls = save.pokeballs || {};
-    for (const k of ['pokeball', 'greatball', 'ultraball']) {
-      if ((balls[k] || 0) > 0) list.push({ ...itemMeta(k), owned: balls[k] });
-    }
+    if ((balls.pokeball || 0) > 0) list.push({ ...itemMeta('pokeball'), owned: balls.pokeball });
     for (const [medalId, cnt] of Object.entries(save.abilityVouchers || {})) {
       if (cnt > 0) {
         const meta = itemMeta('voucher:' + medalId);
@@ -90,7 +81,21 @@ G.Exchange = (() => {
     try {
       const raw = localStorage.getItem(LOCAL_KEY);
       const arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
+      if (!Array.isArray(arr)) return [];
+      let changed = false;
+      const s = G.DB?.save;
+      const uid = localUid();
+      for (const x of arr) {
+        if (x?.status === 'active' && (x.itemKey === 'greatball' || x.itemKey === 'ultraball')) {
+          x.status = 'cancelled';
+          changed = true;
+          if (x.sellerUid === uid && s?.pokeballs) {
+            s.pokeballs.pokeball = Math.min(9999, (s.pokeballs.pokeball || 0) + (x.itemKey === 'ultraball' ? 5 : 2));
+          }
+        }
+      }
+      if (changed) { writeLocal(arr); G.DB?.commit?.(true); }
+      return arr;
     } catch { return []; }
   }
   function writeLocal(arr) {
@@ -127,7 +132,7 @@ G.Exchange = (() => {
     }
     if (isServerMode()) return G.Server.exchangeAction('/exchange/list', { itemKey, price: p });
     const s = G.DB.save;
-    s.pokeballs ||= { pokeball: 0, greatball: 0, ultraball: 0 };
+    s.pokeballs ||= { pokeball: 0, masterball: 0 };
     s.abilityVouchers ||= {};
     if (parsed.kind === 'abilityGem') {
       if ((s.abilityGems || 0) < 1) throw new Error(L('Gemas insuficientes.', 'Insufficient Ability Gems.', '特性宝石数量不足。'));
@@ -162,7 +167,7 @@ G.Exchange = (() => {
     const s = G.DB.save;
     if ((s.leagueCoins || 0) < row.price) throw new Error(L('Monedas de la Liga insuficientes.', 'Insufficient League Coins.', '联盟币余额不足。'));
     s.abilityMedals ||= {};
-    s.pokeballs ||= { pokeball: 0, greatball: 0, ultraball: 0 };
+    s.pokeballs ||= { pokeball: 0, masterball: 0 };
     if (parsed.kind === 'voucher') {
       if (s.abilityMedals[parsed.medalId]) throw new Error(L('Ya posees esta medalla.', 'Ability medal already owned.', '你已拥有该家族的特性勋章，无需重复购买。'));
       s.abilityMedals[parsed.medalId] = { at: Date.now(), from: 'exchange' };
@@ -186,7 +191,7 @@ G.Exchange = (() => {
     if (!row) throw new Error(L('Anuncio no encontrado.', 'Listing not found.', '未找到该寄售商品。'));
     const parsed = parseItem(row.itemKey);
     const s = G.DB.save;
-    s.pokeballs ||= { pokeball: 0, greatball: 0, ultraball: 0 };
+    s.pokeballs ||= { pokeball: 0, masterball: 0 };
     s.abilityVouchers ||= {};
     if (parsed?.kind === 'abilityGem') s.abilityGems = Math.min(1e8, (s.abilityGems || 0) + 1);
     else if (parsed?.kind === 'ball') s.pokeballs[parsed.ball] = Math.min(9999, (s.pokeballs[parsed.ball] || 0) + 1);

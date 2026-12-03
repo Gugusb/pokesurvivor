@@ -78,8 +78,10 @@ G.DB = (() => {
       owned: {},              // dex -> { at, from: 'starter'|'gacha'|'capture'|'golden-ball' }
       invites: {},            // dex -> count of invitation cards
       inviteIVs: {},          // dex -> 8-stat max IV array recorded from invitations before permanent ownership
-      pokeballs: { pokeball: 5, greatball: 2, ultraball: 1 },
-      research: {},           // rootDex -> { battles, kills, bosses, wins, maxLv, claimed: {} }
+      pokeballs: { pokeball: 5, masterball: 0 },
+      pokeballFails: 0,
+      homestead: [],
+      research: {},           // rootDex -> { diff, star3, riftBosses, zCasts, innateCasts, claimed: {} }
       titles: [],             // unlocked custom title IDs
       avatars: [],            // unlocked avatar dex IDs
       avatarFrames: [],       // unlocked custom avatar frame IDs
@@ -215,8 +217,15 @@ G.DB = (() => {
       if (!G.DEX_BY?.[d] || s.owned?.[d]) delete s.inviteIVs[d];
       else if (G.MonProgression) s.inviteIVs[d] = G.MonProgression.normalizeIV(s.inviteIVs[d]);
     }
-    if (!s.pokeballs || typeof s.pokeballs !== 'object' || Array.isArray(s.pokeballs)) s.pokeballs = { pokeball: 5, greatball: 2, ultraball: 1 };
-    for (const k of ['pokeball', 'greatball', 'ultraball']) s.pokeballs[k] = Math.max(0, Math.min(9999, Math.floor(+s.pokeballs[k] || 0)));
+    if (!s.pokeballs || typeof s.pokeballs !== 'object' || Array.isArray(s.pokeballs)) s.pokeballs = { pokeball: 5, masterball: 0 };
+    const legacyPoke = Math.max(0, Math.floor(+s.pokeballs.greatball || 0)) * 2 + Math.max(0, Math.floor(+s.pokeballs.ultraball || 0)) * 5;
+    s.pokeballs = {
+      pokeball: Math.max(0, Math.min(9999, Math.floor(+s.pokeballs.pokeball || 0) + legacyPoke)),
+      masterball: Math.max(0, Math.min(9999, Math.floor(+s.pokeballs.masterball || 0)))
+    };
+    s.pokeballFails = Math.max(0, Math.min(9999, Math.floor(+s.pokeballFails || 0)));
+    if (G.Homestead?.normalize) G.Homestead.normalize(s);
+    else if (!Array.isArray(s.homestead)) s.homestead = [];
     if (!s.research || typeof s.research !== 'object' || Array.isArray(s.research)) s.research = {};
     if (!Array.isArray(s.titles)) s.titles = [];
     if (!Array.isArray(s.avatars)) s.avatars = [];
@@ -299,9 +308,16 @@ G.DB = (() => {
     r.avatars = [...new Set([...(newer.avatars || []), ...(older.avatars || [])])];
     r.research = r.research || {};
     for (const d of Object.keys(older.research || {})) {
-      const cur = r.research[d] || { battles: 0, kills: 0, bosses: 0, wins: 0, maxLv: 0, claimed: {} };
+      const cur = r.research[d] || { diff: {}, star3: 0, riftBosses: 0, zCasts: 0, innateCasts: 0, claimed: {} };
       const old = older.research[d] || {};
+      const diff = { ...(old.diff || {}) };
+      for (const [k, v] of Object.entries(cur.diff || {})) diff[k] = Math.max(diff[k] || 0, v || 0);
       r.research[d] = {
+        diff,
+        star3: Math.max(cur.star3 || 0, old.star3 || 0),
+        riftBosses: Math.max(cur.riftBosses || 0, old.riftBosses || 0),
+        zCasts: Math.max(cur.zCasts || 0, old.zCasts || 0),
+        innateCasts: Math.max(cur.innateCasts || 0, old.innateCasts || 0),
         battles: Math.max(cur.battles || 0, old.battles || 0),
         kills: Math.max(cur.kills || 0, old.kills || 0),
         bosses: Math.max(cur.bosses || 0, old.bosses || 0),
@@ -309,6 +325,12 @@ G.DB = (() => {
         maxLv: Math.max(cur.maxLv || 0, old.maxLv || 0),
         claimed: { ...(old.claimed || {}), ...(cur.claimed || {}) }
       };
+    }
+    if (r.pokeballFails == null) r.pokeballFails = older.pokeballFails || 0;
+    if (Array.isArray(older.homestead) || Array.isArray(r.homestead)) {
+      const mergedHs = [...(r.homestead || []), ...(older.homestead || [])];
+      r.homestead = mergedHs;
+      if (G.Homestead?.normalize) G.Homestead.normalize(r);
     }
     // Cuando están presentes, el saldo y el pity son los de la copia reciente.
     if (r.abilityGems == null) r.abilityGems = older.abilityGems || 0;

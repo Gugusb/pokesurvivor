@@ -1550,7 +1550,7 @@ G.DexUI = (() => {
       </div>
       <div class="dex-research-next">
         <small>${nextTask ? L('Siguiente recompensa', 'Next reward', '下一项奖励') : L('¡Todo completado!', 'All claimed!', '全部研究已完成')}</small>
-        <b>${nextTask ? nextTask.rewardLabel : '+800 ' + L('Monedas Liga', 'League Coins', '联盟币')}</b>
+        <b>${nextTask ? nextTask.rewardLabel : '+' + (total * (G.Research?.TASK_LEAGUE_COINS || 200)) + ' ' + L('Monedas Liga', 'League Coins', '联盟币')}</b>
       </div>
     `;
     body.appendChild(banner);
@@ -1564,18 +1564,18 @@ G.DexUI = (() => {
         <div class="dex-card-title"><span>${L('Recompensas desbloqueadas', 'Unlocked Rewards', '已解锁研究奖励')} (${claimedList.length}/${total})</span></div>
         <p class="dex-ability-desc">${claimedList.length
           ? claimedList.map(t => '✓ ' + t.rewardLabel).join('<br>')
-          : L('Completa tareas de investigación como capitán para desbloquear avatares, títulos y Monedas de Liga.', 'Complete research tasks as captain to unlock exclusive avatars, titles, and League Coins.', '完成各项研究即可解锁专属头像、称号，以及每项 +200 联盟币奖励。')}</p>
+          : L('Completa tareas de investigación como capitán o compañero para desbloquear avatares, títulos y Monedas de Liga.', 'Complete research tasks as captain or squadmate to unlock exclusive avatars, titles, and League Coins.', '完成各项研究即可解锁专属头像、二段式称号，以及每项 +200 联盟币奖励。')}</p>
       </div>
       <div class="dex-card">
         <div class="dex-card-title"><span>${L('Cómo avanzar', 'How to Progress', '如何推进研究')}</span></div>
         <p class="dex-ability-desc">${own
-          ? L('Usa este Pokémon o cualquiera de su cadena evolutiva como capitán: cada combate, bajas, jefes y victorias de expedición suman progreso.', 'Lead your run with this Pokémon or any stage of its evolution family: battles, defeats, bosses, and expedition clears all count.', '使用该宝可梦或其进化链任意形态担任队长出战，累计对局数、击败敌人、击败 BOSS 与远征通关均可推进研究进度。')
+          ? L('Lidera con este Pokémon en dificultades 1★–8★ y grietas, súbelo a 3★ como compañero, alcanza IVs 30+ y acumula Movimientos Z o innatos.', 'Clear 1★–8★ & Rifts as captain, promote to 3★ as squadmate, raise all IVs to 30+, and cast Z-Moves or Innate Skills.', '作为队长挑战 1★–8★ 难度与裂缝 BOSS、作为队员升至三星、全个体 30+，并累计释放 Z 招式与生得技能即可推进。')
           : L('La investigación se activa en cuanto poseas este Pokémon permanentemente.', 'Research activates as soon as you permanently own this Pokémon.', '永久拥有该宝可梦后即可自动累计研究任务进度。')}</p>
       </div>
     `;
     body.appendChild(infoSplit);
 
-    // 4 项研究里程碑卡片网格
+    // 11 项研究里程碑卡片网格
     const grid = document.createElement('div');
     grid.className = 'dex-research-grid';
     rs.tasks.forEach((t, idx) => {
@@ -1584,8 +1584,8 @@ G.DexUI = (() => {
       const tPct = Math.min(100, Math.round((t.value / Math.max(1, t.goal)) * 100));
       card.innerHTML = `
         <div class="dex-task-top">
-          <span>${L(`Fase ${idx + 1}`, `Stage ${idx + 1}`, `研究 ${idx + 1}`)}</span>
-          <span translate="no">${t.value} / ${t.goal}</span>
+          <span>${L(`Meta ${idx + 1}`, `Goal ${idx + 1}`, `研究 ${idx + 1}`)}</span>
+          <span translate="no">${t.value.toLocaleString()} / ${t.goal.toLocaleString()}</span>
         </div>
         <b>${t.label}</b>
         <div class="dex-task-bar"><i style="width:${tPct}%"></i></div>
@@ -1599,15 +1599,19 @@ G.DexUI = (() => {
         btn.disabled = true;
       } else if (t.claimed) {
         if (t.rewardType === 'title') {
-          const eq = s.profile?.title === t.titleText;
+          const curSlotVal = t.titleSlot === 'prefix' ? s.profile?.titlePrefix : s.profile?.titleSuffix;
+          const eq = curSlotVal === t.rewardId || s.profile?.title === t.titleText;
           btn.textContent = eq ? L('Equipado', 'Equipped', '已佩戴') : L('Equipar título', 'Equip Title', '佩戴称号');
           btn.disabled = eq;
-          btn.onclick = () => { G.Research.equipTitle(t.titleText, s); showDetail(dex); };
-        } else {
+          btn.onclick = () => { G.Research.equipTitle(t.rewardId, s, t.titleSlot); showDetail(dex); };
+        } else if (t.rewardType === 'avatar') {
           const eq = s.profile?.avatar === t.rewardId;
           btn.textContent = eq ? L('En uso', 'In Use', '使用中') : L('Usar avatar', 'Use Avatar', '使用头像');
           btn.disabled = eq;
           btn.onclick = () => { G.Research.equipAvatar(t.rewardId, s); showDetail(dex); };
+        } else {
+          btn.textContent = L('Reclamado ✓', 'Claimed ✓', '已领取 ✓');
+          btn.disabled = true;
         }
       } else {
         btn.textContent = t.done ? L('Reclamar', 'Claim', '领取奖励') : L('En progreso', 'In progress', '未完成');

@@ -4,7 +4,7 @@ G.MenuUI = (() => {
   const $ = G.UI.$;
   const GEN_NAMES = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Teselia', 'Kalos', 'Alola', 'Galar', 'Paldea'];
 
-  function init() {    const ICON = {play:'pixel:307841',dex:'pixel:122611',nursery:'pixel:99032',upgrades:'pixel:1325047',gacha:'ball4','ability-gacha':'pixel:513338',exchange:'pixel:51963',namecard:'crown',goals:'pixel:1195424',offline:'pixel:625366',friends:'friends',rank:'trophy',settings:'gear'};
+  function init() {    const ICON = {play:'pixel:307841',dex:'pixel:122611',homestead:'ball',nursery:'pixel:99032',upgrades:'pixel:1325047',gacha:'ball4','ability-gacha':'pixel:513338',exchange:'pixel:51963',namecard:'crown',goals:'pixel:1195424',offline:'pixel:625366',friends:'friends',rank:'trophy',settings:'gear'};
     document.querySelectorAll('#scr-menu [data-go]').forEach(b => {
       b.insertAdjacentHTML('afterbegin', `<span class="mi-ico">${G.Icons.html(ICON[b.dataset.go], 26)}</span>`);
       b.dataset.sfx = b.dataset.go === 'play' ? 'confirm' : 'click';
@@ -12,6 +12,7 @@ G.MenuUI = (() => {
         const go = b.dataset.go;
         if (go === 'play') { if (G.Social.room) G.LobbyUI.open(); else G.Flow.play(); }
         else if (go === 'dex') openDex();
+        else if (go === 'homestead') G.HomesteadUI?.open?.();
         else if (go === 'upgrades') openUpgrades();
         else if (go === 'gacha') G.GachaUI.open();
         else if (go === 'ability-gacha') G.GachaUI.open('ability');
@@ -25,6 +26,7 @@ G.MenuUI = (() => {
         else if (go === 'settings') G.SettingsUI.open();
       };
     });
+    G.HomesteadUI?.init?.();
     document.querySelectorAll('[data-back]').forEach(b => { b.onclick = open; });
     G.Social.on(() => { if (G.UI.isOpen('scr-menu')) socialLine(); });
     $('btn-logout').onclick = () => {
@@ -75,6 +77,15 @@ G.MenuUI = (() => {
     const shinies = Object.keys(s.shiny || {}).length;
     $('menu-community-number').textContent = G.Community.groupId;
     $('menu-dex-count').textContent = `${owned} / ${G.DEX.length}` + (shinies ? ` · ${shinies} shiny` : '');
+    const hsEl = $('menu-homestead-sub');
+    if (hsEl && G.Homestead) {
+      const hsList = G.Homestead.list(s), pb = s.pokeballs || {};
+      const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
+      hsEl.textContent = hsList.length
+        ? L(`${hsList.length} esperando · ⚪${pb.pokeball || 0}`, `${hsList.length} waiting · ⚪${pb.pokeball || 0}`, `${hsList.length} 只待捕捉 · 精灵球×${pb.pokeball || 0}`)
+        : L(`Sin Pokémon · ⚪${pb.pokeball || 0}`, `Empty · ⚪${pb.pokeball || 0}`, `暂无安置 · 精灵球×${pb.pokeball || 0}`);
+      hsEl.classList.toggle('gold', hsList.length > 0);
+    }
 
     const st = s.stats;
     if (G.OfflineUI) G.OfflineUI.menu();

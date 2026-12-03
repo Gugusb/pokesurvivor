@@ -53,7 +53,7 @@ G.ExchangeUI = (() => {
   }
 
   function renderCategories(body) {
-    const baseKeys = ['abilityGem', 'pokeball', 'greatball', 'ultraball'];
+    const baseKeys = ['abilityGem', 'pokeball'];
     const catByKey = new Map((market.categories || []).map(c => [c.itemKey, c]));
     const voucherKeys = (market.categories || []).map(c => c.itemKey).filter(k => k.startsWith('voucher:')).sort();
     const allKeys = [...baseKeys, ...voucherKeys];

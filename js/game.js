@@ -208,7 +208,7 @@ G.Game = (() => {
     G.ExpeditionSave.restoreState(d,pl);if(G.DB.mode==='server'&&d.server){try{await G.Server.restoreCheckpoint(d.server);}catch(err){console.warn('Server checkpoint sync skipped:',err);}}G.ExpeditionRecorder?.beginRun();G.Audio.music(G.BIOME_MUSIC[G.World.biome%G.BIOME_MUSIC.length]);
   }
   function suspendExpedition(){if(!G.Expedition.active||!G.ExpeditionSave.save())return false;G.Server?.pauseCheckpoint?.();G.SettingsUI.close();G.UI.chrome(true);state='ui';G.Expedition.reset();pl=null;Backdrop.restore();G.MenuUI.open();return true;}
-  function expeditionPause(){if(pl)state='journey';}
+  function expeditionPause(){if(pl)state='journey';G.Research?.flush?.();}
   function expeditionResume(){if(!pl)return;state='playing';if(!G.Coop.active||G.Coop.isHost){const want=G.Settings.get('runSpeed');runSpeed=G.CardPacks?.speedAllowed(G.DB.save,want)?want:1;}}
   function expeditionGainXp(amount){if(!pl||pl.dead||!G.Expedition?.active||!Number.isFinite(amount)||amount<=0)return false;pendingLevels+=pl.gainXp(amount);return true;}
   function expeditionEnd(){endRun(false);}
@@ -463,7 +463,8 @@ G.Game = (() => {
     // In co-op, team time may continue while this player is already down.
     const completed=G.Expedition?.active ? !!G.Expedition.summary()?.arceus : !!(G.Difficulty&&challenge&&time>G.Difficulty.WIN&&(challenge.survived||challenge.victory||!coop));
     if(G.Expedition?.active)challenge.expedition=G.Expedition.summary();
-    if (G.Difficulty) G.Difficulty.record(save, challenge, time, completed||!pl.dead, ok);
+    if (G.Difficulty && G.Difficulty.record(save, challenge, time, completed||!pl.dead, ok) && !G.Expedition?.active && pl?.dex) G.Research?.recordDifficultyWin?.(pl.dex, challenge?.stars);
+    G.Research?.flush?.();
     const expedition=G.Expedition?.active?G.Expedition.summary():null,leagueOptions={id:protectionRunId,clean:ok&&!!challenge?.eligible&&!coop,alive:!dead&&!pl.dead,stars:challenge?.stars};
     const leagueResult=expedition?(G.DB.mode==='server'?{...G.LeagueRank.preview(save,expedition,leagueOptions),pending:true}:G.LeagueRank.settle(save,expedition,leagueOptions)):null;
     const progressExcluded=challenge&&!challenge.victory?(tampered?'debug':!challenge.eligible?'locked':!ok?'validation':null):null;
@@ -600,7 +601,7 @@ G.Game = (() => {
 
   // ---------------- recogida ----------------
 
-  const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', treasure:'legend', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend',bossChest:'legend' };
+  const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', treasure:'legend', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend',bossChest:'legend', pokeball:'shiny' };
 
   /*
    * Cooperativo: la elección de objeto y las cartas de nivel no pueden taparse.
@@ -661,6 +662,15 @@ G.Game = (() => {
     }
     if (p.kind === 'item') {
       if (mine) offerItem(p.value);
+      return;
+    }
+    if (p.kind === 'pokeball') {
+      if (mine && G.DB?.save?.pokeballs) {
+        G.DB.save.pokeballs.pokeball = Math.min(9999, (G.DB.save.pokeballs.pokeball || 0) + Math.max(1, Math.floor(p.value || 1)));
+        G.DB.commit(true);
+      }
+      G.FX.dmgText(who.x, who.y - who.bodyH - 8, '+1 ' + (G.I18n?.lang === 'zh' ? '精灵球' : 'Poké Ball'), '#ff7a7a', true);
+      G.FX.ring(who.x, who.y, 6, 48, '#ef5350', 0.4, 3);
       return;
     }
     if (p.kind === 'ticket' || p.kind === 'ticket10') {
@@ -752,7 +762,7 @@ G.Game = (() => {
 
   let frameDt = 0, speedK = 1, runSpeed = 1, speedBonus = 0, hitStopUntil = 0;
   function hitStop(duration=35){if(state==='playing'&&!G.Settings.get('calm'))hitStopUntil=Math.max(hitStopUntil,performance.now()+Math.max(0,Math.min(35,duration)));}
-  let hurtGrad = null, fogW = 0, fogH = 0, fogG = null;
+  let hurtGrad = null, timerWarnGrad = null, lastTimerWarnSec = -1, fogW = 0, fogH = 0, fogG = null;
   function hurtEdge(){
     if(state!=='playing'||!pl||pl.dead||!(pl.maxHp>0)||pl.hp>=pl.maxHp*.5)return;
     const severity=Math.max(0,Math.min(1,1-pl.hp/(pl.maxHp*.5))),calm=G.Settings.get('calm');
@@ -767,6 +777,44 @@ G.Game = (() => {
     ctx.save();ctx.translate(w/2,h/2);ctx.scale(w/2,h/2);
     ctx.globalAlpha=alpha;
     ctx.fillStyle=hurtGrad;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+  function battleTimerEdge(){
+    const run=G.Expedition?.inCombat?G.Expedition.run:null;
+    if(state!=='playing'||!pl||pl.dead||!run?.wave?.duration){lastTimerWarnSec=-1;return;}
+    const rem=Math.max(0,run.wave.duration-run.elapsed);
+    if(rem<=0||rem>20){lastTimerWarnSec=-1;return;}
+    const is10=rem<=10,sec=Math.ceil(rem),calm=G.Settings.get('calm');
+    if(is10&&sec!==lastTimerWarnSec){lastTimerWarnSec=sec;if(!calm)G.Audio?.sfx?.('tick');}
+    else if(!is10)lastTimerWarnSec=-1;
+    const now=performance.now()/1000;
+    const urgency=is10?(10-rem)/10:(20-rem)/10;
+    const pulse=calm?.4:.5+.5*Math.sin(now*Math.PI*(is10?3.4:1.7));
+    const alpha=is10?(.22+.32*urgency)*(.68+.32*pulse):(.09+.14*urgency)*(.65+.35*pulse);
+    if(!timerWarnGrad){
+      timerWarnGrad=ctx.createRadialGradient(0,0,.28,0,0,1);
+      timerWarnGrad.addColorStop(0,'rgba(200,15,28,0)');
+      timerWarnGrad.addColorStop(.62,'rgba(200,15,28,0)');
+      timerWarnGrad.addColorStop(1,'rgba(225,20,38,1)');
+    }
+    ctx.save();
+    ctx.translate(w/2,h/2);ctx.scale(w/2,h/2);
+    ctx.globalAlpha=alpha;ctx.fillStyle=timerWarnGrad;ctx.fillRect(-1,-1,2,2);
+    ctx.restore();
+    if(is10){
+      ctx.save();
+      ctx.strokeStyle=`rgba(255,68,78,${(.32+.45*pulse).toFixed(3)})`;
+      ctx.lineWidth=4;ctx.strokeRect(2,2,Math.max(0,w-4),Math.max(0,h-4));
+      const lang=G.I18n?.lang||'es';
+      const msg=lang==='zh'?`最后 ${sec} 秒！`:lang==='en'?`FINAL ${sec}s!`:`¡ÚLTIMOS ${sec} s!`;
+      ctx.font='900 18px Pixelify,"Segoe UI",system-ui,sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      const by=Math.min(h-48,h<=520?116:96),tw=ctx.measureText(msg).width+26,pulseScale=calm?1:1+.05*pulse;
+      ctx.translate(w/2,by);ctx.scale(pulseScale,pulseScale);
+      ctx.fillStyle='rgba(75,8,16,.84)';ctx.strokeStyle='rgba(255,95,109,.9)';ctx.lineWidth=2;
+      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-tw/2,-16,tw,32,16);else ctx.rect(-tw/2,-16,tw,32);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#ffe2e5';ctx.fillText(msg,0,1);
+      ctx.restore();
+    }
   }
   let fpsShown = 60, fpsAcc = 0, fpsN = 0;
   // El siguiente fotograma se pide ANTES de nada: si algo falla a mitad, el
@@ -1023,6 +1071,8 @@ G.Game = (() => {
       ctx.restore();
     }
     hurtEdge();
+    hurtEdge();
+    battleTimerEdge();
     G.Expedition?.drawEnemyPointers(ctx,w,h);
     if (!G.Judgment.cinematic) G.HUD.draw(ctx, w, h, pl, st);
     G.Judgment.drawOverlay(ctx, w, h);

@@ -848,6 +848,33 @@
 }
 
 /* Title Rows */
+.nc-title-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(245, 185, 53, .14), rgba(59, 130, 246, .12));
+  border: 1px solid rgba(245, 185, 53, .35);
+}
+.nc-title-preview small { color: #cbd5e1; font-size: 12px; }
+.nc-title-preview b { color: #fde68a; font-size: 15px; }
+.nc-title-two-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.nc-title-col-head {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #93c5fd;
+  letter-spacing: .3px;
+}
+@media (max-width: 720px) {
+  .nc-title-two-cols { grid-template-columns: 1fr; }
+}
 .nc-title-list {
   display: flex;
   flex-direction: column;

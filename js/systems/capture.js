@@ -1,4 +1,4 @@
-/* ============ capture.js — 晕倒宝可梦与捕捉系统 ============ */
+/* ============ capture.js — 晕倒宝可梦家园安置与双球捕捉系统 ============ */
 G.Capture = (() => {
   const MAX_PER_BATTLE = { normal: 1, elite: 3, boss: 1 };
   const CHANCE = { normal: 0.0002, elite: 0.002, boss: 1 };
@@ -7,19 +7,16 @@ G.Capture = (() => {
   const RADIUS = 38;
 
   const BALLS = [
-    { id: 'pokeball', name: { es: 'Poké Ball', en: 'Poké Ball', zh: '精灵球' }, rate: 0.45, color: '#ef5350', top: '#e53935' },
-    { id: 'greatball', name: { es: 'Super Ball', en: 'Great Ball', zh: '超级球' }, rate: 0.70, color: '#42a5f5', top: '#1e88e5' },
-    { id: 'ultraball', name: { es: 'Ultra Ball', en: 'Ultra Ball', zh: '高级球' }, rate: 0.90, color: '#fdd835', top: '#263238' }
+    { id: 'pokeball', name: { es: 'Poké Ball', en: 'Poké Ball', zh: '精灵球' }, rate: 0.02, color: '#ef5350', top: '#e53935' },
+    { id: 'masterball', name: { es: 'Master Ball', en: 'Master Ball', zh: '大师球' }, rate: 1, color: '#d946ef', top: '#7e22ce' }
   ];
 
   let list = [];
   let counts = { normal: 0, elite: 0, boss: 0 };
-  let activeModal = false;
 
   function reset() {
     list = [];
     counts = { normal: 0, elite: 0, boss: 0 };
-    activeModal = false;
   }
 
   function categoryOf(enemy) {
@@ -52,15 +49,15 @@ G.Capture = (() => {
     G.FX?.ring(enemy.x, enemy.y, 6, 48, enemy.shiny ? '#9ae6ff' : '#ffd23f', 0.6, 3);
     const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
     G.UI?.toast(L(
-      `¡${enemy.name} se ha debilitado! Acércate 5 s para capturarlo.`,
-      `${enemy.name} fainted! Stand near it for 5 s to catch it.`,
-      `${enemy.name} 晕倒了！在其位置停留 5 秒即可尝试捕捉。`
+      `¡${G.T(enemy.name)} se ha debilitado! Acércate 5 s para enviarlo al Hogar.`,
+      `${G.T(enemy.name)} fainted! Stand near it for 5 s to move it to Homestead.`,
+      `${G.T(enemy.name)} 晕倒了！在其位置停留 5 秒即可安置到宝可梦家园。`
     ), 3500);
     return true;
   }
 
   function update(dt, pl) {
-    if (!list.length || activeModal || !pl || pl.dead) return;
+    if (!list.length || !pl || pl.dead) return;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
       f.anim.update(dt);
@@ -74,13 +71,15 @@ G.Capture = (() => {
         f.dwell += dt;
         if (f.dwell >= DWELL_NEED) {
           list.splice(i, 1);
-          activeModal = true;
-          if (G.CaptureUI) {
-            G.CaptureUI.open(f, () => { activeModal = false; });
-          } else {
-            activeModal = false;
-          }
-          return;
+          const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
+          G.Homestead?.add(f);
+          G.FX?.ring(f.x, f.y, 8, 56, f.shiny ? '#9ae6ff' : '#7dffb0', 0.55, 3);
+          G.Audio?.sfx?.('confirm');
+          G.UI?.toast(L(
+            `¡${G.T(f.name)} fue trasladado al Hogar Pokémon! (24 h)`,
+            `${G.T(f.name)} moved to Pokémon Homestead! (24h)`,
+            `${G.T(f.name)} 已安置到宝可梦家园！（停留 24 小时）`
+          ), 3200);
         }
       } else {
         f.dwell = Math.max(0, f.dwell - dt * 0.5);
@@ -97,7 +96,6 @@ G.Capture = (() => {
       ctx.globalAlpha = f.ttl < 3 ? 0.5 + 0.5 * Math.sin(f.ttl * 12) : 1;
       f.anim.draw(ctx, f.x, f.y);
 
-      // Capture zone ring
       ctx.globalAlpha = 0.85;
       ctx.strokeStyle = f.shiny ? '#80e5ff' : '#ffd23f';
       ctx.lineWidth = 2;
@@ -107,7 +105,6 @@ G.Capture = (() => {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Dwell progress arc
       if (f.dwell > 0) {
         ctx.strokeStyle = '#7dffb0';
         ctx.lineWidth = 4;
@@ -116,7 +113,6 @@ G.Capture = (() => {
         ctx.stroke();
       }
 
-      // Countdown badge
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#0f172a';
@@ -127,29 +123,32 @@ G.Capture = (() => {
     }
   }
 
-  function catchChance(ballId, fainted) {
-    const ball = BALLS.find(b => b.id === ballId) || BALLS[0];
-    const mon = G.DEX_BY?.[fainted?.dex];
-    const rarityPenalty = mon ? Math.max(0, (mon.rarity - 1) * 0.05) : 0;
-    const bossPenalty = fainted?.cat === 'boss' ? 0.12 : 0;
-    return Math.max(0.15, Math.min(0.98, ball.rate - rarityPenalty - bossPenalty));
+  function catchChance(ballId, faintedOrSave = G.DB?.save) {
+    if (ballId === 'masterball') return 1;
+    const save = (faintedOrSave && ('pokeballFails' in faintedOrSave || 'pokeballs' in faintedOrSave))
+      ? faintedOrSave
+      : G.DB?.save;
+    const fails = Math.max(0, Math.floor(save?.pokeballFails || 0));
+    return fails < 50 ? 0.02 : Math.min(1, 0.02 + (fails - 49) * 0.02);
   }
 
   function attempt(ballId, fainted, save = G.DB?.save) {
     if (!save?.pokeballs || !(save.pokeballs[ballId] > 0)) return null;
+    if (ballId !== 'pokeball' && ballId !== 'masterball') return null;
     save.pokeballs[ballId]--;
-    const rate = catchChance(ballId, fainted);
-    const caught = Math.random() < rate;
+    const rate = catchChance(ballId, save);
+    const caught = ballId === 'masterball' ? true : Math.random() < rate;
+    if (ballId === 'pokeball') {
+      save.pokeballFails = caught ? 0 : Math.min(9999, (save.pokeballFails || 0) + 1);
+    }
     let grant = null;
     if (caught) {
       grant = fainted.shiny
         ? G.DB.grantShiny(fainted.dex, 'capture', save)
         : G.DB.grantFamily(fainted.dex, 'capture', save);
       if (fainted.shiny) save.stats.shinies = (save.stats.shinies || 0) + 1;
-      G.DB.commit(true);
-    } else {
-      G.DB.commit(true);
     }
+    G.DB.commit(true);
     return { caught, rate, grant, shakes: caught ? 3 : 1 + Math.floor(Math.random() * 2) };
   }
 
@@ -161,8 +160,8 @@ G.Capture = (() => {
     draw,
     catchChance,
     attempt,
-    hasActive: () => list.length > 0 || activeModal,
-    isModalOpen: () => activeModal,
+    hasActive: () => list.length > 0,
+    isModalOpen: () => false,
     list: () => list
   };
 })();

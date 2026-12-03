@@ -1974,3 +1974,71 @@
     padding: 5px 2px;
   }
 }
+
+/* ---------- 宝可梦家园 (#scr-homestead) ---------- */
+.homestead-box { max-width: 980px; width: 100%; }
+.homestead-balls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.homestead-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, .85);
+  border: 1px solid rgba(148, 163, 184, .28);
+  font-size: 13px;
+  color: #e2e8f0;
+}
+.homestead-pill svg { width: 22px; height: 22px; }
+.homestead-pill.master { border-color: rgba(217, 70, 239, .5); background: rgba(88, 28, 135, .36); }
+.homestead-pill.pity.boosted { border-color: #fbbf24; background: rgba(120, 53, 15, .45); color: #fde68a; }
+.homestead-note {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, .75);
+  border: 1px solid rgba(148, 163, 184, .2);
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.homestead-empty {
+  text-align: center;
+  padding: 48px 18px;
+  border-radius: 16px;
+  border: 1px dashed rgba(148, 163, 184, .3);
+  color: #94a3b8;
+}
+.homestead-empty b { display: block; font-size: 17px; color: #f8fafc; margin-bottom: 8px; }
+.homestead-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.homestead-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(24, 34, 58, .92), rgba(14, 20, 36, .95));
+  border: 1px solid rgba(148, 163, 184, .24);
+  text-align: center;
+}
+.homestead-card.shiny { border-color: rgba(103, 232, 249, .55); box-shadow: 0 0 18px rgba(56, 189, 248, .18); }
+.homestead-card-top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+.hs-cat { padding: 2px 8px; border-radius: 999px; font-weight: 700; background: #1e293b; color: #cbd5e1; }
+.hs-cat.elite { background: rgba(168, 85, 247, .28); color: #e9d5ff; }
+.hs-cat.boss { background: rgba(245, 158, 11, .28); color: #fde68a; }
+.hs-timer { font-variant-numeric: tabular-nums; color: #93c5fd; font-weight: 600; }
+.homestead-card h4 { margin: 0; font-size: 15px; color: #fff; }
+.hs-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+.hs-owned { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(34, 197, 94, .22); color: #86efac; }
+.homestead-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; margin-top: auto; }
+.homestead-actions > button:last-child { grid-column: 1 / -1; }

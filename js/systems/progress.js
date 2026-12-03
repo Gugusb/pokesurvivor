@@ -144,6 +144,7 @@ G.Progress = (() => {
       case 'rift':
         S.riftWins = (S.riftWins || 0) + 1;
         if (d.type) { s.arenas = s.arenas || {}; s.arenas[d.type] = s.arenas[d.type] || Date.now(); }
+        if (!G.Expedition?.active && G.Game?.player?.dex) G.Research?.recordRiftBoss?.(G.Game.player.dex);
         break;
       case 'evolve':
         S.evolutions = (S.evolutions || 0) + 1;

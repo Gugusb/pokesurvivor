@@ -122,6 +122,11 @@ body:has(#scr-journey:not(.hidden) .journey-prep) :is(#topbar,#credits-line){dis
 .squad-formation-surface > .squad-release-slot.drop-target{background:#913c51!important}
 #journey-status[data-pressure=chase]{border-color:#efbb58;color:#ffe5a4}
 #journey-status[data-pressure=enraged]{border-color:#ff8279;color:#ffc9bb}
+#journey-status[data-timer-warn="20"]{border-color:#ff6a4d!important;box-shadow:0 0 18px rgba(255,90,60,.45)!important}
+#journey-status[data-timer-warn="20"] .journey-status-timer strong{color:#ffb39c}
+#journey-status[data-timer-warn="10"]{border-color:#ff2e4c!important;background:linear-gradient(160deg,#4a0c18f0,#24050cf0)!important;box-shadow:0 0 26px rgba(255,40,65,.7)!important;animation:timerWarnPulse .75s ease-in-out infinite}
+#journey-status[data-timer-warn="10"] .journey-status-timer strong{color:#ffccd2;font-size:16px}
+@keyframes timerWarnPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}
 .journey-event-economy{font:normal 10px/1.4 system-ui;color:#e2d5a9;text-align:center}
 .journey-event.wild>b{color:#7ddeb4}
 .journey-odds{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}

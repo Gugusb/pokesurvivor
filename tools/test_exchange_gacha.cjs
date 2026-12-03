@@ -112,10 +112,10 @@ test('League Coins are awarded by Research (+200), League Rank milestones (R2-R8
   G.DB.owns = d => !!save.owned[d];
   G.DB.commit = () => true;
   try {
-    save.research[172] = { battles: 3, kills: 150, bosses: 3, wins: 1, maxLv: 20, claimed: {} };
-    assert.equal(G.Research.claim(25, 'battles', save), true);
+    save.research[172] = { diff: { 8: 1 }, star3: 0, riftBosses: 0, zCasts: 0, innateCasts: 0, claimed: {} };
+    assert.equal(G.Research.claim(25, 'diff8', save), true);
     assert.equal(save.leagueCoins, 200);
-    assert.equal(G.Research.claim(25, 'battles', save), false); // idempotent
+    assert.equal(G.Research.claim(25, 'diff8', save), false); // idempotent
     assert.equal(save.leagueCoins, 200);
   } finally { G.DB.owns = origOwns; G.DB.commit = origCommit; }
 
@@ -184,8 +184,8 @@ test('Server Exchange API enforces min prices, sorts ascending, unlocks voucher 
     // Reject below minimum prices
     assert.equal((await req('POST', '/api/exchange/list', { itemKey: 'abilityGem', price: 99 }, sReg.cookie)).status, 400);
     assert.equal((await req('POST', '/api/exchange/list', { itemKey: 'pokeball', price: 49 }, sReg.cookie)).status, 400);
-    assert.equal((await req('POST', '/api/exchange/list', { itemKey: 'greatball', price: 199 }, sReg.cookie)).status, 400);
-    assert.equal((await req('POST', '/api/exchange/list', { itemKey: 'ultraball', price: 999 }, sReg.cookie)).status, 400);
+    assert.equal((await req('POST', '/api/exchange/list', { itemKey: 'greatball', price: 250 }, sReg.cookie)).status, 400);
+    assert.equal((await req('POST', '/api/exchange/list', { itemKey: 'ultraball', price: 1200 }, sReg.cookie)).status, 400);
     assert.equal((await req('POST', '/api/exchange/list', { itemKey: 'voucher:' + medalId, price: 1999 }, sReg.cookie)).status, 400);
 
     // List two gems at 300 and 150 (test ascending sort & category minPrice)

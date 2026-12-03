@@ -36,6 +36,7 @@ G.LeagueRankUI=(()=>{
         if(ms.coins)rw.append(node('span','league-rw-chip rw-coin','🏅 '+ms.coins.toLocaleString()));
         if(ms.title)rw.append(node('span','league-rw-chip rw-title','🏷 '+R().local(ms.title)));
         if(ms.frame)rw.append(node('span','league-rw-chip rw-frame','🖼 '+R().local(ms.frame)));
+        if(ms.ball)rw.append(node('span','league-rw-chip rw-ball','🟣 '+L('Master Ball ×','Master Ball ×','大师球 ×')+(ms.ballCount||1)));
         if(unlocked)rw.append(node('span','league-rw-status',L('Reclamado ✓','Claimed ✓','已领取 ✓')));
       }else{
         rw.append(node('span','league-rw-chip',L('Rango inicial','Starting tier','起始段位')));

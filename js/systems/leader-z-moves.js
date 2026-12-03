@@ -482,6 +482,7 @@
   G.Audio.sfx('shot',{kind:'beam',type:styleType});G.Camera.kick(.22);
   G.FX.ring(p.x,p.y,12,180,'#fff2a3',.5,6);G.FX.ring(p.x,p.y,8,120,'#ffd028',.38,4);
   if(profile().postZWeakness)for(const ally of actors())own(ally).postZUntil=s.time+7;
+  G.Research?.recordZCast?.(p.dex);
   Z.withoutCharge(()=>fn(p,profile()));return true;
  }
  L.activate=activate;L.zKinds=Object.freeze(Object.keys(handlers));

@@ -59,6 +59,19 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.108 — 2026-12-03
+
+- **二段式称号、11 项新研究任务、宝可梦家园双球捕抓、战斗末段警示与无限阿尔宙斯队位**：
+  - **二段式称号**（`js/systems/namecard.js`、`js/ui/namecard-ui.js`、`css/namecard.css`、`server/domain.cjs`）：称号拆分为「修饰前缀（`titlePrefix`，含默认前缀、`xx最爱的` 研究前缀及形容词类成就）+ 身份后缀（`titleSuffix`，含段位、成就与 `xx训练家`／`xx之友`）」双槽自由组合（`pair:PRE|SUF`），同时兼容历史单段称号及服务端校验与长度限制放宽（96/64 字符）。
+  - **宝可梦研究改版**（`js/systems/research.js`、`js/ui/dex-ui.js`、`js/entities/player.js`、`js/systems/leader-z-moves.js`、`js/systems/z-moves.js`、`js/systems/squad.js`、`js/systems/progress.js`、`js/game.js`）：替换为 11 项家族任务——队长通关 1/3/5/6/7/8 星难度（8★ 奖励头像）、队员升 3★ 10 次、队长击败裂缝 BOSS 10 次、释放 Z 招式 1000 次（奖励后缀 `xx训练家`）、全 8 项个体达到 30+（奖励前缀 `xx最爱的`）与释放生得技能 100000 次（奖励后缀 `xx之友`），每项保持 +200 联盟币；生得/Z 施放采用内存累计并在战后/暂停/存档统一落盘以避免战斗期 I/O 抖动。
+  - **精灵球精简与双来源**（`js/systems/capture.js`、`js/core/db.js`、`js/world/world.js`、`js/entities/pickup.js`、`js/systems/league-rank.js`、`js/ui/league-rank-ui.js`、`js/systems/exchange.js`、`js/ui/exchange-ui.js`、`server/exchange.cjs`）：仅保留 `pokeball`（精灵球）与 `masterball`（大师球），旧版 `greatball`（×2）/`ultraball`（×5）及交易所旧挂单自动折算迁移；撤除战后随机掉球，地图大型宝箱 `bigchest` 以 30% 概率掉落可拾取精灵球（战结束时自动回收地上残留精灵球），段位 `TIER_MILESTONES` R5 与 R8 首次达成各赠送 1 枚大师球。
+  - **宝可梦家园独立局外界面**（`js/systems/homestead.js`、`js/ui/homestead-ui.js`、`dev.html`、`js/ui/ui.js`、`js/ui/menu.js`、`css/dashboard-ui.css`）：战斗晕倒宝可梦停留 5 秒后改为直接安置进 `#scr-homestead`（保留 24 小时超时清理），每只仅限尝试捕捉 1 次（失败立即离开）；精灵球基础捕获率 2%（全账号失败 50 次后每次递增 +2%，捕获成功后清零），大师球 100% 捕获且不影响保底计数。
+  - **最后 20s／10s 警示 & 每 60 天阿尔宙斯**（`js/game.js`、`js/systems/expedition.js`、`css/expedition.css`、`js/systems/economy.js`、`js/systems/expedition-supplies.js`、`js/ui/expedition-loot-ui.js`）：最后 20 秒与最后 10 秒触发屏周红色渐变脉冲与 `#journey-status` `data-timer-warn`（10 秒内强化脉冲框、中央倒数横幅与逐秒提示音）；第 60 天起每逢 `day % 60 === 0`（60/120/180…天）Boss 节点固定遭遇阿尔宙斯（#493），每次击败后为本局 `arceusSquadSlots` 永久追加 `+1` 队伍位置（无上限）。
+- **验证与构建**：
+  - 新增 `tools/test_v0_43_108_features.cjs` 并同步更新 `tools/test_capture_gacha_research.cjs` 与 `tools/test_exchange_gacha.cjs`；运行上述套件连同 `test_namecard_rank_rewards.cjs`、`test_expedition_supplies.cjs` 与 `test_server.cjs` 全部通过（35/35）。
+  - 执行 `node tools/build.js`（`app.min.js`）、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与 `git diff --check` 通过。
+  - 通过本地 Playwright 无头浏览器分别在 `http://127.0.0.1:8000/` 正式构建版与 `dev.html` 实机验证主菜单「宝可梦家园」进入/退出、二段式称号组合预览、图鉴 11 项研究任务卡片、交易所双球过滤、家园大师球捕捉流程，以及战斗剩余 15s / 5s 时的 `data-timer-warn="20"`／`"10"` 状态切换，全程零控制台与页面异常。
+
 ### v0.43.0-alpha.107 — 2026-12-03
 
 - **固拉多（#383）队长特性调整与 Lv.5 灼烧破盾强化**：

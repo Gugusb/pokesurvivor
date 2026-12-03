@@ -474,35 +474,67 @@ G.NamecardUI = (() => {
     const head = el('div', 'nc-panel-head');
     const copy = el('div');
     copy.append(
-      el('h3', '', L('Título', 'Title', '称号')),
-      el('p', '', L('Se muestra debajo de tu nombre en el ranking y tu tarjeta. Desbloquea títulos subiendo de rango desde R4, completando logros o tareas de investigación.', 'Shown beneath your name on rankings and your namecard. Unlock titles via League Ranks (R4+), Achievements, and Pokémon Research.', '会显示在排行榜和名片中你的名字下方。自 R4 起每提升一个段位均可获得专属段位称号，成就与宝可梦研究也会解锁称号。'))
+      el('h3', '', L('Título (Dos partes)', 'Two-Part Title', '二段式称号（前缀 + 后缀）')),
+      el('p', '', L('Combina un prefijo adjetivo y un título de identidad (ej. Amistoso Entrenador de Pikachu). Los rangos R4+, logros y tareas de investigación desbloquean nuevas piezas.', 'Combine a prefix modifier with an identity suffix (e.g. Friendly Pikachu Trainer). League Ranks (R4+), Achievements, and Research unlock more pieces.', '自由组合前半段修饰语与后半段身份称号（例如：友善的皮卡丘训练家）。段位 R4+、成就与宝可梦研究任务均可解锁更多词条。'))
     );
     head.append(copy);
     panel.append(head);
 
-    const list = el('div', 'nc-title-list');
-    // None option
-    const noneRow = el('button', 'nc-title-row' + (!draft.title ? ' on' : ''));
-    noneRow.type = 'button';
-    noneRow.append(el('b', '', L('Sin título', 'No Title', '无称号')), el('span', 'nc-title-tag', L('Por defecto', 'Default', '默认')));
-    noneRow.onclick = () => { draft.title = ''; G.Audio?.sfx?.('click'); renderEditor(); };
-    list.append(noneRow);
-
-    for (const t of N.allTitles(s)) {
-      const selected = draft.title === t.id || draft.title === t.label;
-      const row = el('button', 'nc-title-row' + (selected ? ' on' : '') + (!t.unlocked ? ' locked' : ''));
-      row.type = 'button';
-      const left = el('div');
-      left.append(el('b', '', (t.unlocked ? '✦ ' : '🔒 ') + t.label), el('div', '', ''));
-      left.lastChild.style.cssText = 'font-size:11.5px;color:#8f9fbe;margin-top:2px';
-      left.lastChild.textContent = local(t.desc);
-      const tag = el('span', 'nc-title-tag', t.source === 'rank' ? (t.tier === 9 ? 'R8 · P1' : 'R' + t.tier) : t.source === 'ach' ? L('Logro', 'Achievement', '成就') : L('Investigación', 'Research', '研究'));
-      if (t.color) { tag.style.border = `1px solid ${t.color}`; tag.style.color = t.color; }
-      row.append(left, tag);
-      row.onclick = () => { if (!t.unlocked) return; draft.title = t.id; G.Audio?.sfx?.('click'); renderEditor(); };
-      list.append(row);
+    const { prefixes, suffixes } = N.allTitleParts ? N.allTitleParts(s) : { prefixes: [], suffixes: N.allTitles(s) };
+    const syncComposite = () => {
+      const p = draft.titlePrefix || '', u = draft.titleSuffix || '';
+      draft.title = p && u ? `pair:${p}|${u}` : (p || u || '');
+    };
+    if (!('titlePrefix' in draft) && !('titleSuffix' in draft)) {
+      const resolved = N.composeIds ? N.composeIds(s, draft) : { titlePrefix: '', titleSuffix: draft.title || '' };
+      draft.titlePrefix = resolved.titlePrefix;
+      draft.titleSuffix = resolved.titleSuffix;
     }
-    panel.append(list);
+
+    const preview = el('div', 'nc-title-preview');
+    const previewLabel = N.resolveTitleLabel(draft.title);
+    preview.innerHTML = `<small>${L('Vista previa del título', 'Title Preview', '当前称号组合预览')}</small><b>${previewLabel ? '✦ ' + esc(previewLabel) : L('Sin título', 'No Title', '无称号')}</b>`;
+    panel.append(preview);
+
+    const cols = el('div', 'nc-title-two-cols');
+    const renderPartSection = (titleText, fieldKey, parts, emptyText) => {
+      const sec = el('section', 'nc-title-col');
+      sec.append(el('h4', 'nc-title-col-head', titleText));
+      const list = el('div', 'nc-title-list');
+      const noneRow = el('button', 'nc-title-row' + (!draft[fieldKey] ? ' on' : ''));
+      noneRow.type = 'button';
+      noneRow.append(el('b', '', emptyText), el('span', 'nc-title-tag', L('Por defecto', 'Default', '默认')));
+      noneRow.onclick = () => { draft[fieldKey] = ''; syncComposite(); G.Audio?.sfx?.('click'); renderEditor(); };
+      list.append(noneRow);
+
+      for (const t of parts) {
+        const selected = draft[fieldKey] === t.id || draft[fieldKey] === t.label;
+        const row = el('button', 'nc-title-row' + (selected ? ' on' : '') + (!t.unlocked ? ' locked' : ''));
+        row.type = 'button';
+        const left = el('div');
+        left.append(el('b', '', (t.unlocked ? '✦ ' : '🔒 ') + t.label), el('div', '', ''));
+        left.lastChild.style.cssText = 'font-size:11.5px;color:#8f9fbe;margin-top:2px';
+        left.lastChild.textContent = local(t.desc);
+        const tagText = t.source === 'rank'
+          ? (t.tier === 9 ? 'R8 · P1' : 'R' + t.tier)
+          : t.source === 'ach' ? L('Logro', 'Achievement', '成就')
+          : t.source === 'base' ? L('Base', 'Base', '基础')
+          : L('Investigación', 'Research', '研究');
+        const tag = el('span', 'nc-title-tag', tagText);
+        if (t.color) { tag.style.border = `1px solid ${t.color}`; tag.style.color = t.color; }
+        row.append(left, tag);
+        row.onclick = () => { if (!t.unlocked) return; draft[fieldKey] = t.id; syncComposite(); G.Audio?.sfx?.('click'); renderEditor(); };
+        list.append(row);
+      }
+      sec.append(list);
+      return sec;
+    };
+
+    cols.append(
+      renderPartSection(L('1. Prefijo (… de)', '1. Prefix', '1. 前半段 · 修饰前缀'), 'titlePrefix', prefixes, L('Sin prefijo', 'No Prefix', '不使用前缀')),
+      renderPartSection(L('2. Identidad', '2. Suffix Identity', '2. 后半段 · 身份后缀'), 'titleSuffix', suffixes, L('Sin sufijo', 'No Suffix', '不使用后缀'))
+    );
+    panel.append(cols);
   }
 
   function renderBgTab(panel, s) {

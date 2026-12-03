@@ -11,6 +11,8 @@ function setup() {
   s.load('js/data/expedition-cards.js');
   s.load('js/systems/card-packs.js');
   s.load('js/systems/capture.js');
+  s.load('js/systems/homestead.js');
+  s.load('js/systems/namecard.js');
   s.load('js/systems/research.js');
   s.load('js/systems/expedition-rules.js');
   return { s, G };
@@ -32,9 +34,9 @@ test('fainted Pokémon capture respects per-battle caps, Arceus exclusion, and f
   assert.equal(G.Capture.trySpawn({ dex: 150, name: 'Mewtwo', boss: true, shiny: true, x: 0, y: 0 }), true);
   assert.equal(G.Capture.trySpawn({ dex: 151, name: 'Mew', boss: true, x: 0, y: 0 }), false);
 
-  // Capture shiny Bulbasaur -> unlocks entire family + shiny for all family forms
+  // Capture shiny Bulbasaur with Poké Ball -> unlocks entire family + shiny for all family forms
   s.random([0]);
-  const res = G.Capture.attempt('ultraball', { dex: 1, shiny: true, cat: 'normal' }, save);
+  const res = G.Capture.attempt('pokeball', { dex: 1, shiny: true, cat: 'normal' }, save);
   assert.equal(res.caught, true);
   assert.ok(save.owned[1] && save.owned[2] && save.owned[3]);
   assert.ok(save.shiny[1] && save.shiny[2] && save.shiny[3]);
@@ -92,14 +94,15 @@ test('expedition matrix has exactly 1 rift per cycle and Research unlocks titles
   assert.equal(rifts.length, 1);
 
   // Research locked when not owned (e.g. dex 150)
-  G.Research.recordBattle({ captain: { dex: 150, level: 10 }, kills: 200, kind: 'boss', arceus: true }, true, save);
-  assert.equal(G.Research.claim(150, 'battles', save), false);
+  G.Research.recordBattle({ captain: { dex: 150, level: 10 }, kills: 200, kind: 'boss', day: 60, arceus: true, stars: 8 }, true, save);
+  assert.equal(G.Research.claim(150, 'diff8', save), false);
 
   // Grant dex 4 (Charmander) and complete tasks
   G.DB.grantFamily(4, 'capture', save);
-  for (let i = 0; i < 3; i++) G.Research.recordBattle({ captain: { dex: 4, level: 20 }, kills: 60, kind: 'boss', arceus: i === 0 }, true, save);
-  assert.equal(G.Research.claim(4, 'battles', save), true);
-  assert.equal(G.Research.claim(4, 'kills', save), true);
+  G.Research.recordBattle({ captain: { dex: 4, level: 20 }, kills: 60, kind: 'boss', day: 60, arceus: true, stars: 8 }, true, save);
+  G.Research.recordZCast(4, 1000, save);
+  assert.equal(G.Research.claim(4, 'diff8', save), true);
+  assert.equal(G.Research.claim(4, 'z1000', save), true);
   assert.ok(save.avatars.includes(4));
   assert.ok(save.titles.length >= 1);
 });

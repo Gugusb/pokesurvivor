@@ -263,30 +263,125 @@ G.Namecard = (() => {
     return 'none';
   }
 
-  // ---------------- 7. Unified Title Catalog (League Rank + Achievements + Research) ----------------
-  function resolveTitleLabel(raw) {
+  // ---------------- 7. Unified Two-Part Title Catalog (Prefix + Suffix) ----------------
+  const TITLE_PREFIXES = [
+    { id: 'pre:friendly', label: L('Amistoso', 'Friendly', '友善的'), desc: L('Prefijo inicial amigable.', 'Friendly starter prefix.', '默认解锁的基础前缀修饰词。') },
+    { id: 'pre:calm', label: L('Sereno', 'Calm', '冷静的'), desc: L('Prefijo inicial sereno.', 'Calm starter prefix.', '默认解锁的基础前缀修饰词。') },
+    { id: 'pre:cheerful', label: L('Alegre', 'Cheerful', '元气的'), desc: L('Prefijo inicial alegre.', 'Cheerful starter prefix.', '默认解锁的基础前缀修饰词。') },
+    { id: 'pre:gentle', label: L('Gentil', 'Gentle', '温柔的'), desc: L('Prefijo inicial gentil.', 'Gentle starter prefix.', '默认解锁的基础前缀修饰词。') },
+    { id: 'pre:brave', label: L('Valiente', 'Brave', '勇敢的'), desc: L('Prefijo inicial valiente.', 'Brave starter prefix.', '默认解锁的基础前缀修饰词。') },
+    { id: 'pre:diligent', label: L('Dedicado', 'Diligent', '认真的'), desc: L('Prefijo inicial dedicado.', 'Diligent starter prefix.', '默认解锁的基础前缀修饰词。') },
+    { id: 'pre:sleepy', label: L('Dormilón', 'Sleepy', '贪睡的'), desc: L('Prefijo inicial dormilón.', 'Sleepy starter prefix.', '默认解锁的基础前缀修饰词。') },
+    { id: 'pre:lucky', label: L('Afortunado', 'Lucky', '幸运的'), desc: L('Prefijo inicial afortunado.', 'Lucky starter prefix.', '默认解锁的基础前缀修饰词。') },
+    { id: 'pre:passionate', label: L('Apasionado', 'Passionate', '热血的'), desc: L('Prefijo inicial apasionado.', 'Passionate starter prefix.', '默认解锁的基础前缀修饰词。') },
+    { id: 'pre:loyal', label: L('Fiel', 'Loyal', '可靠的'), desc: L('Prefijo inicial fiel.', 'Loyal starter prefix.', '默认解锁的基础前缀修饰词。') }
+  ];
+  const PREFIX_BY = Object.fromEntries(TITLE_PREFIXES.map(x => [x.id, x]));
+  const PREFIX_ACH_IDS = new Set(['shiny1', 'pulls100', 'lvl40', 'rift1', 'mis50', 'group10']);
+
+  function resolveResearchToken(raw) {
+    if (typeof raw !== 'string' || !raw.startsWith('research:')) return null;
+    const parts = raw.split(':');
+    const dex = Math.floor(Number(parts[1]) || 0);
+    const taskId = parts[2] || '';
+    const mon = G.DEX_BY?.[dex];
+    const mName = mon ? (G.T ? G.T(mon.name) : mon.name) : ('#' + dex);
+    const lang = G.I18n?.lang || 'es';
+    if (taskId === 'iv30') {
+      return {
+        slot: 'prefix',
+        label: lang === 'zh' ? `${mName}最爱的` : lang === 'en' ? `${mName}'s Favorite` : `Favorito de ${mName}`
+      };
+    }
+    if (taskId === 'z1000') {
+      return {
+        slot: 'suffix',
+        label: lang === 'zh' ? `${mName}训练家` : lang === 'en' ? `${mName} Trainer` : `Entrenador de ${mName}`
+      };
+    }
+    if (taskId === 'innate100k' || taskId === 'kills') {
+      return {
+        slot: 'suffix',
+        label: lang === 'zh' ? `${mName}之友` : lang === 'en' ? `${mName}'s Friend` : `Amigo de ${mName}`
+      };
+    }
+    if (taskId === 'bosses') {
+      return {
+        slot: 'suffix',
+        label: lang === 'zh' ? `${mName}大师` : lang === 'en' ? `Master of ${mName}` : `Maestro de ${mName}`
+      };
+    }
+    if (taskId === 'wins') {
+      return {
+        slot: 'suffix',
+        label: lang === 'zh' ? `${mName}冠军` : lang === 'en' ? `Champion with ${mName}` : `Campeón con ${mName}`
+      };
+    }
+    return { slot: 'suffix', label: raw };
+  }
+
+  function formatPartLabel(raw) {
     if (!raw || typeof raw !== 'string') return '';
+    if (PREFIX_BY[raw]) return local(PREFIX_BY[raw].label);
     if (raw.startsWith('rank:')) {
       const m = Object.values(G.LeagueRank?.TIER_MILESTONES || {}).find(x => x.title?.id === raw);
       if (m?.title) return local(m.title);
     }
+    const rt = resolveResearchToken(raw);
+    if (rt) return rt.label;
     return raw;
   }
 
-  function allTitles(s) {
+  function composeTitleLabel(preLabel, sufLabel) {
+    if (preLabel && sufLabel) {
+      return G.I18n?.lang === 'zh' ? preLabel + sufLabel : preLabel + ' ' + sufLabel;
+    }
+    return preLabel || sufLabel || '';
+  }
+
+  function resolveTitleLabel(raw) {
+    if (!raw || typeof raw !== 'string') return '';
+    if (raw.startsWith('pair:')) {
+      const body = raw.slice(5);
+      const sep = body.indexOf('|');
+      const pId = sep >= 0 ? body.slice(0, sep) : body;
+      const sId = sep >= 0 ? body.slice(sep + 1) : '';
+      return composeTitleLabel(formatPartLabel(pId), formatPartLabel(sId));
+    }
+    return formatPartLabel(raw);
+  }
+
+  function allTitleParts(s) {
     const r = rankOf(s);
-    const out = [];
-    const seen = new Set();
-    // League rank titles R4..R8 & P1 (shown even if locked so players see progression!)
+    const prefixes = [];
+    const suffixes = [];
+    const seenPre = new Set();
+    const seenSuf = new Set();
+
+    for (const p of TITLE_PREFIXES) {
+      seenPre.add(p.id);
+      prefixes.push({
+        id: p.id,
+        slot: 'prefix',
+        label: local(p.label),
+        source: 'base',
+        color: '#93c5fd',
+        unlocked: true,
+        desc: p.desc
+      });
+    }
+
+    // League rank titles R4..R8 & P1 (suffixes)
     for (const [key, m] of Object.entries(G.LeagueRank?.TIER_MILESTONES || {})) {
       if (!m.title) continue;
       const isP1 = key === 'p1';
       const unlocked = isP1 ? r.protocol >= 1 : r.tier >= Number(key);
       const label = local(m.title);
-      seen.add(m.title.id);
-      seen.add(label);
-      out.push({
+      seenSuf.add(m.title.id);
+      seenSuf.add(label);
+      suffixes.push({
         id: m.title.id,
+        slot: 'suffix',
         label,
         source: 'rank',
         tier: isP1 ? 9 : Number(key),
@@ -297,45 +392,84 @@ G.Namecard = (() => {
           : L('Alcanza el rango R' + key + ' en la Liga.','Reach League Rank R' + key + '.','联盟段位达到 R' + key + ' 解锁。')
       });
     }
+
     // Achievement titles
     for (const a of G.AchDefs?.LIST || []) {
-      if (!a.title || seen.has(a.title)) continue;
+      if (!a.title) continue;
       const unlocked = !!(s?.ach && s.ach[a.id]);
       if (!unlocked) continue;
-      seen.add(a.title);
-      out.push({
+      const isPre = PREFIX_ACH_IDS.has(a.id);
+      const baseLbl = G.T ? G.T(a.title) : a.title;
+      const lbl = isPre && G.I18n?.lang === 'zh' && !baseLbl.endsWith('的') ? baseLbl + '的' : baseLbl;
+      const entry = {
         id: a.title,
-        label: G.T ? G.T(a.title) : a.title,
+        slot: isPre ? 'prefix' : 'suffix',
+        label: lbl,
         source: 'ach',
         color: '#f5b935',
         unlocked: true,
         desc: L('Logro: ' + a.name, 'Achievement: ' + a.name, '成就解锁：' + (G.T ? G.T(a.name) : a.name))
-      });
+      };
+      if (isPre) {
+        if (!seenPre.has(a.title)) { seenPre.add(a.title); prefixes.push(entry); }
+      } else if (!seenSuf.has(a.title)) {
+        seenSuf.add(a.title);
+        suffixes.push(entry);
+      }
     }
+
     // Research titles stored in s.titles
     for (const t of s?.titles || []) {
-      if (!t || typeof t !== 'string' || seen.has(t)) continue;
-      seen.add(t);
-      out.push({
+      if (!t || typeof t !== 'string') continue;
+      const rt = resolveResearchToken(t);
+      const isPre = rt ? rt.slot === 'prefix' : (t.endsWith('最爱的') || t.startsWith('Favorito de ') || t.endsWith('Favorite'));
+      const lbl = rt ? rt.label : formatPartLabel(t);
+      const entry = {
         id: t,
-        label: resolveTitleLabel(t),
+        slot: isPre ? 'prefix' : 'suffix',
+        label: lbl,
         source: 'research',
         color: '#60a5fa',
         unlocked: true,
         desc: L('Desbloqueado en Investigación Pokémon.','Unlocked via Pokémon Research.','宝可梦研究任务解锁。')
-      });
+      };
+      if (isPre) {
+        if (!seenPre.has(t)) { seenPre.add(t); prefixes.push(entry); }
+      } else if (!seenSuf.has(t)) {
+        seenSuf.add(t);
+        suffixes.push(entry);
+      }
     }
-    return out;
+
+    return { prefixes, suffixes };
+  }
+
+  function allTitles(s) {
+    const { prefixes, suffixes } = allTitleParts(s);
+    return [...suffixes, ...prefixes];
+  }
+
+  function isTitlePartUnlocked(s, partId, expectedSlot = null) {
+    if (!partId || typeof partId !== 'string') return false;
+    const { prefixes, suffixes } = allTitleParts(s);
+    const pool = expectedSlot === 'prefix' ? prefixes : expectedSlot === 'suffix' ? suffixes : [...prefixes, ...suffixes];
+    const hit = pool.find(t => t.id === partId || t.label === partId);
+    if (hit) return hit.unlocked;
+    if (partId.startsWith('rank:') || partId.startsWith('pre:')) return false;
+    if (partId.startsWith('research:')) return (s?.titles || []).includes(partId);
+    return !G.AchDefs;
   }
 
   function isTitleUnlocked(s, titleId) {
     if (!titleId) return true;
-    const list = allTitles(s);
-    const hit = list.find(t => t.id === titleId || t.label === titleId);
-    if (hit) return hit.unlocked;
-    if (titleId.startsWith('rank:')) return false;
-    // When running in server domain without AchDefs loaded, allow existing achievement title strings.
-    return !G.AchDefs;
+    if (typeof titleId === 'string' && titleId.startsWith('pair:')) {
+      const body = titleId.slice(5);
+      const sep = body.indexOf('|');
+      const pId = sep >= 0 ? body.slice(0, sep) : body;
+      const sId = sep >= 0 ? body.slice(sep + 1) : '';
+      return (!pId || isTitlePartUnlocked(s, pId, 'prefix')) && (!sId || isTitlePartUnlocked(s, sId, 'suffix'));
+    }
+    return isTitlePartUnlocked(s, titleId, null);
   }
 
   // ---------------- 8. Badge Strip Counts ----------------
@@ -375,9 +509,29 @@ G.Namecard = (() => {
     }
     const avatarDex = avatarType === 'pokemon' ? (avatarId === 'partner' ? (pDex || s?.partner || 0) : +avatarId) : 0;
     const avatarShiny = !!(avatarType === 'pokemon' && raw.avatarShiny && ownsShiny(s, avatarDex));
-    const titleStr = typeof raw.title === 'string' ? raw.title.slice(0, 40) : '';
+    const { prefixes, suffixes } = allTitleParts(s);
+    let rawPre = '', rawSuf = '';
+    if ('titlePrefix' in raw || 'titleSuffix' in raw) {
+      rawPre = typeof raw.titlePrefix === 'string' ? raw.titlePrefix.slice(0, 48) : '';
+      rawSuf = typeof raw.titleSuffix === 'string' ? raw.titleSuffix.slice(0, 48) : '';
+    } else if (typeof raw.title === 'string') {
+      const t = raw.title.slice(0, 96);
+      if (t.startsWith('pair:')) {
+        const body = t.slice(5), sep = body.indexOf('|');
+        rawPre = sep >= 0 ? body.slice(0, sep) : body;
+        rawSuf = sep >= 0 ? body.slice(sep + 1) : '';
+      } else if (t) {
+        if (prefixes.some(x => x.id === t || x.label === t)) rawPre = t;
+        else rawSuf = t;
+      }
+    }
+    const cleanPre = rawPre && isTitlePartUnlocked(s, rawPre, 'prefix') ? rawPre : '';
+    const cleanSuf = rawSuf && isTitlePartUnlocked(s, rawSuf, 'suffix') ? rawSuf : '';
+    const cleanTitle = cleanPre && cleanSuf ? `pair:${cleanPre}|${cleanSuf}` : (cleanPre || cleanSuf || '');
     return {
-      title: isTitleUnlocked(s, titleStr) ? titleStr : '',
+      title: cleanTitle,
+      titlePrefix: cleanPre,
+      titleSuffix: cleanSuf,
       avatarType,
       avatarId,
       avatarShiny,
@@ -407,7 +561,7 @@ G.Namecard = (() => {
       P.avatarId = String(P.avatar);
     }
     const clean = sanitizePreset(s, P) || {
-      title: '', avatarType: 'pokemon', avatarId: 'partner', avatarShiny: false,
+      title: '', titlePrefix: '', titleSuffix: '', avatarType: 'pokemon', avatarId: 'partner', avatarShiny: false,
       avatarFrame: 'none', bg: 'none', nameplate: 'default', nameplateEdge: 'corner',
       showcase: 'dex', badgeFrame: 'auto', partnerDex: 0, partnerShiny: false
     };
@@ -471,16 +625,23 @@ G.Namecard = (() => {
     const unlockedPlates = NAMEPLATES.filter(x => x.check(s));
     const unlockedEdges = NAMEPLATE_EDGES.filter(x => x.check(s));
     const unlockedBadgeFrames = BADGE_FRAMES.filter(x => x.check(s));
-    const unlockedTitles = allTitles(s).filter(x => x.unlocked);
+    const { prefixes, suffixes } = allTitleParts(s);
+    const unlockedPre = prefixes.filter(x => x.unlocked);
+    const unlockedSuf = suffixes.filter(x => x.unlocked);
     const ownedDex = Object.keys(s?.owned || {}).map(Number).filter(d => G.DEX_BY?.[d]);
     const pDex = ownedDex.length ? pick(ownedDex) : (s?.partner || 25);
     const pShiny = ownsShiny(s, pDex) && Math.random() < 0.5;
     const unlockedTrainers = TRAINER_AVATARS.filter(x => x.check(s));
     const useTrainer = Math.random() < 0.45 && unlockedTrainers.length > 1;
     const tr = useTrainer ? pick(unlockedTrainers.filter(x => x.id !== 'partner')) : null;
+    const titlePrefix = unlockedPre.length && Math.random() < 0.75 ? pick(unlockedPre).id : '';
+    const titleSuffix = unlockedSuf.length && Math.random() < 0.85 ? pick(unlockedSuf).id : '';
+    const title = titlePrefix && titleSuffix ? `pair:${titlePrefix}|${titleSuffix}` : (titlePrefix || titleSuffix || '');
     return {
       ...base,
-      title: unlockedTitles.length && Math.random() < 0.75 ? pick(unlockedTitles).id : '',
+      title,
+      titlePrefix,
+      titleSuffix,
       avatarType: tr ? 'trainer' : 'pokemon',
       avatarId: tr ? tr.id : 'partner',
       avatarShiny: tr ? false : pShiny,
@@ -505,7 +666,7 @@ G.Namecard = (() => {
     NAMEPLATE_EDGES, EDGE_BY,
     GENERAL_SHOWCASES, TYPE_SHOWCASES, SHOWCASES, SHOWCASE_BY, showcaseValue,
     BADGE_FRAMES, BADGE_FRAME_BY, resolveBadgeFrame,
-    allTitles, resolveTitleLabel, isTitleUnlocked,
+    TITLE_PREFIXES, allTitleParts, allTitles, resolveTitleLabel, isTitleUnlocked,
     badgeCounts, ownsOrInvited, ownsShiny,
     sanitizePreset, normalize, publicData, randomize
   };

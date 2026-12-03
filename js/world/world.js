@@ -463,6 +463,7 @@ G.World = (() => {
       const tk = G.U.randInt(1, 3);
       for (let i = 0; i < tk; i++) G.Pickups.drop('ticket', p.x + G.U.rand(-16, 16), p.y + G.U.rand(-10, 10), 1);
       if (Math.random() < 0.15) G.Pickups.drop('ticket10', p.x, p.y - 10, 1);
+      if (Math.random() < 0.30) G.Pickups.drop('pokeball', p.x + G.U.rand(-10, 10), p.y - 8, 1);
       if (!G.Expedition?.active && Math.random() < 0.5) G.Pickups.drop('item', p.x + 14, p.y - 14, G.Items.roll());
       G.Pickups.dropXp(p.x, p.y, G.Game.levelXp());
       G.Progress.event('chest');

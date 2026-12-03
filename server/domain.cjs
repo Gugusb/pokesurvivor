@@ -37,6 +37,8 @@ for (const f of [
   "js/data/breakthrough-items.js",
   "js/data/expedition-cards.js",
   "js/systems/card-packs.js",
+  "js/systems/capture.js",
+  "js/systems/homestead.js",
   "js/systems/namecard.js",
   "js/systems/save-sync.js",
   "js/core/db.js",
@@ -91,7 +93,9 @@ function sanitize(input, old, name, options={}) {
   s.profile = {
     ...rawProfile,
     title:
-      typeof rawProfile.title === "string" ? rawProfile.title.slice(0, 40) : "",
+      typeof rawProfile.title === "string" ? rawProfile.title.slice(0, 96) : "",
+    ...(typeof rawProfile.titlePrefix === "string" ? { titlePrefix: rawProfile.titlePrefix.slice(0, 48) } : {}),
+    ...(typeof rawProfile.titleSuffix === "string" ? { titleSuffix: rawProfile.titleSuffix.slice(0, 48) } : {}),
     favs: Array.isArray(rawProfile.favs)
       ? rawProfile.favs
           .filter((f) => f && G.DEX_BY[f.dex])
@@ -109,8 +113,14 @@ function sanitize(input, old, name, options={}) {
     else s.abilityVouchers[id] = v;
   }
   if (!s.leagueRankRewards || typeof s.leagueRankRewards !== "object" || Array.isArray(s.leagueRankRewards)) s.leagueRankRewards = {};
-  if (!s.pokeballs || typeof s.pokeballs !== "object" || Array.isArray(s.pokeballs)) s.pokeballs = { pokeball: 5, greatball: 2, ultraball: 1 };
-  for (const k of ["pokeball", "greatball", "ultraball"]) s.pokeballs[k] = Math.max(0, Math.min(9999, Math.floor(+s.pokeballs[k] || 0)));
+  if (!s.pokeballs || typeof s.pokeballs !== "object" || Array.isArray(s.pokeballs)) s.pokeballs = { pokeball: 5, masterball: 0 };
+  const legacyPoke = Math.max(0, Math.floor(+s.pokeballs.greatball || 0)) * 2 + Math.max(0, Math.floor(+s.pokeballs.ultraball || 0)) * 5;
+  s.pokeballs = {
+    pokeball: Math.max(0, Math.min(9999, Math.floor(+s.pokeballs.pokeball || 0) + legacyPoke)),
+    masterball: Math.max(0, Math.min(9999, Math.floor(+s.pokeballs.masterball || 0))),
+  };
+  s.pokeballFails = Math.max(0, Math.min(9999, Math.floor(+s.pokeballFails || 0)));
+  G.Homestead.normalize(s);
   for (const k of ["t1", "t10"])
     if (
       !Number.isSafeInteger(s.tickets?.[k]) ||
@@ -162,7 +172,7 @@ function sanitize(input, old, name, options={}) {
   s.offline = clone(old.offline);
   s.failureProtection = clone(old.failureProtection||{});
   s.leagueRank=clone(old.leagueRank||{v:1,results:{}});
-  s.titles=Array.isArray(s.titles)?s.titles.filter(t=>typeof t==='string'&&t.length<=40).slice(0,500):[];
+  s.titles=Array.isArray(s.titles)?s.titles.filter(t=>typeof t==='string'&&t.length<=64).slice(0,1500):[];
   s.avatars=Array.isArray(s.avatars)?s.avatars.map(Number).filter(d=>G.DEX_BY[d]).slice(0,500):[];
   s.avatarFrames=Array.isArray(old.avatarFrames)?clone(old.avatarFrames):[];
   G.LeagueRank.syncRewards(s);

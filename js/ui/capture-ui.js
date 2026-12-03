@@ -7,12 +7,18 @@ G.CaptureUI = (() => {
   function isOpen() { return !!overlay; }
 
   function ballSvg(b) {
+    const bgTop = b.id === 'masterball' ? (b.top || '#7e22ce') : (b.top || '#e53935');
+    const center = b.id === 'masterball' ? '#f5d0fe' : (b.color || '#ef5350');
+    const emblem = b.id === 'masterball'
+      ? '<text x="32" y="21" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">M</text><circle cx="17" cy="18" r="4" fill="#f472b6"/><circle cx="47" cy="18" r="4" fill="#f472b6"/>'
+      : '';
     return `<svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
       <circle cx="32" cy="32" r="28" fill="#f8fafc" stroke="#1e293b" stroke-width="4"/>
-      <path d="M4 32a28 28 0 0 1 56 0z" fill="${b.top}" stroke="#1e293b" stroke-width="4"/>
+      <path d="M4 32a28 28 0 0 1 56 0z" fill="${bgTop}" stroke="#1e293b" stroke-width="4"/>
+      ${emblem}
       <rect x="4" y="29" width="56" height="6" fill="#1e293b"/>
       <circle cx="32" cy="32" r="9" fill="#fff" stroke="#1e293b" stroke-width="4"/>
-      <circle cx="32" cy="32" r="4" fill="${b.color}"/>
+      <circle cx="32" cy="32" r="4" fill="${center}"/>
     </svg>`;
   }
 

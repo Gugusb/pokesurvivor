@@ -44,10 +44,10 @@ G.LeagueRank=(()=>{
     2: { key: '2', coins: 1000 },
     3: { key: '3', coins: 1500 },
     4: { key: '4', coins: 3000, title: { id: 'rank:r4', zh: '道馆馆主', en: 'Gym Leader', es: 'Líder de gimnasio' } },
-    5: { key: '5', coins: 4000, title: { id: 'rank:r5', zh: '联盟准天王', en: 'Premier Elite', es: 'Aspirante al Alto Mando' } },
+    5: { key: '5', coins: 4000, title: { id: 'rank:r5', zh: '联盟准天王', en: 'Premier Elite', es: 'Aspirante al Alto Mando' }, ball: 'masterball', ballCount: 1 },
     6: { key: '6', coins: 5000, title: { id: 'rank:r6', zh: '联盟四天王', en: 'Elite Four', es: 'Alto Mando' } },
     7: { key: '7', coins: 6000, title: { id: 'rank:r7', zh: '联盟冠军', en: 'League Champion', es: 'Campeón de la Liga' }, frame: { id: 'rank_r7', zh: '炽焰冠军框', en: 'Champion Flame Frame', es: 'Marco Llama de Campeón' } },
-    8: { key: '8', coins: 8000, title: { id: 'rank:r8', zh: '殿堂大师', en: 'Hall of Fame Master', es: 'Maestro del Salón de la Fama' }, frame: { id: 'rank_r8', zh: '星辰殿堂框', en: 'Hall of Fame Aura Frame', es: 'Marco Salón de la Fama' } },
+    8: { key: '8', coins: 8000, title: { id: 'rank:r8', zh: '殿堂大师', en: 'Hall of Fame Master', es: 'Maestro del Salón de la Fama' }, frame: { id: 'rank_r8', zh: '星辰殿堂框', en: 'Hall of Fame Aura Frame', es: 'Marco Salón de la Fama' }, ball: 'masterball', ballCount: 1 },
     p1: { key: 'p1', coins: 10000, title: { id: 'rank:p1', zh: '冠军之路开拓者', en: 'Champion Road Trailblazer', es: 'Pionero del Camino del Campeón' } }
   };
   const milestone = key => TIER_MILESTONES[String(key)] || null;
@@ -75,6 +75,7 @@ G.LeagueRank=(()=>{
       }
       if(m?.title){s.titles||=[];const lbl=local(m.title);if(!s.titles.includes(m.title.id)&&!s.titles.includes(lbl)){s.titles.push(m.title.id);titles.push(m.title.id);}}
       if(m?.frame){s.avatarFrames||=[];if(!s.avatarFrames.includes(m.frame.id)){s.avatarFrames.push(m.frame.id);frames.push(m.frame.id);}}
+      if(m?.ball&&!s.leagueRankRewards['ball:'+t]){s.leagueRankRewards['ball:'+t]=m.ballCount||1;s.pokeballs=s.pokeballs||{pokeball:5,masterball:0};s.pokeballs[m.ball]=Math.min(9999,(s.pokeballs[m.ball]||0)+(m.ballCount||1));}
     }
     if(v.protocol>=1){
       if(!s.leagueRankRewards.p1){
