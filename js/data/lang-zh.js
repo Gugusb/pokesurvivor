@@ -1,6 +1,10 @@
 // 简体中文词典，移植自 Gugusb 的 PokeSurvivor-PC combined.js（2026-10-14）。
 // 只导入显示文本；使用游戏原生语言系统。
 G.I18n.addChinese({
+  "Multiplicador ×5/×3 para Legendarios y Singulares, y +10× Monedas Liga por Medallas · v0.43.0-alpha.114": "神兽/幻兽 5倍/3倍联盟勋章加成与 10倍联盟币联动奖励 · v0.43.0-alpha.114",
+  "Capturar Pokémon Legendarios en el Hogar multiplica por 5 las Medallas de la Liga obtenidas, y capturar Pokémon Singulares las multiplica por 3.": "在家园成功捕获神兽（传说宝可梦）时，本只获得的联盟勋章翻 5 倍；成功捕获幻兽（幻之宝可梦）时，获得的联盟勋章翻 3 倍。",
+  "Cada vez que obtienes Medallas de la Liga también recibes 10 veces esa cantidad en Monedas Liga adicionales.": "每次获得联盟勋章时，同时还会额外获得等同于勋章数量 10 倍的联盟币（1:10 同步发放并刷新顶栏余额）。",
+  "Anoté con tinta dorada un ×5 junto a las siluetas de los grandes legendarios y un ×3 para los singulares en mi libreta de Nobleza, además de un saquito automático que suelta diez monedas de Liga por cada medalla ganada; ahora atrapar un pez gordo de las grietas llena la bolsa de golpe.": "在爵位手账里用金墨水替神兽和幻兽分别盖上了五倍跟三倍印章，顺便在勋章小袋底下挂了十倍联盟币分币机——下回从家园网住一条大家伙，不但爵位条哗啦往前窜，连小钱袋都能一块儿鼓起来呢。",
   "Secuencia individual de éxitos tras captura ×10 y limpieza de botones en el Hogar · v0.43.0-alpha.113": "十连捕获逐只展示成功结算与移除重播/演示按钮 · v0.43.0-alpha.113",
   "En la captura múltiple (hasta ×10), tras finalizar el lanzamiento simultáneo se muestra ahora una tras otra la pantalla completa de éxito de cada Pokémon capturado (escena de espera, salto de calidad IV, las 8 estadísticas e insignias de la Liga).": "十连（批量）同屏捕捉演出结束后，若有成功捕获的宝可梦，将依次逐只展示每只宝可梦完整的捕获成功界面（含 2D 草地待机动画、个体品质逐级跃迁、8 项个体明细与联盟勋章）。",
   "Se retiran los botones de repetir animación y de demostración de captura de la interfaz del Hogar Pokémon.": "移除宝可梦家园顶栏的「捕捉演出演示」按钮及捕捉结算界面的「重播演出」按钮，保持交互简洁。",

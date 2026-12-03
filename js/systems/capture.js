@@ -203,9 +203,10 @@ G.Capture = (() => {
       if (fainted.shiny) save.stats.shinies = (save.stats.shinies || 0) + 1;
       ivInfo = G.Nobility?.classifyIv ? G.Nobility.classifyIv(rolledIv) : null;
     }
-    const medals = G.Nobility?.captureMedals ? G.Nobility.captureMedals(caught, rolledIv) : null;
+    const medals = G.Nobility?.captureMedals ? G.Nobility.captureMedals(caught, rolledIv, fainted.dex) : null;
     const nobility = medals && G.Nobility?.addMedals ? G.Nobility.addMedals(save, medals.total) : null;
     G.DB.commit(true);
+    if (save === G.DB?.save) G.UI?.refreshCoins?.();
     return {
       caught,
       rate,

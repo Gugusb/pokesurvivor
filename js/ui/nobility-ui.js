@@ -104,9 +104,9 @@ G.NobilityUI = (() => {
     const rules = document.createElement('p');
     rules.className = 'homestead-note';
     rules.textContent = L(
-      'Medallas en Hogar: Fallar +50 · Captura +200 · Épico adicional +200 · Legendario adicional +500 · Mítico adicional +3000. Cada 5 Nv.: +2% (Nv.1-100) / +0.5% (Nv.100+).',
-      'Homestead Medals: Fail +50 · Catch +200 · >=Epic extra +200 · >=Legendary extra +500 · >=Mythic extra +3000. Every 5 Lv.: +2% (Lv.1-100) / +0.5% (Lv.100+).',
-      '家园捕捉勋章：捕获失败 +50；成功 +200；品质≥史诗额外 +200（总400），≥传说再 +500（总900），≥神话再 +3000（总3900）。1-100级每5级 +2%，100+级每5级 +0.5%。'
+      'Medallas en Hogar: Fallar +50 · Captura +200 · Épico +200 · Legendario +500 · Mítico +3000 (Legendario ×5 / Singular ×3; además +10× Monedas Liga). Cada 5 Nv.: +2% (Nv.1-100) / +0.5% (Nv.100+).',
+      'Homestead Medals: Fail +50 · Catch +200 · >=Epic +200 · >=Legendary +500 · >=Mythic +3000 (Legendary ×5 / Mythical ×3; also grants 10× League Coins). Every 5 Lv.: +2% (Lv.1-100) / +0.5% (Lv.100+).',
+      '家园捕捉勋章：失败 +50；成功 +200（≥史诗 +200、≥传说 +500、≥神话 +3000），神兽翻 5 倍、幻兽翻 3 倍，且获勋章时额外奖励 10 倍联盟币！1-100 级每 5 级 +2%，100+ 级每 5 级 +0.5%。'
     );
     body.appendChild(rules);
 

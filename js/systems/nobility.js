@@ -52,9 +52,38 @@ G.Nobility = (() => {
     return { tier, avg, sum };
   }
 
-  function captureMedals(caught, iv = null) {
+  const MYTHICAL_DEX = new Set([
+    151, 251, 385, 386, 489, 490, 491, 492, 493, 494,
+    647, 648, 649, 719, 720, 721, 801, 802, 807, 808, 809
+  ]);
+
+  function speciesKind(dex) {
+    const id = Math.floor(Number(dex) || 0);
+    if (MYTHICAL_DEX.has(id)) return 'mythical';
+    if (G.DEX_BY?.[id]?.leg) return 'legendary';
+    return 'normal';
+  }
+
+  function speciesMedalMult(dex) {
+    const k = speciesKind(dex);
+    return k === 'legendary' ? 5 : k === 'mythical' ? 3 : 1;
+  }
+
+  function captureMedals(caught, iv = null, dex = null) {
     if (!caught) {
-      return { total: 50, base: 50, bonus: 0, epicBonus: 0, legendaryBonus: 0, mythicBonus: 0, tier: null, avg: 0 };
+      return {
+        total: 50,
+        base: 50,
+        bonus: 0,
+        epicBonus: 0,
+        legendaryBonus: 0,
+        mythicBonus: 0,
+        speciesKind: 'normal',
+        speciesMult: 1,
+        leagueCoins: 500,
+        tier: null,
+        avg: 0
+      };
     }
     const { tier, avg } = classifyIv(iv);
     const base = 200;
@@ -62,13 +91,19 @@ G.Nobility = (() => {
     const legendaryBonus = tier.index >= 3 ? 500 : 0;
     const mythicBonus = tier.index >= 4 ? 3000 : 0;
     const bonus = epicBonus + legendaryBonus + mythicBonus;
+    const kind = speciesKind(dex);
+    const mult = kind === 'legendary' ? 5 : kind === 'mythical' ? 3 : 1;
+    const total = (base + bonus) * mult;
     return {
-      total: base + bonus,
+      total,
       base,
       bonus,
       epicBonus,
       legendaryBonus,
       mythicBonus,
+      speciesKind: kind,
+      speciesMult: mult,
+      leagueCoins: total * 10,
       tier,
       avg
     };
@@ -124,6 +159,10 @@ G.Nobility = (() => {
     const beforeBoost = stunBoost(beforeLevel);
     n.xp += gain;
     n.totalMedals += gain;
+    const leagueCoinsGain = gain * 10;
+    if (leagueCoinsGain > 0) {
+      save.leagueCoins = Math.min(1e8, Math.max(0, Math.floor(Number(save.leagueCoins) || 0)) + leagueCoinsGain);
+    }
     while (n.xp >= xpForLevel(n.level) && n.level < 10000) {
       n.xp -= xpForLevel(n.level);
       n.level++;
@@ -133,6 +172,7 @@ G.Nobility = (() => {
     const unlockedTitles = TITLES.filter(t => beforeLevel < t.level && afterLevel >= t.level);
     return {
       added: gain,
+      leagueCoins: leagueCoinsGain,
       before: { level: beforeLevel },
       after: { level: afterLevel },
       beforeLevel,
@@ -159,8 +199,8 @@ G.Nobility = (() => {
   }
 
   return {
-    TITLES, TITLE_BY, IV_TIERS,
-    xpForLevel, stunBoost, dailyPokeballs, classifyIv, captureMedals,
+    TITLES, TITLE_BY, IV_TIERS, MYTHICAL_DEX,
+    xpForLevel, stunBoost, dailyPokeballs, classifyIv, speciesKind, speciesMedalMult, captureMedals,
     normalize, view, addMedals, unlockedTitles, titleLabel
   };
 })();

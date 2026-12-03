@@ -143,6 +143,7 @@ G.HomesteadUI = (() => {
     return new Promise(resolve => {
       const cleanup = () => {
         stage.destroy();
+        G.UI?.refreshCoins?.();
         G.NobilityUI?.refreshBadge?.();
         overlay.remove();
         resolve(res);
@@ -198,11 +199,26 @@ G.HomesteadUI = (() => {
   async function renderOutcomeDetails(entry, res, shell, extra) {
     const mon = G.DEX_BY[entry.dex];
     const lang = G.I18n?.lang === 'zh' ? 'zh' : G.I18n?.lang === 'en' ? 'en' : 'es';
+    const medalDetail = [];
+    if (res.medals?.bonus) {
+      medalDetail.push(L(
+        `base ${res.medals.base} + calidad +${res.medals.bonus}`,
+        `base ${res.medals.base} + tier +${res.medals.bonus}`,
+        `基础 ${res.medals.base} + 品质 +${res.medals.bonus}`
+      ));
+    }
+    if (res.medals?.speciesMult > 1) {
+      const kLabel = res.medals.speciesKind === 'legendary'
+        ? L(`Legendario ×${res.medals.speciesMult}`, `Legendary ×${res.medals.speciesMult}`, `神兽 ×${res.medals.speciesMult}`)
+        : L(`Singular ×${res.medals.speciesMult}`, `Mythical ×${res.medals.speciesMult}`, `幻兽 ×${res.medals.speciesMult}`);
+      medalDetail.push(kLabel);
+    }
+    const coinGain = res.medals ? (res.medals.leagueCoins ?? res.medals.total * 10) : 0;
     const medalText = res.medals
       ? L(
-          `+${res.medals.total} Medallas de la Liga` + (res.medals.bonus ? ` (base ${res.medals.base} + calidad +${res.medals.bonus})` : ''),
-          `+${res.medals.total} League Medals` + (res.medals.bonus ? ` (base ${res.medals.base} + tier +${res.medals.bonus})` : ''),
-          `获得 +${res.medals.total} 联盟勋章` + (res.medals.bonus ? `（基础 ${res.medals.base} + 品质奖励 +${res.medals.bonus}）` : '')
+          `+${res.medals.total} Medallas de la Liga` + (medalDetail.length ? ` (${medalDetail.join(' · ')})` : '') + ` · +${coinGain} Monedas Liga`,
+          `+${res.medals.total} League Medals` + (medalDetail.length ? ` (${medalDetail.join(' · ')})` : '') + ` · +${coinGain} League Coins`,
+          `获得 +${res.medals.total} 联盟勋章` + (medalDetail.length ? `（${medalDetail.join(' · ')}）` : '') + ` · +${coinGain} 联盟币`
         )
       : '';
     const lvUpNote = res.nobility?.leveledUp
@@ -347,6 +363,7 @@ G.HomesteadUI = (() => {
         for (const s of stages) s.destroy();
         stages = [];
         if (showcaseStage) { showcaseStage.destroy(); showcaseStage = null; }
+        G.UI?.refreshCoins?.();
         G.NobilityUI?.refreshBadge?.();
         overlay.remove();
         resolve(results);
@@ -418,12 +435,13 @@ G.HomesteadUI = (() => {
             if (isLast) {
               finished = true;
               closeIconBtn.disabled = false;
+              const totalCoins = totalMedals * 10;
               const totalBox = document.createElement('div');
               totalBox.style.cssText = 'font-size:12px;color:#cbd5e1;';
               totalBox.textContent = L(
-                `Resumen del lote: ${caughtList.length}/${results.length} capturados · Total +${totalMedals} Medallas de la Liga`,
-                `Batch total: ${caughtList.length}/${results.length} caught · Total +${totalMedals} League Medals`,
-                `本次批量汇总：成功捕获 ${caughtList.length} / ${results.length} 只 · 合计获得 +${totalMedals} 联盟勋章`
+                `Resumen del lote: ${caughtList.length}/${results.length} capturados · Total +${totalMedals} Medallas y +${totalCoins} Monedas Liga`,
+                `Batch total: ${caughtList.length}/${results.length} caught · Total +${totalMedals} Medals & +${totalCoins} League Coins`,
+                `本次批量汇总：成功捕获 ${caughtList.length} / ${results.length} 只 · 合计 +${totalMedals} 联盟勋章 · +${totalCoins} 联盟币`
               );
               extra.appendChild(totalBox);
             }
@@ -453,12 +471,13 @@ G.HomesteadUI = (() => {
         closeIconBtn.disabled = false;
         finished = true;
 
+        const totalCoins = totalMedals * 10;
         const summary = document.createElement('div');
         summary.className = 'hs-medal-gain fail';
         summary.innerHTML = `<b>${L(
-          `Capturados 0/${results.length} · +${totalMedals} Medallas de la Liga`,
-          `Caught 0/${results.length} · +${totalMedals} League Medals`,
-          `批量结果：成功捕获 0 / ${results.length} 只 · 共获 +${totalMedals} 联盟勋章`
+          `Capturados 0/${results.length} · +${totalMedals} Medallas · +${totalCoins} Monedas Liga`,
+          `Caught 0/${results.length} · +${totalMedals} Medals · +${totalCoins} League Coins`,
+          `批量结果：成功捕获 0 / ${results.length} 只 · 共获 +${totalMedals} 联盟勋章 · +${totalCoins} 联盟币`
         )}</b>`;
         extra.appendChild(summary);
 

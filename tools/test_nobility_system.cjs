@@ -78,6 +78,22 @@ test('IV tier boundaries and cumulative medal rewards (50 fail; 200/400/900/3900
   assert.equal(G.Nobility.captureMedals(true, Array(8).fill(25)).total, 400);
   assert.equal(G.Nobility.captureMedals(true, Array(8).fill(29)).total, 900);
   assert.equal(G.Nobility.captureMedals(true, Array(8).fill(31)).total, 3900);
+
+  // Legendary (神兽 dex=150 Mewtwo, 383 Groudon) -> 5x medals & 10x league coins
+  const legCommon = G.Nobility.captureMedals(true, Array(8).fill(15), 150);
+  assert.equal(legCommon.speciesKind, 'legendary');
+  assert.equal(legCommon.speciesMult, 5);
+  assert.equal(legCommon.total, 1000);
+  assert.equal(legCommon.leagueCoins, 10000);
+  assert.equal(G.Nobility.captureMedals(true, Array(8).fill(31), 383).total, 19500);
+
+  // Mythical (幻兽 dex=151 Mew, 493 Arceus) -> 3x medals & 10x league coins
+  const mythEpic = G.Nobility.captureMedals(true, Array(8).fill(25), 151);
+  assert.equal(mythEpic.speciesKind, 'mythical');
+  assert.equal(mythEpic.speciesMult, 3);
+  assert.equal(mythEpic.total, 1200);
+  assert.equal(mythEpic.leagueCoins, 12000);
+  assert.equal(G.Nobility.captureMedals(true, Array(8).fill(31), 493).total, 11700);
 });
 
 test('Stun base probabilities scale multiplicatively and Boss requires 5s dwell with rest toast', () => {
@@ -104,29 +120,40 @@ test('Stun base probabilities scale multiplicatively and Boss requires 5s dwell 
   assert.equal(G.Capture.runTransferred().length, 2);
 });
 
-test('Homestead capture awards medals, rolls random IVs keeping max per stat, and levels up Nobility', () => {
+test('Homestead capture awards medals, 10x leagueCoins, rolls random IVs keeping max per stat, and levels up Nobility', () => {
   const { s, G } = setup();
   const save = G.DB.save;
-  save.pokeballs = { pokeball: 5, masterball: 1 };
+  save.leagueCoins = 0;
+  save.pokeballs = { pokeball: 5, masterball: 2 };
   save.owned[4] = { at: 1000, from: 'starter', iv: [25, 25, 25, 25, 25, 25, 25, 25] };
   const entry = G.Homestead.add({ id: 'hs-1', dex: 4, shiny: false, cat: 'normal' }, save);
-  // Force pokeball fail -> +50 medals -> lv1 (need 50) levels to lv2
+  // Force pokeball fail -> +50 medals -> +500 leagueCoins -> lv1 (need 50) levels to lv2
   s.random([0.99]);
   const failRes = G.Homestead.attempt(entry.id, 'pokeball', save);
   assert.equal(failRes.caught, false);
   assert.equal(failRes.medals.total, 50);
+  assert.equal(save.leagueCoins, 500);
   assert.equal(save.nobility.level, 2);
   assert.equal(save.nobility.xp, 0);
 
-  // Force Master Ball mythic roll (all 31) -> +3900 medals + IV max merge
+  // Force Master Ball mythic roll (all 31) -> +3900 medals + 39000 leagueCoins + IV max merge
   const entry2 = G.Homestead.add({ id: 'hs-2', dex: 4, shiny: false, cat: 'boss' }, save);
   s.Math.random = () => 0.9999; // all 31
   const winRes = G.Homestead.attempt(entry2.id, 'masterball', save);
   assert.equal(winRes.caught, true);
   assert.equal(winRes.ivTier.id, 'mythic');
   assert.equal(winRes.medals.total, 3900);
+  assert.equal(save.leagueCoins, 39500);
   assert.deepEqual(save.owned[4].iv, [31, 31, 31, 31, 31, 31, 31, 31]);
   assert.ok(save.nobility.level >= 10);
+
+  // Capture Legendary (dex=150 Mewtwo) with all-31 IV -> 3900 * 5 = 19500 medals + 195000 leagueCoins
+  const entryLeg = G.Homestead.add({ id: 'hs-leg', dex: 150, shiny: false, cat: 'boss' }, save);
+  s.Math.random = () => 0.9999;
+  const legRes = G.Homestead.attempt(entryLeg.id, 'masterball', save);
+  assert.equal(legRes.caught, true);
+  assert.equal(legRes.medals.total, 19500);
+  assert.equal(save.leagueCoins, 39500 + 195000);
 });
 
 test('Daily Mailbox grants level-scaled Poké Balls once per day and Namecard unlocks Nobility titles at Lv.40+', () => {

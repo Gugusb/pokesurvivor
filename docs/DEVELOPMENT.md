@@ -59,6 +59,12 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.114 — 2026-12-03
+
+- **神兽/幻兽联盟勋章 ×5/×3 倍率与联盟币 ×10 联动**：
+  - **神兽与幻兽识别倍率**（`js/systems/nobility.js`、`js/systems/capture.js`）：`G.Nobility` 新增 `MYTHICAL_DEX`（21 只幻之宝可梦）及 `speciesKind` / `speciesMedalMult` 判定；捕获神兽（`leg: true` 且非幻兽）时 `captureMedals` 结算联盟勋章 ×5，捕获幻兽时 ×3。
+  - **联盟币 ×10 发放**（`js/systems/nobility.js`、`js/ui/homestead-ui.js`、`js/ui/nobility-ui.js`）：`G.Nobility.addMedals` 每次发放 `gain` 联盟勋章时同步向 `save.leagueCoins` 累加 `gain * 10`（受 `1e8` 上限保护），家园单只/十连结算框与爵位说明同步展示勋章倍率及联动获得的联盟币并即时刷新顶栏。
+
 ### v0.43.0-alpha.113 — 2026-12-03
 
 - **十连捕获逐只展示成功结算与移除重播／演示按钮**：
