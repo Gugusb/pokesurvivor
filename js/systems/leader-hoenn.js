@@ -87,6 +87,11 @@ G.LeaderHoenn=(()=>{
   if(a.soundRange&&tag(m,'sound'))n.life*=a.soundRange;
   if(a.rockArea&&m.type==='rock')n.radius=(n.radius||30)*a.rockArea;
   if(a.area&&['aura','nova','meteor','trail','mine'].includes(m.kind))n.radius=(n.radius||30)*a.area;
+  if(a.desolate&&p===captain()&&['aura','nova','bloom'].includes(m.kind)){
+   if(n.radius!=null)n.radius*=2;
+   if(n.size!=null)n.size*=2;
+   if(n.kind==='nova'){if(n.speed!=null)n.speed*=2;n.visualScale=(n.visualScale||n.bondVisualScale||(m.size>=8?1.5:1))*2;}
+  }
   if(a.rangedSpeed&&['projectile','cone','beam'].includes(m.kind))n.speed=(n.speed||300)*a.rangedSpeed;
   if(a.heavyRange&&['melee','dash'].includes(m.kind))n.radius*=a.heavyRange;
   if(a.punchStep&&tag(m,'punch'))n.radius+=a.punchStep;
@@ -123,7 +128,7 @@ G.LeaderHoenn=(()=>{
   if(a.noLeech&&e.types.some(t=>t==='poison')||a.snakeDamage&&[23,24,95,208,336,350,384].includes(e.dex))n*=a.snakeDamage||1;
   if(a.marvel&&m.type==='water'&&u.beautyDone)n*=1.6;
   if(a.primalSea&&m.type==='water')n*=2/Math.max(.1,G.Weather.mult('water'));
-  if(a.desolate&&['fire','ground'].includes(m.type))n*=1.8/Math.max(.1,G.Weather.mult(m.type));
+  if(a.desolate&&m.type==='fire')n/=Math.max(.1,G.Weather.mult('fire'));
   if(a.burnGround&&m.type==='ground'&&e.burn>0)n*=a.burnGround;
   if(a.banFire&&m.type==='fire'||a.banWater&&m.type==='water')return 0;
   if(a.rolling&&m.kind==='dash')n*=1+Math.min(5,b.roll||0)*a.rolling;
@@ -330,6 +335,7 @@ G.LeaderHoenn=(()=>{
  wrap('critMultiplier',(old,p,m)=>old(p,m)+(has(p)&&f().pearlBranch&&captain().dex===367&&m?.kind==='melee'?.5:0));
  if(G.BossCombat){const oldLeech=G.BossCombat.leech;G.BossCombat.leech=(e,...args)=>{if(!active()||!f().ooze)return oldLeech(e,...args);const before=e.hp,result=oldLeech(e,...args),healed=Math.max(0,e.hp-before);e.hp=before;if(healed)direct(captain(),e,healed,'poison');return 0;};}
  wrap('enemyTick',(old,e,dt)=>{old(e,dt);if(!active())return;if(f().noEnemyWeather&&e.weatherAttackBuff)e.weatherAttackBuff=1;});
+ const burnShieldMultiplier=owner=>(!active()||owner&&!Z.team(owner))?1:(f().burnShield||1);
  const effectChance=(p,chance)=>has(p)?Math.min(1,chance*(f().serene||1)):chance;
- return {effectChance,typeFactor,xp,weatherImmune,active,has,root,f,s,q,now,t,zOn,proc,burst,teamHeal,cleanse,fraction,tag,status,poisonHeal,canCast,floating,knockImmune,guts,move,factor,wrap,weatherType,beauty};
+ return {effectChance,burnShieldMultiplier,typeFactor,xp,weatherImmune,active,has,root,f,s,q,now,t,zOn,proc,burst,teamHeal,cleanse,fraction,tag,status,poisonHeal,canCast,floating,knockImmune,guts,move,factor,wrap,weatherType,beauty};
 })();

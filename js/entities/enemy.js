@@ -358,7 +358,7 @@
       if (this.slowT > 0) { this.slowT -= dt; if (this.slowT <= 0) this.slow = 0; }
       if (this.burn > 0) {
         this.burnT -= dt; this.burnTick -= dt;
-        if (this.burnTick <= 0) { this.burnTick = 0.5; this.hurt(1.6 * this.burn * (1 + pl.level * 0.06), '#ff9a4d', 0, 0, 0, null, this.burnOwner,{typeBondSecondary:true,typeBondDot:true,...(G.LeaderUnova?.has(this.burnOwner)?{unovaBurnDot:true,type:'fire'}:{})}); }
+        if (this.burnTick <= 0) { this.burnTick = 0.5; this.hurt(1.6 * this.burn * (1 + pl.level * 0.06), '#ff9a4d', 0, 0, 0, null, this.burnOwner,{typeBondSecondary:true,typeBondDot:true,burnDot:true,...(G.LeaderUnova?.has(this.burnOwner)?{unovaBurnDot:true,type:'fire'}:{})}); }
         if (this.burnT <= 0) this.burn = 0;
       }
       if (this.poison > 0) {

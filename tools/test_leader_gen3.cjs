@@ -18,3 +18,28 @@ test('manual form priority, poison conversion and explicit move mapping use comb
 
 
 test('temporary Titan pillars use World queries, block movement and expire without surviving a new battle',()=>{const {G,p}=setup(377);G.LeaderHoenn.addRock(p.x+200,p.y,5);assert.equal(G.World.isFree(p.x+200,p.y,5),false);const rock=G.World.propsInCircle(p.x+200,p.y,30).find(r=>r.hoennRock);assert.ok(rock);p.hp=p.maxHp*.5;const before=p.hp;G.World.damageProp(rock,100);assert.ok(p.hp>before);assert.equal(G.World.isFree(p.x+200,p.y,5),true);G.LeaderHoenn.addRock(p.x+300,p.y,5);G.LeaderAbilities.tick(6);assert.equal(G.World.isFree(p.x+300,p.y,5),true);});
+
+test('Groudon #383 drops elemental bonus, doubles own bloom splash range, and Lv.5 boosts burn vs Innate Shield by 200%',()=>{
+ const x=setup(383),{G,p}=x;x.load('js/systems/boss-combat.js');
+ G.Difficulty=Object.assign({},G.Difficulty,{current:4,factors:G.Difficulty?.factors||(()=>({hp:1,dmg:1,spd:1}))});G.Weather.mult=type=>type==='fire'?1.5:1;
+ const ally=x.player(25);x.players=[p,ally];
+ const fireM={id:'ember',kind:'projectile',type:'fire',dmg:20},groundM={id:'dig',kind:'melee',type:'ground',dmg:20,radius:60};
+ const foe=x.enemy();foe.types=['normal'];foe.burn=0;
+ // Base trait removes both +80% and Sun Fire elemental boosts cleanly.
+ assert.ok(Math.abs(G.LeaderAbilities.outgoing(p,foe,{type:'fire'})*G.Weather.mult('fire')-1)<1e-6);
+ assert.equal(G.LeaderAbilities.outgoing(p,foe,{type:'ground'}),1);
+ // Own Bloom (aura & nova) gets 2x (+100%) splash range; squadmate Bloom stays 1x.
+ const auraM={id:'giga-drain',kind:'aura',type:'grass',radius:80};
+ assert.equal(G.LeaderAbilities.move(p,auraM).radius,160);
+ assert.equal(G.LeaderAbilities.move(ally,auraM).radius,80);
+ const novaM={id:'pollen-puff',kind:'nova',type:'bug',speed:200,size:7};
+ const gNova=G.LeaderAbilities.move(p,novaM),aNova=G.LeaderAbilities.move(ally,novaM);
+ assert.equal(gNova.speed,400);assert.equal(gNova.size,14);assert.equal(aNova.speed,200);assert.equal(aNova.size,7);
+ const boss=x.enemy();boss.boss=true;boss.types=['normal'];boss.burnOwner=p;boss.innateShield={max:100,hp:100,state:'active',stunT:0,charge:0};
+ G.Expedition.run.trainerLevel=1;
+ G.BossCombat.damage(boss,10,{typeBondSecondary:true,typeBondDot:true,burnDot:true});
+ assert.equal(boss.innateShield.hp,99);
+ G.Expedition.run.trainerLevel=8;foe.burn=1;assert.equal(G.LeaderAbilities.outgoing(p,foe,groundM),1.5);
+ G.BossCombat.damage(boss,10,{typeBondSecondary:true,typeBondDot:true,burnDot:true});
+ assert.equal(boss.innateShield.hp,96);
+});

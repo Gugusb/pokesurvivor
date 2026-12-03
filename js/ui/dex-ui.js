@@ -1137,8 +1137,8 @@ G.DexUI = (() => {
 
       const rows = [
         { badge: 'Z', cls: '', title: L('Z Activo', 'Manual Z', '主动 Z 招式') + (zUnlocked ? '' : ' · ' + L('Requiere medalla', 'Medal unlocks', '需家族勋章')), text: actLines[0] || '' },
-        { badge: 'Lv5', cls: 'lv', title: L('Avance I (Nv.5)', 'Advance I (Lv.5)', '进阶 I（训练家 5 级）'), text: fiveLines[0] || '' },
-        { badge: 'Lv8', cls: 'lv', title: L('Avance II (Nv.8)', 'Advance II (Lv.8)', '进阶 II（训练家 8 级）'), text: eightLines[0] || '' }
+        { badge: 'Lv5', cls: 'lv', title: L('Avance I (Nv.5)', 'Advance I (Lv.5)', '进阶 I（训练家 5 级）'), text: fiveLines.join(' ') },
+        { badge: 'Lv8', cls: 'lv', title: L('Avance II (Nv.8)', 'Advance II (Lv.8)', '进阶 II（训练家 8 级）'), text: eightLines.join(' ') }
       ];
       for (const r of rows) {
         if (!r.text) continue;

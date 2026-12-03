@@ -150,7 +150,7 @@ G.TypeBonds=(()=>{
       while(d.tick<=1e-8&&!e.dead){d.tick+=1;let amount;
         if(d.type==='dark')amount=key==='fear'?e.hp*G.TypeBondDefs.interpolate([.02,.04,.05],state('dark').level)*((e.boss||e.legend)? .25:1):base('dark')*G.TypeBondDefs.interpolate(key==='poison'?[.1,.2,.3]:[.35,.8,1.5],state('dark').level)*(key==='poison'?d.n:1);
         else amount=key==='fear'?e.hp*value(d.type,'drain')*((e.boss||e.legend)? .25:1):base(d.type)*value(d.type,'dot')*(key==='poison'?d.n:1);
-        deal(e,amount,d.p,d.type,{typeBondDot:true,typeBondFraction:key==='fear'});
+        deal(e,amount,d.p,d.type,{typeBondDot:true,typeBondFraction:key==='fear',...(key==='ignite'?{burnDot:true}:{})});
       }
       d.left=remaining;
     }

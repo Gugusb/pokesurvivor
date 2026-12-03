@@ -61,7 +61,8 @@ G.BossCombat = (() => {
         const typeMult = attack?.type && G.Types ? G.Types.mult(attack.type, e.types) : 1;
         if (typeMult <= 1.05) amount *= 0.4;
         const bloomMult = (attack?.kind === 'nova' || attack?.kind === 'aura' || G.SquadBonds?.group?.(attack?.kind) === 'bloom') ? 2.5 : 1;
-        is.hp = Math.max(0, is.hp - typeMult * bloomMult);
+        const burnMult = attack?.burnDot ? (G.LeaderHoenn?.burnShieldMultiplier?.(e.burnOwner || e.lastAttacker) || 1) : 1;
+        is.hp = Math.max(0, is.hp - typeMult * bloomMult * burnMult);
         if (is.hp <= 0) {
           is.hp = 0; is.state = 'stunned'; is.stunT = 8; is.charge = 0;
           e.classStunT = Math.max(e.classStunT || 0, 8);

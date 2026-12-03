@@ -59,6 +59,16 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.107 — 2026-12-03
+
+- **固拉多（#383）队长特性调整与 Lv.5 灼烧破盾强化**：
+  - `js/systems/leader-hoenn.js`：移除固拉多 `desolate` 基础被动中火/地面属性 +80% 增伤（以及大日照自带的火属性天气增伤倍率），保留永久大日照与每 0.5 秒全场灼烧；在 `move(p, m)` 中新增仅对固拉多队长自身（`p === captain()`）生效的绽放类技能（`aura`、`nova`、`bloom`）溅射范围 `+100%`（`radius` / `size` / `nova` 的 `speed` 与 `visualScale` ×2）；导出 `burnShieldMultiplier(owner)`（在 `five` 激活后返回 `burnShield: 3`）。
+  - `js/entities/enemy.js`、`js/systems/abilities.js`、`js/systems/type-bonds.js`、`js/systems/boss-combat.js`：为常规灼烧、特性灼烧及火系羁绊燃尽（`ignite`）的 DOT 伤害统一标记 `burnDot: true`；`G.BossCombat.damage` 读取 `G.LeaderHoenn.burnShieldMultiplier(e.burnOwner || e.lastAttacker)`，使 Lv.5「焦土熔岩」下灼烧 DOT 对 Boss 生得护盾的削减倍率提升 +200%（3×）。
+  - `config/leader_abilities_gen3.json`、`tools/import_leader_gen3.cjs` & `js/ui/dex-ui.js`：更新 `#383` 固拉多 `five.hoenn.burnShield = 3`、`source.core`/`advances`、`description.zh` 及中英精简 `display` 展示文案（含「灼烧对生得护盾的削减量提高200%」），并在图鉴「概览」卡中完整拼接多行进阶描述避免截断第二条效果。
+- **验证与构建**：
+  - 在 `tools/test_leader_gen3.cjs` 新增固拉多 `#383` 单元测试（验证火/地属性增伤归 1、自身绽放翻倍而队友不变、Lv.5 下灼烧对 Boss 生得护盾造成 3× 削减），`tools/test_leader_gen3.cjs`（8/8）与 `tools/test_leader_descriptions.cjs`（1/1，覆盖全 9 世代 508 家族）全部通过。
+  - 更新 `js/data/changelog.js` 与 `js/data/lang-zh.js`，运行 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与 `git diff --check` 通过，并在本地 `http://127.0.0.1:8000/` 无头浏览器验证 `#383` 固拉多图鉴特性卡显示正常且零控制台报错。
+
 ### v0.43.0-alpha.106 — 2026-12-03
 
 - **GPU 负载持续偏高、精灵缓存回收与生得技能前期战斗性能优化**：
