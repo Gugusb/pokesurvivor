@@ -116,17 +116,38 @@ G.CaptureStage = (() => {
     ctx.closePath();
   }
 
-  // Pre-plan deterministic trajectory & particles from { success, seed } BEFORE frame 1.
-  // Draw shared early parameters first so { success: true, seed } and { success: false, seed }
-  // produce identical flight & Shake 1-2 sweeps (zero early tell!).
+  // Normalized cumulative distance S(u) in [0,1] for 0->100 wrapping gauge:
+  // Speed starts at normal (v0), accelerates to fast (vPeak at uPeak), then smoothly decelerates to 0 at u=1.
+  const GAUGE_U_PEAK = 0.34;
+  const GAUGE_V0 = 0.95;
+  const GAUGE_V_PEAK = 3.15;
+  const GAUGE_AREA_A = GAUGE_U_PEAK * (GAUGE_V0 + (2 / 3) * (GAUGE_V_PEAK - GAUGE_V0));
+  const GAUGE_AREA_B = (1 - GAUGE_U_PEAK) * GAUGE_V_PEAK * (8 / 15);
+  const GAUGE_TOTAL_AREA = GAUGE_AREA_A + GAUGE_AREA_B;
+
+  function gaugeSpeedStats(u) {
+    const c = clamp(u, 0, 1);
+    if (c <= GAUGE_U_PEAK) {
+      const s = c / GAUGE_U_PEAK;
+      const area = GAUGE_U_PEAK * (GAUGE_V0 * s + (GAUGE_V_PEAK - GAUGE_V0) * (s * s - (s * s * s) / 3));
+      const speed = GAUGE_V0 + (GAUGE_V_PEAK - GAUGE_V0) * s * (2 - s);
+      return { progress: area / GAUGE_TOTAL_AREA, speed };
+    }
+    const r = (c - GAUGE_U_PEAK) / (1 - GAUGE_U_PEAK);
+    const r2 = r * r;
+    const area = GAUGE_AREA_A + (1 - GAUGE_U_PEAK) * GAUGE_V_PEAK * (r - (2 / 3) * r2 * r + 0.2 * r2 * r2 * r);
+    const oneMinus = 1 - r2;
+    const speed = GAUGE_V_PEAK * oneMinus * oneMinus;
+    return { progress: clamp(area / GAUGE_TOTAL_AREA, 0, 1), speed };
+  }
+
+  // Pre-plan deterministic 0->100 wrapping roll & particles from { success, seed } BEFORE frame 1.
+  // Shared early parameters (arcSide, laps) are drawn BEFORE finalPos so win & lose share the exact same rhythm.
   function planTrajectory(success, seed, gaugeCfg = DEFAULT_CONFIG.gauge) {
     const rnd = mulberry32(seed);
     const { zoneStart, zoneEnd, safeMargin } = gaugeCfg;
     const arcSide = (rnd() > 0.5 ? 1 : -1) * (0.07 + rnd() * 0.04);
-    const w1 = 0.84 + (rnd() - 0.5) * 0.05;
-    const w2 = 0.22 + (rnd() - 0.5) * 0.05;
-    const grazePoint = rnd() > 0.5 ? (zoneStart - 0.035) : (zoneEnd + 0.035);
-    const w4 = 0.28 + rnd() * 0.08;
+    const laps = 5 + (rnd() > 0.5 ? 1 : 0);
 
     let finalPos;
     if (success) {
@@ -142,16 +163,15 @@ G.CaptureStage = (() => {
       }
     }
 
-    const waypoints = [
-      { t: 0.00, p: 0.12 },
-      { t: 0.18, p: w1 },
-      { t: 0.32, p: w2 },
-      { t: 0.50, p: grazePoint },
-      { t: 0.66, p: w4 },
-      { t: 0.84, p: lerp(w4, finalPos, 0.68) },
-      { t: 1.00, p: finalPos }
-    ];
-    return { success: !!success, seed: (Number(seed) || 12345) >>> 0, finalPos, waypoints, arcSide, rnd };
+    const totalDist = laps + finalPos;
+    const sampleAt = u => {
+      if (u <= 0) return 0;
+      if (u >= 1) return finalPos;
+      const dist = gaugeSpeedStats(u).progress * totalDist;
+      return dist - Math.floor(dist);
+    };
+
+    return { success: !!success, seed: (Number(seed) || 12345) >>> 0, finalPos, laps, totalDist, sampleAt, arcSide, rnd };
   }
 
   // ---------------- Web Audio 轻量合成音效 ----------------
@@ -407,18 +427,8 @@ G.CaptureStage = (() => {
     }
 
     function samplePointer(u) {
-      if (!lastPlan) return 0.12;
-      const pts = lastPlan.waypoints;
-      const clamped = clamp(u, 0, 1);
-      for (let i = 0; i < pts.length - 1; i++) {
-        const a = pts[i], b = pts[i + 1];
-        if (clamped <= b.t || i === pts.length - 2) {
-          const local = clamp((clamped - a.t) / Math.max(0.0001, b.t - a.t), 0, 1);
-          const eased = i === pts.length - 2 ? easeOutQuint(local) : easeInOutCubic(local);
-          return lerp(a.p, b.p, eased);
-        }
-      }
-      return lastPlan.finalPos;
+      if (!lastPlan) return 0;
+      return lastPlan.sampleAt(u);
     }
 
     function spawnHitBurst(x, y, rnd, reduced) {
@@ -1078,6 +1088,24 @@ G.CaptureStage = (() => {
         return;
       }
 
+      // After capture succeeds: Pokémon materializes happily & plays its live Idle animation!
+      if ((phase === 'successBurst' && phaseT >= D.successBurst * 0.44) || (phase === 'done' && currentSuccess)) {
+        if (phase === 'done') {
+          const bob = Math.sin(sceneClock * 2.9) * (compact ? 1.3 : 2.1);
+          drawShadow(rest.x, rest.y + 4, shadowRx, shadowRy, 0.35);
+          drawPokemonStamp(rest.x, rest.y + bob, 1, 1, 0, 0, 1);
+          return;
+        }
+        const u = clamp((phaseT - D.successBurst * 0.44) / (D.successBurst * 0.56), 0, 1);
+        const pop = easeOutBack(clamp(u / 0.65, 0, 1), 1.5);
+        const sc = lerp(0.28, 1, pop);
+        const hop = u < 0.65 ? Math.sin((u / 0.65) * Math.PI) * (compact ? 10 : 18) : 0;
+        const emix = clamp(1 - u * 1.8, 0, 1);
+        drawShadow(rest.x, rest.y + 4, shadowRx * clamp(sc, 0.3, 1.05), shadowRy, 0.34);
+        drawPokemonStamp(rest.x, rest.y - hop, sc, sc, 0, emix, 1, 'rgba(134, 239, 172, 0.82)');
+        return;
+      }
+
       if (phase === 'failBreak' || (phase === 'done' && !currentSuccess)) {
         const ground = getBallGroundPos();
         if (phase === 'done') {
@@ -1362,8 +1390,17 @@ G.CaptureStage = (() => {
         const aura = phase === 'successLock'
           ? easeOutCubic(clamp(phaseT / D.successLock, 0, 1))
           : 0.72 + 0.22 * Math.sin(sceneClock * 3.5);
-        drawShadow(ground.x, ground.y + baseR * 0.92, baseR * 1.05, baseR * 0.32, 0.42);
-        drawPokeball(ground.x, ground.y, baseR, { buttonLit: 1, auraGlow: aura });
+        // Gently slide the glowing Poké Ball slightly forward-right once the Pokémon returns to idle on stage
+        let shiftT = 0;
+        if (phase === 'done') shiftT = 1;
+        else if (phase === 'successBurst' && phaseT > D.successBurst * 0.40) {
+          shiftT = easeInOutCubic(clamp((phaseT - D.successBurst * 0.40) / (D.successBurst * 0.45), 0, 1));
+        }
+        const bx = lerp(ground.x, ground.x + (compact ? 22 : 38), shiftT);
+        const by = lerp(ground.y, ground.y + (compact ? 3 : 6), shiftT);
+        const br = baseR * lerp(1, 0.84, shiftT);
+        drawShadow(bx, by + br * 0.92, br * 1.05, br * 0.32, 0.42);
+        drawPokeball(bx, by, br, { buttonLit: 1, auraGlow: aura });
         return;
       }
 
@@ -1464,9 +1501,23 @@ G.CaptureStage = (() => {
         ctx.stroke();
       }
 
-      // Pointer position (strictly pre-planned, NO mid-sweep false win)
-      const ptrNorm = samplePointer(gaugeTimelineProgress());
+      // Pointer position: unidirectional 0->100 wrapping roll (normal -> fast -> slow stop)
+      const gProg = gaugeTimelineProgress();
+      const ptrNorm = samplePointer(gProg);
       const px = x0 + ptrNorm * Gpos.w;
+
+      // Subtle motion streak behind pointer proportional to instantaneous speed during active sweep
+      if (gProg > 0 && gProg < 0.98 && !lockedWin && phase !== 'failShake' && phase !== 'failBreak') {
+        const spd = gaugeSpeedStats(gProg).speed;
+        const tailW = Math.min(px - x0, spd * (compact ? 6 : 11));
+        if (tailW > 1.5) {
+          const tg = ctx.createLinearGradient(px - tailW, 0, px, 0);
+          tg.addColorStop(0, 'rgba(254, 240, 138, 0)');
+          tg.addColorStop(1, 'rgba(254, 240, 138, 0.48)');
+          ctx.fillStyle = tg;
+          ctx.fillRect(px - tailW, y0 + 1, tailW, Gpos.h - 2);
+        }
+      }
 
       // Pointer glow & diamond needle
       const ptrColor = lockedWin ? '#4ade80' : (phase === 'failShake' || phase === 'failBreak') ? '#fda4af' : C.pointer;
@@ -1551,7 +1602,7 @@ G.CaptureStage = (() => {
       if (showSuccessText || showFailText) {
         const rawT = showSuccessText ? phaseT : (phase === 'done' ? 1 : phaseT - 0.28);
         const pop = phase === 'done' && rawT > 0.4 ? 1 : easeOutBack(clamp(rawT / 0.34, 0, 1), 1.85);
-        const bannerY = showSuccessText ? height * (compact ? 0.23 : 0.22) : height * (compact ? 0.16 : 0.15);
+        const bannerY = height * (compact ? 0.15 : 0.14);
         const text = showSuccessText
           ? L('¡Capturado!', 'Caught!', '捕捉成功！')
           : L('¡Casi lo logras!', 'So close!', '差一点就成功了！');
@@ -1851,6 +1902,7 @@ G.CaptureStage = (() => {
   return {
     DEFAULT_CONFIG,
     mulberry32,
+    gaugeSpeedStats,
     planTrajectory,
     audio: CaptureAudio,
     prefersReducedMotion,

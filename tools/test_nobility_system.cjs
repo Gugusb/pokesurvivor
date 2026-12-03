@@ -179,9 +179,18 @@ test('Daily Mailbox grants level-scaled Poké Balls once per day and Namecard un
   assert.equal(blocked.profile.title, '');
 });
 
-test('CaptureStage separates result from animation, is seed-deterministic, and hides outcome in early sweeps', () => {
+test('CaptureStage 0->100 wrapping gauge accelerates then slows to stop, separates result, and is deterministic', () => {
   const { G } = setup();
   const { zoneStart, zoneEnd } = G.CaptureStage.DEFAULT_CONFIG.gauge;
+
+  // Verify speed curve: normal at u=0 -> faster at peak (u=0.34) -> slows to 0 at u=1
+  const s0 = G.CaptureStage.gaugeSpeedStats(0);
+  const sPeak = G.CaptureStage.gaugeSpeedStats(0.34);
+  const sLate = G.CaptureStage.gaugeSpeedStats(0.85);
+  const sEnd = G.CaptureStage.gaugeSpeedStats(1);
+  assert.ok(s0.speed > 0 && sPeak.speed > s0.speed * 2, 'Gauge accelerates from normal to fast');
+  assert.ok(sLate.speed < s0.speed && sEnd.speed === 0, 'Gauge decelerates smoothly to zero at stop');
+
   for (let i = 1; i <= 200; i++) {
     const seed = i * 977;
     const winA = G.CaptureStage.planTrajectory(true, seed);
@@ -191,15 +200,23 @@ test('CaptureStage separates result from animation, is seed-deterministic, and h
     // Deterministic replay for identical seed
     assert.equal(winA.finalPos, winB.finalPos);
     assert.equal(winA.arcSide, winB.arcSide);
+    assert.equal(winA.laps, lose.laps);
+    assert.equal(winA.arcSide, lose.arcSide);
 
-    // Strict zone enforcement
+    // Strict zone enforcement & exact endpoint
+    assert.equal(winA.sampleAt(1), winA.finalPos);
+    assert.equal(lose.sampleAt(1), lose.finalPos);
     assert.ok(winA.finalPos > zoneStart && winA.finalPos < zoneEnd, `win finalPos ${winA.finalPos} must be inside (${zoneStart}, ${zoneEnd})`);
     assert.ok(lose.finalPos < zoneStart || lose.finalPos > zoneEnd, `lose finalPos ${lose.finalPos} must be outside [${zoneStart}, ${zoneEnd}]`);
 
-    // Early phases (flight arc + waypoints 0..4 up to Shake 3) are 100% identical between win and lose
-    assert.equal(winA.arcSide, lose.arcSide);
-    for (let k = 0; k <= 4; k++) {
-      assert.equal(winA.waypoints[k].p, lose.waypoints[k].p);
+    // Unidirectional 0->1 wrapping check across 50 steps (only wraps downward when crossing 1->0)
+    let wraps = 0;
+    let prev = winA.sampleAt(0);
+    for (let step = 1; step <= 50; step++) {
+      const cur = winA.sampleAt(step / 50);
+      if (cur < prev - 1e-6) wraps++;
+      prev = cur;
     }
+    assert.equal(wraps, winA.laps, 'Pointer wraps 0->100 exact lap count');
   }
 });

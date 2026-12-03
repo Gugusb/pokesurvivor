@@ -216,19 +216,27 @@ G.HomesteadUI = (() => {
           }
 
           if (Array.isArray(res.iv) && res.iv.length === 8) {
-            const labels = G.I18n?.lang === 'zh'
-              ? ['生命', '攻击', '防御', '特攻', '特防', '速度', '暴击', '射程']
-              : G.I18n?.lang === 'en'
-                ? ['HP', 'ATK', 'DEF', 'SPA', 'SPD', 'SPE', 'CRIT', 'RNG']
-                : ['PS', 'ATQ', 'DEF', 'AT.E', 'DF.E', 'VEL', 'CRIT', 'ALC'];
+            // Match Pokédex (dex-ui.js & progression-mon.js) exact IV mapping:
+            // iv[0]=HP, iv[1]=ATK, iv[3]=SPA, iv[4]=DEF, iv[5]=SPD, iv[2]=SPE, iv[6]=AGI, iv[7]=STA
+            const statDefs = [
+              { idx: 0, zh: '生命', en: 'HP', es: 'PS' },
+              { idx: 1, zh: '物攻', en: 'ATK', es: 'AT.F' },
+              { idx: 3, zh: '特攻', en: 'SPA', es: 'AT.E' },
+              { idx: 4, zh: '物防', en: 'DEF', es: 'DF.F' },
+              { idx: 5, zh: '特防', en: 'SPD', es: 'DF.E' },
+              { idx: 2, zh: '速度', en: 'SPE', es: 'VEL' },
+              { idx: 6, zh: '敏捷', en: 'AGI', es: 'AGI' },
+              { idx: 7, zh: '耐力', en: 'STA', es: 'RES' }
+            ];
             const ivGrid = document.createElement('div');
             ivGrid.className = 'hs-iv-grid';
-            res.iv.forEach((v, idx) => {
+            for (const st of statDefs) {
+              const v = res.iv[st.idx];
               const cell = document.createElement('div');
-              cell.className = 'hs-iv-cell' + (v >= 30 ? ' max' : '') + (res.grant?.ivRaised?.includes(idx) ? ' up' : '');
-              cell.innerHTML = `<small>${labels[idx]}</small><b>${v}</b>`;
+              cell.className = 'hs-iv-cell' + (v >= 30 ? ' max' : '') + (res.grant?.ivRaised?.includes(st.idx) ? ' up' : '');
+              cell.innerHTML = `<small>${st[lang] || st.zh}</small><b>${v}</b>`;
               ivGrid.appendChild(cell);
-            });
+            }
             extra.appendChild(ivGrid);
           }
         } else {
