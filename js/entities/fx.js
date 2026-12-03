@@ -177,7 +177,7 @@ G.FX = (() => {
     ctx.translate(snap(b.x), snap(b.y));
     ctx.rotate(a);
     ctx.globalAlpha = step(k);
-    const seg = PX * 2, now = performance.now() / 1000;
+    const seg = PX * 4, now = performance.now() / 1000;
     const from = Math.max(0, Math.floor((b.from || 0) / seg) * seg);
 
     if (b.shape === 'lightning') {
@@ -219,7 +219,8 @@ G.FX = (() => {
     const P = G.VFX.PAL[s.pal] || G.VFX.PAL.normal;
     const half = Math.min(s.arc, 6.2832) / 2;
     const r = s.radius * (0.72 + 0.28 * (1 - k));
-    const n = Math.max(8, Math.ceil(r * half * 2 / PX));
+    const stepArc = PX * 2;
+    const n = Math.max(6, Math.min(72, Math.ceil(r * half * 2 / stepArc)));
     const layers = s.zFx ? [1, 0.86, 0.72] : [1];
     for (let li = 0; li < layers.length; li++) {
       const rrBase = r * layers[li];
@@ -227,10 +228,10 @@ G.FX = (() => {
       for (let i = 0; i <= n; i++) {
         const u = i / n, a = s.angle - half + u * half * 2;
         const thick = Math.round(Math.sin(Math.PI * u) * (s.zFx ? 5 : 3) * k);
-        for (let j = (s.zFx ? -2 : -1); j <= thick; j++) {
+        for (let j = (s.zFx ? -2 : -1); j <= thick; j += 2) {
           const rr = rrBase - j * PX;
-          ctx.fillStyle = j < 0 ? P[j === -2 ? 0 : 1] : j === thick ? P[4] : j > thick / 2 ? P[3] : P[2];
-          ctx.fillRect(snap(s.x + Math.cos(a) * rr), snap(s.y + Math.sin(a) * rr), PX, PX);
+          ctx.fillStyle = j < 0 ? P[j === -2 ? 0 : 1] : j >= thick - 1 ? P[4] : j > thick / 2 ? P[3] : P[2];
+          ctx.fillRect(snap(s.x + Math.cos(a) * rr), snap(s.y + Math.sin(a) * rr), stepArc, stepArc);
         }
       }
     }
@@ -240,7 +241,7 @@ G.FX = (() => {
   function drawRing(ctx, r) {
     const k = r.t / r.life;
     const rad = G.U.lerp(r.r0, r.r1, k);
-    const n = Math.max(10, Math.ceil(rad * 6.2832 / (PX * 2)));
+    const n = Math.max(10, Math.min(72, Math.ceil(rad * 6.2832 / (PX * 3))));
     const size = r.width >= 4 ? PX * 2 : PX;
     ctx.globalAlpha = step(1 - k);
     ctx.fillStyle = r.color;
@@ -292,18 +293,23 @@ G.FX = (() => {
       });
     }
 
-    // Números de daño.
-    for (const t of texts) {
-      const k = 1 - t.t / t.life;
+    // Offset shadow fillText avoids per-frame strokeText path tessellation on damage numbers.
+    if (texts.length) {
       ctx.save();
-      ctx.globalAlpha = Math.min(1, k * 2.2);
-      ctx.font = (t.big ? '700 20px' : '700 13px') + ' Pixelify,"Segoe UI",sans-serif';
       ctx.textAlign = 'center';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0,0,0,.75)';
-      ctx.strokeText(t.s, t.x, t.y);
-      ctx.fillStyle = t.color;
-      ctx.fillText(t.s, t.x, t.y);
+      let lastBig = null;
+      for (const t of texts) {
+        const k = 1 - t.t / t.life;
+        if (lastBig !== !!t.big) {
+          lastBig = !!t.big;
+          ctx.font = (lastBig ? '700 20px' : '700 13px') + ' Pixelify,"Segoe UI",sans-serif';
+        }
+        ctx.globalAlpha = Math.min(1, k * 2.2);
+        ctx.fillStyle = 'rgba(0,0,0,.78)';
+        ctx.fillText(t.s, t.x + 1.5, t.y + 1.5);
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.s, t.x, t.y);
+      }
       ctx.restore();
     }
   }

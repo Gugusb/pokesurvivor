@@ -13,8 +13,7 @@
   padding: 60px 16px 32px;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 12, 24, .78);
-  backdrop-filter: blur(6px);
+  background: rgba(8, 12, 24, .90);
 }
 
 #scr-settings {
@@ -1205,8 +1204,7 @@
   padding: 60px 16px 32px;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 12, 24, .78);
-  backdrop-filter: blur(6px);
+  background: rgba(8, 12, 24, .90);
 }
 
 #scr-news .ui-hero    { --h1: #0ea5e9; --h2: #6366f1; }
@@ -1409,8 +1407,7 @@
 
 .league-overlay {
   padding: 20px 16px;
-  background: rgba(8, 12, 24, .80);
-  backdrop-filter: blur(7px);
+  background: rgba(8, 12, 24, .92);
 }
 
 .league-card {

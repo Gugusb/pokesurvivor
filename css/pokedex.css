@@ -4,8 +4,7 @@
   padding: 60px 16px 32px;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 12, 24, .78);
-  backdrop-filter: blur(6px);
+  background: rgba(8, 12, 24, .90);
 }
 
 #scr-dex .dex-frame {
@@ -273,13 +272,12 @@
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(16, 22, 38, .44);
+  background: rgba(16, 22, 38, .68);
   border: 1px solid rgba(255, 255, 255, .28);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
   text-shadow: none;
-  backdrop-filter: blur(4px);
 }
 
 .dex-own-pill.is-owned {
@@ -2308,11 +2306,10 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  background: rgba(15, 20, 36, .42);
+  background: rgba(15, 20, 36, .68);
   border: 1px solid rgba(255, 255, 255, .18);
   border-radius: 12px;
   padding: 9px 11px;
-  backdrop-filter: blur(4px);
 }
 
 .dex-catalog-kv small {

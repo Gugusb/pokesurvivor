@@ -138,17 +138,31 @@ G.Sprites = (() => {
     return m.a[name] || null;
   }
 
-  // Hojas en memoria como mucho. Antes no se soltaba ninguna: en partidas de
-  // más de una hora pasaban cientos de especies, se llenaba la memoria gráfica
-  // y la pantalla se quedaba en negro hasta que el navegador recargaba la página.
-  const MAX_SHEETS = 420, IDLE_MS = 25000;   // avoids thrashing active Faint/Attack sheets mid-wave
+  // Bounded LRU sheet cache; releasing old sheets also lets WeakMap whites/blacks/grays canvases GC.
+  const MAX_SHEETS = 220, IDLE_MS = 20000;
+  function dropEntry(k, s) {
+    sheets.delete(k);
+    if (s?.img) {
+      s.img.onload = s.img.onerror = null;
+      s.img.src = '';
+    }
+  }
   function evict(now) {
     const old = [...sheets].filter(([, s]) => now - s.at > IDLE_MS).sort((a, b) => a[1].at - b[1].at);
-    const drop = old.slice(0, Math.max(sheets.size - Math.floor(MAX_SHEETS * 0.75), 0));
-    for (const [k, s] of drop) {
-      sheets.delete(k);
-      s.img.onload = s.img.onerror = null;
-      s.img.src = '';                 // suelta la imagen decodificada
+    const drop = old.slice(0, Math.max(sheets.size - Math.floor(MAX_SHEETS * 0.72), 0));
+    for (const [k, s] of drop) dropEntry(k, s);
+  }
+  function trim(keepDexes = [], maxKeep = 40) {
+    const keep = new Set((keepDexes || []).filter(v => v != null).map(String));
+    const kept = [];
+    for (const [k, s] of [...sheets]) {
+      const dex = k.split('/')[0];
+      if (keep.has(dex)) { kept.push([k, s]); continue; }
+      dropEntry(k, s);
+    }
+    if (sheets.size > maxKeep) {
+      kept.sort((a, b) => a[1].at - b[1].at);
+      for (const [k, s] of kept.slice(0, sheets.size - maxKeep)) dropEntry(k, s);
     }
   }
 
@@ -178,10 +192,10 @@ G.Sprites = (() => {
 
   const ANIMS = ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint'];
 
-  /** Precarga todas las animaciones de esos Pokémon. */
-  function preload(dexes, timeout = 8000, shiny = false) {
+  /** Precarga todas (o un subconjunto) de las animaciones de esos Pokémon. */
+  function preload(dexes, timeout = 8000, shiny = false, anims = ANIMS) {
     const hs = [];
-    for (const d of dexes) for (const a of ANIMS) { const s = sheet(d, a, shiny); if (s) hs.push(s); }
+    for (const d of dexes) for (const a of anims) { const s = sheet(d, a, shiny); if (s) hs.push(s); }
     return new Promise(res => {
       const t0 = performance.now();
       (function check() {
@@ -333,6 +347,6 @@ G.Sprites = (() => {
     }
   }
 
-  return { PX, meta, themeColors, hasShiny, hovers, white, black, gray, animMeta, sheet, preload, dirFromAngle, bodyRadius, bodyHeight,
+  return { PX, meta, themeColors, hasShiny, hovers, white, black, gray, animMeta, sheet, preload, trim, dirFromAngle, bodyRadius, bodyHeight,
            drawShadow, Animator, ANIMS, get sheetCount() { return sheets.size; } };
 })();

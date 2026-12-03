@@ -40,6 +40,7 @@ G.MenuUI = (() => {
     const s = G.DB.save;
     const mon = G.DEX_BY[s.partner];
     const shiny = !!s.partnerShiny && G.DB.ownsShiny(mon.dex);
+    G.DexUI?.close?.();
     G.UI.chrome(true);
     G.UI.show('scr-menu');
     G.ExpeditionSave?.menu();G.LeagueRankUI?.menu();

@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.106 — 2026-12-03
+
+- **GPU 负载持续偏高、精灵缓存回收与生得技能前期战斗性能优化**：
+  - `js/entities/player.js`：移除 `Player.draw` 对队长与上阵队友每帧设置 `ctx.shadowColor` / `ctx.shadowBlur = 9` 导致的 GPU 离屏高斯模糊着色器开销，改为轻量的脚底青色光圈描边（0 模糊着色器）。
+  - `js/core/sprites.js`、`js/systems/expedition.js`、`js/systems/spawner.js`：将精灵图集 LRU 上限 `MAX_SHEETS` 从 `420` 降至 `220`（`IDLE_MS = 20000`），新增 `G.Sprites.trim(keepDexes, maxKeep)` 释放过时贴图（清空 `src` 以便浏览器回收 `WeakMap` 白色/灰色/黑色全表离屏画布与 GPU 纹理）；`G.Sprites.preload` 支持按动作子集预加载，野怪与常规敌人不再一次性预加载全部 7 张动作表；在退回主菜单（`Backdrop.restore()`）及战后缓存超 `140` 张时自动裁剪保留当前相关精灵，并在 `Expedition.reset()` / `DexUI.close()` 清理隐藏 DOM 中的大量节点与精灵 `<canvas>`。
+  - `js/game.js` & CSS（`css/dashboard-ui.css`、`css/pokedex.css`、`css/expedition.css`、`css/namecard.css`）：在非战斗远征页面（`state === 'journey'`）与主菜单被全屏子页面遮挡时彻底跳过底层主画布绘制；主菜单 `Backdrop.render` 节流至 `30 FPS`；缓存 `hurtEdge` 与雾天 `fogG` 径向渐变（不再每帧重建）；移除全屏弹层/工具栏的实时 `backdrop-filter: blur(...)` 合成开销。
+  - `js/entities/fx.js`：优化生得技能高并发特效渲染——`drawBeam` 分段步进翻倍、`drawSlash` 与 `drawRing` 使用 `2×` 图元并收敛上限、伤害飘字用双次偏移 `fillText` 替代高开销的矢量路径 `strokeText`。
+- **验证与构建**：
+  - 新增 `tools/test_gpu_perf_guards.cjs` 并通过全部断言；复跑 `tools/test_squad_drag_perf.cjs` 与 `tools/test_squad_traits.cjs`（15/15）均通过。
+  - 实机无头 Edge 基准对比（`1280×800`）：主界面 `drawImageCalls` 从 `14,198` 降至 `3,496`（-75.4%）、`ScriptSec` 从 `0.369s` 降至 `0.157s`；远征日程界面底层渲染 `drawImageCalls` 从 `16,224` 与 `shadowBlurDraws` `312` 均降至 `0`。
+  - 更新 `js/data/changelog.js` 与 `js/data/lang-zh.js`，重新运行 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过；通过浏览器实测 `http://127.0.0.1:8000/` 完成「主菜单 -> 远征精英战斗 -> 暂停保存返回主菜单 -> 打开图鉴（966 图鉴页签与精灵正常加载） -> 返回主菜单」全流程，视觉与功能正常且零控制台/页面报错。
+
 ### v0.43.0-alpha.105 — 2026-12-03
 
 - **队伍管理界面与卡片拖拽性能优化**：

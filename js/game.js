@@ -50,7 +50,7 @@ G.Game = (() => {
     w = cv.clientWidth; h = cv.clientHeight;
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
-    G.Camera.resize(w, h, dpr);
+    G.Camera.resize(w, h, dpr); fogG = null;
   }
 
   /** Pausa sola (sólo en solitario: en grupo los demás siguen). */
@@ -752,16 +752,21 @@ G.Game = (() => {
 
   let frameDt = 0, speedK = 1, runSpeed = 1, speedBonus = 0, hitStopUntil = 0;
   function hitStop(duration=35){if(state==='playing'&&!G.Settings.get('calm'))hitStopUntil=Math.max(hitStopUntil,performance.now()+Math.max(0,Math.min(35,duration)));}
+  let hurtGrad = null, fogW = 0, fogH = 0, fogG = null;
   function hurtEdge(){
     if(state!=='playing'||!pl||pl.dead||!(pl.maxHp>0)||pl.hp>=pl.maxHp*.5)return;
     const severity=Math.max(0,Math.min(1,1-pl.hp/(pl.maxHp*.5))),calm=G.Settings.get('calm');
     const pulse=calm?0:.5+.5*Math.sin(performance.now()/1000*Math.PI*2);
     const alpha=(.08+.25*severity)* (calm?.35:.65+.35*pulse);
-    // Elipse de pantalla: el aviso llega a los cuatro bordes también en vertical.
+    if (!hurtGrad) {
+      hurtGrad = ctx.createRadialGradient(0, 0, .2, 0, 0, 1);
+      hurtGrad.addColorStop(0, 'rgba(180,0,24,0)');
+      hurtGrad.addColorStop(.72, 'rgba(180,0,24,0)');
+      hurtGrad.addColorStop(1, 'rgba(220,0,35,1)');
+    }
     ctx.save();ctx.translate(w/2,h/2);ctx.scale(w/2,h/2);
-    const g=ctx.createRadialGradient(0,0,.2,0,0,1);
-    g.addColorStop(0,'rgba(180,0,24,0)');g.addColorStop(.72,'rgba(180,0,24,0)');g.addColorStop(1,`rgba(220,0,35,${alpha})`);
-    ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+    ctx.globalAlpha=alpha;
+    ctx.fillStyle=hurtGrad;ctx.fillRect(-1,-1,2,2);ctx.restore();
   }
   let fpsShown = 60, fpsAcc = 0, fpsN = 0;
   // El siguiente fotograma se pide ANTES de nada: si algo falla a mitad, el
@@ -815,8 +820,12 @@ G.Game = (() => {
     if (G.Coop.active && pl && state !== 'ui' && state !== 'over') G.Coop.tick(networkDt);
 
     // En cooperativo la pausa del golpe sólo retiene la imagen, nunca la simulación ni la red.
-    // Skip expensive full-screen canvas/backdrop rendering while #scr-squad fills the viewport.
-    if (!G.SquadUI?.isOpen?.()) {
+    const menuCovered = state === 'ui' && (
+      ['scr-dex','scr-upgrades','scr-gacha','scr-exchange','scr-goals','scr-offline','scr-nursery','scr-friends','scr-rank','scr-settings','scr-mod','scr-journey'].some(G.UI.isOpen)
+      || !!document.querySelector?.('.nc-overlay:not(.hidden),.league-overlay:not(.hidden)')
+    );
+    const journeyOverlay = state === 'journey' && G.Expedition?.active && !G.Expedition.inCombat;
+    if (!G.SquadUI?.isOpen?.() && !journeyOverlay && !menuCovered) {
       if (pl && state !== 'ui') {if(!stopped||!G.Coop.active)render();} else Backdrop.render(ctx,w,h,dpr,Math.min(1/30,real));
     }
     G.UI.tick(Math.min(1/30,real));G.ExpeditionDamage?.tick();
@@ -1001,11 +1010,17 @@ G.Game = (() => {
     // Niebla: la viñeta se cierra un poco (sin tapar el centro).
     const fog = G.Weather.vignette;
     if (fog > 0) {
-      const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.max(w, h) * 0.62);
-      g.addColorStop(0, 'rgba(200,205,220,0)');
-      g.addColorStop(1, `rgba(200,205,220,${0.45 * fog})`);
-      ctx.fillStyle = g;
+      if (fogW !== w || fogH !== h || !fogG) {
+        fogW = w; fogH = h;
+        fogG = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.max(w, h) * 0.62);
+        fogG.addColorStop(0, 'rgba(200,205,220,0)');
+        fogG.addColorStop(1, 'rgba(200,205,220,0.45)');
+      }
+      ctx.save();
+      ctx.globalAlpha = fog;
+      ctx.fillStyle = fogG;
       ctx.fillRect(0, 0, w, h);
+      ctx.restore();
     }
     hurtEdge();
     G.Expedition?.drawEnemyPointers(ctx,w,h);
@@ -1037,7 +1052,7 @@ G.Game = (() => {
    * Así el menú enseña desde el primer segundo cómo se ve el juego.
    */
   const Backdrop = (() => {
-    let wanderers = [], t = 0, ready = false, biomeT = 0, bi = 0;
+    let wanderers = [], t = 0, ready = false, biomeT = 0, bi = 0, frameAcc = 1, needDraw = true;
     const CAST = [1, 4, 7, 25, 133, 52, 39, 35, 16, 43, 60, 69, 74, 92, 129, 147, 113, 143, 54, 79];
 
     function init() {
@@ -1101,7 +1116,12 @@ G.Game = (() => {
 
     function render(ctx, w, h, dpr, dt) {
       if (!ready) return;
-      step(dt);
+      frameAcc += dt;
+      if (!needDraw && frameAcc < 1 / 30) return;
+      const stepDt = Math.min(0.1, frameAcc);
+      frameAcc = 0;
+      needDraw = false;
+      step(stepDt);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.save();
@@ -1117,7 +1137,10 @@ G.Game = (() => {
       G.World.reset(4242);
       G.World.setBiome(bi, true);
       G.FX.clear(); G.Projectiles.clear(); G.Combat.clearFields(); G.EnemyMgr.clear(); G.Pickups.clear();
+      const partner = G.DB?.save?.partner;
+      G.Sprites.trim?.(partner ? [...CAST, partner] : CAST, 40);
       wanderers = CAST.map(dex => spawn(dex, true));
+      frameAcc = 1; needDraw = true;
     }
 
     return { init, render, restore };

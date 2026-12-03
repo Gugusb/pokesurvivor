@@ -26,11 +26,12 @@ G.Spawner = (() => {
   let sector=0,sectorT=0,wave=null;
   function formation(t){if(!G.Enemies.waveTypes||Math.random()>=.5)return null;const type=G.U.pick(G.Enemies.waveTypes(t));return type?{type,...G.Enemies.typeWave(type,t)}:null;}
 
+  const ENEMY_ANIMS = ['Idle', 'Walk', 'Attack', 'Hurt', 'Faint'];
   function reset() {
     acc = 0; bossIdx = 0; surgeT = 32; announce = null; announceT = 0; preloadT = 0;
     sector=Math.random()*Math.PI*2;sectorT=G.U.rand(30,50);
     G.Enemies.rollRun();wave=formation(0);
-    G.Sprites.preload(G.Enemies.upcomingDex(0, 80));
+    G.Sprites.preload(G.Enemies.upcomingDex(0, 80), 8000, false, ENEMY_ANIMS);
   }
 
   /** Enemigos por segundo según el minuto de la run. */
@@ -120,7 +121,7 @@ G.Spawner = (() => {
 
     // Precarga lo que va a salir en el próximo minuto.
     preloadT -= dt;
-    if (preloadT <= 0) { preloadT = 10; G.Sprites.preload(G.Enemies.upcomingDex(t, 60)); }
+    if (preloadT <= 0) { preloadT = 10; G.Sprites.preload(G.Enemies.upcomingDex(t, 60), 8000, false, ENEMY_ANIMS); }
 
     // --- jefes ---
     const b = G.Enemies.BOSSES[bossIdx];

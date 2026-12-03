@@ -417,8 +417,13 @@ G.DexUI = (() => {
       dexSel = s.partner;
       dexGen = G.DEX_BY[s.partner]?.gen || 1;
     }
-    G.UI.show('scr-dex', true);
+    G.UI.show('scr-dex');
     renderMode();
+  }
+  function close() {
+    $('dex-grid')?.replaceChildren();
+    $('dex-detail')?.replaceChildren();
+    lastRenderedDex = null;
   }
 
   function wireStaticControls() {
@@ -1632,5 +1637,5 @@ G.DexUI = (() => {
     }
   }
 
-  return { open, selectDex, setMode };
+  return { open, close, selectDex, setMode };
 })();

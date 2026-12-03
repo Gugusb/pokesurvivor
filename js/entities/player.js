@@ -582,10 +582,16 @@ G.Player = class Player {
 
     const protection = Math.max(this.invuln, this.dashGuardT);
     const alpha = protection > 0 && !this.dead ? (Math.floor(protection * 18) % 2 ? 0.45 : 1) : 1;
-    ctx.save();
-    if((this.squadCaptain||this.isSquadMember)&&!this.dead){ctx.shadowColor='#49c9ff';ctx.shadowBlur=9;}
+    // Crisp cyan floor ring marks squad actors without invoking per-frame GPU shadowBlur shader passes.
+    if ((this.squadCaptain || this.isSquadMember) && !this.dead) {
+      ctx.save();
+      ctx.globalAlpha = 0.65;
+      ctx.strokeStyle = '#49c9ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(this.x, this.y, this.r * 1.28, this.r * 0.5, 0, 0, 6.2832); ctx.stroke();
+      ctx.restore();
+    }
     this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, gray: !!this.dead, color: '#ffcb3d' });
-    ctx.restore();
 
     // Arcos de buff alrededor de los pies.
     const COL = { atk: '#ff6b4d', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };
