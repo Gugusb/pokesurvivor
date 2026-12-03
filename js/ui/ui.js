@@ -207,17 +207,19 @@ G.UI = (() => {
     const a = new G.Sprites.Animator(dex, 1, !!opts.shiny);
     a.dir = opts.dir || 0;
     a.loop(opts.anim || 'Idle');
-    const s = { cv, ctx: cv.getContext('2d'), a, dex, opts, t: opts.portrait ? 0 : Math.random() * 3, spinT: 0, sparkT: 0 };
+    const s = { cv, ctx: cv.getContext('2d'), a, dex, opts, t: opts.portrait ? 0 : Math.random() * 3, spinT: 0, sparkT: 0, drawKey: '' };
     live.add(s);
     if (io) io.observe(cv);
     return s;
   }
 
   function tick(dt) {
+    const dragActive = document.body?.classList?.contains('squad-drag-active');
     for (const s of live) {
       if (!s.cv.isConnected) { live.delete(s); if (io) io.unobserve(s.cv); continue; }
       if (s.cv.offsetParent === null) continue;            // pantalla oculta
       if (io && seen.get(s.cv) === false) continue;         // fuera de la vista
+      if (dragActive && s.drawKey) continue;
       s.a.update(dt);
 
       if (s.opts.lively) {
@@ -230,6 +232,14 @@ G.UI = (() => {
       }
 
       const { cv, ctx } = s;
+      const anim = s.opts.portrait ? 'Idle' : s.a.cur;
+      const sheet = G.Sprites.sheet(s.dex, anim, !!s.opts.shiny);
+      const ready = !!(sheet && sheet.ready);
+      const nextKey = (s.opts.portrait ? 'P:' : 'S:') + s.a.cur + ':' + s.a.frame + ':' + s.a.dir + ':' + (s.opts.silhouette ? 1 : 0) + ':' + (s.opts.shadow !== false ? 1 : 0) + ':' + (ready ? 1 : 0) + ':' + cv.width + ':' + cv.height;
+      // Non-shiny canvases only repaint when animation frame, direction, sheet readiness, or size actually changes.
+      if ((!s.opts.shiny || s.opts.silhouette) && s.drawKey === nextKey) continue;
+      s.drawKey = nextKey;
+
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.imageSmoothingEnabled = false;
@@ -237,8 +247,8 @@ G.UI = (() => {
       // Compact portraits trim transparent frame padding and favor the upper body.
       // Scan once per canvas; reuse the bounds as Idle advances, without new assets.
       if(s.opts.portrait){
-        const m=G.Sprites.animMeta(s.dex,'Idle',!!s.opts.shiny),sheet=G.Sprites.sheet(s.dex,'Idle',!!s.opts.shiny);
-        if(m&&sheet?.ready){
+        const m=G.Sprites.animMeta(s.dex,'Idle',!!s.opts.shiny);
+        if(m&&ready){
           const row=Math.min(s.a.dir,m.r-1);
           if(!s.portraitBox){
             const tmp=document.createElement('canvas');tmp.width=m.w;tmp.height=m.h;const c=tmp.getContext('2d');c.drawImage(sheet.img,0,row*m.h,m.w,m.h,0,0,m.w,m.h);

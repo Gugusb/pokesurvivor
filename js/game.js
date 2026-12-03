@@ -815,7 +815,10 @@ G.Game = (() => {
     if (G.Coop.active && pl && state !== 'ui' && state !== 'over') G.Coop.tick(networkDt);
 
     // En cooperativo la pausa del golpe sólo retiene la imagen, nunca la simulación ni la red.
-    if (pl && state !== 'ui') {if(!stopped||!G.Coop.active)render();} else Backdrop.render(ctx,w,h,dpr,Math.min(1/30,real));
+    // Skip expensive full-screen canvas/backdrop rendering while #scr-squad fills the viewport.
+    if (!G.SquadUI?.isOpen?.()) {
+      if (pl && state !== 'ui') {if(!stopped||!G.Coop.active)render();} else Backdrop.render(ctx,w,h,dpr,Math.min(1/30,real));
+    }
     G.UI.tick(Math.min(1/30,real));G.ExpeditionDamage?.tick();
     G.BackpackUI.tick(pl,!!pl&&['playing','inventory','held'].includes(state)&&!G.Judgment.cinematic);
 

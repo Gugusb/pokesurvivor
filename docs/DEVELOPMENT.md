@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.105 — 2026-12-03
+
+- **队伍管理界面与卡片拖拽性能优化**：
+  - `js/ui/reorder-grid.js`：重构指针拖拽热路径，使用单个 `requestAnimationFrame` 合帧处理高频 `pointermove`；幽灵卡片定位改为 `left: 0; top: 0` + 缓存 `halfW`/`halfH` 的 `transform: translate3d(...) rotate(-4deg)`，移除每次移动对 `offsetWidth`/`offsetHeight` 的同步回流读取；拖拽开始时一次缓存滚动容器（`.squad-battle-scroll`、`.squad-warehouse-strip`）与全部 `[data-squad-drop]` 矩形边界（按倒序匹配优先内层目标，并保留 0×0 虚拟 DOM 测试的 `document.elementFromPoint` 回退）；边缘自动滚动仅在处于边缘热区且发生实际滚动时续订下一帧。
+  - `css/expedition.css`：移除 `#scr-squad`（改为 `rgba(5,20,35,.95)`）和 `.squad-modal`（改为 `rgba(3,14,36,.88)`）的实时全屏 `backdrop-filter: blur(...)`；将 `.squad-drag-ghost` 从 `filter: drop-shadow(...)` 改为 `box-shadow: 0 12px 24px #001b35aa` 与 `will-change: transform`；在 `.squad-drag-active` 期间禁用卡片/槽位/按钮 `transition` 并在 `.squad-pick` 上关闭 `pointer-events`；为 `.squad-field-slot, .squad-reserve-slot` 增加 `contain: layout style`。
+  - `js/ui/ui.js`：为 `G.UI.tick(dt)` 的画布精灵维护 `drawKey`（动画名、帧索引、方向、剪影、阴影、贴图就绪状态、画布尺寸），非闪光精灵在同一动画帧内跳过 `clearRect` 与 `drawImage`；在 `document.body.classList.contains('squad-drag-active')` 且已绘制首帧时暂停后台头像重绘。
+  - `js/game.js` & `js/ui/squad-ui.js`：`#scr-squad` 全屏遮罩开启期间（`G.SquadUI?.isOpen?.()`）跳过主循环中的 `render()` / `Backdrop.render(...)` 底层全屏重绘，并在拖拽期间跳过 `G.SquadUI.tick()` 的羁绊与详情轮询。
+- **验证与构建**：
+  - 新增 `tools/test_squad_drag_perf.cjs` 并通过全部断言（验证 `rAF` 合并 40 次连续 `pointermove`、零 `offsetWidth`/`offsetHeight` 与零 `elementFromPoint` 读取、`translate3d` 位移、`0×0` 回退，以及 `G.UI.tick` 同帧跳过、`squad-drag-active` 暂停和闪光粒子的连续重绘）。
+  - 运行 `node tools/test_squad_traits.cjs`（15/15 通过）；`node --test tools/test_abilities.cjs` 与 `node tools/test_squad_bonds.cjs` 仅余既有的上游/早期阈值重构基线差异（未改这些逻辑）。
+  - 更新 `js/data/changelog.js` 与 `js/data/lang-zh.js`，运行 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过；通过隔离无头浏览器在 `http://127.0.0.1:8000/` 实测进入远征并打开 `#scr-squad`，验证将队伍 2 号位宝可梦拖至候补仓库再拖回 2 号位（期间 `body.squad-drag-active` 与 `.squad-drag-ghost` `translate3d(...)` 生效且释放后干净清理）及打开/关闭详情弹窗，全程零控制台或页面报错。
+
 ### v0.43.0-alpha.104 — 2026-12-02
 
 - **第 2–9 世代生得新 Z 招式系统统一实装**（`js/systems/leader-z-moves.js`、`js/systems/leader-johto-z.js`、`js/systems/leader-hoenn-z.js`、`js/systems/leader-sinnoh-z.js`、`js/systems/leader-unova-z.js`、`js/systems/leader-kalos-z.js`、`js/systems/leader-alola-z.js`、`js/systems/leader-galar-z.js`、`js/systems/leader-paldea-z.js`）：
