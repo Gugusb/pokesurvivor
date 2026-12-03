@@ -37,6 +37,8 @@ for (const f of [
   "js/data/breakthrough-items.js",
   "js/data/expedition-cards.js",
   "js/systems/card-packs.js",
+  "js/systems/nobility.js",
+  "js/systems/mailbox.js",
   "js/systems/capture.js",
   "js/systems/homestead.js",
   "js/systems/namecard.js",
@@ -121,6 +123,8 @@ function sanitize(input, old, name, options={}) {
   };
   s.pokeballFails = Math.max(0, Math.min(9999, Math.floor(+s.pokeballFails || 0)));
   G.Homestead.normalize(s);
+  s.nobility = G.Nobility.normalize(s);
+  G.Mailbox.normalize(s);
   for (const k of ["t1", "t10"])
     if (
       !Number.isSafeInteger(s.tickets?.[k]) ||

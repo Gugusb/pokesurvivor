@@ -4,7 +4,7 @@ G.MenuUI = (() => {
   const $ = G.UI.$;
   const GEN_NAMES = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Teselia', 'Kalos', 'Alola', 'Galar', 'Paldea'];
 
-  function init() {    const ICON = {play:'pixel:307841',dex:'pixel:122611',homestead:'ball',nursery:'pixel:99032',upgrades:'pixel:1325047',gacha:'ball4','ability-gacha':'pixel:513338',exchange:'pixel:51963',namecard:'crown',goals:'pixel:1195424',offline:'pixel:625366',friends:'friends',rank:'trophy',settings:'gear'};
+  function init() {    const ICON = {play:'pixel:307841',dex:'pixel:122611',homestead:'ball',nobility:'medal3',mail:'bag',nursery:'pixel:99032',upgrades:'pixel:1325047',gacha:'ball4','ability-gacha':'pixel:513338',exchange:'pixel:51963',namecard:'crown',goals:'pixel:1195424',offline:'pixel:625366',friends:'friends',rank:'trophy',settings:'gear'};
     document.querySelectorAll('#scr-menu [data-go]').forEach(b => {
       b.insertAdjacentHTML('afterbegin', `<span class="mi-ico">${G.Icons.html(ICON[b.dataset.go], 26)}</span>`);
       b.dataset.sfx = b.dataset.go === 'play' ? 'confirm' : 'click';
@@ -13,6 +13,8 @@ G.MenuUI = (() => {
         if (go === 'play') { if (G.Social.room) G.LobbyUI.open(); else G.Flow.play(); }
         else if (go === 'dex') openDex();
         else if (go === 'homestead') G.HomesteadUI?.open?.();
+        else if (go === 'nobility') G.NobilityUI?.open?.();
+        else if (go === 'mail') G.MailboxUI?.open?.();
         else if (go === 'upgrades') openUpgrades();
         else if (go === 'gacha') G.GachaUI.open();
         else if (go === 'ability-gacha') G.GachaUI.open('ability');
@@ -27,6 +29,8 @@ G.MenuUI = (() => {
       };
     });
     G.HomesteadUI?.init?.();
+    G.NobilityUI?.init?.();
+    G.MailboxUI?.init?.();
     document.querySelectorAll('[data-back]').forEach(b => { b.onclick = open; });
     G.Social.on(() => { if (G.UI.isOpen('scr-menu')) socialLine(); });
     $('btn-logout').onclick = () => {
@@ -48,6 +52,9 @@ G.MenuUI = (() => {
     G.ExpeditionSave?.menu();G.LeagueRankUI?.menu();
     const lr = G.LeagueRank?.syncRewards(s);
     if (lr?.granted) { G.DB.commit(true); G.UI.refreshCoins(); }
+    G.Mailbox?.ensureDaily?.(s);
+    G.NobilityUI?.refreshBadge?.();
+    G.MailboxUI?.refreshBadge?.();
     G.UI.sprite($('menu-partner'), mon.dex, { lively: true, scale: 4, hero: true, shiny });
     $('menu-partner').style.setProperty('--stage-c', shiny ? '#9ae6ff' : G.U.TYPE_COLOR[mon.types[0]]);
     $('menu-partner').classList.toggle('shiny', shiny);

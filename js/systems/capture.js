@@ -1,7 +1,7 @@
 /* ============ capture.js — 晕倒宝可梦家园安置与双球捕捉系统 ============ */
 G.Capture = (() => {
-  const MAX_PER_BATTLE = { normal: 1, elite: 3, boss: 1 };
-  const CHANCE = { normal: 0.0002, elite: 0.002, boss: 1 };
+  const MAX_PER_BATTLE = { normal: Infinity, elite: Infinity, boss: 1 };
+  const CHANCE = { normal: 0.0005, elite: 0.005, boss: 1 };
   const TTL = 20;
   const DWELL_NEED = 5;
   const RADIUS = 38;
@@ -13,10 +13,33 @@ G.Capture = (() => {
 
   let list = [];
   let counts = { normal: 0, elite: 0, boss: 0 };
+  let transferred = [];
+  let seq = 0;
+  const uid = () => {
+    seq = (seq + 1) % 1679616;
+    return Date.now().toString(36) + '-' + seq.toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  };
 
   function reset() {
     list = [];
     counts = { normal: 0, elite: 0, boss: 0 };
+  }
+
+  function resetRun() {
+    reset();
+    transferred = [];
+  }
+
+  function restoreTransferred(entries) {
+    transferred = Array.isArray(entries)
+      ? entries.filter(e => e && G.DEX_BY?.[+e.dex]).map(e => ({
+          id: e.id || ('t-' + Math.random().toString(36).slice(2, 7)),
+          dex: +e.dex,
+          name: e.name || G.DEX_BY[+e.dex].name,
+          shiny: !!e.shiny,
+          cat: e.cat === 'boss' || e.cat === 'elite' ? e.cat : 'normal'
+        }))
+      : [];
   }
 
   function categoryOf(enemy) {
@@ -25,21 +48,57 @@ G.Capture = (() => {
     return 'normal';
   }
 
+  function stunChance(cat, save = G.DB?.save) {
+    const base = CHANCE[cat] || 0;
+    if (cat === 'boss') return base;
+    const lv = G.Nobility?.view ? G.Nobility.view(save).level : 1;
+    const boost = G.Nobility?.stunBoost ? G.Nobility.stunBoost(lv) : 0;
+    return Math.min(1, base * (1 + boost));
+  }
+
+  function transferToHomestead(entry, x, y) {
+    const stored = G.Homestead?.add ? G.Homestead.add(entry) : entry;
+    const rec = {
+      id: (stored && stored.id) || entry.id,
+      dex: +entry.dex,
+      name: entry.name || G.DEX_BY?.[entry.dex]?.name,
+      shiny: !!entry.shiny,
+      cat: entry.cat === 'boss' || entry.cat === 'elite' ? entry.cat : 'normal'
+    };
+    if (!transferred.some(t => t.id === rec.id)) transferred.push(rec);
+    if (x != null && y != null) G.FX?.ring(x, y, 8, 56, rec.shiny ? '#9ae6ff' : '#7dffb0', 0.55, 3);
+    G.Audio?.sfx?.('confirm');
+    const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
+    G.UI?.toast(L(
+      `¡${G.T(rec.name)} ha sido trasladado al Hogar Pokémon para descansar!`,
+      `${G.T(rec.name)} has been moved to Pokémon Homestead to rest!`,
+      `${G.T(rec.name)}已经被移送到宝可梦家园中休息`
+    ), 3200);
+    return rec;
+  }
+
   function trySpawn(enemy) {
     if (!enemy || enemy.remote || enemy.judge || enemy.expeditionArceus) return false;
     if (!G.DEX_BY?.[enemy.dex] || !G.SPRITE_META?.[enemy.dex]) return false;
     const cat = categoryOf(enemy);
     if (counts[cat] >= MAX_PER_BATTLE[cat]) return false;
-    if (Math.random() >= CHANCE[cat]) return false;
+    if (Math.random() >= stunChance(cat)) return false;
     counts[cat]++;
-    const anim = new G.Sprites.Animator(enemy.dex, 1, !!enemy.shiny);
-    if (G.Sprites.animMeta(enemy.dex, 'Faint', !!enemy.shiny)) anim.play('Faint', { hold: true });
-    list.push({
-      id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+    const entry = {
+      id: uid(),
       dex: enemy.dex,
       name: G.DEX_BY[enemy.dex].name,
       shiny: !!enemy.shiny,
-      cat,
+      cat
+    };
+    if (cat !== 'boss') {
+      transferToHomestead(entry, enemy.x, enemy.y);
+      return true;
+    }
+    const anim = new G.Sprites.Animator(enemy.dex, 1, !!enemy.shiny);
+    if (G.Sprites.animMeta(enemy.dex, 'Faint', !!enemy.shiny)) anim.play('Faint', { hold: true });
+    list.push({
+      ...entry,
       x: enemy.x,
       y: enemy.y,
       ttl: TTL,
@@ -51,7 +110,7 @@ G.Capture = (() => {
     G.UI?.toast(L(
       `¡${G.T(enemy.name)} se ha debilitado! Acércate 5 s para enviarlo al Hogar.`,
       `${G.T(enemy.name)} fainted! Stand near it for 5 s to move it to Homestead.`,
-      `${G.T(enemy.name)} 晕倒了！在其位置停留 5 秒即可安置到宝可梦家园。`
+      `${G.T(enemy.name)} 晕倒了！在其位置停留 5 秒即可移送到宝可梦家园。`
     ), 3500);
     return true;
   }
@@ -71,15 +130,7 @@ G.Capture = (() => {
         f.dwell += dt;
         if (f.dwell >= DWELL_NEED) {
           list.splice(i, 1);
-          const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
-          G.Homestead?.add(f);
-          G.FX?.ring(f.x, f.y, 8, 56, f.shiny ? '#9ae6ff' : '#7dffb0', 0.55, 3);
-          G.Audio?.sfx?.('confirm');
-          G.UI?.toast(L(
-            `¡${G.T(f.name)} fue trasladado al Hogar Pokémon! (24 h)`,
-            `${G.T(f.name)} moved to Pokémon Homestead! (24h)`,
-            `${G.T(f.name)} 已安置到宝可梦家园！（停留 24 小时）`
-          ), 3200);
+          transferToHomestead(f, f.x, f.y);
         }
       } else {
         f.dwell = Math.max(0, f.dwell - dt * 0.5);
@@ -142,19 +193,39 @@ G.Capture = (() => {
       save.pokeballFails = caught ? 0 : Math.min(9999, (save.pokeballFails || 0) + 1);
     }
     let grant = null;
+    let rolledIv = null;
+    let ivInfo = null;
     if (caught) {
+      rolledIv = Array.from({ length: 8 }, () => 1 + Math.floor(Math.random() * 31));
       grant = fainted.shiny
-        ? G.DB.grantShiny(fainted.dex, 'capture', save)
-        : G.DB.grantFamily(fainted.dex, 'capture', save);
+        ? G.DB.grantShiny(fainted.dex, 'capture', save, rolledIv)
+        : G.DB.grantFamily(fainted.dex, 'capture', save, rolledIv);
       if (fainted.shiny) save.stats.shinies = (save.stats.shinies || 0) + 1;
+      ivInfo = G.Nobility?.classifyIv ? G.Nobility.classifyIv(rolledIv) : null;
     }
+    const medals = G.Nobility?.captureMedals ? G.Nobility.captureMedals(caught, rolledIv) : null;
+    const nobility = medals && G.Nobility?.addMedals ? G.Nobility.addMedals(save, medals.total) : null;
     G.DB.commit(true);
-    return { caught, rate, grant, shakes: caught ? 3 : 1 + Math.floor(Math.random() * 2) };
+    return {
+      caught,
+      rate,
+      grant,
+      shakes: caught ? 3 : 1 + Math.floor(Math.random() * 2),
+      iv: rolledIv,
+      ivTier: ivInfo?.tier || null,
+      ivAvg: ivInfo?.avg || 0,
+      medals,
+      nobility
+    };
   }
 
   return {
     BALLS,
     reset,
+    resetRun,
+    restoreTransferred,
+    runTransferred: () => transferred.slice(),
+    stunChance,
     trySpawn,
     update,
     draw,

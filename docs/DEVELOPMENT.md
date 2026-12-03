@@ -59,6 +59,17 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.109 — 2026-12-03
+
+- **联盟训练家爵位、眩晕直传家园、品质跃迁揭示与每日邮箱**：
+  - **直接移送与结算展示**（`js/systems/capture.js`、`js/systems/homestead.js`、`js/game.js`、`js/ui/run-ui.js`）：击败普通（基础 `0.05%`）与精英（基础 `0.5%`）宝可梦触发眩晕后不再生成场上停留点，直接进入玩家家园并提示「`xx`已经被移送到宝可梦家园中休息」；击败首领晕倒后仍需靠近停留 5 秒移送。对局及远征检查点（`checkpoint` / `restoreCheckpoint`）持久化本局移送列表，结算界面 `#over-homestead` 展示本局移送的全部宝可梦。
+  - **随机 8 个体与品质逐级跃迁动画**（`js/systems/nobility.js`、`js/core/db.js`、`js/ui/homestead-ui.js`、`css/dashboard-ui.css`）：家园捕获成功均匀随机 8 项 1–31 个体值（`grant` / `grantFamily` / `grantShiny` 新增 `ivOverride`，已拥有物种按项取 `max(old, new)`），按均值划分 `Common (≤15]` / `Rare (15,20]` / `Epic (20,28]` / `Legendary (28,30.5)` / `Mythic [30.5,31]`；捕捉界面弹窗按逐级跳跃光效从普通一路跃变揭示最终品质与 8 项个体明细。
+  - **联盟勋章、爵位经验与每 5 级眩晕加成**（`js/systems/nobility.js`、`js/ui/nobility-ui.js`）：捕获失败固定奖励 50 联盟勋章，捕获成功基础 200 勋章并按品质叠加（`≥史诗 +200`、`≥传说 +500`、`≥神话 +3000`）。Lv.1–20 升级所需勋章按 `level * 50` 从 50 递增至 1000，Lv.20+ 固定 1200；每 5 级获得一次基础眩晕倍率加成（Lv.1–100 每次 `+2%`，Lv.100+ 每次 `+0.5%`）；Lv.1–200 每 40 级解锁 1 个二段式后缀称号（`见习勋爵`、`星辉男爵`、`秘境子爵`、`冠冕伯爵`、`创世大公`），集成至 `G.Namecard` 与名片编辑器。
+  - **每日登录奖励邮箱与服务端同步**（`js/systems/mailbox.js`、`js/ui/mailbox-ui.js`、`dev.html`、`js/ui/ui.js`、`js/ui/menu.js`、`js/main.js`、`server/domain.cjs`）：新增独立 `#scr-mail` 邮箱界面及顶栏红点提醒，每个日历日首次登录／回到主菜单自动发放 1 封爵位补给邮件（1–20 级含 10 精灵球，20 级以上每提升 20 级 +10 球），支持单领与一键领取；服务端 `domain.cjs` 载入 `nobility.js` / `mailbox.js` 并对爵位进度、邮箱记录及后缀称号解锁执行边界校验。
+- **验证与构建**：
+  - 新增 `tools/test_nobility_system.cjs` 并同步更新 `tools/test_capture_gacha_research.cjs`，连同 `test_namecard_rank_rewards.cjs`、`test_exchange_gacha.cjs`、`test_v0_43_108_features.cjs` 与 `test_server.cjs` 全部通过（38/38）。
+  - 执行 `node tools/build.js`（`app.min.js`）、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py`、Playwright 无头浏览器实测验证与 `git diff --check`。
+
 ### v0.43.0-alpha.108 — 2026-12-03
 
 - **二段式称号、11 项新研究任务、宝可梦家园双球捕抓、战斗末段警示与无限阿尔宙斯队位**：

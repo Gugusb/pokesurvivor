@@ -1,0 +1,169 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { context } = require('./battle_fixture.cjs');
+const domain = require('../server/domain.cjs');
+
+function setup() {
+  const s = context('zh', false), G = s.G;
+  G.Sprites.preload = () => {};
+  G.UI.toast = msg => { (G._toasts ||= []).push(msg); };
+  s.load('js/systems/z-access.js');
+  s.load('js/systems/nobility.js');
+  s.load('js/systems/mailbox.js');
+  s.load('js/systems/capture.js');
+  s.load('js/systems/homestead.js');
+  s.load('js/systems/namecard.js');
+  return { s, G };
+}
+
+test('Nobility XP curve, stun boost milestones (+2% up to Lv.100, +0.5% above), daily balls, and 5 titles', () => {
+  const { G } = setup();
+  // Level 1..20 rises linearly from 50 to 1000; 21+ fixed at 1200
+  assert.equal(G.Nobility.xpForLevel(1), 50);
+  assert.equal(G.Nobility.xpForLevel(10), 500);
+  assert.equal(G.Nobility.xpForLevel(20), 1000);
+  assert.equal(G.Nobility.xpForLevel(21), 1200);
+  assert.equal(G.Nobility.xpForLevel(150), 1200);
+
+  // Stun boost per 5 levels: Lv.1-4 = 0, Lv.5 = +2%, Lv.100 = +40%, Lv.105 = +40.5%
+  assert.equal(G.Nobility.stunBoost(1), 0);
+  assert.equal(G.Nobility.stunBoost(4), 0);
+  assert.ok(Math.abs(G.Nobility.stunBoost(5) - 0.02) < 1e-9);
+  assert.ok(Math.abs(G.Nobility.stunBoost(100) - 0.40) < 1e-9);
+  assert.ok(Math.abs(G.Nobility.stunBoost(105) - 0.405) < 1e-9);
+
+  // Daily Poké Balls: Lv.1-20 = 10, 21-40 = 20, 41-60 = 30
+  assert.equal(G.Nobility.dailyPokeballs(1), 10);
+  assert.equal(G.Nobility.dailyPokeballs(20), 10);
+  assert.equal(G.Nobility.dailyPokeballs(21), 20);
+  assert.equal(G.Nobility.dailyPokeballs(40), 20);
+  assert.equal(G.Nobility.dailyPokeballs(41), 30);
+
+  // Titles every 40 levels up to Lv.200
+  assert.equal(G.Nobility.TITLES.length, 5);
+  assert.deepEqual([...G.Nobility.TITLES.map(t => t.level)], [40, 80, 120, 160, 200]);
+});
+
+test('IV tier boundaries and cumulative medal rewards (50 fail; 200/400/900/3900 caught)', () => {
+  const { G } = setup();
+  const tier = avg => {
+    const base = Math.floor(avg);
+    const rem = Math.round((avg - base) * 8);
+    const arr = Array.from({ length: 8 }, (_, i) => i < rem ? base + 1 : base);
+    return G.Nobility.classifyIv(arr).tier.id;
+  };
+  assert.equal(tier(15), 'common');     // <= 15
+  assert.equal(tier(15.125), 'rare');   // (15, 20]
+  assert.equal(tier(20), 'rare');       // <= 20
+  assert.equal(tier(20.125), 'epic');   // (20, 28]
+  assert.equal(tier(28), 'epic');       // <= 28
+  assert.equal(tier(28.125), 'legendary'); // (28, 30.5)
+  assert.equal(tier(30.375), 'legendary'); // < 30.5
+  assert.equal(tier(30.5), 'mythic');   // >= 30.5
+
+  assert.equal(G.Nobility.captureMedals(false, null).total, 50);
+  assert.equal(G.Nobility.captureMedals(true, Array(8).fill(15)).total, 200);
+  assert.equal(G.Nobility.captureMedals(true, Array(8).fill(20)).total, 200);
+  assert.equal(G.Nobility.captureMedals(true, Array(8).fill(25)).total, 400);
+  assert.equal(G.Nobility.captureMedals(true, Array(8).fill(29)).total, 900);
+  assert.equal(G.Nobility.captureMedals(true, Array(8).fill(31)).total, 3900);
+});
+
+test('Stun base probabilities scale multiplicatively and Boss requires 5s dwell with rest toast', () => {
+  const { s, G } = setup();
+  const save = G.DB.save;
+  G.Capture.resetRun();
+  assert.ok(Math.abs(G.Capture.stunChance('normal', save) - 0.0005) < 1e-9);
+  assert.ok(Math.abs(G.Capture.stunChance('elite', save) - 0.005) < 1e-9);
+  save.nobility = { level: 100, xp: 0, totalMedals: 0 }; // +40%
+  assert.ok(Math.abs(G.Capture.stunChance('normal', save) - 0.0007) < 1e-9);
+  assert.ok(Math.abs(G.Capture.stunChance('elite', save) - 0.007) < 1e-9);
+
+  s.Math.random = () => 0;
+  G._toasts = [];
+  assert.equal(G.Capture.trySpawn({ dex: 25, name: 'Pikachu', x: 10, y: 10 }), true);
+  assert.ok(G._toasts.some(t => t.includes('已经被移送到宝可梦家园中休息')));
+  assert.equal(G.Homestead.list(save).length, 1);
+
+  assert.equal(G.Capture.trySpawn({ dex: 150, name: 'Mewtwo', boss: true, x: 0, y: 0 }), true);
+  assert.equal(G.Capture.list().length, 1);
+  G.Capture.update(5.1, { x: 0, y: 0, dead: false });
+  assert.equal(G.Capture.list().length, 0);
+  assert.equal(G.Homestead.list(save).length, 2);
+  assert.equal(G.Capture.runTransferred().length, 2);
+});
+
+test('Homestead capture awards medals, rolls random IVs keeping max per stat, and levels up Nobility', () => {
+  const { s, G } = setup();
+  const save = G.DB.save;
+  save.pokeballs = { pokeball: 5, masterball: 1 };
+  save.owned[4] = { at: 1000, from: 'starter', iv: [25, 25, 25, 25, 25, 25, 25, 25] };
+  const entry = G.Homestead.add({ id: 'hs-1', dex: 4, shiny: false, cat: 'normal' }, save);
+  // Force pokeball fail -> +50 medals -> lv1 (need 50) levels to lv2
+  s.random([0.99]);
+  const failRes = G.Homestead.attempt(entry.id, 'pokeball', save);
+  assert.equal(failRes.caught, false);
+  assert.equal(failRes.medals.total, 50);
+  assert.equal(save.nobility.level, 2);
+  assert.equal(save.nobility.xp, 0);
+
+  // Force Master Ball mythic roll (all 31) -> +3900 medals + IV max merge
+  const entry2 = G.Homestead.add({ id: 'hs-2', dex: 4, shiny: false, cat: 'boss' }, save);
+  s.Math.random = () => 0.9999; // all 31
+  const winRes = G.Homestead.attempt(entry2.id, 'masterball', save);
+  assert.equal(winRes.caught, true);
+  assert.equal(winRes.ivTier.id, 'mythic');
+  assert.equal(winRes.medals.total, 3900);
+  assert.deepEqual(save.owned[4].iv, [31, 31, 31, 31, 31, 31, 31, 31]);
+  assert.ok(save.nobility.level >= 10);
+});
+
+test('Daily Mailbox grants level-scaled Poké Balls once per day and Namecard unlocks Nobility titles at Lv.40+', () => {
+  const { G } = setup();
+  const save = G.DB.save;
+  save.pokeballs = { pokeball: 0, masterball: 0 };
+  save.nobility = { level: 45, xp: 0, totalMedals: 50000 };
+  const day1 = new Date('2026-12-03T10:00:00Z').getTime();
+  const day2 = new Date('2026-12-04T10:00:00Z').getTime();
+
+  const m1 = G.Mailbox.ensureDaily(save, day1);
+  assert.equal(m1.created, true);
+  assert.equal(m1.entry.balls, 30); // Lv 41..60 -> 30 balls
+  assert.equal(G.Mailbox.ensureDaily(save, day1).created, false);
+  assert.equal(G.Mailbox.unreadCount(save), 1);
+
+  const c1 = G.Mailbox.claim(m1.entry.id, save, day1);
+  assert.equal(c1.balls, 30);
+  assert.equal(save.pokeballs.pokeball, 30);
+  assert.equal(G.Mailbox.unreadCount(save), 0);
+
+  const m2 = G.Mailbox.ensureDaily(save, day2);
+  assert.equal(m2.created, true);
+  const all = G.Mailbox.claimAll(save, day2);
+  assert.equal(all.count, 1);
+  assert.equal(save.pokeballs.pokeball, 60);
+
+  // Titles: Lv.40 unlocked, Lv.80 locked
+  assert.equal(G.Namecard.isTitleUnlocked(save, 'pair:pre:friendly|nobility:40'), true);
+  assert.equal(G.Namecard.isTitleUnlocked(save, 'nobility:80'), false);
+  assert.equal(G.Namecard.resolveTitleLabel('pair:pre:friendly|nobility:40'), '友善的见习勋爵');
+
+  // Server domain sanitization preserves valid nobility, mailbox, and nobility:40 title while stripping locked nobility:80
+  const old = domain.fresh('NobilityTester');
+  const cleaned = domain.sanitize({
+    ...old,
+    nobility: { level: 45, xp: 100, totalMedals: 50000 },
+    mailbox: save.mailbox,
+    profile: { favs: [], avatar: 0, title: 'pair:pre:friendly|nobility:40' }
+  }, old, 'NobilityTester');
+  assert.equal(cleaned.nobility.level, 45);
+  assert.equal(cleaned.mailbox.length, 2);
+  assert.equal(cleaned.profile.title, 'pair:pre:friendly|nobility:40');
+
+  const blocked = domain.sanitize({
+    ...old,
+    nobility: { level: 10, xp: 0, totalMedals: 0 },
+    profile: { favs: [], avatar: 0, title: 'nobility:80' }
+  }, old, 'NobilityTester');
+  assert.equal(blocked.profile.title, '');
+});

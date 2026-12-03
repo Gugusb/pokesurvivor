@@ -1,6 +1,18 @@
 // 简体中文词典，移植自 Gugusb 的 PokeSurvivor-PC combined.js（2026-10-14）。
 // 只导入显示文本；使用游戏原生语言系统。
 G.I18n.addChinese({
+  "Nobleza de la Liga": "联盟爵位",
+  "Rango, medallas y recompensas": "等级、勋章与眩晕/每日奖励",
+  "Medallas, rango, probabilidad de aturdimiento y títulos": "联盟勋章、爵位等级、眩晕概率与专属称号",
+  "Correo de la Liga": "联盟邮箱",
+  "Suministro diario por rango": "每日登录领取爵位精灵球补给",
+  "Suministro diario según tu nivel de Nobleza": "每日登录后可在此领取对应爵位等级的精灵球奖励",
+  "Recoger todo": "一键领取",
+  "Sistema de Nobleza de la Liga, Correo diario, salto de calidad IV y aturdimiento directo · v0.43.0-alpha.109": "联盟训练家爵位、每日奖励邮箱、品质跃迁揭示与直接眩晕移送 · v0.43.0-alpha.109",
+  "Derrotar enemigos Normales (0,05% base) y Élite (0,5% base) los aturde y traslada al instante al Hogar Pokémon sin necesidad de acercarse; los Jefes siguen requiriendo acercarse 5 s y la pantalla final de partida muestra todos los Pokémon trasladados en esa aventura.": "击败普通（基础 0.05%）与精英（基础 0.5%）宝可梦触发眩晕后无需靠近，直接移送至「宝可梦家园」并弹出提示；击败首领晕倒后仍需靠近 5 秒移送，并在一局结束结算界面集中展示本局移送的所有宝可梦。",
+  "Capturar en el Hogar sortea los 8 IV (1–31), los clasifica en Común (≤15), Raro (≤20), Épico (≤28), Legendario (<30,5) o Mítico (≥30,5) con animación de salto progresivo de calidad y conserva el máximo por estadística.": "在家园成功捕获宝可梦后会随机生成 8 项个体值（1–31），按平均值划分为普通（≤15）、稀有（15–20]、史诗（20–28]、传说（28–30.5）与神话（≥30.5），并伴随字体跳跃与光效逐级递增的品质跃迁揭示动画；已拥有物种各项个体取较高值保留。",
+  "Se añade la Nobleza de la Liga y el Correo diario: fallar otorga 50 Medallas y capturar otorga 200 (+200 Épico, +500 Legendario, +3000 Mítico). La experiencia sube gradualmente de 50 a 1000 en Nv.1–20 (1200 en Nv.20+); cada 5 niveles aumenta el aturdimiento (+2% hasta Nv.100, +0,5% en adelante), el correo diario entrega 10 Poké Balls (+10 cada 20 niveles sobre Nv.20) y cada 40 niveles hasta Nv.200 desbloquea un título de sufijo.": "实装联盟训练家爵位与每日奖励邮箱：捕获失败获 50 联盟勋章，成功获 200 勋章（品质 ≥史诗 +200、≥传说 +500、≥神话 +3000）。1–20 级升级所需勋章由 50 递增至 1000，20+ 级固定 1200；每 5 级提升基础眩晕概率（1–100 级每次 +2%，100+ 级每次 +0.5%）；每日登录可在邮箱领取精灵球（1–20 级 10 个，每提升 20 级 +10 个）；1–200 级每 40 级解锁 1 个二段式后缀称号。",
+  "Abrí el buzón del muelle y colgué la insignia dorada de Nobleza junto al reloj de arena del Hogar: ahora cada Pokémon aturdido se viene derechito sin dar rodeos y hasta si se escapa nos deja cincuenta medallas para seguir subiendo de rango. Quien cocina puso un haz de luz distinto para cada salto de calidad en los IV; la verdad es que ver brillar el borde hasta mítico alegra la tarde tanto como una buena taza caliente.": "刚把蓝白兜帽拍干就在海边信箱前面挂好了爵位金徽章，这回打倒普通或精英小家伙一旦眩晕就会直接传送回家园打盹，就算球没丢稳也能拿回五十枚勋章攒经验。做饭的那家伙还特地给家园捕捉加了一级级往上蹦的品质光环，看着框边一路跳到神话闪闪发光，跟刚端上来的热茶一样让人精神呢。",
   "Hogar Pokémon, títulos en dos partes, 11 tareas de investigación, alertas finales y Arceus cada 60 días · v0.43.0-alpha.108": "宝可梦家园、二段式称号、11 项新研究、战局末段警示与每 60 天阿尔宙斯 · v0.43.0-alpha.108",
   "Los títulos de tarjeta pasan a ser compuestos de dos partes («prefijo + identidad», p. ej. Amistoso Entrenador de Pikachu) combinando prefijos iniciales o logros/investigación con títulos de Liga, logros y nuevos sufijos.": "玩家名片称号升级为二段式组合（例如「友善的皮卡丘训练家」）：支持自由搭配前半段修饰前缀（基础词条、形容词成就及研究「xx最爱的」）与后半段身份后缀（段位、成就及研究「xx训练家／xx之友」）。",
   "Las tareas de investigación Pokémon se renuevan con 11 metas por familia: ganar en dificultades 1★/3★/5★/6★/7★/8★ (avatar en 8★), ascender 10 veces a 3★ como aliado, derrotar 10 jefes de grieta, usar 1.000 Movimientos Z (título sufijo), alcanzar IVs ≥ 30 (título prefijo) y lanzar 100.000 habilidades innatas (título sufijo).": "重做宝可梦研究为 11 项家族任务：作为队长通关 1★/3★/5★/6★/7★/8★ 难度（8★ 额外解锁专属头像）、作为队员升至三星 10 次、作为队长击败 10 次裂缝 BOSS、释放 Z 招式 1000 次（后缀称号「xx训练家」）、个体全 ≥30（前缀称号「xx最爱的」）与释放生得技能 100000 次（后缀称号「xx之友」）。",

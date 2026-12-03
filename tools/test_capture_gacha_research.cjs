@@ -10,6 +10,8 @@ function setup() {
   s.load('js/data/breakthrough-items.js');
   s.load('js/data/expedition-cards.js');
   s.load('js/systems/card-packs.js');
+  s.load('js/systems/nobility.js');
+  s.load('js/systems/mailbox.js');
   s.load('js/systems/capture.js');
   s.load('js/systems/homestead.js');
   s.load('js/systems/namecard.js');
@@ -18,26 +20,29 @@ function setup() {
   return { s, G };
 }
 
-test('fainted Pokémon capture respects per-battle caps, Arceus exclusion, and family/shiny unlocks', () => {
+test('fainted Pokémon transfer directly on Normal/Elite, dwell for Boss, and unlock family/shiny + IVs', () => {
   const { s, G } = setup();
   const save = G.DB.save;
-  G.Capture.reset();
-  // Normal: max 1
+  G.Capture.resetRun();
+  // Normal & Elite transfer directly to Homestead without spawning field dwell targets
   s.Math.random = () => 0;
   assert.equal(G.Capture.trySpawn({ dex: 1, name: 'Bulbasaur', x: 10, y: 10 }), true);
-  assert.equal(G.Capture.trySpawn({ dex: 4, name: 'Charmander', x: 20, y: 20 }), false);
-  // Elite: max 3
-  for (let i = 0; i < 3; i++) assert.equal(G.Capture.trySpawn({ dex: 25, name: 'Pikachu', elite: true, x: i * 10, y: 0 }), true);
-  assert.equal(G.Capture.trySpawn({ dex: 25, name: 'Pikachu', elite: true, x: 40, y: 0 }), false);
-  // Arceus excluded; Boss max 1
+  assert.equal(G.Capture.trySpawn({ dex: 25, name: 'Pikachu', elite: true, x: 20, y: 0 }), true);
+  assert.equal(G.Capture.list().length, 0);
+  assert.equal(save.homestead.length, 2);
+  assert.equal(G.Capture.runTransferred().length, 2);
+  // Arceus excluded; Boss max 1 spawned on field for 5s dwell
   assert.equal(G.Capture.trySpawn({ dex: 493, name: 'Arceus', boss: true, expeditionArceus: true, x: 0, y: 0 }), false);
   assert.equal(G.Capture.trySpawn({ dex: 150, name: 'Mewtwo', boss: true, shiny: true, x: 0, y: 0 }), true);
   assert.equal(G.Capture.trySpawn({ dex: 151, name: 'Mew', boss: true, x: 0, y: 0 }), false);
+  assert.equal(G.Capture.list().length, 1);
 
-  // Capture shiny Bulbasaur with Poké Ball -> unlocks entire family + shiny for all family forms
+  // Capture shiny Bulbasaur with Poké Ball -> unlocks entire family + shiny + rolled IVs + Nobility medals
   s.random([0]);
   const res = G.Capture.attempt('pokeball', { dex: 1, shiny: true, cat: 'normal' }, save);
   assert.equal(res.caught, true);
+  assert.equal(res.iv.length, 8);
+  assert.ok(res.medals.total >= 200);
   assert.ok(save.owned[1] && save.owned[2] && save.owned[3]);
   assert.ok(save.shiny[1] && save.shiny[2] && save.shiny[3]);
 

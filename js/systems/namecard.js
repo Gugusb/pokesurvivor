@@ -327,6 +327,10 @@ G.Namecard = (() => {
       const m = Object.values(G.LeagueRank?.TIER_MILESTONES || {}).find(x => x.title?.id === raw);
       if (m?.title) return local(m.title);
     }
+    if (raw.startsWith('nobility:')) {
+      const t = G.Nobility?.TITLE_BY?.[raw] || (G.Nobility?.TITLES || []).find(x => x.id === raw);
+      if (t) return local(t.label);
+    }
     const rt = resolveResearchToken(raw);
     if (rt) return rt.label;
     return raw;
@@ -393,6 +397,24 @@ G.Namecard = (() => {
       });
     }
 
+    // Nobility titles Lv.40..200 (suffixes)
+    const nobLv = G.Nobility?.view ? G.Nobility.view(s).level : 1;
+    for (const t of G.Nobility?.TITLES || []) {
+      const label = local(t.label);
+      seenSuf.add(t.id);
+      seenSuf.add(label);
+      suffixes.push({
+        id: t.id,
+        slot: 'suffix',
+        label,
+        source: 'nobility',
+        level: t.level,
+        color: t.color,
+        unlocked: nobLv >= t.level,
+        desc: L('Alcanza Nv.' + t.level + ' de Nobleza.', 'Reach Nobility Lv.' + t.level + '.', '联盟训练家爵位达到 Lv.' + t.level + ' 解锁。')
+      });
+    }
+
     // Achievement titles
     for (const a of G.AchDefs?.LIST || []) {
       if (!a.title) continue;
@@ -455,7 +477,7 @@ G.Namecard = (() => {
     const pool = expectedSlot === 'prefix' ? prefixes : expectedSlot === 'suffix' ? suffixes : [...prefixes, ...suffixes];
     const hit = pool.find(t => t.id === partId || t.label === partId);
     if (hit) return hit.unlocked;
-    if (partId.startsWith('rank:') || partId.startsWith('pre:')) return false;
+    if (partId.startsWith('rank:') || partId.startsWith('pre:') || partId.startsWith('nobility:')) return false;
     if (partId.startsWith('research:')) return (s?.titles || []).includes(partId);
     return !G.AchDefs;
   }

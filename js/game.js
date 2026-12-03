@@ -149,7 +149,7 @@ G.Game = (() => {
     G.Pickups.clear();
     G.Spawner.reset();
     G.Rift.reset();
-    G.Capture?.reset();
+    G.Capture?.resetRun ? G.Capture.resetRun() : G.Capture?.reset();
     G.Judgment.reset();
     G.Events.reset();
     G.Weather.reset();
@@ -200,10 +200,10 @@ G.Game = (() => {
     if(!coop){challenge.mode='q';challenge.expedition={day:0,arceus:false,cashout:false};G.Expedition.begin(pl);}
   }
 
-  function checkpoint(){return {time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered,realElapsed:Math.max(0,(performance.now()-runReal)/1000)};}
+  function checkpoint(){return {time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered,homesteadTransferred:G.Capture?.runTransferred?G.Capture.runTransferred():[],realElapsed:Math.max(0,(performance.now()-runReal)/1000)};}
   async function restoreCheckpoint(d){
-    G.Expedition.reset();G.BossRewards.reset();G.UI.hideAll();G.UI.chrome(false);G.FX.clear();G.Projectiles.clear();G.Combat.clearFields();G.EnemyMgr.clear();G.Pickups.clear();G.Spawner.reset();G.Rift.reset();G.Judgment.reset();G.Events.reset();G.Weather.reset();G.Path.clear();G.Hazards.clear();
-    const s=d.game;({time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered}=s);runReal=performance.now()-s.realElapsed*1000;pl=G.ExpeditionSave.hydrate(d.captain);state='journey';deathT=0;openItem=null;laterItems.length=0;holdBy=[];openMastery=false;victoryBusy=false;hitStopUntil=0;
+    G.Expedition.reset();G.BossRewards.reset();G.UI.hideAll();G.UI.chrome(false);G.FX.clear();G.Projectiles.clear();G.Combat.clearFields();G.EnemyMgr.clear();G.Pickups.clear();G.Spawner.reset();G.Rift.reset();G.Capture?.reset();G.Judgment.reset();G.Events.reset();G.Weather.reset();G.Path.clear();G.Hazards.clear();
+    const s=d.game;({time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered}=s);G.Capture?.restoreTransferred?.(s.homesteadTransferred);runReal=performance.now()-s.realElapsed*1000;pl=G.ExpeditionSave.hydrate(d.captain);state='journey';deathT=0;openItem=null;laterItems.length=0;holdBy=[];openMastery=false;victoryBusy=false;hitStopUntil=0;
     const paid=G.ExpeditionSave.ledger(protectionRunId);banked={...banked,t1:Math.max(banked.t1||0,paid.t1||0),t10:Math.max(banked.t10||0,paid.t10||0)};if(paid.loot){runLoot.gems=Math.max(runLoot.gems||0,paid.loot.gems||0);for(const kind of ['stones','duplicateStones','packs'])for(const [id,n]of Object.entries(paid.loot[kind]||{}))runLoot[kind][id]=Math.max(runLoot[kind][id]||0,n);}
     G.ExpeditionSave.restoreState(d,pl);if(G.DB.mode==='server'&&d.server){try{await G.Server.restoreCheckpoint(d.server);}catch(err){console.warn('Server checkpoint sync skipped:',err);}}G.ExpeditionRecorder?.beginRun();G.Audio.music(G.BIOME_MUSIC[G.World.biome%G.BIOME_MUSIC.length]);
   }
@@ -501,7 +501,7 @@ G.Game = (() => {
 
     G.RunUI.showOver({
       dead, time, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge,
-      leagueResult,expedition:G.Expedition?.summary(),damage:G.Expedition?.active?G.ExpeditionDamage?.snapshot():[],damageBattle:G.Expedition?.active?G.ExpeditionDamage?.snapshot('battle'):[],damageBattleDay:G.ExpeditionDamage?.battleDay,loot:runLoot,moves: pl.moves, caught: caught.concat(confirmed.map(c => ({ ...c, captured: true }))), difficulty: challenge?.stars, victory: !!challenge?.victory, completed, progressExcluded, rankingExcluded: !ranked, score,
+      leagueResult,expedition:G.Expedition?.summary(),damage:G.Expedition?.active?G.ExpeditionDamage?.snapshot():[],damageBattle:G.Expedition?.active?G.ExpeditionDamage?.snapshot('battle'):[],damageBattleDay:G.ExpeditionDamage?.battleDay,loot:runLoot,moves: pl.moves, caught: caught.concat(confirmed.map(c => ({ ...c, captured: true }))), homesteadTransferred: G.Capture?.runTransferred ? G.Capture.runTransferred() : [], difficulty: challenge?.stars, victory: !!challenge?.victory, completed, progressExcluded, rankingExcluded: !ranked, score,
       breakdown: Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') +
                  (pl.coinMul > 1 ? ` · ×${pl.coinMul.toFixed(2)} Fortuna` : '')+
                  (victoryBonus>0?` · ×2 ${G.T('Bonificación de victoria')}`:'')
@@ -1256,6 +1256,7 @@ G.Flow = {
   toLogin() { G.Audio.music('village'); G.LoginUI.open(); },
   afterLogin() {
     if (G.Offline) G.Offline.start();
+    G.Mailbox?.ensureDaily?.(G.DB?.save);
     G.Audio.music('village');
     if (!G.DB.save.partner) G.TestUI.start();
     else this.goMenu();

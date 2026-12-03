@@ -193,6 +193,8 @@
         </div>
         <button class="menu-item" data-go="dex">Pokémon<small id="menu-dex-count">Tu colección</small></button>
         <button class="menu-item" data-go="homestead">Hogar Pokémon<small id="menu-homestead-sub">Pokémon debilitados (24 h)</small></button>
+        <button class="menu-item" data-go="nobility">Nobleza de la Liga<small id="menu-nobility-sub">Rango, medallas y recompensas</small></button>
+        <button class="menu-item" data-go="mail">Correo de la Liga<small id="menu-mail-sub">Suministro diario por rango</small></button>
         <button class="menu-item" data-go="upgrades">Paquetes de cartas<small>Cartas para toda tu colección</small></button>
         <button class="menu-item" data-go="gacha">Gacha<small>9 regiones · Pokémon y shinies</small></button>
         <button class="menu-item" data-go="ability-gacha">Gacha de habilidades<small>Medallas de las regiones disponibles</small></button>
@@ -217,6 +219,8 @@
   <div class="pill league-pill" id="league-coins-pill" title="Monedas Liga">🏅 <span id="league-coins">0</span></div>
   <div class="pill" id="tickets-pill" title="Tickets del gacha"></div>
   <div class="pill" id="user-pill"></div>
+  <button id="btn-nobility" class="btn small ghost" title="Nobleza de la Liga">🎖️ <span id="nobility-lv-text">Lv.1</span></button>
+  <button id="btn-mail" class="btn small ghost" title="Correo de la Liga">📬<span id="mail-dot" class="mail-dot hidden"></span></button>
   <button id="btn-news" class="btn small ghost news-btn" title="Novedades"></button>
   <button id="btn-support" class="btn small gold hidden" title="Apoyar el proyecto"></button>
   <button id="btn-sound" class="btn small ghost" title="Sonido"></button>
@@ -243,6 +247,47 @@
     </header>
     <div class="ui-body">
       <div id="homestead-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Nobleza de la Liga (Nobility) ====== -->
+<section id="scr-nobility" class="scr dim hidden">
+  <div class="ui-shell nobility-box">
+    <header class="ui-hero no-dock">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles">
+          <h2>Nobleza de la Liga</h2>
+          <p class="ui-hero-sub">Medallas, rango, probabilidad de aturdimiento y títulos</p>
+        </div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small ghost" id="nobility-close" type="button">Volver</button>
+      </div>
+    </header>
+    <div class="ui-body">
+      <div id="nobility-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Correo de la Liga (Mailbox) ====== -->
+<section id="scr-mail" class="scr dim hidden">
+  <div class="ui-shell mail-box">
+    <header class="ui-hero no-dock">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles">
+          <h2>Correo de la Liga</h2>
+          <p class="ui-hero-sub">Suministro diario según tu nivel de Nobleza</p>
+        </div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small gold" id="mail-claim-all" type="button">Recoger todo</button>
+        <button class="btn small ghost" id="mail-close" type="button">Volver</button>
+      </div>
+    </header>
+    <div class="ui-body">
+      <div id="mail-body"></div>
     </div>
   </div>
 </section>
@@ -808,6 +853,8 @@
 <script defer src="js/data/abilities.js"></script>
 <script defer src="js/data/leader-medals.js"></script>
 <!-- núcleo -->
+<script defer src="js/systems/nobility.js"></script>
+<script defer src="js/systems/mailbox.js"></script>
 <script defer src="js/core/db.js"></script>
 <script defer src="js/core/audio.js"></script>
 <script defer src="js/core/input.js"></script>
@@ -965,6 +1012,8 @@
 <script defer src="js/ui/run-ui.js"></script>
 <script defer src="js/ui/capture-ui.js"></script>
 <script defer src="js/ui/homestead-ui.js"></script>
+<script defer src="js/ui/nobility-ui.js"></script>
+<script defer src="js/ui/mailbox-ui.js"></script>
 <script defer src="js/ui/backpack-ui.js"></script>
 <script defer src="js/ui/reorder-grid.js"></script>
 <script defer src="js/ui/squad-ui.js"></script>

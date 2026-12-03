@@ -3,8 +3,10 @@ G.Homestead = (() => {
   const TTL_MS = 24 * 60 * 60 * 1000;
   const MAX_ENTRIES = 60;
 
+  let seq = 0;
   function uid() {
-    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    seq = (seq + 1) % 1679616;
+    return Date.now().toString(36) + '-' + seq.toString(36) + '-' + Math.random().toString(36).slice(2, 7);
   }
 
   function sanitizeEntry(raw, now = Date.now()) {

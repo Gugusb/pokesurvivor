@@ -81,6 +81,8 @@ G.DB = (() => {
       pokeballs: { pokeball: 5, masterball: 0 },
       pokeballFails: 0,
       homestead: [],
+      nobility: { level: 1, xp: 0, totalMedals: 0 },
+      mailbox: [],
       research: {},           // rootDex -> { diff, star3, riftBosses, zCasts, innateCasts, claimed: {} }
       titles: [],             // unlocked custom title IDs
       avatars: [],            // unlocked avatar dex IDs
@@ -226,6 +228,10 @@ G.DB = (() => {
     s.pokeballFails = Math.max(0, Math.min(9999, Math.floor(+s.pokeballFails || 0)));
     if (G.Homestead?.normalize) G.Homestead.normalize(s);
     else if (!Array.isArray(s.homestead)) s.homestead = [];
+    if (G.Nobility?.normalize) s.nobility = G.Nobility.normalize(s);
+    else if (!s.nobility || typeof s.nobility !== 'object' || Array.isArray(s.nobility)) s.nobility = { level: 1, xp: 0, totalMedals: 0 };
+    if (G.Mailbox?.normalize) G.Mailbox.normalize(s);
+    else if (!Array.isArray(s.mailbox)) s.mailbox = [];
     if (!s.research || typeof s.research !== 'object' || Array.isArray(s.research)) s.research = {};
     if (!Array.isArray(s.titles)) s.titles = [];
     if (!Array.isArray(s.avatars)) s.avatars = [];
@@ -331,6 +337,32 @@ G.DB = (() => {
       const mergedHs = [...(r.homestead || []), ...(older.homestead || [])];
       r.homestead = mergedHs;
       if (G.Homestead?.normalize) G.Homestead.normalize(r);
+    }
+    if (a.nobility || b.nobility) {
+      const na = G.Nobility?.normalize ? G.Nobility.normalize(a) : (a.nobility || { level: 1, xp: 0, totalMedals: 0 });
+      const nb = G.Nobility?.normalize ? G.Nobility.normalize(b) : (b.nobility || { level: 1, xp: 0, totalMedals: 0 });
+      const useA = na.level > nb.level || (na.level === nb.level && na.xp >= nb.xp);
+      const best = useA ? na : nb;
+      r.nobility = { level: best.level, xp: best.xp, totalMedals: Math.max(na.totalMedals || 0, nb.totalMedals || 0, best.totalMedals || 0) };
+      if (G.Nobility?.normalize) r.nobility = G.Nobility.normalize(r);
+    }
+    if (Array.isArray(older.mailbox) || Array.isArray(r.mailbox)) {
+      const byDate = new Map();
+      for (const m of [...(older.mailbox || []), ...(r.mailbox || [])]) {
+        if (!m || typeof m.date !== 'string') continue;
+        const prev = byDate.get(m.date);
+        if (!prev) { byDate.set(m.date, { ...m }); continue; }
+        byDate.set(m.date, {
+          ...prev,
+          ...m,
+          claimed: !!(prev.claimed || m.claimed),
+          claimedAt: prev.claimedAt || m.claimedAt || 0,
+          balls: Math.max(+prev.balls || 0, +m.balls || 0),
+          level: Math.max(+prev.level || 1, +m.level || 1)
+        });
+      }
+      r.mailbox = [...byDate.values()];
+      if (G.Mailbox?.normalize) G.Mailbox.normalize(r);
     }
     // Cuando están presentes, el saldo y el pity son los de la copia reciente.
     if (r.abilityGems == null) r.abilityGems = older.abilityGems || 0;
@@ -1014,10 +1046,12 @@ G.DB = (() => {
     return raised;
   }
 
-  function grant(dex, from, targetSave = save) {
+  function grant(dex, from, targetSave = save, ivOverride = null) {
     const s = targetSave;
     const fresh = !s.owned[dex];
-    const ivRoll = Array.from({ length: 8 }, randomIv);
+    const ivRoll = Array.isArray(ivOverride) && ivOverride.length === 8
+      ? (G.MonProgression ? G.MonProgression.normalizeIV(ivOverride) : ivOverride.map(v => Math.max(1, Math.min(31, Math.round(+v || 1)))))
+      : Array.from({ length: 8 }, randomIv);
     if (fresh) {
       const invIv = s.inviteIVs?.[dex];
       const baseIv = invIv ? invIv.map((v, i) => Math.max(v, ivRoll[i])) : ivRoll;
@@ -1033,14 +1067,14 @@ G.DB = (() => {
       s.coins = (s.coins || 0) + convertedCoins;
       delete s.invites[dex];
     }
-    return { isNew: fresh, ivUp: raised.length > 0, ivRaised: raised, convertedCoins, zUnlocked: false };
+    return { isNew: fresh, ivUp: raised.length > 0, ivRaised: raised, iv: ivRoll.slice(), convertedCoins, zUnlocked: false };
   }
 
-  function grantFamily(dex, from, targetSave = save) {
+  function grantFamily(dex, from, targetSave = save, ivOverride = null) {
     const fam = G.MonProgression?.familyFor(dex) || [+dex];
     let first = null;
     for (const d of fam) {
-      const r = grant(d, from, targetSave);
+      const r = grant(d, from, targetSave, ivOverride);
       if (+d === +dex || !first) first = r;
     }
     return first;
@@ -1097,9 +1131,9 @@ G.DB = (() => {
   }
 
   /** Da la versión shiny (y la normal, si no la tenía). Desbloquea shiny para toda la familia. */
-  function grantShiny(dex, from, targetSave = save) {
+  function grantShiny(dex, from, targetSave = save, ivOverride = null) {
     const s = targetSave;
-    const result = grantFamily(dex, from, s);
+    const result = grantFamily(dex, from, s, ivOverride);
     s.shiny ||= {};
     const fam = G.MonProgression?.familyFor(dex) || [+dex];
     let shinyNew = false;

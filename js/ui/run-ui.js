@@ -182,7 +182,7 @@ G.RunUI = (() => {
       <div style="grid-column:1/-1"><span>Movimientos</span><b style="font-size:15px">
         ${r.moves.map(m => `${G.Icons.html('move:' + m.id, 16)} ${m.name} Nv.${m.lvl}`).join(' · ') || '—'}</b></div>
       ${r.caught && r.caught.length ? `<div style="grid-column:1/-1" class="caught"><span>${G.Icons.html('shiny', 12)} Pokémon encontrados</span>
-        <div class="caught-row" id="over-caught"></div></div>` : ''}
+        <div class="caught-row" id="over-caught"></div></div>` : ''}${r.homesteadTransferred && r.homesteadTransferred.length ? `<div style="grid-column:1/-1" class="caught"><span>${G.Icons.html('home', 12)} ${G.T('本局移送到宝可梦家园')}</span><div class="caught-row" id="over-homestead"></div></div>` : ''}
       ${r.record ? `<div style="grid-column:1/-1;text-align:center" class="gold">${G.T('¡Nueva mejor puntuación!')}</div>` : ''}
       ${askSupport(r) ? `<div class="support-ask" id="over-ask" style="grid-column:1/-1">
         <button class="x" type="button" aria-label="Cerrar">×</button>
@@ -202,6 +202,19 @@ G.RunUI = (() => {
         if (c.ivUp) art.insertAdjacentHTML('beforeend', '<span class="iv-up" title="' + G.T('IV mejorados') + '" aria-label="' + G.T('IV mejorados') + '">↑</span>');
         w.appendChild(art);
         w.insertAdjacentHTML('beforeend', `<small>${G.DEX_BY[c.dex].name}${c.isNew ? ' · ¡nuevo!' : ''}</small>`);
+        row.appendChild(w);
+      }
+    }
+    if (r.homesteadTransferred && r.homesteadTransferred.length) {
+      const row = $('over-homestead');
+      const catTag = { normal: G.T('普通'), elite: G.T('精英'), boss: 'BOSS' };
+      for (const h of r.homesteadTransferred) {
+        if (!G.DEX_BY?.[h.dex]) continue;
+        const w = document.createElement('div');
+        const art = document.createElement('div'); art.className = 'iv-improved-art';
+        art.appendChild(G.UI.spriteCanvas(h.dex, 90, 72, { shiny: !!h.shiny, lively: true, scale: 2 }));
+        w.appendChild(art);
+        w.insertAdjacentHTML('beforeend', `<small>${G.T(G.DEX_BY[h.dex].name)}${h.shiny ? ' ★' : ''} · ${catTag[h.cat] || catTag.normal}</small>`);
         row.appendChild(w);
       }
     }

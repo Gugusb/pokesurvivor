@@ -517,6 +517,7 @@ G.NamecardUI = (() => {
         left.lastChild.textContent = local(t.desc);
         const tagText = t.source === 'rank'
           ? (t.tier === 9 ? 'R8 · P1' : 'R' + t.tier)
+          : t.source === 'nobility' ? L('Nobleza', 'Nobility', '爵位 Lv.' + t.level)
           : t.source === 'ach' ? L('Logro', 'Achievement', '成就')
           : t.source === 'base' ? L('Base', 'Base', '基础')
           : L('Investigación', 'Research', '研究');

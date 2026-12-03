@@ -86,9 +86,28 @@ G.HomesteadUI = (() => {
     status.style.cssText = 'min-height:26px;font-size:14px;font-weight:700;color:#fde68a;';
     status.textContent = L('¡Poké Ball lanzada!', 'Poké Ball thrown!', '投出了' + L(ball.name.es, ball.name.en, ball.name.zh) + '！');
 
-    card.append(title, stage, status);
+    const extra = document.createElement('div');
+    extra.className = 'hs-attempt-extra';
+
+    card.append(title, stage, status, extra);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
+
+    const lang = G.I18n?.lang === 'zh' ? 'zh' : G.I18n?.lang === 'en' ? 'en' : 'es';
+    const medalText = res.medals
+      ? L(
+          `+${res.medals.total} Medallas de la Liga` + (res.medals.bonus ? ` (base ${res.medals.base} + calidad +${res.medals.bonus})` : ''),
+          `+${res.medals.total} League Medals` + (res.medals.bonus ? ` (base ${res.medals.base} + tier +${res.medals.bonus})` : ''),
+          `获得 +${res.medals.total} 联盟勋章` + (res.medals.bonus ? `（基础 ${res.medals.base} + 品质奖励 +${res.medals.bonus}）` : '')
+        )
+      : '';
+    const lvUpNote = res.nobility?.leveledUp > 0
+      ? L(
+          `¡Rango de Nobleza subió a Nv.${res.nobility.after.level}!`,
+          `League Nobility reached Lv.${res.nobility.after.level}!`,
+          `联盟训练家爵位提升至 Lv.${res.nobility.after.level}！`
+        )
+      : '';
 
     G.Audio?.sfx?.('dash');
     await wait(30);
@@ -112,7 +131,10 @@ G.HomesteadUI = (() => {
     }
 
     if (res.caught) {
-      proj.style.filter = 'drop-shadow(0 0 14px #ffd700)';
+      proj.remove();
+      sprite.style.filter = '';
+      sprite.style.transform = 'scale(1.06)';
+      sprite.style.opacity = '1';
       G.Audio?.sfx?.(entry.shiny ? 'shinyGet' : 'legend');
       status.style.color = '#86efac';
       status.textContent = L(
@@ -121,7 +143,68 @@ G.HomesteadUI = (() => {
         `成功捕捉 ${G.T(mon.name)}！已永久解锁该家族。`
       );
       G.Progress?.checkAch?.();
-      await wait(1100);
+
+      const tiers = G.Nobility?.IV_TIERS || [];
+      const targetTierId = res.ivTier?.id || 'common';
+      const targetIdx = Math.max(0, tiers.findIndex(t => t.id === targetTierId));
+      const tierBadge = document.createElement('div');
+      tierBadge.className = 'hs-tier-badge';
+      extra.appendChild(tierBadge);
+
+      if (tiers.length) {
+        for (let step = 0; step <= targetIdx; step++) {
+          const t = tiers[step];
+          tierBadge.dataset.tier = t.id;
+          tierBadge.style.setProperty('--tier-color', t.color);
+          tierBadge.style.setProperty('--tier-glow', t.glow);
+          tierBadge.innerHTML = `<span class="hs-tier-name">${t.label[lang] || t.label.zh}</span>`
+            + (step === targetIdx ? `<span class="hs-tier-avg">${L('Media IV', 'Avg IV', '个体均值')} ${res.ivAvg.toFixed(1)}</span>` : '');
+          card.style.borderColor = t.color;
+          card.style.boxShadow = `0 0 ${14 + step * 10}px ${t.glow}, 0 20px 60px rgba(0,0,0,.65)`;
+          stage.style.background = `radial-gradient(circle at 50% 60%, ${t.glow}, transparent 70%)`;
+          tierBadge.classList.remove('jump');
+          void tierBadge.offsetWidth;
+          tierBadge.classList.add('jump');
+          G.Audio?.sfx?.(step === targetIdx ? (targetIdx >= 3 ? 'legend' : 'confirm') : 'tick');
+          await wait(step === targetIdx ? 420 : 380 + step * 60);
+        }
+      }
+
+      if (Array.isArray(res.iv) && res.iv.length === 8) {
+        const labels = G.I18n?.lang === 'zh'
+          ? ['生命', '攻击', '防御', '特攻', '特防', '速度', '暴击', '射程']
+          : G.I18n?.lang === 'en'
+            ? ['HP', 'ATK', 'DEF', 'SPA', 'SPD', 'SPE', 'CRIT', 'RNG']
+            : ['PS', 'ATQ', 'DEF', 'AT.E', 'DF.E', 'VEL', 'CRIT', 'ALC'];
+        const ivGrid = document.createElement('div');
+        ivGrid.className = 'hs-iv-grid';
+        res.iv.forEach((v, idx) => {
+          const cell = document.createElement('div');
+          cell.className = 'hs-iv-cell' + (v >= 30 ? ' max' : '') + (res.grant?.ivRaised?.includes(idx) ? ' up' : '');
+          cell.innerHTML = `<small>${labels[idx]}</small><b>${v}</b>`;
+          ivGrid.appendChild(cell);
+        });
+        extra.appendChild(ivGrid);
+      }
+
+      if (medalText) {
+        const mBox = document.createElement('div');
+        mBox.className = 'hs-medal-gain';
+        mBox.innerHTML = `<b>${medalText}</b>` + (lvUpNote ? `<div class="hs-lvup">${lvUpNote}</div>` : '');
+        extra.appendChild(mBox);
+      }
+
+      await new Promise(resolve => {
+        const doneBtn = document.createElement('button');
+        doneBtn.type = 'button';
+        doneBtn.className = 'btn small gold';
+        doneBtn.style.marginTop = '12px';
+        doneBtn.textContent = L('Confirmar', 'Confirm', '确认');
+        const finish = () => resolve();
+        doneBtn.onclick = finish;
+        overlay.addEventListener('click', e => { if (e.target === overlay) finish(); });
+        extra.appendChild(doneBtn);
+      });
     } else {
       proj.remove();
       sprite.style.filter = '';
@@ -134,8 +217,18 @@ G.HomesteadUI = (() => {
         `${G.T(mon.name)} broke free and left the Homestead!`,
         `${G.T(mon.name)} 挣脱了！它已立即离开宝可梦家园。`
       );
-      await wait(1050);
+      if (medalText) {
+        const mBox = document.createElement('div');
+        mBox.className = 'hs-medal-gain fail';
+        mBox.innerHTML = `<b>${medalText}</b>` + (lvUpNote ? `<div class="hs-lvup">${lvUpNote}</div>` : '');
+        extra.appendChild(mBox);
+      }
+      await new Promise(resolve => {
+        const t = setTimeout(resolve, 1450);
+        overlay.addEventListener('click', () => { clearTimeout(t); resolve(); }, { once: true });
+      });
     }
+    G.NobilityUI?.refreshBadge?.();
     overlay.remove();
   }
 
@@ -151,6 +244,7 @@ G.HomesteadUI = (() => {
     const bar = $('homestead-balls-bar');
     if (bar) {
       const pokeDef = G.Capture.BALLS[0], masterDef = G.Capture.BALLS[1];
+      const nob = G.Nobility?.view ? G.Nobility.view(save) : null;
       bar.innerHTML = `
         <span class="homestead-pill">${ballSvg(pokeDef)}<b>${L('Poké Ball', 'Poké Ball', '精灵球')} ×${balls.pokeball || 0}</b></span>
         <span class="homestead-pill master">${ballSvg(masterDef)}<b>${L('Master Ball', 'Master Ball', '大师球')} ×${balls.masterball || 0}</b></span>
@@ -158,7 +252,9 @@ G.HomesteadUI = (() => {
           ${pity.boosted
             ? L(`Garantía activa: ${pity.pct}% (${pity.fails} fallos)`, `Pity active: ${pity.pct}% (${pity.fails} fails)`, `精灵球捕获率 ${pity.pct}%（保底已触发 · 失败 ${pity.fails} 次）`)
             : L(`Probabilidad base: 2% (${pity.fails}/50 fallos)`, `Base rate: 2% (${pity.fails}/50 fails)`, `精灵球捕获率 2%（已累计失败 ${pity.fails}/50 次，满 50 次后每次 +2%）`)}
-        </span>`;
+        </span>
+        ${nob ? `<button type="button" class="homestead-pill nobility" id="hs-nobility-btn">${L(`Nobleza Nv.${nob.level} (${nob.xp}/${nob.xpNext})`, `Nobility Lv.${nob.level} (${nob.xp}/${nob.xpNext})`, `联盟爵位 Lv.${nob.level}（${nob.xp}/${nob.xpNext} 勋章）`)}</button>` : ''}`;
+      $('hs-nobility-btn')?.addEventListener('click', () => G.NobilityUI?.open?.());
     }
 
     body.replaceChildren();
@@ -166,9 +262,9 @@ G.HomesteadUI = (() => {
     const tip = document.createElement('p');
     tip.className = 'homestead-note';
     tip.textContent = L(
-      'Cada Pokémon permanece 24 horas. Solo tienes 1 intento por Pokémon: si fallas con Poké Ball, se marchará al instante. La Master Ball captura al 100% sin afectar la garantía.',
-      'Each Pokémon stays for 24 hours with 1 capture attempt only: failing a Poké Ball makes it leave immediately. Master Ball catches at 100% without affecting pity.',
-      '晕倒后安置的宝可梦会在家园停留 24 小时；每只仅可尝试捕捉 1 次，精灵球失败将立即离开。大师球必定成功，且不消耗也不计入精灵球保底。'
+      'Normales/Élite aturdidos entran directo al Hogar; Jefes requieren 5 s cerca. Permanecen 24 h con 1 intento: capturar da IV y Medallas de la Liga; fallar da 50 Medallas y hace que se marche.',
+      'Stunned normal/elite foes transfer straight here; bosses need 5s nearby. Each stays 24h for 1 attempt: catching rolls IVs & grants League Medals; failing gives 50 Medals and it leaves.',
+      '普通/精英击败眩晕后自动进入家园，首领晕倒后靠近 5 秒移送。每只停留 24 小时且仅可捕捉 1 次：捕获成功随机个体并获联盟勋章，失败获 50 勋章并立即离开。'
     );
     body.appendChild(tip);
 
@@ -176,7 +272,7 @@ G.HomesteadUI = (() => {
       const empty = document.createElement('div');
       empty.className = 'homestead-empty';
       empty.innerHTML = `<b>${L('No hay Pokémon en el Hogar', 'No Pokémon resting here yet', '家园里还没有待捕捉的宝可梦')}</b>
-        <p>${L('Cuando un Pokémon se debilite en combate, quédate 5 s junto a él para traerlo aquí.', 'Stand near a fainted wild Pokémon for 5s during battle to house it here.', '在战斗中遇到晕倒的宝可梦时，在其位置停留 5 秒即可安置到这里。')}</p>`;
+        <p>${L('Derrota Pokémon en combate para aturdirlos o quédate 5 s junto a un jefe debilitado.', 'Defeat foes in battle to stun them here, or stand 5s beside a fainted Boss.', '在战斗中击败普通/精英宝可梦有概率眩晕直接移送，击败首领晕倒后靠近 5 秒即可移送。')}</p>`;
       body.appendChild(empty);
       return;
     }

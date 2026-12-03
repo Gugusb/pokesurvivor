@@ -2042,3 +2042,146 @@
 .hs-owned { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: rgba(34, 197, 94, .22); color: #86efac; }
 .homestead-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; margin-top: auto; }
 .homestead-actions > button:last-child { grid-column: 1 / -1; }
+
+.homestead-pill.nobility {
+  cursor: pointer;
+  border-color: rgba(251, 191, 36, .45);
+  background: rgba(245, 158, 11, .16);
+  color: #fde68a;
+  font-weight: 700;
+}
+.homestead-pill.nobility:hover { filter: brightness(1.12); }
+
+.hs-attempt-extra { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 10px; }
+@keyframes hsTierJump {
+  0% { transform: scale(.72) translateY(8px); opacity: .45; }
+  45% { transform: scale(1.22) translateY(-10px); opacity: 1; }
+  75% { transform: scale(.96) translateY(2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+.hs-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--tier-color, #cbd5e1);
+  background: rgba(15, 23, 42, .88);
+  color: var(--tier-color, #cbd5e1);
+  font-weight: 900;
+  font-size: 15px;
+  text-shadow: 0 0 12px var(--tier-glow, transparent);
+  box-shadow: 0 0 18px var(--tier-glow, transparent), inset 0 0 10px var(--tier-glow, transparent);
+}
+.hs-tier-badge.jump { animation: hsTierJump .42s cubic-bezier(.22, 1.28, .36, 1); }
+.hs-tier-badge[data-tier="legendary"] { font-size: 16px; letter-spacing: .04em; }
+.hs-tier-badge[data-tier="mythic"] {
+  font-size: 17px;
+  letter-spacing: .06em;
+  background: linear-gradient(135deg, rgba(88, 28, 135, .88), rgba(190, 24, 93, .72));
+}
+.hs-tier-avg { font-size: 12px; font-weight: 700; color: #e2e8f0; opacity: .92; }
+
+.hs-iv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.hs-iv-cell {
+  background: rgba(30, 41, 59, .82);
+  border: 1px solid rgba(148, 163, 184, .22);
+  border-radius: 8px;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hs-iv-cell small { font-size: 10px; color: #94a3b8; }
+.hs-iv-cell b { font-size: 13px; color: #f8fafc; }
+.hs-iv-cell.max b { color: #fbbf24; }
+.hs-iv-cell.up { border-color: rgba(74, 222, 128, .65); box-shadow: inset 0 0 8px rgba(74, 222, 128, .2); }
+
+.hs-medal-gain {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, .14);
+  border: 1px solid rgba(251, 191, 36, .35);
+  color: #fde68a;
+  font-size: 13px;
+}
+.hs-medal-gain.fail { background: rgba(148, 163, 184, .12); border-color: rgba(148, 163, 184, .28); color: #e2e8f0; }
+.hs-lvup { margin-top: 4px; color: #86efac; font-weight: 800; }
+
+/* Nobility & Daily Mailbox modals */
+.nobility-box, .mail-box { width: min(720px, 100%); max-height: 88vh; overflow: auto; }
+.nobility-hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, .18), rgba(30, 41, 59, .85));
+  border: 1px solid rgba(251, 191, 36, .38);
+  margin-bottom: 14px;
+}
+.nobility-lv-badge {
+  min-width: 82px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, .85);
+  border: 1px solid rgba(251, 191, 36, .5);
+  text-align: center;
+}
+.nobility-lv-badge small { display: block; font-size: 11px; color: #fcd34d; }
+.nobility-lv-badge b { font-size: 24px; color: #fff; }
+.nobility-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, .85);
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, .25);
+  margin: 6px 0;
+}
+.nobility-bar-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); }
+.nobility-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.nobility-stat-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, .78);
+  border: 1px solid rgba(148, 163, 184, .2);
+}
+.nobility-stat-card small { display: block; color: #94a3b8; font-size: 12px; }
+.nobility-stat-card b { font-size: 16px; color: #f8fafc; }
+.nobility-titles-list, .mail-list { display: flex; flex-direction: column; gap: 8px; }
+.nobility-title-row, .mail-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, .72);
+  border: 1px solid rgba(148, 163, 184, .2);
+}
+.nobility-title-row.unlocked, .mail-item.unread {
+  border-color: rgba(251, 191, 36, .48);
+  background: rgba(30, 41, 59, .86);
+}
+.mail-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+  margin-left: 4px;
+}
+.mail-dot.hidden { display: none; }
