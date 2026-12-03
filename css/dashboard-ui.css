@@ -2185,3 +2185,168 @@
   margin-left: 4px;
 }
 .mail-dot.hidden { display: none; }
+
+/* 2D Pokémon Homestead Capture Stage, 10x Multi-Grid & Demo Controls */
+.homestead-pill.batch {
+  cursor: pointer;
+  border-color: rgba(52, 211, 153, .55);
+  background: rgba(16, 185, 129, .18);
+  color: #a7f3d0;
+  font-weight: 700;
+}
+.homestead-pill.demo {
+  cursor: pointer;
+  border-color: rgba(125, 211, 252, .45);
+  background: rgba(14, 165, 233, .16);
+  color: #bae6fd;
+  font-weight: 700;
+}
+.homestead-pill.batch:hover, .homestead-pill.demo:hover { filter: brightness(1.12); }
+
+.capture-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 11, 22, .88);
+  padding: 12px;
+}
+.capture-modal-shell {
+  width: min(460px, 100%);
+  max-height: 94vh;
+  overflow-y: auto;
+  background: linear-gradient(165deg, #152238, #0c1424);
+  border: 2px solid rgba(148, 163, 184, .34);
+  border-radius: 18px;
+  padding: 14px;
+  color: #f1f5f9;
+  box-shadow: 0 22px 64px rgba(0, 0, 0, .68);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.capture-modal-shell.batch-mode,
+.capture-modal-shell.demo-mode:has(.multi-grid) {
+  width: min(940px, 100%);
+}
+.capture-edge-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.capture-edge-bar.bottom {
+  justify-content: center;
+  padding-top: 2px;
+}
+.capture-edge-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.capture-edge-toggles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.capture-pill-btn {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, .32);
+  background: rgba(15, 23, 42, .78);
+  color: #cbd5e1;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.capture-pill-btn:hover:not(:disabled) { border-color: #93c5fd; color: #fff; }
+.capture-pill-btn:disabled { opacity: .4; cursor: default; }
+
+.capture-stage-viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(290px, 50vh, 410px);
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, .28);
+  background: #16353b;
+}
+.capture-stage-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.capture-stage-viewport.multi-grid {
+  height: auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  background: rgba(11, 19, 34, .85);
+}
+.capture-multi-cell {
+  position: relative;
+  height: 180px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, .28);
+  background: #16353b;
+}
+.capture-multi-name {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  right: 6px;
+  z-index: 2;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f8fafc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .85);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.capture-throw-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 3;
+  border: 2px solid rgba(254, 240, 138, .85);
+  background: linear-gradient(180deg, #ef4444, #b91c1c);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.capture-throw-btn.master {
+  background: linear-gradient(180deg, #a855f7, #6b21a8);
+}
+.capture-throw-btn:hover { transform: translate3d(-50%, -2px, 0) scale(1.03); }
+.capture-throw-btn.fading {
+  opacity: 0;
+  transform: translate3d(-50%, 10px, 0) scale(.92);
+  pointer-events: none;
+}
+.capture-result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+@media (max-width: 760px) {
+  .capture-stage-viewport { height: clamp(260px, 44vh, 350px); }
+  .capture-stage-viewport.multi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .capture-multi-cell { height: 158px; }
+}

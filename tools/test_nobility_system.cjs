@@ -13,6 +13,7 @@ function setup() {
   s.load('js/systems/capture.js');
   s.load('js/systems/homestead.js');
   s.load('js/systems/namecard.js');
+  s.load('js/ui/capture-stage.js');
   return { s, G };
 }
 
@@ -176,4 +177,29 @@ test('Daily Mailbox grants level-scaled Poké Balls once per day and Namecard un
     profile: { favs: [], avatar: 0, title: 'nobility:80' }
   }, old, 'NobilityTester');
   assert.equal(blocked.profile.title, '');
+});
+
+test('CaptureStage separates result from animation, is seed-deterministic, and hides outcome in early sweeps', () => {
+  const { G } = setup();
+  const { zoneStart, zoneEnd } = G.CaptureStage.DEFAULT_CONFIG.gauge;
+  for (let i = 1; i <= 200; i++) {
+    const seed = i * 977;
+    const winA = G.CaptureStage.planTrajectory(true, seed);
+    const winB = G.CaptureStage.planTrajectory(true, seed);
+    const lose = G.CaptureStage.planTrajectory(false, seed);
+
+    // Deterministic replay for identical seed
+    assert.equal(winA.finalPos, winB.finalPos);
+    assert.equal(winA.arcSide, winB.arcSide);
+
+    // Strict zone enforcement
+    assert.ok(winA.finalPos > zoneStart && winA.finalPos < zoneEnd, `win finalPos ${winA.finalPos} must be inside (${zoneStart}, ${zoneEnd})`);
+    assert.ok(lose.finalPos < zoneStart || lose.finalPos > zoneEnd, `lose finalPos ${lose.finalPos} must be outside [${zoneStart}, ${zoneEnd}]`);
+
+    // Early phases (flight arc + waypoints 0..4 up to Shake 3) are 100% identical between win and lose
+    assert.equal(winA.arcSide, lose.arcSide);
+    for (let k = 0; k <= 4; k++) {
+      assert.equal(winA.waypoints[k].p, lose.waypoints[k].p);
+    }
+  }
 });
