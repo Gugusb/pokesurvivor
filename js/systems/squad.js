@@ -79,7 +79,7 @@ G.Squad = (() => {
   }
   function evolve(p){
     const choices=G.ExpeditionRules.next(p.dex);if(!choices.length)return;
-    if(!p.isSquadMember&&G.Mega?.active(p))G.Mega.finish(p);
+    if(!p.isSquadMember&&G.Mega?.active(p))G.Mega.finish(p,true);
     const oldDex=p.dex,dex=G.U.pick(choices),mon=G.DEX_BY[dex],fraction=p.hp/p.maxHp,iv=G.MonProgression.normalizeIV(G.DB.save?.owned?.[dex]?.iv),s=G.MonProgression.stats(dex,iv);
     p.mon=mon;p.dex=p.spriteDex=p.ivDex=dex;p.baseHp=s.hp;p.baseAtk=s.atk;p.baseSpa=s.spa;p.baseDefense=s.defense;p.baseSpDef=s.spdef;p.baseSpd=s.spd;p.baseAgility=s.agility;p.baseStamina=s.stamina;
     G.Moves.syncInnateForm?.(p,oldDex,dex);

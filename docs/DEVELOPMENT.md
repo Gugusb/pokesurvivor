@@ -59,6 +59,23 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.117 — 2026-12-05
+
+- **队长专属 Mega 进化系统**：
+  - **获取权限与 3 星固定潜能**（`js/systems/mega.js`、`js/systems/equipment.js`、`js/systems/trainer-talents.js`、`js/ui/equipment-ui.js`、`js/ui/dex-ui.js`）：
+    - 仅面向队长宝可梦（队员不持有 `megaState`）；支持在同进化链家族开局携带 Mega 进化石获得 Mega 权限。
+    - 队长在远征中达到 3 星（训练家 Lv.5）且未装备 Mega 石且自身家族存在可用 Mega 形态时，该次潜能选择首次刷新固定出现 1 次「获得Mega权限」（`mega_access`，不污染 57 张常规潜能池；手动单卡刷新可换出）；选择后赋予本局 Mega 权限并覆盖原携带道具栏位（清空 `activeItem`）。
+  - **6 点能量规则与存档持久化**（`js/systems/mega.js`、`js/systems/expedition.js`、`js/entities/enemy.js`、`js/systems/expedition-save.js`）：
+    - 能量上限 `6` 点；全清普通战斗 `+1`、全清精英战斗 `+2`、击败任意 BOSS 回满 `6` 点；仅携带 Mega 进化石时每天额外固定回复 `+1` 点（仅靠潜能获得权限不触发每日回能）；移除旧版按时间/击杀杂兵自动充能。
+    - 能量满 6/6 后可随时按 `F` 键或点击 HUD Mega 按钮开启；远征存档节点同步保存与恢复 Mega 权限与当前能量。
+  - **30 秒 Mega 形态与全维战斗机制**（`js/systems/mega.js`、`js/entities/player.js`、`js/entities/vfx.js`、`js/systems/combat.js`、`js/systems/leader-abilities.js`、`js/systems/leader-z-moves.js`、`js/systems/boss-combat.js`）：
+    - 变身对应 Mega 形态持续 `30s`：生命/双攻/双防结算 `150%`、速度 `120%`、敏捷/耐力 `130%`，每秒回复 `10%` 最大生命；开启与结束时均触发 `320px` 大范围击退与短暂眩晕（普通/精英 `1.5s`、BOSS `0.9s`）。
+    - 队长技能特效与 Z 招式切换为蓝紫配色（`PAL.mega` 与 `#7c6cff`）；通过 `installLeaderHooks` 包装 Gen 1–9 队长特性链，Mega 期间队长特性提供的技能效果增幅（射程/范围/击退/敏捷/频率/暴击/伤害等）翻倍；Z 招式技能范围提高 `50%`（`×1.5`）；对 BOSS 生得护盾削弱效率提高 `100%`（`×2.0`）。
+  - **HUD 与本地调试**：战斗 HUD 改为清晰展示 `N/6` 与蓝紫进度条；本地源码调试面板新增「解锁全部 Mega 石」与「队长 Mega 满能量」测试按钮。
+- **验证**：
+  - 单元测试：`node --test tools/test_mega_system.cjs tools/test_equipment.cjs tools/test_trainer_talents.cjs tools/test_economy.cjs tools/test_base_buffs.cjs tools/test_server.cjs`（全部通过）。
+  - 构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与 `git diff --check` 全部通过；无头 Edge 浏览器实测开启/运行/结束 Mega 与 3 星潜能选择流程（0 页面异常）。
+
 ### v0.43.0-alpha.116 — 2026-12-05
 
 - **宝可梦家园容量上限限制为 100 只**：

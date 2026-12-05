@@ -190,7 +190,7 @@
         if(shieldDamage>0)G.Audio.sfx('hit',{kind:attack.kind,type:attack.type});
         return shieldDamage;
       }
-      if (G.BossCombat&&!attack.typeBondFraction) { const adj = G.BossCombat.damage(this,hpDamage,attack); hpDamage = adj > 0 ? Math.max(1, Math.round(adj)) : 0; }
+      if (G.BossCombat&&!attack.typeBondFraction) { const adj = G.BossCombat.damage(this,hpDamage,attack,attacker); hpDamage = adj > 0 ? Math.max(1, Math.round(adj)) : 0; }
       if (!(hpDamage > 0)) return shieldDamage;
       G.ExpeditionDamage?.record(attacker,attack,Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage,damageContext);G.SquadTraits?.hit(attacker,attack,eff==='crit',Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage);
       const actualDealt=Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage;this.hp -= hpDamage;
@@ -258,7 +258,7 @@
       }
       G.Expedition?.killed(this);G.TrainerTalents?.onKill(this.lastAttacker);
       G.Abilities.onKill(this.lastAttacker, this.id);
-      if (G.Mega) G.Mega.onKill(this.lastAttacker, this.id);
+      if (G.Mega) G.Mega.onKill(this.lastAttacker, this.id, this);
       if(G.ZMoves)G.ZMoves.onKill(this);
       // All Boss rewards wait inside a chest, including Judgment summons.
       if (this.boss) {

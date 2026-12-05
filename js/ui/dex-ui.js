@@ -1154,7 +1154,7 @@ G.DexUI = (() => {
         showDetail(dex);
       });
     } else {
-      const megaForms = G.Mega?.formsFor?.(dex) || [];
+      const megaForms = G.Mega?.familyFormsFor?.(dex) || G.Mega?.formsFor?.(dex) || [];
       rightCard.innerHTML = `
         <div class="dex-card-title"><span>${L('Equipo y Mega', 'Gear & Mega', '装备与形态')}</span></div>
         <p class="dex-ability-desc">${megaForms.length
@@ -1485,7 +1485,7 @@ G.DexUI = (() => {
 
     const megaCard = document.createElement('div');
     megaCard.className = 'dex-card';
-    const megaForms = G.Mega?.formsFor?.(dex) || [];
+    const megaForms = G.Mega?.familyFormsFor?.(dex) || G.Mega?.formsFor?.(dex) || [];
     megaCard.innerHTML = `<div class="dex-card-title"><span>${G.Icons.html('megaStone', 14)} <span translate="no">${L('Megaevolución', 'Mega Evolution', 'Mega 进化形态')}</span></span><span class="dex-status-tag" translate="no">${megaForms.length ? megaForms.length + ' ' + L('formas', 'forms', '种形态') : L('Sin forma Mega', 'None', '无 Mega 形态')}</span></div>`;
     if (megaForms.length) {
       const mRow = document.createElement('div');
@@ -1500,7 +1500,7 @@ G.DexUI = (() => {
         info.innerHTML = `
           <h5 translate="no">${G.Mega.label(f.id)}</h5>
           <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;">${mTypes.map(t => `<span class="dex-type-badge" style="background:${G.U.TYPE_COLOR[t]};font-size:10.5px;padding:1px 7px;">${typeText(t)}</span>`).join('')}</div>
-          <div class="note" style="margin:0;">${hasStone ? '✓ ' + L('Megapiedra obtenida · +30% PS (60s)', 'Mega Stone owned · +30% HP (60s)', '已获得进化石 · 战斗中 +30% 生命，持续 60 秒') : '🔒 ' + L('Sin megapiedra', 'Stone not owned', '未获得对应进化石')}</div>
+          <div class="note" style="margin:0;">${hasStone ? '✓ ' + L('Megapiedra obtenida · +1 energía/día · 30 s Mega (6/6)', 'Mega Stone owned · +1 energy/day · 30s Mega (6/6)', '已获得进化石 · 开局装备获队长 Mega 权限且每日 +1 能量；满 6 点开启 30 秒 Mega') : '🔒 ' + L('Sin megapiedra', 'Stone not owned', '未获得对应进化石')}</div>
         `;
         item.appendChild(info);
         mRow.appendChild(item);

@@ -266,6 +266,7 @@ G.Expedition = (() => {
   function choose(row,col){
     if(!run||run.phase!=='route'||!R.reachable(run.row,run.col,row,col))return false;
     G.LeagueRank?.filterMap(run);G.ExpeditionSave?.beforeEvent({row,col});const cell=run.map[row][col];run.row=row;run.col=col;run.day=cell.day;run.totalDay=cell.day;run.dayInCycle=cell.row;run.history.push({day:run.day,col,kind:cell.kind});note='';run.eventKind=cell.kind;
+    G.Mega?.onNewDay?.(run.captain,run.day);
     if(cell.kind==='shop')openShop();
     else if(['item-shop','peddler'].includes(cell.kind))openMarket(cell.kind);
     else if(cell.kind==='training'){run.phase='training';G.ExpeditionTraining.open(run,()=>finishStage());}
@@ -470,7 +471,7 @@ G.Expedition = (() => {
   function killed(e){
     if(!run||run.phase!=='combat'||!e.expedition)return;
     run.kills++;
-    if(e.boss)run.bossDead=true;
+    if(e.boss){run.bossDead=true;G.Mega?.onBossDefeated?.(run.captain);}
   }
   function battleCompanion(){
     const early=run.battlesCompleted<=G.EconomyConfig.earlyCompanionBattles;
@@ -482,6 +483,7 @@ G.Expedition = (() => {
   }
   function finishBattle(cleared){
     if(run.phase!=='combat')return;
+    G.Mega?.finish?.(run.captain,true);
     G.LeaderAbilities?.finishBattle();G.ExpeditionGrowth?.endBattle();
     const damage=run.kind==='rift'&&!cleared?{normal:0,elite:0,boss:0,raw:0,cap:0,applied:0}:R.squadDamage([...G.EnemyMgr.all(),...(run.pendingSpawns||[]).map(w=>w.enemy)],R.cycleOf(run.day));
     G.ExpeditionSupplies?.absorb(run,damage);damage.before=run.squadHp;run.squadHp=Math.max(0,run.squadHp-damage.applied);damage.after=run.squadHp;run.squadDamage=damage;
@@ -491,6 +493,7 @@ G.Expedition = (() => {
     if(run.kind==='boss'&&(G.LeagueRank?.allows('types')??true)){const types=Object.keys(G.U.TYPE_NAME);run.bossEmblemChoices=[];while(run.bossEmblemChoices.length<G.EconomyConfig.bossEmblem.choices)run.bossEmblemChoices.push(types.splice(Math.floor(Math.random()*types.length),1)[0]);run.bossEmblemClaimed=false;}
     run.remainingHpRatio=Math.max(0,run.captain.hp/run.captain.maxHp);
     const isArceusBoss=cleared&&run.kind==='boss'&&run.day>=60&&run.day%60===0;
+    if(cleared)G.Mega?.onBattleClear?.(run.captain,run.kind);
     G.SquadTraits?.finishBattle(cleared);if(isArceusBoss){run.arceus=true;if(run.day===G.EconomyConfig.cycleLengthDays*G.EconomyConfig.clearCycleThreshold)run.cashout=true;run.arceusDefeats=(run.arceusDefeats||0)+1;run.arceusSquadSlots=(run.arceusSquadSlots||0)+1;G.Squad.syncTrainer();run.loot.arceusSlot=(run.loot.arceusSlot||0)+1;}run.phase='battle-result';run.pendingSpawns=[];
     G.EnemyMgr.update(0,G.Squad.actors());
     bankGroundXp();G.TrainerTalents?.battleEnd(run);G.ExpeditionSupplies?.battleEnd(run,cleared);

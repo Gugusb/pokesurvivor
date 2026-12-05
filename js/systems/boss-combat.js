@@ -54,15 +54,17 @@ G.BossCombat = (() => {
       G.FX?.ring?.(e.x, e.y, e.r, e.r * 2.5, '#6be6ff', .4, 3);
     }
   }
-  function damage(e, amount, attack = null) {
+  function damage(e, amount, attack = null, attacker = null) {
     const is = innate(e);
     if (is) {
       if (is.state === 'active') {
         const typeMult = attack?.type && G.Types ? G.Types.mult(attack.type, e.types) : 1;
         if (typeMult <= 1.05) amount *= 0.4;
         const bloomMult = (attack?.kind === 'nova' || attack?.kind === 'aura' || G.SquadBonds?.group?.(attack?.kind) === 'bloom') ? 2.5 : 1;
-        const burnMult = attack?.burnDot ? (G.LeaderHoenn?.burnShieldMultiplier?.(e.burnOwner || e.lastAttacker) || 1) : 1;
-        is.hp = Math.max(0, is.hp - typeMult * bloomMult * burnMult);
+        const src = attacker || (attack?.burnDot ? e.burnOwner : null) || e.lastAttacker;
+        const burnMult = attack?.burnDot ? (G.LeaderHoenn?.burnShieldMultiplier?.(src) || 1) : 1;
+        const megaMult = (src && !src.isSquadMember && G.Mega?.shieldShredFactor) ? G.Mega.shieldShredFactor(src) : 1;
+        is.hp = Math.max(0, is.hp - typeMult * bloomMult * burnMult * megaMult);
         if (is.hp <= 0) {
           is.hp = 0; is.state = 'stunned'; is.stunT = 8; is.charge = 0;
           e.classStunT = Math.max(e.classStunT || 0, 8);

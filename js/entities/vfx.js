@@ -14,7 +14,7 @@ G.VFX = (() => {
   // Paletas por tipo: contorno, oscuro, medio, claro, brillo.
   const PAL = {
     hostileRed:['#510015','#a30023','#ff2549','#ff8799','#fff0f3'],
-    mega:     ['#341449', '#8a37ae', '#e373ef', '#95eaff', '#fff6ff'],
+    mega:     ['#171042', '#3b248f', '#6366f1', '#7dd3fc', '#eef6ff'],
     fire:     ['#6b1200', '#b8300a', '#ff6a1f', '#ffb22e', '#fff2a0'],
     water:    ['#0f2f78', '#1f56c4', '#3d8bff', '#8ccaff', '#eaf7ff'],
     grass:    ['#14400f', '#24721e', '#45b23c', '#97e36c', '#eaffd0'],
@@ -451,7 +451,7 @@ G.VFX = (() => {
   function forMove(m) {
     const v = MOVE[m.id] || {};
     return Object.assign({ pal: m.type, proj: TYPE_SHAPE[m.type] || 'ball' }, v,
-      { pal: m.zPalette || (m.zFx ? zPal(m.type) : null) || m.bondPalette || (m.megaFx ? 'mega' : v.pal || m.type) },
+      { pal: m.megaFx ? 'mega' : (m.zPalette || (m.zFx ? zPal(m.type) : null) || m.bondPalette || v.pal || m.type) },
       (m.zFx || m.megaFx) ? { trail: v.trail || 'spark' } : {},
       m.zFx ? { zFx: true, visualScale: m.visualScale || 2.4 } : {});
   }

@@ -1,11 +1,24 @@
 /* Run-only trainer talents: data, decisions and bounded effect hooks. No account writes. */
 G.TrainerTalents=(()=>{
  const cfg=()=>G.TrainerTalentsConfig,run=()=>G.Expedition?.run,local=v=>v?.[G.I18n.lang]||v?.en||v;
+ const MEGA_ACCESS_TALENT=Object.freeze({
+  id:'mega_access',
+  tier:'master',
+  category:'COMBAT',
+  specialOnly:true,
+  name:{zh:'获得Mega权限',en:'Obtain Mega Permission',es:'Permiso Mega'},
+  desc:{
+   zh:'队长获得 Mega 进化权限（覆盖原有携带道具栏位）。全清普通战斗 +1、全清精英战斗 +2、击败任意 BOSS 回满 6 点能量；满 6 点随时开启 30 秒 Mega 进化。',
+   en:'Grants the captain Mega Evolution permission (replaces the held item slot). Full-clear Normal +1, Elite +2, any Boss kill refills all 6 energy; activate 30s Mega Evolution at 6/6.',
+   es:'Otorga al capitán permiso de Megaevolución (reemplaza la ranura de objeto equipado). Combate normal limpio +1, élite +2 y jefe recarga 6/6; activa Mega 30 s al máximo.'
+  },
+  effects:{grantMegaAccess:true}
+ });
  let dataRef=null,cards=[],ids=new Map();const aggregates=new WeakMap();
- const catalogue=()=>{if(dataRef!==cfg()){dataRef=cfg();cards=dataRef?.talents.filter(d=>d.enabled!==false)||[];ids=new Map(cards.map(d=>[d.id,d]));}return cards;},by=id=>{catalogue();return ids.get(id);};
+ const catalogue=()=>{if(dataRef!==cfg()){dataRef=cfg();cards=dataRef?.talents.filter(d=>d.enabled!==false)||[];ids=new Map(cards.map(d=>[d.id,d]));}return cards;},by=id=>{if(id==='mega_access')return MEGA_ACCESS_TALENT;catalogue();return ids.get(id);};
  let shields=new WeakMap(),linkBuffs=new WeakMap();
  function ensure(s){if(!s)return null;s.trainerTalents||=[];s.pendingTalentPicks||=[];s.talentRerolls??=cfg()?.defaultRerolls??2;s.talentGifts||=[];s.emblems||={};s.talentSequence??=0;return s;}
- const permitted=(d,s=run())=>!!d&&(!d.effects.typeBondOffset||(G.LeagueRank?.allows('types',s)??true))&&(!d.effects.interestDivisor||!!G.Economy?.hasInterest?.(s));
+ const permitted=(d,s=run())=>!!d&&(!d.effects.typeBondOffset||(G.LeagueRank?.allows('types',s)??true))&&(!d.effects.interestDivisor||!!G.Economy?.hasInterest?.(s))&&(!d.effects.grantMegaAccess||!!G.Mega?.canGrantTalent?.(s?.captain));
  const definition=(id,enhanced=false)=>{const d=by(id);return enhanced&&d?.enhanced?{...d,effects:d.enhanced.effects,desc:d.enhanced.desc,enhanced:true,name:Object.fromEntries(Object.entries(d.name).map(([k,v])=>[k,v+(k==='zh'?' · 强化':k==='es'?' · Mejorado':' · Enhanced')]))}:d?{...d,enhanced:false}:d;};
  const choiceDefinition=(s,id)=>definition(id,!!G.Items?.count(s.captain,'talentseal'));
  const entries=(s=run())=>ensure(s)?.trainerTalents.map(t=>({instance:t,def:definition(t.id,t.enhanced)})).filter(t=>permitted(t.def,s))||[];
@@ -54,19 +67,25 @@ G.TrainerTalents=(()=>{
   const allEligible=eligible(s,p);if(allEligible.length<3)return null;
   const odds=p.mixedTiers&&p.targetLevel?cfg()?.levelDropOdds?.[p.targetLevel]:null;
   const out=[];
-  for(let i=0;i<3;i++){
+  const star3Lv=G.EconomyConfig?.captainEvolutionLevels?.[2]||5;
+  if(!p.megaGuaranteedDone&&!s.megaTalentOffered&&p.targetLevel===star3Lv&&G.Mega?.canGrantTalent?.(s.captain)&&!has('mega_access',s)){
+   p.megaGuaranteedDone=true;s.megaTalentOffered=true;
+   out.push(MEGA_ACCESS_TALENT);
+  }
+  while(out.length<3){
    let pool=allEligible.filter(d=>!out.includes(d));
    if(odds){
     const slotTier=rollTier(odds,rng),tierPool=pool.filter(d=>d.tier===slotTier);
     if(tierPool.length)pool=tierPool;
    }
    const card=weighted(pool,s,rng,out);
-   if(card)out.push(card);
+   if(!card)break;
+   out.push(card);
   }
   if(out.length<3)return null;
   p.offers=out.map(d=>d.id);p.seen.push(...p.offers);
   if(p.mixedTiers){p.tier=out.reduce((best,d)=>(TIER_RANK[d.tier]||0)>(TIER_RANK[best]||0)?d.tier:best,out[0].tier);}
-  s.talentRecentSeen=[...(s.talentRecentSeen||[]),...p.offers].slice(-9);
+  s.talentRecentSeen=[...(s.talentRecentSeen||[]),...p.offers.filter(id=>id!=='mega_access')].slice(-9);
   return p.offers.map(by);
  }
  function current(s=run()){ensure(s);const p=s?.pendingTalentPicks[0];if(!p)return null;if(p.offers?.some(id=>!permitted(by(id),s)||has(id,s))){p.seen=p.seen.filter(id=>!p.offers.includes(id));p.offers=null;}if(!p.offers)deal(s,p);return p;}
@@ -86,6 +105,7 @@ G.TrainerTalents=(()=>{
   const e=d.effects;if(e.instantGold)s.gold+=e.instantGold;if(e.freeRefreshes)s.talentFreeRefreshes=(s.talentFreeRefreshes||0)+e.freeRefreshes;if(e.grantRerolls)s.talentRerolls+=e.grantRerolls;if(e.nextShopThreeStarCharges){s.talentThreeStarCharges=(s.talentThreeStarCharges||0)+e.nextShopThreeStarCharges;s.talentThreeStarMaxQ=Math.max(s.talentThreeStarMaxQ||0,e.nextShopThreeStarMaxQuality||3);}
   if(e.instantGoldCostPct){const cost=Math.floor(s.gold*e.instantGoldCostPct);s.gold-=cost;if(e.investmentReturn){inst.investmentPrincipal=cost;inst.investmentPaid=0;}}if(e.healSquadHp)healSquad(e.healSquadHp,s);
   if(e.typeBondOffset)for(const [type,n]of Object.entries(e.typeBondOffset))s.emblems[type]=(s.emblems[type]||0)+n;
+  if(e.grantMegaAccess)G.Mega?.grantRunAccess?.(s.captain);
   if(e.grantTypeMon)for(let i=0;i<(e.grantTypeMonCount||1);i++)grantType(s,e.grantTypeMon);sync(s);G.Squad.refresh();return true;
  }
  function sync(s=run()){

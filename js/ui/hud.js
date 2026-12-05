@@ -297,13 +297,13 @@ G.HUD = (() => {
       G.Touch.addButton(sx,sy,S,S,()=>G.ZMoves.arm(pl),GAP/2);sx+=S+GAP;
     } else if (hasMega) {
       const ms = pl.megaState, running = G.Mega.active(pl), ready = !running && G.Mega.eligible(pl) && ms.energy >= G.Mega.CAP;
-      roundRect(ctx, sx, sy, S, S, compact?9:12); ctx.fillStyle = 'rgba(36,16,55,.95)'; ctx.fill();
-      ctx.strokeStyle = ready ? '#fff2a0' : '#dc8cff'; ctx.lineWidth = ready ? 2.5 : 1.5; ctx.stroke();
+      roundRect(ctx, sx, sy, S, S, compact?9:12); ctx.fillStyle = running ? 'rgba(30,27,75,.95)' : 'rgba(26,20,56,.95)'; ctx.fill();
+      ctx.strokeStyle = running ? '#93c5fd' : ready ? '#fff2a0' : '#818cf8'; ctx.lineWidth = (ready || running) ? 2.5 : 1.5; ctx.stroke();
       G.Icons.draw(ctx, 'megaStone', sx + (S - slotIcon) / 2, sy + 3, slotIcon);
       ctx.font = F(800, compact?8:9); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-      ctx.fillText(running ? Math.ceil(ms.left) + 's' : ready ? G.T('Lista') : Math.floor(ms.energy / G.Mega.CAP * 100) + '%', sx + S / 2, sy + S - (compact?7:10));
+      ctx.fillText(running ? Math.ceil(ms.left) + 's' : ready ? G.T('Lista') : Math.floor(ms.energy) + '/' + G.Mega.CAP, sx + S / 2, sy + S - (compact?7:10));
       ctx.fillText('F', sx + 6, sy + (compact?9:11));
-      bar(ctx, sx + 4, sy + S - 5, S - 8, 3, running ? ms.left / G.Mega.DURATION : ms.energy / G.Mega.CAP, '#e373ef');
+      bar(ctx, sx + 4, sy + S - 5, S - 8, 3, running ? ms.left / G.Mega.DURATION : ms.energy / G.Mega.CAP, running ? '#60a5fa' : '#7c6cff');
       G.Touch.addButton(sx, sy, S, S, () => G.Mega.activate(pl), GAP / 2);
       sx += S + GAP;
     }

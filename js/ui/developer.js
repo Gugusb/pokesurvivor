@@ -153,7 +153,7 @@ G.Dev = (() => {
         '<button class="btn small" data-currency="' + c.id + '" data-sign="-1" aria-label="减少' + c.name + '">−</button>' +
         '<button class="btn small" data-currency="' + c.id + '" data-sign="1" aria-label="增加' + c.name + '">＋</button></div>').join('') +
       '<p>勋章：' + Object.keys(save && save.abilityMedals || {}).length + '/' + G.AbilityDefs.LIST.length + '</p>' +
-      '<div class="row wrap"><button class="btn small" data-dev="medals">解锁全部勋章</button><button class="btn small" data-dev="all-pokemon">解锁全部宝可梦</button><button class="btn small" data-dev="all-cards">解锁全部卡包内容</button></div>' +
+      '<div class="row wrap"><button class="btn small" data-dev="medals">解锁全部勋章</button><button class="btn small" data-dev="all-pokemon">解锁全部宝可梦</button><button class="btn small" data-dev="all-cards">解锁全部卡包内容</button><button class="btn small" data-dev="all-megas">解锁全部 Mega 石</button><button class="btn small" data-dev="mega-charge">队长 Mega 满能量</button></div>' +
       '<h4>宝可梦家园与精灵球测试</h4>' +
       '<div class="row wrap"><button class="btn small" data-dev="grant-pokeballs">获取精灵球 +10</button><button class="btn small" data-dev="grant-masterballs">获取大师球 +1</button><button class="btn small" data-dev="homestead-random">随机将宝可梦加入家园</button></div>' +
       '<label>测试伙伴 <select id="dev-partner">' + G.DEX.map(m=>m.dex).map(d => '<option value="' + d + '">' + G.T(G.DEX_BY[d].name) + '</option>').join('') + '</select></label>' +
@@ -220,6 +220,20 @@ G.Dev = (() => {
             const added = G.Homestead.add({ dex: pick.dex, name: pick.name, shiny, cat }, s);
             if (added) G.UI.toast('已随机加入家园：' + (shiny ? '★ ' : '') + G.T(pick.name) + '（' + (cat === 'boss' ? '首领' : cat === 'elite' ? '精英' : '普通') + '）');
             else G.UI.toast('宝可梦家园已满（100/100，且全部已锁定），请先解锁或捕捉部分宝可梦');
+            break;
+          }
+          case 'all-megas': {
+            if (!G.Mega) break;
+            for (const f of G.Mega.LIST) G.Mega.grant(s, f.id);
+            G.UI.toast('已解锁全部 ' + G.Mega.LIST.length + ' 颗 Mega 进化石');
+            break;
+          }
+          case 'mega-charge': {
+            const p = G.Expedition?.run?.captain || G.Game.player;
+            if (!p || !G.Mega) { G.UI.toast('请先进入对局'); break; }
+            if (!G.Mega.hasAccess(p) && G.Mega.canGrantTalent(p)) G.Mega.grantRunAccess(p);
+            if (G.Mega.debugCharge(p)) G.UI.toast('队长 Mega 能量已充满（6/6），按 F 或点击按钮即可开启');
+            else G.UI.toast('当前队长无可用 Mega 形态或已处于 Mega 状态');
             break;
           }
           case 'all-cards': unlockAllCards();if(G.SettingsUI?.isOpen)G.SettingsUI.open();if(G.SquadUI?.isOpen?.())G.SquadUI.refresh();if(G.UI.isOpen('scr-upgrades'))G.CardPacksUI?.refresh?.();queueMicrotask(()=>G.Server?.flush?.().catch(()=>{}));G.UI.toast('全部卡包内容已解锁至上限；开局加成下局生效，多倍速与候补栏位已同步');break;

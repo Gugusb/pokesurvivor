@@ -112,8 +112,8 @@ G.Player = class Player {
   buffFraction(stat) { const b = this.buffs[stat]; return this.buffStacks(b) * b.amount; }
   get attackMultiplier() { return Math.max(0, this.atkMul +
     G.Abilities.attackBonus(this) - (G.Abilities.has(this, 'defiant')||(G.LeaderJohto?.guts(this)||G.LeaderHoenn?.guts(this)||G.LeaderSinnoh?.guts(this)||G.LeaderUnova?.guts(this)) ? 0 : this.attackDebuff)); }
-  get atk() { return (this.baseAtk+(G.TypeBonds?.baseBonus(this,'atk')||0)+(G.SquadTraits?.flat(this,'atk')||0)) * (1+this.statGrowth.atk+(G.TrainerTalents?.attackPct(this)||0)+(G.Squad?.growth(this,'atk')||0)+this.buffFraction('atk')) * this.attackMultiplier*(G.SquadTraits?.factor(this,'atk')||1)*(G.LeaderAbilities?.factor(this,'atk')||1); }
-  get spa() { return (this.baseSpa+(G.TypeBonds?.baseBonus(this,'spa')||0)+(G.SquadTraits?.flat(this,'spa')||0)) * (1+this.statGrowth.spa+(G.TrainerTalents?.attackPct(this)||0)+(G.Squad?.growth(this,'atk')||0)+this.buffFraction('atk')) * this.attackMultiplier*(G.SquadTraits?.factor(this,'spa')||1)*(G.LeaderAbilities?.factor(this,'spa')||1); }
+  get atk() { return (this.baseAtk+(G.TypeBonds?.baseBonus(this,'atk')||0)+(G.SquadTraits?.flat(this,'atk')||0)) * (1+this.statGrowth.atk+(G.TrainerTalents?.attackPct(this)||0)+(G.Squad?.growth(this,'atk')||0)+this.buffFraction('atk')) * this.attackMultiplier*(G.SquadTraits?.factor(this,'atk')||1)*(G.LeaderAbilities?.factor(this,'atk')||1)*(G.Mega?.statFactor?.(this,'atk')||1); }
+  get spa() { return (this.baseSpa+(G.TypeBonds?.baseBonus(this,'spa')||0)+(G.SquadTraits?.flat(this,'spa')||0)) * (1+this.statGrowth.spa+(G.TrainerTalents?.attackPct(this)||0)+(G.Squad?.growth(this,'atk')||0)+this.buffFraction('atk')) * this.attackMultiplier*(G.SquadTraits?.factor(this,'spa')||1)*(G.LeaderAbilities?.factor(this,'spa')||1)*(G.Mega?.statFactor?.(this,'spa')||1); }
   agilityParts(m = null) {
     const base = this.baseAgility;
     const mul = (this.statGrowth.agility || 0)
@@ -129,11 +129,11 @@ G.Player = class Player {
       + (G.TypeBonds?.baseBonus(this, 'agility') || 0)
       + (G.TypeBonds?.agilityFlat?.(this) || 0)
       + (G.TrainerTalents?.agilityExtra?.(this) || 0);
-    const total = Math.max(0, base * Math.max(0.1, 1 + mul) + extra);
+    const total = Math.max(0, (base * Math.max(0.1, 1 + mul) + extra) * (G.Mega?.statFactor?.(this, 'agility') || 1));
     return { base, mul, extra, total };
   }
   get agility() { return this.agilityParts(null).total; }
-  get stamina() { return (this.baseStamina*(1+(G.TrainerTalents?.staminaBasePct(this)||0))+(G.TypeBonds?.baseBonus(this,'stamina')||0)+(G.SquadTraits?.flat(this,'stamina')||0)) * (1+this.statGrowth.stamina+(G.Squad?.growth(this,'stamina')||0))*(G.SquadTraits?.factor(this,'stamina')||1)*(G.LeaderAbilities?.factor(this,'stamina')||1); }
+  get stamina() { return (this.baseStamina*(1+(G.TrainerTalents?.staminaBasePct(this)||0))+(G.TypeBonds?.baseBonus(this,'stamina')||0)+(G.SquadTraits?.flat(this,'stamina')||0)) * (1+this.statGrowth.stamina+(G.Squad?.growth(this,'stamina')||0))*(G.SquadTraits?.factor(this,'stamina')||1)*(G.LeaderAbilities?.factor(this,'stamina')||1)*(G.Mega?.statFactor?.(this,'stamina')||1); }
   get agilityCooldown() { return G.MonProgression ? G.MonProgression.cooldownFactor(this.agility) : 1; }
   get ppInterval() { return G.MonProgression ? G.MonProgression.ppInterval(this.stamina) : 1; }
   isPrimaryMove(m) { const group=this.slots.find(g=>g.some(x=>x===m||x.id===m?.id));return !group||group===this.activeGroup(); }
@@ -153,8 +153,8 @@ G.Player = class Player {
   }
   defenseFor(source) {
     const kind=source?.kind;
-    if (kind==='contact' || kind==='melee') return Math.max(.1,(this.baseDefense+(G.TypeBonds?.baseBonus(this,'defense')||0)+(G.SquadTraits?.flat(this,'defense')||0))*(1+this.statGrowth.defense+this.buffFraction('def'))*(G.TrainerTalents?.defFactor(this)||1)*(G.SquadTraits?.factor(this,'defense')||1)*(G.LeaderAbilities?.factor(this,'defense')||1));
-    if (kind==='ranged' || kind==='projectile' || kind==='beam') return Math.max(.1,(this.baseSpDef+(G.TypeBonds?.baseBonus(this,'spdef')||0)+(G.SquadTraits?.flat(this,'spdef')||0))*(1+this.statGrowth.spdef+this.buffFraction('def'))*(G.TrainerTalents?.defFactor(this)||1)*(G.SquadTraits?.factor(this,'spdef')||1)*(G.LeaderAbilities?.factor(this,'spdef')||1));
+    if (kind==='contact' || kind==='melee') return Math.max(.1,(this.baseDefense+(G.TypeBonds?.baseBonus(this,'defense')||0)+(G.SquadTraits?.flat(this,'defense')||0))*(1+this.statGrowth.defense+this.buffFraction('def'))*(G.TrainerTalents?.defFactor(this)||1)*(G.SquadTraits?.factor(this,'defense')||1)*(G.LeaderAbilities?.factor(this,'defense')||1)*(G.Mega?.statFactor?.(this,'defense')||1));
+    if (kind==='ranged' || kind==='projectile' || kind==='beam') return Math.max(.1,(this.baseSpDef+(G.TypeBonds?.baseBonus(this,'spdef')||0)+(G.SquadTraits?.flat(this,'spdef')||0))*(1+this.statGrowth.spdef+this.buffFraction('def'))*(G.TrainerTalents?.defFactor(this)||1)*(G.SquadTraits?.factor(this,'spdef')||1)*(G.LeaderAbilities?.factor(this,'spdef')||1)*(G.Mega?.statFactor?.(this,'spdef')||1));
     return 1;
   }
   get spd() {
@@ -164,7 +164,7 @@ G.Player = class Player {
     const w = G.LeaderKalos?.terrainImmune(this)?1:G.Weather.speedFor(this.mon.types);
     const slow = G.LeaderKalos?.terrainImmune(this)?1:this.inLiquid ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
     return s * (G.Abilities.slowImmune(this) ? 1 : ((G.LeaderJohto?.floating(this)||G.LeaderHoenn?.floating(this)||G.LeaderSinnoh?.floating(this))?1:slow) * w * (this.slowT > 0 ? 0.5 : 1)) * G.Abilities.movementFactor(this) *
-      (G.ZMoves && G.ZMoves.busy(this) ? 0.001 : 1)*(G.TypeBonds?.speed(this)||1)*(G.SquadTraits?.factor(this,'spd')||1)*(G.LeaderAbilities?.factor(this,'spd')||1);
+      (G.ZMoves && G.ZMoves.busy(this) ? 0.001 : 1)*(G.TypeBonds?.speed(this)||1)*(G.SquadTraits?.factor(this,'spd')||1)*(G.LeaderAbilities?.factor(this,'spd')||1)*(G.Mega?.statFactor?.(this,'spd')||1);
   }
   get reduction() { return Math.min(0.8, this.dmgReduce + .04*(G.Items?.count(this,'assaultvest')||0)); }
   get flatRegen() { return this.regenFlat + this.baseHp*this.regenBase + this.maxHp*.003*(G.Items?.count(this,'leftovers')||0)+this.baseHp*(G.Squad?.growth(this,'regen')||0)+(G.TypeBonds?.regen(this)||0); }

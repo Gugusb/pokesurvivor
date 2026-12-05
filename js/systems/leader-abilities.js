@@ -228,7 +228,8 @@ G.LeaderAbilities=(()=>{
  function addFx(fx){if(zFxList.length>=128)zFxList.shift();zFxList.push({t:0,...fx});}
  function begin(r){
   cachedRun=null;cachedKey='';fields=[];jobs=[];zFxList=[];
-  r.captain.zState=null;G.Mega?.init(r.captain,G.DB.save);r.captain.activeItem=G.Equipment?.active(G.DB.save,r.captain.ivDex)||null;
+  G.Mega?.installLeaderHooks?.();
+  r.captain.zState=null;G.Mega?.init(r.captain,G.DB.save);r.captain.activeItem=G.Mega?.hasAccess?.(r.captain)?null:(G.Equipment?.active(G.DB.save,r.captain.ivDex)||null);
   if(!definition(r.captain.dex))return;state();
   for(const p of actors())sync(p);
  }
