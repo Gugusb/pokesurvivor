@@ -1,7 +1,7 @@
 /* ============ homestead.js — 宝可梦家园：局外 24 小时安置与双球捕捉系统 ============ */
 G.Homestead = (() => {
   const TTL_MS = 24 * 60 * 60 * 1000;
-  const MAX_ENTRIES = 60;
+  const MAX_ENTRIES = 100;
 
   let seq = 0;
   function uid() {
@@ -43,7 +43,10 @@ G.Homestead = (() => {
       cleaned.push(entry);
     }
     cleaned.sort((a, b) => a.placedAt - b.placedAt);
-    if (cleaned.length > MAX_ENTRIES) cleaned.splice(0, cleaned.length - MAX_ENTRIES);
+    while (cleaned.length > MAX_ENTRIES) {
+      const unlockIdx = cleaned.findIndex(e => !e.locked);
+      cleaned.splice(unlockIdx >= 0 ? unlockIdx : 0, 1);
+    }
     save.homestead = cleaned;
     save.pokeballFails = Math.max(0, Math.min(9999, Math.floor(+save.pokeballFails || 0)));
     return cleaned;
@@ -60,6 +63,11 @@ G.Homestead = (() => {
   function add(fainted, save = G.DB?.save, now = Date.now()) {
     if (!save || !fainted || !G.DEX_BY?.[+fainted.dex]) return null;
     normalize(save, now);
+    if (save.homestead.length >= MAX_ENTRIES) {
+      const unlockIdx = save.homestead.findIndex(e => !e.locked);
+      if (unlockIdx < 0) return null;
+      save.homestead.splice(unlockIdx, 1);
+    }
     const entry = {
       id: fainted.id || uid(),
       dex: +fainted.dex,
@@ -70,7 +78,6 @@ G.Homestead = (() => {
       expiresAt: now + TTL_MS
     };
     save.homestead.push(entry);
-    if (save.homestead.length > MAX_ENTRIES) save.homestead.splice(0, save.homestead.length - MAX_ENTRIES);
     if (save === G.DB?.save) G.DB.commit(true);
     return entry;
   }

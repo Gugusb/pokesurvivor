@@ -735,11 +735,12 @@ G.HomesteadUI = (() => {
     const items = G.Homestead.list(save);
     const lockedCount = items.filter(e => e.locked).length;
     const batchEligible = G.Homestead.batchCandidates(save, 999).length;
+    const cap = G.Homestead.MAX_ENTRIES || 100;
     if (summaryEl) {
       summaryEl.textContent = L(
-        `Total ${items.length} · Bloqueados ${lockedCount} · Elegibles ×10: ${batchEligible} (excluye bloqueados y shinies)`,
-        `Total ${items.length} · Locked ${lockedCount} · 10× Eligible: ${batchEligible} (excludes locked & shiny)`,
-        `共 ${items.length} 只 · 已锁定 ${lockedCount} 只 · 可参与十连 ${batchEligible} 只（自动跳过锁定与闪光）`
+        `Capacidad ${items.length}/${cap} · Bloqueados ${lockedCount} · Elegibles ×10: ${batchEligible} (excluye bloqueados y shinies)`,
+        `Capacity ${items.length}/${cap} · Locked ${lockedCount} · 10× Eligible: ${batchEligible} (excludes locked & shiny)`,
+        `容量 ${items.length}/${cap} · 已锁定 ${lockedCount} 只 · 可参与十连 ${batchEligible} 只（自动跳过锁定与闪光）`
       );
     }
 
@@ -872,8 +873,9 @@ G.HomesteadUI = (() => {
     const nob = G.Nobility?.view ? G.Nobility.view(save) : { level: 1, xp: 0, xpNext: 50, pct: 0 };
 
     const countPill = $('homestead-count-pill');
+    const maxCap = G.Homestead.MAX_ENTRIES || 100;
     if (countPill) {
-      countPill.textContent = L(`Descansando: ${items.length}`, `Resting: ${items.length}`, `休息中 · ${items.length} 只`);
+      countPill.textContent = L(`Descansando: ${items.length}/${maxCap}`, `Resting: ${items.length}/${maxCap}`, `休息中 · ${items.length} / ${maxCap}`);
     }
 
     // Keep selectedId valid

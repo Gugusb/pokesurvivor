@@ -86,11 +86,11 @@ G.MenuUI = (() => {
     $('menu-dex-count').textContent = `${owned} / ${G.DEX.length}` + (shinies ? ` · ${shinies} shiny` : '');
     const hsEl = $('menu-homestead-sub');
     if (hsEl && G.Homestead) {
-      const hsList = G.Homestead.list(s), pb = s.pokeballs || {};
+      const hsList = G.Homestead.list(s), pb = s.pokeballs || {}, hsCap = G.Homestead.MAX_ENTRIES || 100;
       const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
       hsEl.textContent = hsList.length
-        ? L(`${hsList.length} esperando · ⚪${pb.pokeball || 0}`, `${hsList.length} waiting · ⚪${pb.pokeball || 0}`, `${hsList.length} 只待捕捉 · 精灵球×${pb.pokeball || 0}`)
-        : L(`Sin Pokémon · ⚪${pb.pokeball || 0}`, `Empty · ⚪${pb.pokeball || 0}`, `暂无安置 · 精灵球×${pb.pokeball || 0}`);
+        ? L(`${hsList.length}/${hsCap} esperando · ⚪${pb.pokeball || 0}`, `${hsList.length}/${hsCap} waiting · ⚪${pb.pokeball || 0}`, `${hsList.length}/${hsCap} 只待捕捉 · 精灵球×${pb.pokeball || 0}`)
+        : L(`0/${hsCap} · ⚪${pb.pokeball || 0}`, `0/${hsCap} · ⚪${pb.pokeball || 0}`, `0/${hsCap} 安置 · 精灵球×${pb.pokeball || 0}`);
       hsEl.classList.toggle('gold', hsList.length > 0);
     }
 

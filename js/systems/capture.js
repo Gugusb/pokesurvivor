@@ -57,7 +57,17 @@ G.Capture = (() => {
   }
 
   function transferToHomestead(entry, x, y) {
+    const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
     const stored = G.Homestead?.add ? G.Homestead.add(entry) : entry;
+    if (G.Homestead?.add && !stored) {
+      const cap = G.Homestead.MAX_ENTRIES || 100;
+      G.UI?.toast(L(
+        `El Hogar Pokémon está lleno (${cap}/${cap}, todos bloqueados).`,
+        `Pokémon Homestead is full (${cap}/${cap}, all locked).`,
+        `宝可梦家园已满（${cap}/${cap}，且全部已锁定），无法继续移送。`
+      ), 3000);
+      return null;
+    }
     const rec = {
       id: (stored && stored.id) || entry.id,
       dex: +entry.dex,
@@ -68,7 +78,6 @@ G.Capture = (() => {
     if (!transferred.some(t => t.id === rec.id)) transferred.push(rec);
     if (x != null && y != null) G.FX?.ring(x, y, 8, 56, rec.shiny ? '#9ae6ff' : '#7dffb0', 0.55, 3);
     G.Audio?.sfx?.('confirm');
-    const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
     G.UI?.toast(L(
       `¡${G.T(rec.name)} ha sido trasladado al Hogar Pokémon para descansar!`,
       `${G.T(rec.name)} has been moved to Pokémon Homestead to rest!`,

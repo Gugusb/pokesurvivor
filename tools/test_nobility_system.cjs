@@ -296,3 +296,48 @@ test('Homestead lock persistence, 10x batch exclusions (locked & shiny), and 10%
   assert.equal(cleanedLocked.locked, true);
   assert.equal(cleanedNormal.locked, false);
 });
+
+test('Homestead enforces 100-entry capacity cap across client and server while protecting locked entries', () => {
+  const { G } = setup();
+  const save = G.DB.save;
+  save.homestead = [];
+  assert.equal(G.Homestead.MAX_ENTRIES, 100);
+
+  const baseNow = Date.now();
+  // Lock the very first Pokémon, then add 104 unlocked Pokémon -> cap stays 100 and locked entry survives
+  const firstLocked = G.Homestead.add({ id: 'keep-locked', dex: 150, shiny: true, locked: true, cat: 'boss' }, save, baseNow);
+  assert.ok(firstLocked && firstLocked.locked);
+  for (let i = 1; i <= 104; i++) {
+    G.Homestead.add({ id: 'u-' + i, dex: 25, shiny: false, cat: 'normal' }, save, baseNow + i);
+  }
+  assert.equal(G.Homestead.list(save, baseNow + 200).length, 100);
+  assert.ok(save.homestead.some(e => e.id === 'keep-locked'), 'Locked Pokémon survives FIFO eviction at 100 cap');
+  assert.ok(!save.homestead.some(e => e.id === 'u-1'), 'Oldest unlocked Pokémon evicted on overflow');
+  assert.ok(save.homestead.some(e => e.id === 'u-104'), 'Newest Pokémon retained');
+
+  // If all 100 slots are locked, adding another returns null without overwriting locked entries
+  save.homestead = [];
+  for (let i = 1; i <= 100; i++) {
+    G.Homestead.add({ id: 'lk-' + i, dex: 133, locked: true, cat: 'normal' }, save, baseNow + i);
+  }
+  assert.equal(save.homestead.length, 100);
+  const blockedAdd = G.Homestead.add({ id: 'overflow-101', dex: 4, locked: false, cat: 'normal' }, save, baseNow + 200);
+  assert.equal(blockedAdd, null);
+  assert.equal(save.homestead.length, 100);
+  assert.ok(!save.homestead.some(e => e.id === 'overflow-101'));
+
+  // Server domain sanitization also enforces 100-entry cap cleanly
+  const old = domain.fresh('CapTester');
+  const rawMany = Array.from({ length: 120 }, (_, i) => ({
+    id: 'srv-' + i,
+    dex: 25,
+    shiny: false,
+    locked: i === 0,
+    cat: 'normal',
+    placedAt: baseNow + i,
+    expiresAt: baseNow + i + G.Homestead.TTL_MS
+  }));
+  const cleaned = domain.sanitize({ ...old, homestead: rawMany }, old, 'CapTester');
+  assert.equal(cleaned.homestead.length, 100);
+  assert.ok(cleaned.homestead.some(e => e.id === 'srv-0' && e.locked === true));
+});

@@ -219,6 +219,7 @@ G.Dev = (() => {
             const shiny = Math.random() < 0.1;
             const added = G.Homestead.add({ dex: pick.dex, name: pick.name, shiny, cat }, s);
             if (added) G.UI.toast('已随机加入家园：' + (shiny ? '★ ' : '') + G.T(pick.name) + '（' + (cat === 'boss' ? '首领' : cat === 'elite' ? '精英' : '普通') + '）');
+            else G.UI.toast('宝可梦家园已满（100/100，且全部已锁定），请先解锁或捕捉部分宝可梦');
             break;
           }
           case 'all-cards': unlockAllCards();if(G.SettingsUI?.isOpen)G.SettingsUI.open();if(G.SquadUI?.isOpen?.())G.SquadUI.refresh();if(G.UI.isOpen('scr-upgrades'))G.CardPacksUI?.refresh?.();queueMicrotask(()=>G.Server?.flush?.().catch(()=>{}));G.UI.toast('全部卡包内容已解锁至上限；开局加成下局生效，多倍速与候补栏位已同步');break;

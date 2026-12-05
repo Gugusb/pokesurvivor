@@ -59,6 +59,15 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.116 — 2026-12-05
+
+- **宝可梦家园容量上限限制为 100 只**：
+  - **容量与保护机制**（`js/systems/homestead.js`、`js/systems/capture.js`、`js/ui/developer.js`、`server/domain.cjs`）：将 `G.Homestead.MAX_ENTRIES` 调整为 `100`，客户端新增与服务端 `G.Homestead.normalize` 统一限制上限为 `100`；超出上限时优先淘汰最早的未锁定条目以保护 `locked: true` 宝可梦，若 100 个栏位全部锁定则拒绝覆盖并提示家园已满。
+  - **界面容量显示**（`js/ui/homestead-ui.js`、`js/ui/menu.js`）：主菜单家园副标题、家园顶栏休息计数与「家园全览」弹窗标题同步显示 `当前数量 / 100`。
+- **验证**：
+  - 单元测试：`node --test tools/test_nobility_system.cjs tools/test_v0_43_108_features.cjs tools/test_server.cjs`（覆盖 100 上限截断、满员锁定保护、全锁拒绝覆写与服务端存档校验，全部通过）。
+  - 构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与 `git diff --check` 全部通过；无头 Edge 浏览器实测 `N / 100` 展示及核心流程通过（0 页面异常）。
+
 ### v0.43.0-alpha.115 — 2026-12-05
 
 - **宝可梦家园全新 UI 布局与交互迭代**：
