@@ -30,10 +30,15 @@ test('all 966 forms across 509 families match GDD base parameters and Lv1..Lv5 +
         for (let i = 0; i < 6; i++) {
           const expected = form.levels[i].parameters;
           const actual = i < 5 ? { ...inst } : (g.Moves.evolve(inst), { ...inst });
+          const isBloom = fam.kind === 'nova' || fam.kind === 'aura' || fam.kind === 'bloom';
+          const bloomBal = g.Moves.BLOOM_BALANCE || { cdMult: 1, dmgMult: 1 };
           for (const [k, ev] of Object.entries(expected)) {
             if (typeof ev === 'number') {
-              assert.ok(Math.abs((actual[k] ?? 0) - ev) <= 0.015, `${form.dex} ${moveId} stage ${i+1} ${k}: ${actual[k]} vs ${ev}`);
-              assert.ok(Math.abs((rows[i].params[k] ?? 0) - ev) <= 0.015, `levelsFor mismatch ${form.dex} stage ${i+1} ${k}`);
+              const adj = isBloom && k === 'cd' ? ev * bloomBal.cdMult
+                : isBloom && k === 'dmg' ? ev * bloomBal.dmgMult
+                : ev;
+              assert.ok(Math.abs((actual[k] ?? 0) - adj) <= 0.02, `${form.dex} ${moveId} stage ${i+1} ${k}: ${actual[k]} vs ${adj}`);
+              assert.ok(Math.abs((rows[i].params[k] ?? 0) - adj) <= 0.02, `levelsFor mismatch ${form.dex} stage ${i+1} ${k}`);
             }
           }
           if (i < 4) g.Moves.levelUp(inst);

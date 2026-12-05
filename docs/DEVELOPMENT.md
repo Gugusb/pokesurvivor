@@ -59,6 +59,15 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.118 — 2026-12-05
+
+- **绽放类技能基础数值平衡**：
+  - **基础冷却与伤害调整**（`js/data/moves.js`）：新增 `BLOOM_BALANCE = { cdMult: 1.8, dmgMult: 2.1 }` 与 `applyBloomBalance`，统一对全部绽放类技能（`kind` 为 `nova`、`aura`、`bloom`，涵盖 36 个公共招式与 79 个生得技能）应用基础冷却延长 80%（`cd × 1.8`）与基础伤害提高 110%（`dmg × 2.1`）。
+  - **兼容与派生缩放**：非绽放类技能数值不变；技能实例化（`G.Moves.instance`）、升级阶梯（`G.Moves.levelUp` / `levelsFor`）、超武进化、图鉴详情与数据导出（`tools/export_data.js`）均自动继承调整后的基础数值。
+- **验证**：
+  - 单元测试：`tools/test_battle_stats.cjs` 新增绽放类公共/生得技能精确 `×1.8` 冷却、`×2.1` 伤害与非绽放技能不变断言，并同步更新 `tools/test_innate_skills.cjs` 的绽放基线比对；运行相关战斗/羁绊/Z招式/Mega/服务端回归测试。
+  - 构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与 `git diff --check` 全部通过；无头 Edge 实测页面与绽放招式实例数值正常（0 页面异常）。
+
 ### v0.43.0-alpha.117 — 2026-12-05
 
 - **队长专属 Mega 进化系统**：

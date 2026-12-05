@@ -1068,6 +1068,16 @@
       cd: 0.85, stat: 'atk', amount: 0.12, dur: 7, stacks: 5 }
   ];
 
+  // 绽放类技能（nova / aura / bloom）基础平衡：基础冷却延长 80%（×1.8），基础伤害提高 110%（×2.1）
+  const BLOOM_KINDS = new Set(['nova', 'aura', 'bloom']);
+  const BLOOM_BALANCE = Object.freeze({ cdMult: 1.8, dmgMult: 2.1 });
+  function applyBloomBalance(m) {
+    if (!m || !BLOOM_KINDS.has(m.kind)) return m;
+    if (Number.isFinite(m.cd)) m.cd = +(m.cd * BLOOM_BALANCE.cdMult).toFixed(3);
+    if (Number.isFinite(m.dmg)) m.dmg = +(m.dmg * BLOOM_BALANCE.dmgMult).toFixed(3);
+    return m;
+  }
+
   // Cuerpo a cuerpo (12-10-2026): +20 % de daño y +25 % de alcance y de arco
   // (y -25 % de daño recibido mientras sea tu ataque activo, en player.js).
   // Pegaban bien, pero había que arriesgar mucho más que con los de distancia.
@@ -1085,6 +1095,7 @@
     } else if (m.kind === 'nova') {
       m.dmg = Math.round(m.dmg * 1.2);
     }
+    if (BLOOM_KINDS.has(m.kind)) applyBloomBalance(m);
   }
 
   // Pool de movimientos por tipo. El pool `normal` lo tienen todos.
@@ -1501,7 +1512,7 @@
   function registerInnate(entries) {
     for (const raw of entries) {
       if (!raw || !raw.id) continue;
-      const m = Object.assign({}, raw, { innate: true });
+      const m = applyBloomBalance(Object.assign({}, raw, { innate: true }));
       const [m1, c1, c2] = m.prefs || [];
       m.ups = [
         combineInnateStep(m.kind, [m1]),
@@ -1585,5 +1596,5 @@
   const classLabel=m=>{const text=m.damageClass==='physical'?'Físico':m.damageClass==='special'?'Especial':'Estado';return G.T?G.T(text):text;};
   G.Moves = { ALL: RAW, PUBLIC: RAW, INNATE, INNATE_BY_ID, INNATE_DELTAS, BY_ID, POOL, poolFor,
               instance, levelUp, nextUpText, startFor, classLabel, EVO, NEED_NAME, evoInfo, evolve,
-              registerInnate, levelsFor, syncInnateForm };
+              registerInnate, levelsFor, syncInnateForm, BLOOM_BALANCE };
 })();

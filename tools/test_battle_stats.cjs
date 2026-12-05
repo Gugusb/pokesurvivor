@@ -88,3 +88,44 @@ test('all 18 type pools cover every move kind and all non-buff moves evolve to S
   assert.equal(G.Moves.evolve(m),true,def.id);assert.equal(m.damageClass,cls);assert.equal(m.name,'Súper-'+def.name);
  }
 });
+test('Bloom skills (nova and aura, both public and innate) apply +80% base cooldown and +110% base damage while non-Bloom skills stay unchanged',()=>{
+ const {G}=context('zh',false);
+ assert.equal(G.Moves.BLOOM_BALANCE.cdMult,1.8);assert.equal(G.Moves.BLOOM_BALANCE.dmgMult,2.1);
+ // Public aura: giga-drain (pre-balance cd=0.55, dmg=11)
+ const gd=G.Moves.BY_ID['giga-drain'];
+ close(gd.cd,0.55*1.8);close(gd.dmg,11*2.1);
+ // Public nova: heat-wave (pre-balance cd=1.25, dmg=16), bubble (pre-balance cd=1.0, dmg=11)
+ const hw=G.Moves.BY_ID['heat-wave'];
+ close(hw.cd,1.25*1.8);close(hw.dmg,16*2.1);
+ const bb=G.Moves.BY_ID['bubble'];
+ close(bb.cd,1.0*1.8);close(bb.dmg,11*2.1);
+ // Innate aura: Bulbasaur innate_gen1_1 (raw cd=0.55, dmg=11)
+ const bulb=G.Moves.BY_ID[G.FIXED_SKILLS[1]];
+ assert.equal(bulb.kind,'aura');
+ close(bulb.cd,0.55*1.8);close(bulb.dmg,11*2.1);
+ // Innate nova: Caterpie innate_gen1_10 (raw cd=1.1, dmg=13)
+ const cat=G.Moves.BY_ID[G.FIXED_SKILLS[10]];
+ assert.equal(cat.kind,'nova');
+ close(cat.cd,1.1*1.8);close(cat.dmg,13*2.1);
+ // All innate Bloom skills match raw G.INNATE_SKILLS * (1.8 cd, 2.1 dmg); non-Bloom innate skills match raw 1:1
+ let bloomInnate=0,nonBloomInnate=0;
+ for(const raw of G.INNATE_SKILLS){
+  const def=G.Moves.BY_ID[raw.id];
+  if(raw.kind==='nova'||raw.kind==='aura'||raw.kind==='bloom'){
+   bloomInnate++;
+   close(def.cd,raw.cd*1.8);
+   close(def.dmg,raw.dmg*2.1);
+  }else{
+   nonBloomInnate++;
+   if(Number.isFinite(raw.cd))close(def.cd,raw.cd);
+   if(Number.isFinite(raw.dmg))close(def.dmg,raw.dmg);
+  }
+ }
+ assert.ok(bloomInnate>0&&nonBloomInnate>0);
+ // Instance & levelUp scale cleanly from the adjusted base values
+ const inst1=G.Moves.instance('giga-drain',1);
+ close(inst1.cd,0.55*1.8);close(inst1.dmg,11*2.1);
+ // Non-Bloom public move stays untouched (ember: cd=0.52, dmg=18)
+ const emb=G.Moves.BY_ID['ember'];
+ close(emb.cd,0.52);close(emb.dmg,18);
+});
