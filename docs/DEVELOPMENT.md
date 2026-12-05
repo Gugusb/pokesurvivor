@@ -59,6 +59,17 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.122 — 2026-12-05
+
+- **双攻、技能倍率与最终伤害乘区归并加算重构**：
+  - **双攻基础加算池**（`js/entities/player.js`）：新增 `attackParts(key)`，将 A1（成长/潜能/旧小队成长/招式 Buff）+ A2（全局 `atkMul`/普通特性 `attackBonus`）+ A3（队员特性 `SquadTraits.factor`）+ A4（队长特性 `LeaderAbilities.factor`）的正向增益合并为同一基础加算池；仅保留 A5（Mega `×1.5`）、A6（队员品质/星级 `ExpeditionQuality.ad`）与减益/代价项（`attackDebuff`、`< 1` 系数）独立乘算；`attackFor` 移除 `overclock` 转为纯 65/35 混合双攻。
+  - **技能倍率 B1 池合并与加算**（`js/data/moves.js`、`js/systems/combat.js`）：`G.Moves` 新增 `baseDmgBase` / `baseDmgBonus` / `baseDmgPenalty` 使升级、超武及生得 `damage` 步长改为同池加算；`G.Combat.resolveMove` 将 A7（技能超频 `overclock`）与 B4（队长特性技能倍率 `LeaderAbilities.move` 正向增益）并入 B1 加算池，保留 B2（专精）、B3（职业羁绊）及 `< 1` 负面代价独立乘算。
+  - **最终出伤 C3–C7 合并加算**（`js/systems/type-bonds.js`、`js/entities/enemy.js`）：将 C4（龙、5 钢、一般、超能、5 妖精全部拆开）与 C3（队长出伤）、C5（普通特性/道具）、C6（潜能出伤）、C7（远征果实）的正向增益合并为同一加算乘区，`< 1` 代价与 `0` 倍免疫独立结算；C1（克制×天气）、C2（暴击）与 C8（敌方防御/护盾）保持独立。
+  - **长期数值乘区约定**（`AGENTS.md`）：固化「未明确提及『独立』或『结算』的属性提升默认归入对应基础加算乘区，减益/代价项保留独立乘区」开发准则。
+- **验证**：
+  - 单元测试：新增 `tools/test_damage_buckets.cjs`（3/3 通过），同步更新 `tools/test_battle_stats.cjs` 与 `tools/test_pp_stats.cjs` 对应断言；联合 `test_area_balance.cjs`、`test_mega_system.cjs`、`test_squad_pp_schedule.cjs`、`test_server.cjs` 全部通过。
+  - 构建与实测：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与 `git diff --check` 全部通过；重启本地服务并在无头 Edge 校验生产页/源码页（0 页面异常）及新双攻/B1/C3–C7 数值链路一致。
+
 ### v0.43.0-alpha.121 — 2026-12-05
 
 - **区域打击技能范围乘区整合、8区域羁绊膨胀下调与陨石前摇延长**：

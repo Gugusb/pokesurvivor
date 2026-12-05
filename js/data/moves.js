@@ -1130,6 +1130,11 @@
       s.areaRadiusBase = def.radius;
       s.areaRadiusBonus = 0;
     }
+    if (def && Number.isFinite(def.dmg) && def.dmg > 0) {
+      s.baseDmgBase = def.dmg;
+      s.baseDmgBonus = 0;
+      s.baseDmgPenalty = 1;
+    }
     for (let i = 0; i < lvl - 1; i++) applyMods(s, def.ups[i].m);
     return s;
   }
@@ -1140,7 +1145,17 @@
   function applyMods(s, m) {
     for (const k in m) {
       if (k === 'arcAdd') s.arc = Math.min(Math.PI * 2, (s.arc || 0) + m[k]);
-      else if (k === 'radius' && AREA_KINDS.has(s.kind) && s.radius != null) {
+      else if (k === 'dmg' && s.dmg != null) {
+        if (!(s.baseDmgBase > 0)) {
+          s.baseDmgBase = (s.def?.dmg > 0 ? s.def.dmg : s.dmg);
+          s.baseDmgBonus = s.baseDmgBase > 0 ? (s.dmg / s.baseDmgBase - 1) : 0;
+          s.baseDmgPenalty = 1;
+        }
+        if (m[k] <= 0) s.baseDmgPenalty = 0;
+        else if (m[k] >= 1) s.baseDmgBonus = (s.baseDmgBonus || 0) + (m[k] - 1);
+        else s.baseDmgPenalty = (s.baseDmgPenalty ?? 1) * m[k];
+        s.dmg = s.baseDmgBase * Math.max(0, 1 + (s.baseDmgBonus || 0)) * (s.baseDmgPenalty ?? 1);
+      } else if (k === 'radius' && AREA_KINDS.has(s.kind) && s.radius != null) {
         if (!(s.areaRadiusBase > 0)) {
           s.areaRadiusBase = (s.def?.radius > 0 ? s.def.radius : s.radius);
           s.areaRadiusBonus = s.areaRadiusBase > 0 ? (s.radius / s.areaRadiusBase - 1) : 0;
@@ -1500,7 +1515,7 @@
       counts.set(key, (counts.get(key) || 0) + 1);
       for (const [k, v] of Object.entries(entry.m)) {
         if (k === 'arcAdd' || ADD.includes(k)) mod[k] = (mod[k] || 0) + v;
-        else if (k === 'radius' && AREA_KINDS.has(kind)) mod[k] = 1 + ((mod[k] ?? 1) - 1) + (v - 1);
+        else if (k === 'dmg' || (k === 'radius' && AREA_KINDS.has(kind))) mod[k] = 1 + ((mod[k] ?? 1) - 1) + (v - 1);
         else if (MULT.includes(k)) mod[k] = (mod[k] ?? 1) * v;
         else mod[k] = v;
       }
@@ -1514,7 +1529,7 @@
       if (addKey) return e[lang].replace(/^\+\d+/, '+' + (m[addKey] * n));
       const mulKey = Object.keys(m).find(x => MULT.includes(x));
       if (mulKey) {
-        const pct = (mulKey === 'radius' && AREA_KINDS.has(kind))
+        const pct = (mulKey === 'dmg' || (mulKey === 'radius' && AREA_KINDS.has(kind)))
           ? Math.round((m[mulKey] - 1) * n * 100)
           : Math.round((Math.pow(m[mulKey], n) - 1) * 100);
         const absPct = Math.abs(pct);

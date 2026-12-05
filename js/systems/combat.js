@@ -19,33 +19,66 @@ G.Combat = (() => {
   const moveColor = m => (m?.megaFx ? (G.Mega?.MEGA_COLOR || '#7c6cff') : (m?.bondColor || G.U.TYPE_COLOR[m?.type]));
   const METEOR_BASE_FALL = 0.75; // Base meteor windup (+50% over original 0.5s).
 
-  // Unified move modifier pipeline: for Area Strike (meteor/trail), all non-8-area-bond radius gains stack additively in one bucket.
+  // Unified move modifier pipeline:
+  // - Area Strike (meteor/trail): all non-8-area-bond radius gains stack additively in one bucket.
+  // - Skill damage B1: base upgrades + super evo + A7 overclock + B4 leader move gains stack additively; B2 spec & B3 squad bonds multiply separately; <1 penalties multiply independently.
   function resolveMove(pl, m, opts = null) {
     const isArea = m?.kind === 'meteor' || m?.kind === 'trail';
     const hasTracked = isArea && Number.isFinite(m.areaRadiusBase) && m.areaRadiusBase > 0 && Number.isFinite(m.areaRadiusBonus)
       && Math.abs((m.radius || 0) - Math.max(1, m.areaRadiusBase * Math.max(0.2, 1 + m.areaRadiusBonus))) < 1e-4;
     const baseR = isArea ? (hasTracked ? m.areaRadiusBase : m.radius) : null;
     let bonus = hasTracked ? m.areaRadiusBonus : 0;
-    const step = (cur, obj) => {
-      if (!obj || typeof obj.move !== 'function') return cur;
-      const prevR = cur.radius;
-      const next = obj.move(pl, cur) || cur;
-      if (isArea && baseR > 0 && next !== cur && prevR > 0 && Number.isFinite(next.radius) && Math.abs(next.radius - prevR) > 1e-9) {
-        bonus += next.radius / prevR - 1;
-        return { ...next, areaRadiusBase: baseR, areaRadiusBonus: bonus, radius: Math.max(1, baseR * Math.max(0.2, 1 + bonus)) };
-      }
-      return next;
-    };
+
+    const hasDmg = Number.isFinite(m?.dmg) && m.dmg > 0;
+    const hasDmgTracked = hasDmg && Number.isFinite(m.baseDmgBase) && m.baseDmgBase > 0 && Number.isFinite(m.baseDmgBonus)
+      && Math.abs(m.dmg - m.baseDmgBase * Math.max(0, 1 + m.baseDmgBonus) * (m.baseDmgPenalty ?? 1)) < 1e-4;
+    const baseDmg = hasDmg ? (hasDmgTracked ? m.baseDmgBase : m.dmg) : 0;
+    let b1Bonus = hasDmgTracked ? m.baseDmgBonus : 0;
+    let b1Penalty = hasDmgTracked ? (m.baseDmgPenalty ?? 1) : 1;
+    let b23Mul = 1;
+
     let cur = m;
-    cur = step(cur, G.Specialization);
+    const ocBonus = hasDmg ? (m?.overclock || 0) * (G.EconomyConfig?.endless?.overclockDamagePerPurchase || 0) : 0;
+    if (ocBonus > 0) {
+      b1Bonus += ocBonus;
+      cur = { ...cur, baseDmgBase: baseDmg, baseDmgBonus: b1Bonus, baseDmgPenalty: b1Penalty, dmg: baseDmg * Math.max(0, 1 + b1Bonus) * b1Penalty };
+    }
+
+    const step = (c, obj, dmgMode = 'keep') => {
+      if (!obj || typeof obj.move !== 'function') return c;
+      const prevR = c.radius, prevDmg = c.dmg;
+      const next = obj.move(pl, c) || c;
+      if (next === c) return c;
+      let patched = null;
+      if (isArea && baseR > 0 && prevR > 0 && Number.isFinite(next.radius) && Math.abs(next.radius - prevR) > 1e-9) {
+        bonus += next.radius / prevR - 1;
+        patched = Object.assign(patched || { ...next }, { areaRadiusBase: baseR, areaRadiusBonus: bonus, radius: Math.max(1, baseR * Math.max(0.2, 1 + bonus)) });
+      }
+      if (hasDmg && prevDmg > 0 && Number.isFinite(next.dmg) && Math.abs(next.dmg - prevDmg) > 1e-9) {
+        const ratio = next.dmg / prevDmg;
+        if (dmgMode === 'b23') {
+          b23Mul *= ratio;
+        } else if (dmgMode === 'b1') {
+          if (ratio <= 0) b1Penalty = 0;
+          else if (ratio >= 1) b1Bonus += (ratio - 1);
+          else b1Penalty *= ratio;
+          patched = Object.assign(patched || { ...next }, {
+            baseDmgBase: baseDmg, baseDmgBonus: b1Bonus, baseDmgPenalty: b1Penalty,
+            dmg: baseDmg * Math.max(0, 1 + b1Bonus) * b1Penalty * b23Mul
+          });
+        }
+      }
+      return patched || next;
+    };
+    cur = step(cur, G.Specialization, 'b23');
     if (opts?.particles && G.Mega) G.Mega.particles(pl);
-    cur = step(cur, G.Mega);
-    cur = step(cur, G.SquadBonds);
-    cur = step(cur, G.TypeBonds);
-    cur = step(cur, G.SquadTraits);
-    cur = step(cur, G.Abilities);
-    cur = step(cur, G.TrainerTalents);
-    cur = step(cur, G.LeaderAbilities);
+    cur = step(cur, G.Mega, 'keep');
+    cur = step(cur, G.SquadBonds, 'b23');
+    cur = step(cur, G.TypeBonds, 'keep');
+    cur = step(cur, G.SquadTraits, 'keep');
+    cur = step(cur, G.Abilities, 'keep');
+    cur = step(cur, G.TrainerTalents, 'keep');
+    cur = step(cur, G.LeaderAbilities, 'b1');
     return cur;
   }
 

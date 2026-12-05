@@ -56,8 +56,10 @@ G.TypeBonds=(()=>{
   const speed=p=>active()&&team().includes(p)&&state('electric').tier===5?1+value('electric','speed'):1;
   const regen=p=>p===captain()&&bug.ascended?p.maxHp*.15:0;
   function damageMultiplier(p){
-    if(!active()||!team().includes(p))return 1;let k=p.isSquadMember&&state('dragon').tier>=2?1+value('dragon','damage'):1;
-    const t=team();if(state('steel').tier===5&&(p===t[0]||p===t[t.length-1]))k*=1+value('steel','damage')*t.length;return k;
+    if(!active()||!team().includes(p))return 1;let bonus=0;
+    if(p.isSquadMember&&state('dragon').tier>=2)bonus+=value('dragon','damage');
+    const t=team();if(state('steel').tier===5&&(p===t[0]||p===t[t.length-1]))bonus+=value('steel','damage')*t.length;
+    return 1+bonus;
   }
   function defense(p){const t=team();return active()&&state('steel').tier===5&&(p===t[0]||p===t[t.length-1])?Math.max(.05,1-value('steel','reduction')*t.length):1;}
   function move(p,m){
@@ -76,17 +78,21 @@ G.TypeBonds=(()=>{
     return id;
   }
   function beforeHit(p,e,a={}){
-    const s=es(e),direct=!a.typeBondSecondary,ctx={factor:damageMultiplier(p),execute:false,normal:false,wet:s.wet>0,shock:s.shock>0,dot:dotPresent(e),frozen:s.frozen>0};
+    const s=es(e),direct=!a.typeBondSecondary,ctx={factor:1,bonuses:[],critFactor:1,dotAmp:1,execute:false,normal:false,wet:s.wet>0,shock:s.shock>0,dot:dotPresent(e),frozen:s.frozen>0};
     ctx.contributions=[];
     if(!active()||!p)return ctx;
-    if(p.isSquadMember&&state('dragon').tier>=2)ctx.contributions.push(['dragon',1+value('dragon','damage')]);
-    const t=team();if(state('steel').tier===5&&(p===t[0]||p===t[t.length-1]))ctx.contributions.push(['steel',1+value('steel','damage')*t.length]);
-    if(a.typeBondFraction){ctx.factor=a.typeBondDot?s.amp:1;return ctx;}
-    if(direct&&ready(p,'normal')&&s.normal){ctx.factor*=1+value('normal','mark');ctx.contributions.push(['normal',1+value('normal','mark')]);ctx.normal=true;if(state('normal').tier===5)impact(e.x,e.y,45,'normal');}
-    if(ready(p,'psychic')&&a.type==='psychic'){const k=1+s.psychic*value('psychic','vulnerability');ctx.factor*=k;ctx.contributions.push(['psychic',k]);}
-    if(direct&&ready(p,'ice',5)&&ctx.frozen&&!a.typeBondCritApplied){const n=G.Abilities.critMultiplier(p)+value('ice','crit');ctx.factor*=G.LeaderAlola?.finalCrit(p,n)??n;}
-    if(direct&&ready(p,'fairy',5)&&e.hp/e.maxHp<Math.min(.95,value('fairy','threshold'))){if(!e.boss&&!e.elite&&!e.legend)ctx.execute=true;else{const k=1+value('fairy','execute')*(e.elite?2:1);ctx.factor*=k;ctx.contributions.push(['fairy',k]);}impact(e.x,e.y,55,'fairy');}
-    if(a.typeBondDot)ctx.factor*=s.amp;
+    if(a.typeBondFraction){ctx.dotAmp=a.typeBondDot?s.amp:1;ctx.factor=ctx.dotAmp;return ctx;}
+    if(team().includes(p)){
+      if(p.isSquadMember&&state('dragon').tier>=2){const d=value('dragon','damage');ctx.bonuses.push(d);ctx.contributions.push(['dragon',1+d]);}
+      const t=team();if(state('steel').tier===5&&(p===t[0]||p===t[t.length-1])){const st=value('steel','damage')*t.length;ctx.bonuses.push(st);ctx.contributions.push(['steel',1+st]);}
+    }
+    if(direct&&ready(p,'normal')&&s.normal){const nm=value('normal','mark');ctx.bonuses.push(nm);ctx.contributions.push(['normal',1+nm]);ctx.normal=true;if(state('normal').tier===5)impact(e.x,e.y,45,'normal');}
+    if(ready(p,'psychic')&&a.type==='psychic'){const ps=s.psychic*value('psychic','vulnerability');ctx.bonuses.push(ps);ctx.contributions.push(['psychic',1+ps]);}
+    if(direct&&ready(p,'ice',5)&&ctx.frozen&&!a.typeBondCritApplied){const n=G.Abilities.critMultiplier(p)+value('ice','crit');ctx.critFactor=G.LeaderAlola?.finalCrit(p,n)??n;}
+    if(direct&&ready(p,'fairy',5)&&e.hp/e.maxHp<Math.min(.95,value('fairy','threshold'))){if(!e.boss&&!e.elite&&!e.legend)ctx.execute=true;else{const fy=value('fairy','execute')*(e.elite?2:1);ctx.bonuses.push(fy);ctx.contributions.push(['fairy',1+fy]);}impact(e.x,e.y,55,'fairy');}
+    if(a.typeBondDot)ctx.dotAmp=s.amp;
+    let add=0,pen=1;for(const b of ctx.bonuses){if(b>=0)add+=b;else pen*=Math.max(0,1+b);}
+    ctx.factor=Math.max(0,1+add)*pen*ctx.critFactor*ctx.dotAmp;
     return ctx;
   }
   const forceCrit=(p,e)=>ready(p,'ice',5)&&es(e).frozen>0;

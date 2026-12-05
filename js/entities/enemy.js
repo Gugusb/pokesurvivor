@@ -145,16 +145,32 @@
       if(G.LeaderSinnoh?.has(attacker)&&G.LeaderSinnoh.f().fireTrue&&attack.type==='fire'&&(this.sinnohArmor>0||this.sinnohPhysicalArmor>0&&(!this.sinnohPhysicalArmorUntil||this.sinnohPhysicalArmorUntil>G.LeaderSinnoh.now())||this.sinnohSoftUntil>G.LeaderSinnoh.now()))attack={...attack,leaderTrue:true};
       const shielded = this.shield > 0;
       const settledKalos=!!(attack.kalosSettled&&G.LeaderKalos?.has(attacker));
-      const leaderFactor=settledKalos?1:G.LeaderAbilities?.outgoing(attacker,this,attack)??1;amount*=leaderFactor;
+      const leaderFactor=settledKalos?1:G.LeaderAbilities?.outgoing(attacker,this,attack)??1;
       const bypass = !!G.LeaderGalar?.shieldBypass(attacker,attack)||!!G.LeaderPaldea?.shieldBypass(attacker,attack)||!!(G.LeaderUnova?.has(attacker)&&G.LeaderUnova.f().moldBreaker)||!!(G.LeaderSinnoh?.has(attacker)&&(G.LeaderSinnoh.f().infiltrator||G.LeaderSinnoh.f().moldBreaker||attack.sinnohBreak))||!!(G.LeaderHoenn?.has(attacker)&&attack.hoennVenom&&G.LeaderHoenn.f().venomBypass)||!!(G.LeaderJohto?.has(attacker)&&G.LeaderJohto.f().infiltrator)||!!attack.typeBondFraction||!this.remote && shielded && attacker && attack.kind === 'melee' &&
         G.Abilities.has(attacker, 'unseenfist') && Math.random() < 0.3;
       const bond=!this.remote&&!settledKalos?G.TypeBonds?.beforeHit(attacker,this,attack):null;
-      if(bond)amount*=bond.factor;
-      const terminal=!settledKalos?G.SquadTraits?.beforeHit(attacker,this,attack):null;if(terminal)amount*=terminal.factor;
+      const terminal=!settledKalos?G.SquadTraits?.beforeHit(attacker,this,attack):null;
       const damageContext={contributions:[...(bond?.contributions||[]),...(terminal?.contributions||[])],execute:!!(bond?.execute||terminal?.execute),executionSource:terminal?.execute?terminal.executionSource:'fairy'};
       if(G.TypeBonds)knock*=G.TypeBonds.knock(attacker,attack);
+      // Merge C3 (leader outgoing) + C4 (unpacked type bonds) + C5 (abilities/items) + C6 (talents) + C7 (expedition fruits) into one additive bucket; <1 penalties multiply independently.
+      let outBonus=0,outPenalty=1;
+      const mergeOut=f=>{if(!Number.isFinite(f))return;if(f<=0){outPenalty=0;return;}if(f>=1)outBonus+=(f-1);else outPenalty*=f;};
+      mergeOut(leaderFactor);
+      if(bond){
+        if(Array.isArray(bond.bonuses)){
+          for(const b of bond.bonuses){if(b>=0)outBonus+=b;else outPenalty*=Math.max(0,1+b);}
+          if(bond.critFactor&&bond.critFactor!==1)amount*=bond.critFactor;
+          if(bond.dotAmp&&bond.dotAmp!==1)amount*=bond.dotAmp;
+        }else mergeOut(bond.factor);
+      }
+      if(terminal)mergeOut(terminal.factor);
       // Los golpes del invitado llegan sin este factor; sólo la autoridad lo aplica.
-      if (!this.remote && attacker&&!attack.typeBondFraction&&!attack.talentPulse&&!settledKalos) amount *= G.Abilities.outgoingDamage(attacker, attack, bypass)*(G.TrainerTalents?.outgoing(attacker)||1)*(G.ExpeditionGrowth?.damageFactor(attacker,attack)||1);
+      if(!this.remote&&attacker&&!attack.typeBondFraction&&!attack.talentPulse&&!settledKalos){
+        mergeOut(G.Abilities.outgoingDamage(attacker,attack,bypass));
+        mergeOut(G.TrainerTalents?.outgoing(attacker)??1);
+        mergeOut(G.ExpeditionGrowth?.damageFactor(attacker,attack)??1);
+      }
+      amount*=Math.max(0,1+outBonus)*outPenalty;
       if (!this.remote && attack.damageClass&&!attack.leaderTrue) {
         const rawDefense=attack.damageClass==='special'?this.spdef:this.defense,defense=G.LeaderUnova?.enemyDefense(attacker,this,attack,rawDefense)??rawDefense;
         amount /= (defense || 1)*(1-(G.LeaderAbilities?.penetration(attacker,this,attack)||0));

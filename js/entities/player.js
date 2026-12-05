@@ -112,8 +112,38 @@ G.Player = class Player {
   buffFraction(stat) { const b = this.buffs[stat]; return this.buffStacks(b) * b.amount; }
   get attackMultiplier() { return Math.max(0, this.atkMul +
     G.Abilities.attackBonus(this) - (G.Abilities.has(this, 'defiant')||(G.LeaderJohto?.guts(this)||G.LeaderHoenn?.guts(this)||G.LeaderSinnoh?.guts(this)||G.LeaderUnova?.guts(this)) ? 0 : this.attackDebuff)); }
-  get atk() { return (this.baseAtk+(G.TypeBonds?.baseBonus(this,'atk')||0)+(G.SquadTraits?.flat(this,'atk')||0)) * (1+this.statGrowth.atk+(G.TrainerTalents?.attackPct(this)||0)+(G.Squad?.growth(this,'atk')||0)+this.buffFraction('atk')) * this.attackMultiplier*(G.SquadTraits?.factor(this,'atk')||1)*(G.LeaderAbilities?.factor(this,'atk')||1)*(G.Mega?.statFactor?.(this,'atk')||1); }
-  get spa() { return (this.baseSpa+(G.TypeBonds?.baseBonus(this,'spa')||0)+(G.SquadTraits?.flat(this,'spa')||0)) * (1+this.statGrowth.spa+(G.TrainerTalents?.attackPct(this)||0)+(G.Squad?.growth(this,'atk')||0)+this.buffFraction('atk')) * this.attackMultiplier*(G.SquadTraits?.factor(this,'spa')||1)*(G.LeaderAbilities?.factor(this,'spa')||1)*(G.Mega?.statFactor?.(this,'spa')||1); }
+  attackParts(key) {
+    const isSpa = key === 'spa';
+    const base = (isSpa ? this.baseSpa : this.baseAtk)
+      + (G.TypeBonds?.baseBonus(this, key) || 0)
+      + (G.SquadTraits?.flat(this, key) || 0);
+    let add = (this.statGrowth[key] || 0)
+      + (G.TrainerTalents?.attackPct(this) || 0)
+      + (G.Squad?.growth(this, 'atk') || 0)
+      + this.buffFraction('atk');
+    let penalty = 1;
+    const merge = f => {
+      if (!Number.isFinite(f)) return;
+      if (f <= 0) { penalty = 0; return; }
+      if (f >= 1) add += (f - 1);
+      else penalty *= f;
+    };
+    merge(this.atkMul);
+    const abBonus = G.Abilities.attackBonus(this) || 0;
+    if (abBonus >= 0) add += abBonus;
+    else penalty *= Math.max(0, 1 + abBonus);
+    const ignoreDebuff = G.Abilities.has(this, 'defiant')
+      || G.LeaderJohto?.guts(this) || G.LeaderHoenn?.guts(this)
+      || G.LeaderSinnoh?.guts(this) || G.LeaderUnova?.guts(this);
+    if (!ignoreDebuff && this.attackDebuff > 0) penalty *= Math.max(0, 1 - this.attackDebuff);
+    merge(G.SquadTraits?.factor(this, key) || 1);
+    merge(G.LeaderAbilities?.factor(this, key) || 1);
+    const mega = G.Mega?.statFactor?.(this, key) || 1;
+    const total = Math.max(0, base * Math.max(0, 1 + add) * penalty * mega);
+    return { base, add, penalty, mega, total };
+  }
+  get atk() { return this.attackParts('atk').total; }
+  get spa() { return this.attackParts('spa').total; }
   agilityParts(m = null) {
     const base = this.baseAgility;
     const mul = (this.statGrowth.agility || 0)
@@ -146,10 +176,9 @@ G.Player = class Player {
     if(key==='hp')this.addMaxHp(this.baseHp*fraction);
   }
   attackFor(move) {
-    const base = move?.damageClass === 'special'
+    return move?.damageClass === 'special'
       ? this.spa * 0.65 + this.atk * 0.35
       : this.atk * 0.65 + this.spa * 0.35;
-    return base * (1 + (move?.overclock || 0) * (G.EconomyConfig?.endless.overclockDamagePerPurchase || 0));
   }
   defenseFor(source) {
     const kind=source?.kind;
