@@ -7,7 +7,7 @@ G.Capture = (() => {
   const RADIUS = 38;
 
   const BALLS = [
-    { id: 'pokeball', name: { es: 'Poké Ball', en: 'Poké Ball', zh: '精灵球' }, rate: 0.02, color: '#ef5350', top: '#e53935' },
+    { id: 'pokeball', name: { es: 'Poké Ball', en: 'Poké Ball', zh: '精灵球' }, rate: 0.10, color: '#ef5350', top: '#e53935' },
     { id: 'masterball', name: { es: 'Master Ball', en: 'Master Ball', zh: '大师球' }, rate: 1, color: '#d946ef', top: '#7e22ce' }
   ];
 
@@ -180,7 +180,7 @@ G.Capture = (() => {
       ? faintedOrSave
       : G.DB?.save;
     const fails = Math.max(0, Math.floor(save?.pokeballFails || 0));
-    return fails < 50 ? 0.02 : Math.min(1, 0.02 + (fails - 49) * 0.02);
+    return fails < 20 ? 0.10 : Math.min(1, 0.10 + (fails - 19) * 0.02);
   }
 
   function attempt(ballId, fainted, save = G.DB?.save) {

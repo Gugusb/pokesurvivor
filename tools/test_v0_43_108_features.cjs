@@ -96,27 +96,29 @@ test('Homestead houses fainted mons for 24h, enforces 1 attempt per mon + 50-fai
   const now = save.homestead[0].placedAt;
   assert.equal(G.Homestead.list(save, now + 24 * 3600 * 1000).length, 0);
 
-  // Poké Ball base rate 2%, fail immediately removes mon & increments pity
+  // Poké Ball base rate 10%, fail immediately removes mon & increments pity
   const e1 = G.Homestead.add({ dex: 133, shiny: false, cat: 'normal' }, save, now);
   s.Math.random = () => 0.99; // force fail
   const rFail = G.Homestead.attempt(e1.id, 'pokeball', save, now + 1000);
   assert.equal(rFail.caught, false);
-  assert.equal(rFail.rate, 0.02);
+  assert.equal(rFail.rate, 0.10);
   assert.equal(save.pokeballFails, 1);
   assert.equal(G.Homestead.list(save, now + 1000).length, 0);
 
-  // At 50 fails, chance jumps +2% per extra fail (50 -> 4%, 51 -> 6%)
-  save.pokeballFails = 50;
-  assert.ok(Math.abs(G.Homestead.pokeballChance(save) - 0.04) < 1e-9);
-  save.pokeballFails = 51;
-  assert.ok(Math.abs(G.Homestead.pokeballChance(save) - 0.06) < 1e-9);
+  // At 20 fails, chance jumps +2% per extra fail (19 -> 10%, 20 -> 12%, 21 -> 14%)
+  save.pokeballFails = 19;
+  assert.ok(Math.abs(G.Homestead.pokeballChance(save) - 0.10) < 1e-9);
+  save.pokeballFails = 20;
+  assert.ok(Math.abs(G.Homestead.pokeballChance(save) - 0.12) < 1e-9);
+  save.pokeballFails = 21;
+  assert.ok(Math.abs(G.Homestead.pokeballChance(save) - 0.14) < 1e-9);
 
-  // Master Ball 100% catches without altering pokeballFails (stays 51)
+  // Master Ball 100% catches without altering pokeballFails (stays 21)
   const e2 = G.Homestead.add({ dex: 150, shiny: true, cat: 'boss' }, save, now);
   const rMaster = G.Homestead.attempt(e2.id, 'masterball', save, now + 2000);
   assert.equal(rMaster.caught, true);
   assert.equal(rMaster.rate, 1);
-  assert.equal(save.pokeballFails, 51);
+  assert.equal(save.pokeballFails, 21);
   assert.ok(save.owned[150] && save.shiny[150]);
 
   // Successful Poké Ball catch resets pokeballFails to 0

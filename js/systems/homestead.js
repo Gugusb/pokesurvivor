@@ -25,6 +25,7 @@ G.Homestead = (() => {
       id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 48) : uid(),
       dex,
       shiny: !!raw.shiny,
+      locked: !!raw.locked,
       cat,
       placedAt,
       expiresAt
@@ -63,6 +64,7 @@ G.Homestead = (() => {
       id: fainted.id || uid(),
       dex: +fainted.dex,
       shiny: !!fainted.shiny,
+      locked: !!fainted.locked,
       cat: fainted.cat === 'boss' || fainted.cat === 'elite' ? fainted.cat : 'normal',
       placedAt: now,
       expiresAt: now + TTL_MS
@@ -74,19 +76,44 @@ G.Homestead = (() => {
   }
 
   function pokeballChance(save = G.DB?.save) {
-    return G.Capture ? G.Capture.catchChance('pokeball', save) : 0.02;
+    return G.Capture ? G.Capture.catchChance('pokeball', save) : 0.10;
   }
 
   function pityInfo(save = G.DB?.save) {
     const fails = Math.max(0, Math.floor(save?.pokeballFails || 0));
-    const rate = fails < 50 ? 0.02 : Math.min(1, 0.02 + (fails - 49) * 0.02);
+    const rate = fails < 20 ? 0.10 : Math.min(1, 0.10 + (fails - 19) * 0.02);
     return {
       fails,
       rate,
       pct: Math.round(rate * 100),
-      boosted: fails >= 50,
-      untilBoost: Math.max(0, 50 - fails)
+      boosted: fails >= 20,
+      untilBoost: Math.max(0, 20 - fails)
     };
+  }
+
+  function setLocked(entryId, locked, save = G.DB?.save) {
+    if (!save) return false;
+    normalize(save);
+    const entry = save.homestead.find(x => x.id === entryId);
+    if (!entry) return false;
+    entry.locked = !!locked;
+    if (save === G.DB?.save) G.DB.commit(true);
+    return entry.locked;
+  }
+
+  function toggleLock(entryId, save = G.DB?.save) {
+    if (!save) return false;
+    normalize(save);
+    const entry = save.homestead.find(x => x.id === entryId);
+    if (!entry) return false;
+    entry.locked = !entry.locked;
+    if (save === G.DB?.save) G.DB.commit(true);
+    return entry.locked;
+  }
+
+  function batchCandidates(save = G.DB?.save, limit = 10) {
+    const maxN = Math.max(0, Math.floor(Number(limit) || 10));
+    return list(save).filter(e => !e.locked && !e.shiny).slice(0, maxN);
   }
 
   function attempt(entryId, ballId, save = G.DB?.save, now = Date.now()) {
@@ -114,5 +141,5 @@ G.Homestead = (() => {
     return true;
   }
 
-  return { TTL_MS, MAX_ENTRIES, sanitizeEntry, normalize, prune, list, add, pokeballChance, pityInfo, attempt, dismiss };
+  return { TTL_MS, MAX_ENTRIES, sanitizeEntry, normalize, prune, list, add, pokeballChance, pityInfo, setLocked, toggleLock, batchCandidates, attempt, dismiss };
 })();

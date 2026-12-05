@@ -59,6 +59,19 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.115 — 2026-12-05
+
+- **宝可梦家园全新 UI 布局与交互迭代**：
+  - **顶部简洁化与绿色爵位进度条**（`dev.html`、`js/ui/homestead-ui.js`、`css/dashboard-ui.css`）：移除原家园标题下方的球数/保底胶囊条；顶部新增绿色联盟训练家爵位栏（`#hs-nobility-bar`），仅显示爵位等级与当前经验进度条（及「爵位详情」入口），不显示眩晕加成、每日补给及距下次奖励差距。
+  - **左侧竖向列表与「家园全览」锁定**（`js/systems/homestead.js`、`js/ui/homestead-ui.js`）：左侧展示竖向滚动的家园宝可梦列表，并在列表栏头新增「家园全览」按钮（`#hs-overview-btn`），打开原网格浏览弹窗（`#homestead-overview-overlay`）支持一键锁定/解锁（`entry.locked`）与快速定位；服务端 `server/domain.cjs` 通过 `G.Homestead.normalize` 自动同步并校验 `locked` 字段。
+  - **右侧浅蓝主操作台、左右轮播与三色按钮**：中央主舞台（`#hs-main-stage`）两侧展示上一只/下一只宝可梦预览卡与绿色左右切换箭头（支持键盘 `←`/`→`），下方排列深红「精灵球捕捉」、粉红「十连捕捉」、紫色「大师球捕捉」三枚按钮，操作台底部展示当前精灵球与大师球数量且不显示保底计数。
+  - **十连排除规则与捕捉率调整**（`js/systems/capture.js`、`js/systems/homestead.js`）：新增 `G.Homestead.batchCandidates`，十连捕捉自动排除已锁定（`locked: true`）与闪光（`shiny: true`）宝可梦；精灵球基础捕捉率提升至 `10%`（`0.10`），保底起始次数从 `50` 次下调至 `20` 次（连续失败满 20 次后每次递增 `+2%`）。
+  - **获得勋章飞入爵位进度条动效**（`js/ui/homestead-ui.js`、`css/dashboard-ui.css`）：单只或批量捕获结算获得联盟勋章后，`playMedalFlyAnimation` 从主舞台宝可梦位置迸发金色勋章沿二次贝塞尔弧线飞向顶部爵位进度条，同步驱动进度条填充、经验数字增长与升级弹出动效（支持减弱动效开关与切页自动清理）。
+- **验证**：
+  - 单元测试：`node --test tools/test_nobility_system.cjs tools/test_v0_43_108_features.cjs tools/test_capture_gacha_research.cjs tools/test_namecard_rank_rewards.cjs tools/test_exchange_gacha.cjs tools/test_server.cjs`（全部通过）。
+  - 构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与 `git diff --check` 全部通过。
+  - 无头 Edge 浏览器实测：验证新版家园布局、绿色爵位条不显示冗余三项且全页不显示保底文案、左右绿色箭头与竖向列表切换、「家园全览」锁定与十连自动跳过锁定及闪光宝可梦、单只/十连捕获后金色勋章飞入进度条动画与进度增长，控制台与页面异常为 `0`。
+
 ### v0.43.0-alpha.114 — 2026-12-03
 
 - **神兽/幻兽联盟勋章 ×5/×3 倍率与联盟币 ×10 联动**：

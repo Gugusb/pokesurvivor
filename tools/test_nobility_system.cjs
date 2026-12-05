@@ -247,3 +247,52 @@ test('CaptureStage 0->100 wrapping gauge accelerates then slows to stop, separat
     assert.equal(wraps, winA.laps, 'Pointer wraps 0->100 exact lap count');
   }
 });
+
+test('Homestead lock persistence, 10x batch exclusions (locked & shiny), and 10% base / 20-fail pity', () => {
+  const { G } = setup();
+  const save = G.DB.save;
+  save.homestead = [];
+  save.pokeballFails = 0;
+
+  // Base rate 10%, pity starts after 20 fails (+2% per fail from fail 20 onward)
+  assert.ok(Math.abs(G.Homestead.pokeballChance(save) - 0.10) < 1e-9);
+  assert.equal(G.Homestead.pityInfo(save).untilBoost, 20);
+  save.pokeballFails = 19;
+  assert.ok(Math.abs(G.Homestead.pokeballChance(save) - 0.10) < 1e-9);
+  assert.equal(G.Homestead.pityInfo(save).untilBoost, 1);
+  save.pokeballFails = 20;
+  assert.ok(Math.abs(G.Homestead.pokeballChance(save) - 0.12) < 1e-9);
+  assert.equal(G.Homestead.pityInfo(save).untilBoost, 0);
+  save.pokeballFails = 25;
+  assert.ok(Math.abs(G.Homestead.pokeballChance(save) - 0.22) < 1e-9);
+
+  // Add mix of normal, shiny, and locked entries
+  const now = Date.now();
+  const eNormal1 = G.Homestead.add({ id: 'n1', dex: 1, shiny: false, cat: 'normal' }, save, now);
+  const eShiny = G.Homestead.add({ id: 'sh1', dex: 25, shiny: true, cat: 'elite' }, save, now + 1);
+  const eLocked = G.Homestead.add({ id: 'lk1', dex: 150, shiny: false, cat: 'boss' }, save, now + 2);
+  const eNormal2 = G.Homestead.add({ id: 'n2', dex: 4, shiny: false, cat: 'normal' }, save, now + 3);
+  assert.equal(eLocked.locked, false);
+
+  assert.equal(G.Homestead.toggleLock(eLocked.id, save), true);
+  assert.equal(G.Homestead.list(save, now + 10).find(x => x.id === eLocked.id).locked, true);
+
+  // 10x batch candidates exclude both locked and shiny
+  const cands = G.Homestead.batchCandidates(save, 10, now + 10);
+  assert.deepEqual([...cands.map(x => x.id)], [eNormal1.id, eNormal2.id]);
+  assert.ok(!cands.some(x => x.locked || x.shiny));
+
+  // Unlocking puts it back into batch candidates
+  assert.equal(G.Homestead.setLocked(eLocked.id, false, save), false);
+  const candsAfterUnlock = G.Homestead.batchCandidates(save, 10, now + 10);
+  assert.deepEqual([...candsAfterUnlock.map(x => x.id)], [eNormal1.id, eLocked.id, eNormal2.id]);
+
+  // Re-lock and verify server domain sanitization preserves locked flag
+  G.Homestead.setLocked(eLocked.id, true, save);
+  const old = domain.fresh('LockTester');
+  const cleaned = domain.sanitize({ ...old, homestead: save.homestead }, old, 'LockTester');
+  const cleanedLocked = cleaned.homestead.find(x => x.id === eLocked.id);
+  const cleanedNormal = cleaned.homestead.find(x => x.id === eNormal1.id);
+  assert.equal(cleanedLocked.locked, true);
+  assert.equal(cleanedNormal.locked, false);
+});
