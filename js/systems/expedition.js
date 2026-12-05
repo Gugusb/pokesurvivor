@@ -1,8 +1,13 @@
 /* Schedule-driven solo expedition. Account resources and expedition gold are separate. */
 G.Expedition = (() => {
   const R=G.ExpeditionRules;
-  let run=null,draft=null,offer=[],note='',busy=false,lastHud=0,battleResult=null;
-  const BATTLE_RESULT_MS=1500;
+  let run=null,draft=null,offer=[],note='',busy=false,lastHud=0,battleResult=null,eventSelectTimer=null,eventSelectOverlay=null;
+  const BATTLE_RESULT_MS=1500,EVENT_SELECT_MS=800;
+  const eventAccent=k=>({battle:'#67cfff',elite:'#c7a3ff',rift:'#ff70d9',shop:'#f6d584','item-shop':'#e6b3ee',peddler:'#f4b38e',training:'#bb9df0','pokemon-training':'#7fe7ff',wild:'#7ddeb4',rest:'#6df0c2',boss:'#ff7894',start:'#94e6d4'})[k]||'#67cfff';
+  function clearEventSelect(){
+    if(eventSelectTimer){clearTimeout(eventSelectTimer);eventSelectTimer=null;}
+    if(eventSelectOverlay){eventSelectOverlay.remove();eventSelectOverlay=null;}
+  }
   const T=s=>G.T(s),L=(es,en,zh)=>G.I18n.lang==='zh'?zh:G.I18n.lang==='en'?en:es;
   const $=id=>document.getElementById(id),node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   const eventName=k=>({battle:L('Combate','Battle','战斗'),elite:L('Combate de élite','Elite battle','精英战斗'),rift:L('Zona de grieta','Rift Zone','裂隙区域'),shop:L('Tienda Pokémon','Pokémon shop','宝可梦商店'),'item-shop':L('Tienda de objetos','Supply shop','道具商店'),peddler:L('Mercader errante','Wandering merchant','流浪商人'),training:L('Dojo de movimientos','Skill training','技能修炼'),'pokemon-training':L('Sala Pokémon','Pokémon training room','宝可梦训练室'),wild:L('Exploración silvestre','Wild expedition','野外探险'),rest:L('Descanso','Rest stop','休整'),boss:L('Combate de jefe','Boss battle','BOSS战'),start:L('Partida','Start','出发')})[k];
@@ -215,7 +220,7 @@ G.Expedition = (() => {
     };render();
   }
   function begin(captain){
-    clearBattleResult();
+    clearBattleResult();clearEventSelect();
     const gens=draft?.gens||R.generations(captain.mon),leagueTier=G.LeagueRank?.view(G.DB.save).tier||1;run={...G.Economy.create(),captain,gens,pool:R.pool(gens),day:0,row:0,col:3,cycle:1,map:R.matrix(1,Math.random,leagueTier),leagueTier,phase:'route',xpJar:0,xpJarStored:0,xpJarSpent:0,arceus:false,cashout:false,history:[],kills:0,battlesCompleted:0};
     G.ExpeditionSupplies?.begin(run);run.map=R.matrix(1,Math.random,leagueTier,run.permanentPerks?.events);offer=[];run.shopLocked=false;run.emblems={};G.Squad.begin(captain);G.TrainerTalents?.begin(run);run.unitPool=new G.UnitPool(run.pool);G.Squad.syncTrainer();G.LeaderAbilities?.begin(run);const starters=G.ExpeditionSupplies?.grantStartingCompanions?.(run)||[];G.ExpeditionRecorder?.beginRun();draft=null;note=starters.length?L('Compañeros iniciales: ','Starting companions: ','随行伙伴已加入：')+starters.map(p=>T(p.mon.name)).join(' / '):'';showRoute();G.ExpeditionSave?.begin();
   }
@@ -223,6 +228,7 @@ G.Expedition = (() => {
     if(!run)return;run.phase='route';G.Game.expeditionPause();renderRoute();if(run.pendingTalentPicks?.length)G.TrainerTalentsUI?.showPickModal(renderRoute);
   }
   function renderRoute(){
+    clearEventSelect();
     const box=header(L('Tu itinerario','Your itinerary','日程表'),L('Elige una carta adyacente de la siguiente fila.','Choose an adjacent card in the next row.','选择下一行相邻的事件，踏上新一天的旅程。'));
     G.LeagueRank?.filterMap(run);box.classList.add('route-room');G.LeagueRankUI?.mountHeader(box.querySelector('.journey-head'));
     const dashboard=node('div','route-dashboard'),left=node('aside','route-sidebar route-resources'),main=node('main','route-main'),right=node('aside','route-sidebar route-status');
@@ -238,7 +244,7 @@ G.Expedition = (() => {
     for(const row of run.map)for(const cell of row){
       const allowed=R.reachable(run.row,run.col,cell.row,cell.col),current=cell.row===run.row&&cell.col===run.col,visited=run.history.some(h=>h.day===cell.day&&h.col===cell.col);
       if(cell.kind==='elite'&&!cell.eliteType)cell.eliteType=G.U.pick(Object.keys(G.Types.CHART));
-      const title=(cell.day>=60&&cell.day%60===0)&&cell.kind==='boss'?'Arceus':eventName(cell.kind),b=button('',()=>choose(cell.row,cell.col),'journey-event '+cell.kind+(allowed?' reachable':'')+(current?' current':'')+(visited?' visited':''));
+      const title=(cell.day>=60&&cell.day%60===0)&&cell.kind==='boss'?'Arceus':eventName(cell.kind),b=button('',()=>pickEvent(cell.row,cell.col,b),'journey-event '+cell.kind+(allowed?' reachable':'')+(current?' current':'')+(visited?' visited':''));
       b.dataset.row=cell.row;b.dataset.col=cell.col;b.dataset.event=cell.kind;b.disabled=!allowed;
       b.append(node('small','',cell.row?String(cell.day):'⚑'),node('b','',eventIcon(cell.kind)),node('span','',T(title)));
       if(hasEliteScout&&cell.kind==='elite'&&cell.eliteType){const badge=node('div','route-elite-type');badge.innerHTML=G.UI.typeChips([cell.eliteType]);b.append(badge);}
@@ -263,7 +269,52 @@ G.Expedition = (() => {
   function squadShortcut(){return button(L('Ver equipo','View squad','查看小队')+' · '+(G.Squad.deployed().length+1)+' / '+G.Squad.capacity,()=>G.Game.toggleSquad(),'btn small journey-squad-link');}
   function openMarket(kind){run.phase=kind;G.Game.expeditionPause();G.ExpeditionMarketUI.open(run,()=>{G.ExpeditionSupplies.leave(run);finishStage();});}
   function refreshScreen(){if(['item-shop','peddler'].includes(run?.phase))openMarket(run.phase);else if(run?.phase==='shop')renderShop();else if(run?.phase==='route')renderRoute();else if(run?.phase==='loot')renderLoot();else if(run?.phase==='wild')renderWild();}
+  function pickEvent(row,col,btn){
+    if(!run||run.phase!=='route'||eventSelectTimer||!R.reachable(run.row,run.col,row,col))return false;
+    const cell=run.map?.[row]?.[col];
+    if(!cell||typeof document==='undefined'||!btn||typeof btn.getBoundingClientRect!=='function')return choose(row,col);
+    const rect=btn.getBoundingClientRect();
+    if(!rect||rect.width<=0||rect.height<=0)return choose(row,col);
+    G.Audio?.sfx?.('click');
+    const accent=eventAccent(cell.kind);
+    const box=$('journey-content');
+    if(box){
+      box.classList.add('route-picking');
+      box.style.setProperty('--pick-accent',accent);
+      for(const el of box.querySelectorAll('.journey-event'))el.disabled=true;
+    }
+    btn.classList.add('picking');
+    const vw=window.innerWidth||1280,vh=window.innerHeight||720;
+    const dx=Math.round(vw/2-(rect.left+rect.width/2)),dy=Math.round(vh/2-(rect.top+rect.height/2));
+    const scale=Math.min(4.0,Math.max(2.4,Math.min((vw*0.48)/Math.max(56,rect.width),(vh*0.42)/Math.max(56,rect.height))));
+    const overlay=node('div','route-event-overlay');
+    overlay.dataset.event=cell.kind;
+    overlay.style.setProperty('--pick-accent',accent);
+    const backdrop=node('div','route-event-backdrop');
+    const card=node('div','route-event-card '+cell.kind);
+    card.style.left=rect.left+'px';
+    card.style.top=rect.top+'px';
+    card.style.width=rect.width+'px';
+    card.style.height=rect.height+'px';
+    card.style.setProperty('--dx',dx+'px');
+    card.style.setProperty('--dy',dy+'px');
+    card.style.setProperty('--expand-scale',scale.toFixed(3));
+    const title=(cell.day>=60&&cell.day%60===0)&&cell.kind==='boss'?'Arceus':eventName(cell.kind);
+    card.append(node('small','',cell.row?String(cell.day):'⚑'),node('b','',eventIcon(cell.kind)),node('span','',T(title)));
+    if(cell.kind==='elite'&&cell.eliteType&&G.Items?.count(run.captain,'elitescout')>0){
+      const badge=node('div','route-elite-type');badge.innerHTML=G.UI.typeChips([cell.eliteType]);card.append(badge);
+    }
+    overlay.append(backdrop,card);
+    (document.body||$('scr-journey')).append(overlay);
+    eventSelectOverlay=overlay;
+    eventSelectTimer=setTimeout(()=>{
+      clearEventSelect();
+      if(run&&run.phase==='route')choose(row,col);
+    },EVENT_SELECT_MS);
+    return true;
+  }
   function choose(row,col){
+    clearEventSelect();
     if(!run||run.phase!=='route'||!R.reachable(run.row,run.col,row,col))return false;
     G.LeagueRank?.filterMap(run);G.ExpeditionSave?.beforeEvent({row,col});const cell=run.map[row][col];run.row=row;run.col=col;run.day=cell.day;run.totalDay=cell.day;run.dayInCycle=cell.row;run.history.push({day:run.day,col,kind:cell.kind});note='';run.eventKind=cell.kind;
     G.Mega?.onNewDay?.(run.captain,run.day);
@@ -591,7 +642,7 @@ G.Expedition = (() => {
     if(run.freeShopPending){run.freeShopPending=false;openShop(true);}else showRoute();G.ExpeditionSave?.auto();
   }
   function continueAfterVictory(){if(!run)return;run.cashout=false;G.Server?.heartbeat?.().catch(()=>{});if(run.freeShopPending){run.freeShopPending=false;openShop(true);}else showRoute();}
-  function reset(){G.TrainerTalentsUI?.reset();clearBattleResult();G.ExpeditionRecorder?.reset();G.ExpeditionDamage?.reset?.();run=null;G.Squad.reset();G.ExpeditionSave?.reset();$('journey-content')?.replaceChildren();$('squad-list')?.replaceChildren();const el=$('journey-status');if(el)el.hidden=true;const xp=$('expedition-progress-hud');if(xp)xp.hidden=true;}
+  function reset(){G.TrainerTalentsUI?.reset();clearBattleResult();clearEventSelect();G.ExpeditionRecorder?.reset();G.ExpeditionDamage?.reset?.();run=null;G.Squad.reset();G.ExpeditionSave?.reset();$('journey-content')?.replaceChildren();$('squad-list')?.replaceChildren();const el=$('journey-status');if(el)el.hidden=true;const xp=$('expedition-progress-hud');if(xp)xp.hidden=true;}
   function hud(){
     const xp=$('expedition-progress-hud');if(xp){const collapsed=isHudCollapsed();xp.hidden=run?.phase!=='combat'||G.Game.state!=='playing';xp.classList.toggle('collapsed',collapsed);if(!xp.hidden){const p=run.captain,key=[collapsed?1:0,run.trainerLevel,run.trainerXp,p.level,p.xp,p.xpNext,run.cycle,run.squadHp,run.squadShield,run.trainerTalents?.length,run.talentGifts?.length].join(':');if(xp.dataset.state!==key){xp.dataset.state=key;xp.replaceChildren(progressPanel());}}}
     const el=$('journey-status');if(!el)return;el.hidden=run?.phase!=='combat'||G.Game.state!=='playing';if(el.hidden||performance.now()-lastHud<150)return;lastHud=performance.now();
@@ -610,6 +661,6 @@ G.Expedition = (() => {
   }
   function restoreData(saved,goods){run=saved;G.LeaderAbilities?.restore?.();G.ExpeditionSupplies?.restore(run);run.leagueTier??=G.LeagueRank?.view(G.DB.save).tier||1;G.LeagueRank?.filterMap(run);if(!(G.LeagueRank?.allows('types',run)??true))run.bossEmblemChoices=null;if(!(G.LeagueRank?.allows(run.phase,run)??true)){run.phase='rest';run.eventKind='rest';}offer=goods||[];draft=null;note='';clearBattleResult();}
   function restoreView(){G.Game.expeditionPause();if(run.phase==='training')G.ExpeditionTraining.open(run,()=>finishStage(),true);else if(run.phase==='pokemon-training')G.PokemonTraining.open(run,()=>{if(run.labChoice==='train'){run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();}else finishStage();});else if(run.phase==='rest')openRest();else refreshScreen();if(run.pendingTalentPicks?.length)G.TrainerTalentsUI.showPickModal(()=>restoreView());}
-  return {restoreData,restoreView,skillLabel:kind=>G.SquadBonds.label(kind),tags,talentText,progressPanel,refreshScreen,restChoice,recordPokemonXp,recordPickup,bankGroundXp,takeStoredXp,showLoot,claimCompanion,setup,begin,reset,choose,buy,refreshShop,toggleShopLock,upgrade,tick,tickPresentation,killed,depart,continueAfterVictory,hud,summary,showRoute,
+  return {restoreData,restoreView,skillLabel:kind=>G.SquadBonds.label(kind),tags,talentText,progressPanel,refreshScreen,restChoice,recordPokemonXp,recordPickup,bankGroundXp,takeStoredXp,showLoot,claimCompanion,setup,begin,reset,choose,pickEvent,EVENT_SELECT_MS,buy,refreshShop,toggleShopLock,upgrade,tick,tickPresentation,killed,depart,continueAfterVictory,hud,summary,showRoute,
     drawWarnings,drawEnemyPointers,requeueEnemy,get active(){return !!run;},get inCombat(){return run?.phase==='combat';},get phase(){return run?.phase;},get run(){return run;},get offers(){return offer;}};
 })();

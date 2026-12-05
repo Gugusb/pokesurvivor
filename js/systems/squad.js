@@ -65,7 +65,20 @@ G.Squad = (() => {
       ctx.save();if(this.dead)ctx.globalAlpha=.55;super.draw(ctx);ctx.restore();
       const w=28,x=this.x-w/2,y=this.y-this.bodyH-12;
       ctx.strokeStyle=G.ExpeditionQuality?.color(this)||'#7addff';ctx.lineWidth=1.5;ctx.strokeRect(x-1,y-1,w+2,5);ctx.fillStyle='#10213c';ctx.fillRect(x,y,w,3);ctx.fillStyle=this.dead?'#8792a4':'#7addff';ctx.fillRect(x,y,w*Math.max(0,this.hp/this.maxHp),3);
-      ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillStyle=this.dead?'#9ca3af':'#bfeeff';ctx.fillText('★'.repeat(this.rank),this.x,y-3);
+      let ppCur=0,ppMax=0,ppRefill=false;
+      if(G.MovePP&&this.moves?.length){
+        for(const m of this.moves){
+          const s=G.MovePP.state(this,m),noPP=!!G.TrainerTalents?.noPP?.(this,m);
+          ppMax+=s.max||1;
+          ppCur+=noPP?(s.max||1):Math.max(0,Math.min(s.max||1,s.current||0));
+          if(!noPP&&G.MovePP.isRefilling?.(this,m))ppRefill=true;
+        }
+      }
+      const ppY=y-6,ppFrac=ppMax>0?Math.max(0,Math.min(1,ppCur/ppMax)):1;
+      ctx.strokeStyle=this.dead?'#475569':ppRefill?'#ff8a7b':'#3b537a';ctx.lineWidth=1;ctx.strokeRect(x-.5,ppY-.5,w+1,4);
+      ctx.fillStyle='#0d1629';ctx.fillRect(x,ppY,w,3);
+      ctx.fillStyle=this.dead?'#64748b':ppRefill?'#ff8a7b':'#ffd23f';ctx.fillRect(x,ppY,w*ppFrac,3);
+      ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillStyle=this.dead?'#9ca3af':'#bfeeff';ctx.fillText('★'.repeat(this.rank),this.x,ppY-3);
     }
   }
   function resetFollow(){still=0;gathering=false;refreshT=0;aliveMask=-1;leaderPos=captain?{x:captain.x,y:captain.y}:null;for(const p of roster)p.idleTarget=null;}

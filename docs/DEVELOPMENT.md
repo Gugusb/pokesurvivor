@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.119 — 2026-12-05
+
+- **队员宝可梦 PP 机制重做与头顶 PP 进度条**：
+  - **禁止施法期自然回蓝与空蓝锁停**（`js/systems/move-pp.js`）：针对全部队员宝可梦（`p.isSquadMember === true`），在非回充状态下 `MovePP.tick` 不再自然回复 PP；当 PP 耗尽进入 `refilling` 状态后，`consume`/`spend` 禁止释放技能并启动全速回充，直至 `current >= max`（100%）才解锁恢复施法；兼容 `orbit` 付费周期、`bondbeam` 持续扣蓝及近战/冲刺 `SquadAssault` `refill` 整备状态，队长 PP 机制保持不变。
+  - **血条上方 PP 进度条**（`js/systems/squad.js`）：`Member.draw` 在队员血条上方新增 `28×3` PP 进度条（正常施法期 `#ffd23f`，空蓝回充锁定期 `#ff8a7b`，倒地 `#64748b`），星级标识同步上移至 PP 条上方。
+- **远征日程表交互与休整事件权重调整**：
+  - **0.8s 事件选择与放大展开动画**（`js/systems/expedition.js`、`css/expedition.css`）：新增 `EVENT_SELECT_MS = 800` 与 `pickEvent`，点击日程表可达事件后锁定其他节点并生成独立展开层 `.route-event-overlay` / `.route-event-card`，按事件主色调播放 0.8s 选中高亮、居中放大展开与淡入过渡动画后再进入对应事件（保留同步 `choose(row, col)` 接口及减弱动画兼容）。
+  - **休整事件权重下调至 75%**（`config/economy_config.json`、`js/systems/expedition-rules.js`）：`eventWeights.rest` 由 `2.5` 下调为 `1.875`（无配置回退表同步由 `5` 下调为 `3.75`）。
+- **验证**：
+  - 单元测试：新增 `tools/test_squad_pp_schedule.cjs`（覆盖队员无自然回蓝、空蓝锁停至 100%、环绕与近战整备兼容、头顶 PP 条位置/配色绘制、休整权重 1.875 分布），并与 `test_pp_stats.cjs`、`test_parallel_skills.cjs`、`test_economy.cjs`、`test_expedition_supplies.cjs`、`test_battle_result.cjs`、`test_pokemon_training.cjs`、`test_server.cjs` 联合运行通过。
+  - 构建与实测：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与 `git diff --check` 全部通过；无头 Edge 实测远征日程表点击触发 0.8s 展开层并正确切入事件、战斗场景队员 PP 机制与进度条正常（0 页面异常）。
+
 ### v0.43.0-alpha.118 — 2026-12-05
 
 - **绽放类技能基础数值平衡**：

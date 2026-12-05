@@ -1,6 +1,12 @@
 // 简体中文词典，移植自 Gugusb 的 PokeSurvivor-PC combined.js（2026-10-14）。
 // 只导入显示文本；使用游戏原生语言系统。
 G.I18n.addChinese({
+  "Reglas de PP y barra de PP para compañeros, animación de evento de 0,8 s y ajuste de Descanso · v0.43.0-alpha.119": "队员 PP 机制与头顶 PP 条、日程表 0.8s 展开动画与休整权重下调 · v0.43.0-alpha.119",
+  "Los Pokémon compañeros ya no regeneran PP de forma natural mientras lanzan habilidades; al agotar el PP dejan de lanzar hasta recuperar por completo el 100% del PP máximo (el capitán conserva su mecánica habitual).": "所有队员宝可梦在技能释放期间不再自然回复 PP；PP 耗尽后将暂停释放技能，直至 PP 恢复至 100% 满额才重新释放（队长 PP 机制保持不变）。",
+  "Cada Pokémon compañero muestra ahora una barra de progreso de PP justo encima de su barra de PS (dorada mientras combate y naranja coral durante la recarga completa de PP).": "在每位队员宝可梦血条正上方新增一条 PP 进度条（常规施法期显示亮金色，PP 耗尽等待回满期间显示珊瑚橙色）。",
+  "Al elegir un evento en el itinerario de expedición se reproduce ahora una animación de selección y expansión de 0,8 s antes de entrar en la sala o combate.": "在远征日程表点击选择事件时，新增持续 0.8 秒的选中高亮与放大展开过渡动画，动画结束后进入对应事件。",
+  "El peso de aparición del evento «Descanso» en el mapa de ruta se reduce al 75% de su valor anterior (de 2,5 a 1,875).": "将日程表中「休整」事件的生成权重降低至原有的 75%（由 2.5 调整为 1.875）。",
+  "Colgué una barrita dorada de PP justo encima de la vida de cada compañero para que podamos leer su ritmo de un vistazo: cuando gastan toda la batería se tiñe de coral hasta recargarse al cien por cien y volver a la carga. Además añadimos un destello de cero coma ocho segundos al abrir cada casilla del itinerario y dejamos un poquito menos frecuentes las paradas de descanso para que la ruta avance con buen pulso.": "给每位出战伙伴的血条顶上都贴了条明晃晃的金色 PP 进度条，这下谁快打空蓝、谁正亮着珊瑚橙乖乖蓄满能量再出手，咱们一眼就能看明白啦。日程表点选事件也加上了 0.8 秒放大展开的仪式感，还顺手把休整格子的占比调轻了一点，整趟远征的节奏更紧凑顺畅啰。",
   "Ajuste de habilidades de Floración: +80% de recarga base y +110% de daño base · v0.43.0-alpha.118": "绽放类技能数值调整：基础冷却延长 80%，基础伤害提高 110% · v0.43.0-alpha.118",
   "Se reequilibran todas las habilidades de la clase Floración (Aura y Nova, tanto del catálogo público como las habilidades innatas): la recarga base se alarga un +80% (×1,8) y el daño base aumenta un +110% (×2,1).": "全面调整所有绽放类技能（含光环 aura 与新星 nova，覆盖公共招式池与全 9 世代生得技能）：基础冷却时间延长 80%（×1.8），基础伤害提高 110%（×2.1）。",
   "El resto de clases de habilidades mantiene sus valores base intactos; las subidas de nivel, evoluciones y bonos de vínculo o Mega escalan naturalmente sobre las nuevas cifras base.": "其余职业类型的技能基础数值保持不变；技能升级、超武进化、职业羁绊与 Mega 加成均基于新的绽放基础数值正常叠加。",

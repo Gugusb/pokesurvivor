@@ -353,7 +353,7 @@
     "elite": 2,
     "shop": 5,
     "wild": 3,
-    "rest": 2.5,
+    "rest": 1.875,
     "training": 1.5,
     "pokemon-training": 1.5
   },
