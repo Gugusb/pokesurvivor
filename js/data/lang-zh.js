@@ -1,6 +1,10 @@
 // 简体中文词典，移植自 Gugusb 的 PokeSurvivor-PC combined.js（2026-10-14）。
 // 只导入显示文本；使用游戏原生语言系统。
 G.I18n.addChinese({
+  "Pausa de recarga de 1 s al agotar PP y nuevos máximos de PP por tipo · v0.43.0-alpha.120": "PP 耗尽 1 秒填装前摇与 15 类技能最大 PP 重调 · v0.43.0-alpha.120",
+  "Al agotar el PP de una habilidad, se aplica ahora un retardo de preparación de 1 segundo antes de que comience la recuperación de PP.": "当技能 PP 耗尽后，在开始回复 PP 之前新增 1 秒填装前摇。",
+  "Se reajustan los máximos base de PP para los 15 tipos de habilidades: Proyectil 24, Órbita 16, Cuerpo a cuerpo 15, Bumerán 12, Cadena 12, Aura 12, Embestida 10, Apoyo 10, Abanico 5, Rayo 5, Mina 5, Nova 3, Meteoro 3, Torreta 3 y Rastro 2.": "重新调整全部 15 种技能类型的基础最大 PP：投射物 24、环绕 16、近战 15、回旋镖 12、连锁 12、光环 12、冲刺 10、增益 10、扇形 5、能量柱 5、地雷 5、新星 3、流星 3、炮台 3、路径 2。",
+  "Anoté la tabla nueva de cargadores en la portada del cuaderno y puse un pequeño reloj de arena de un segundo justo cuando se vacía el depósito de PP: ahora cada familia de habilidades tiene su propio compás, desde ráfagas largas de veinticuatro proyectiles hasta descargas cortas y contundentes de nova o rastro.": "把十五类招式的新弹匣表工工整整抄到了手账封面上，还在 PP 打空的那一刻多添了一秒钟的小沙漏填装前摇——往后从连射二十四发的投射物，到高爆发的新星、流星和路径招式，各家打起来都有自己的节奏啦。",
   "Reglas de PP y barra de PP para compañeros, animación de evento de 0,8 s y ajuste de Descanso · v0.43.0-alpha.119": "队员 PP 机制与头顶 PP 条、日程表 0.8s 展开动画与休整权重下调 · v0.43.0-alpha.119",
   "Los Pokémon compañeros ya no regeneran PP de forma natural mientras lanzan habilidades; al agotar el PP dejan de lanzar hasta recuperar por completo el 100% del PP máximo (el capitán conserva su mecánica habitual).": "所有队员宝可梦在技能释放期间不再自然回复 PP；PP 耗尽后将暂停释放技能，直至 PP 恢复至 100% 满额才重新释放（队长 PP 机制保持不变）。",
   "Cada Pokémon compañero muestra ahora una barra de progreso de PP justo encima de su barra de PS (dorada mientras combate y naranja coral durante la recarga completa de PP).": "在每位队员宝可梦血条正上方新增一条 PP 进度条（常规施法期显示亮金色，PP 耗尽等待回满期间显示珊瑚橙色）。",

@@ -28,10 +28,10 @@ test('a single PP update crossing the inertia deadline matches many small frames
 });
 test('Candy Jars add five over-cap points each and halve only the above-cap recovery, including threshold crossings',()=>{
   const s=setup(),{G}=s,p=s.player(6),[m]=s.learn(p,['ember']);G.Items.gain(p,'candyjar');let pp=G.MovePP.state(p,m);
-  G.MovePP.tick(p,4);close(pp.current,16.4);assert.equal(pp.max,15);assert.equal(pp.limit,20);
-  G.Items.gain(p,'candyjar');pp=G.MovePP.state(p,m);assert.equal(pp.limit,25);assert.equal(pp.current,16.4);
-  pp.current=14.75;G.MovePP.tick(p,1);close(pp.current,15.225);G.MovePP.tick(p,100);close(pp.current,25);
-  G.MovePP.restore(p,[m]);close(pp.current,25);G.MovePP.increaseMax(p);assert.equal(pp.max,16);assert.equal(pp.limit,26);close(pp.current,26);
+  G.MovePP.tick(p,4);close(pp.current,25.4);assert.equal(pp.max,24);assert.equal(pp.limit,29);
+  G.Items.gain(p,'candyjar');pp=G.MovePP.state(p,m);assert.equal(pp.limit,34);assert.equal(pp.current,25.4);
+  pp.current=23.75;G.MovePP.tick(p,1);close(pp.current,24.225);G.MovePP.tick(p,100);close(pp.current,34);
+  G.MovePP.restore(p,[m]);close(pp.current,34);G.MovePP.increaseMax(p);assert.equal(pp.max,25);assert.equal(pp.limit,35);close(pp.current,35);
 });
 test('legacy effects use one fifth strength, stack without replacing one another, and obsolete Choice Band has no effect',()=>{
   const s=setup(),{G}=s,p=s.player(6);s.learn(p,['ember','tackle']);p.active=0;
@@ -66,7 +66,7 @@ test('PP Potion primes one actual normal cast, refills even an empty move, respe
  assert.ok(G.Items.useActive(p));assert.equal(p.activeItemCd,90);assert.equal(p.ppPotionReady,20);assert.equal(G.MovePP.state(p,a).current,0);
  // Waiting for an enemy must not consume the pending potion.
  p.slots=[[a]];p.target=null;G.Combat.tick(0,p,0);assert.equal(p.ppPotionReady,20);
- assert.ok(G.MovePP.consume(p,a));assert.equal(G.MovePP.state(p,a).current,14);assert.equal(p.ppPotionReady,0);assert.equal(G.MovePP.consume(p,b),false);
+ assert.ok(G.MovePP.consume(p,a));assert.equal(G.MovePP.state(p,a).current,19);assert.equal(p.ppPotionReady,0);assert.equal(G.MovePP.consume(p,b),false);
  p.activeItemCd=0;assert.ok(G.Items.useActive(p));p.activeItemCd=0;assert.equal(G.Items.useActive(p),false);assert.equal(p.activeItemCd,0);
  G.Items.gain(p,'candyjar');G.MovePP.state(p,a).current=0;assert.ok(G.MovePP.consume(p,a));assert.equal(G.MovePP.state(p,a).current,19);
 });

@@ -59,6 +59,15 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.120 — 2026-12-05
+
+- **PP 耗尽 1 秒填装前摇与 15 类技能基础最大 PP 调整**：
+  - **1 秒填装前摇**（`js/systems/move-pp.js`）：新增 `RELOAD_DELAY = 1` 及状态字段 `reloadDelay` / `exhausted` / `exhaustNeed`；技能经 `consume`/`spend` 耗尽 PP 时触发 1 秒填装前摇，`MovePP.tick` 在前摇结束前不回复 PP，前摇耗尽后剩余 `dt` 正常衔接回复；期间重复尝试施法不重置前摇倒计时。
+  - **15 类技能基础最大 PP 重设**（`js/systems/move-pp.js` `BASE_MAX`）：近战 `15`、冲刺 `10`、增益 `10`、投射物 `24`、扇形 `5`、回旋镖 `12`、能量柱 `5`、连锁 `12`、光环 `12`、新星 `3`、流星 `3`、路径 `2`、环绕 `16`、地雷 `5`、炮台 `3`。
+- **验证**：
+  - 单元测试：更新并扩展 `tools/test_squad_pp_schedule.cjs`、`tools/test_pp_stats.cjs`、`tools/test_parallel_skills.cjs`、`tools/test_manual_aim.cjs`、`tools/test_specialization.cjs`、`tools/test_special_items.cjs`、`tools/test_breakthrough.cjs`，联合 `tools/test_server.cjs` 全部通过。
+  - 构建与实测：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与 `git diff --check` 全部通过；重启本地服务并用无头 Edge 校验全部 15 类基础最大 PP 与 1 秒前摇（0 页面异常）。
+
 ### v0.43.0-alpha.119 — 2026-12-05
 
 - **队员宝可梦 PP 机制重做与头顶 PP 进度条**：
