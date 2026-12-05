@@ -17,6 +17,37 @@ G.Combat = (() => {
   let fields = [];
   let copyId=0;
   const moveColor = m => (m?.megaFx ? (G.Mega?.MEGA_COLOR || '#7c6cff') : (m?.bondColor || G.U.TYPE_COLOR[m?.type]));
+  const METEOR_BASE_FALL = 0.75; // Base meteor windup (+50% over original 0.5s).
+
+  // Unified move modifier pipeline: for Area Strike (meteor/trail), all non-8-area-bond radius gains stack additively in one bucket.
+  function resolveMove(pl, m, opts = null) {
+    const isArea = m?.kind === 'meteor' || m?.kind === 'trail';
+    const hasTracked = isArea && Number.isFinite(m.areaRadiusBase) && m.areaRadiusBase > 0 && Number.isFinite(m.areaRadiusBonus)
+      && Math.abs((m.radius || 0) - Math.max(1, m.areaRadiusBase * Math.max(0.2, 1 + m.areaRadiusBonus))) < 1e-4;
+    const baseR = isArea ? (hasTracked ? m.areaRadiusBase : m.radius) : null;
+    let bonus = hasTracked ? m.areaRadiusBonus : 0;
+    const step = (cur, obj) => {
+      if (!obj || typeof obj.move !== 'function') return cur;
+      const prevR = cur.radius;
+      const next = obj.move(pl, cur) || cur;
+      if (isArea && baseR > 0 && next !== cur && prevR > 0 && Number.isFinite(next.radius) && Math.abs(next.radius - prevR) > 1e-9) {
+        bonus += next.radius / prevR - 1;
+        return { ...next, areaRadiusBase: baseR, areaRadiusBonus: bonus, radius: Math.max(1, baseR * Math.max(0.2, 1 + bonus)) };
+      }
+      return next;
+    };
+    let cur = m;
+    cur = step(cur, G.Specialization);
+    if (opts?.particles && G.Mega) G.Mega.particles(pl);
+    cur = step(cur, G.Mega);
+    cur = step(cur, G.SquadBonds);
+    cur = step(cur, G.TypeBonds);
+    cur = step(cur, G.SquadTraits);
+    cur = step(cur, G.Abilities);
+    cur = step(cur, G.TrainerTalents);
+    cur = step(cur, G.LeaderAbilities);
+    return cur;
+  }
 
   // ---------------- ejecutar el movimiento activo ----------------
 
@@ -70,7 +101,7 @@ G.Combat = (() => {
     }
     if (m.t > 0||!wanted) return;
     // Los ataques que necesitan blanco esperan a tenerlo (no gastes animación al aire).
-    const manual=G.Targeting?.manual(pl),preview=G.SquadBonds?.move(pl,G.Specialization?.move(pl,m)||m)||m,traitPreview=G.TypeBonds?.move(pl,preview)||preview,squadPreview=G.SquadTraits?.move(pl,traitPreview)||traitPreview,finalPreview=G.TrainerTalents?.move(pl,squadPreview)||squadPreview,leaderPreview=G.LeaderAbilities?.move(pl,finalPreview)||finalPreview,castReach=G.SquadAssault?.controls(pl)?leaderPreview.radius||reach(leaderPreview):reach(leaderPreview),target=manual&&m.kind==='chain'?G.Targeting.forward(pl,castReach):pl.target;
+    const manual=G.Targeting?.manual(pl),leaderPreview=resolveMove(pl,m),castReach=G.SquadAssault?.controls(pl)?leaderPreview.radius||reach(leaderPreview):reach(leaderPreview),target=manual&&m.kind==='chain'?G.Targeting.forward(pl,castReach):pl.target;
     if (needsTarget(m) && !(manual&&m.kind!=='chain') && !(target && G.U.dist(pl.x, pl.y, target.x, target.y) <= castReach+(G.SquadAssault?.controls(pl)&&m.kind==='melee'?target.r||0:0))) {
       m.t = 0.05;
       return;
@@ -99,13 +130,7 @@ G.Combat = (() => {
 
   function run(pl, m, castCooldown) {
     if(m.kind==='orbit'){fields.push({kind:'orbitcopy',owner:pl,m:{...m,orbitKey:m.id+':'+(++copyId)},ghost,t:0,life:Math.max(.05,castCooldown||m.cd)});return;}
-    if(G.Specialization)m=G.Specialization.move(pl,m);
-    if (G.Mega) G.Mega.particles(pl);
-    if (G.Mega) m = G.Mega.move(pl, m);
-    if(G.SquadBonds)m=G.SquadBonds.move(pl,m);
-    if(G.TypeBonds)m=G.TypeBonds.move(pl,m);
-    if(G.SquadTraits)m=G.SquadTraits.move(pl,m);
-    m = G.Abilities.move(pl, m);m=G.TrainerTalents?.move(pl,m)||m;m=G.LeaderAbilities?.move(pl,m)||m;
+    m = resolveMove(pl, m, { particles: true });
     switch (m.kind) {
       case 'projectile': fireProjectiles(pl, m); break;
       case 'melee':      melee(pl, m); break;
@@ -372,7 +397,7 @@ G.Combat = (() => {
       const e = near[i];
       const x = e ? e.x + G.U.rand(-8, 8)*(m.bondPlacement||1) : pl.x + (manual?Math.cos(pl.aim)*180:0)+G.U.rand(manual?-45:-140,manual?45:140)*(m.bondPlacement||1);
       const y = e ? e.y + G.U.rand(-6, 6)*(m.bondPlacement||1) : pl.y + (manual?Math.sin(pl.aim)*180:0)+G.U.rand(manual?-45:-110,manual?45:110)*(m.bondPlacement||1);
-      fields.push({ kind: 'meteor', owner: pl, ghost, m, col, vis, x, y, t: -i * 0.09, fall: .5*(m.delay||1)*(m.bondArea?G.EconomyConfig.classBonds.area.windupMultiplier:1), baseR:m.radius, r: m.radius, dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk) });
+      fields.push({ kind: 'meteor', owner: pl, ghost, m, col, vis, x, y, t: -i * 0.09, fall: METEOR_BASE_FALL*(m.delay||1)*(m.bondArea?G.EconomyConfig.classBonds.area.windupMultiplier:1), baseR:m.radius, r: m.radius, dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk) });
     }
   }
 
@@ -610,12 +635,7 @@ G.Combat = (() => {
 
   function orbit(pl, m, dt, now, isGhost = false, refill = false) {
     const rehit=m.remoteRehit||Math.max(.12,m.cd)*pl.cdMul/rateFor(pl,m);
-    if(G.Specialization)m=G.Specialization.move(pl,m);
-    if (G.Mega) m = G.Mega.move(pl, m);
-    if(G.SquadBonds)m=G.SquadBonds.move(pl,m);
-    if(G.TypeBonds)m=G.TypeBonds.move(pl,m);
-    if(G.SquadTraits)m=G.SquadTraits.move(pl,m);
-    m = G.Abilities.move(pl, m);m=G.TrainerTalents?.move(pl,m)||m;m=G.LeaderAbilities?.move(pl,m)||m;
+    m = resolveMove(pl, m);
     const col = moveColor(m);
     const want=Math.max(1,m.count|0),mid=m.orbitKey||m.id,conf=G.EconomyConfig.classBonds.orbit;
     const mine=p=>p.orb&&p.owner===pl&&p.mid===mid;
@@ -854,7 +874,7 @@ G.Combat = (() => {
     }
   }
 
-  return { reach, tick, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
+  return { METEOR_BASE_FALL, resolveMove, reach, tick, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
            leaderCast(pl,m){run(pl,m,Math.max(.15,m.cd||1));},
            zHit(pl, e, dmg, m) { hit(pl,e,dmg,moveColor(m),e.x-pl.x,e.y-pl.y,m.knock||0,{...m,zMove:true}); },
            get fieldCount() { return fields.length; } };

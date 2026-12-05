@@ -34,6 +34,9 @@ G.PlayerStats=(()=>{
     );
     return Math.max(.05,m.cd*p.cdMul)*factor;
   }
-  function move(p,m){let view=G.Specialization?.move(p,m)||m;view=G.Mega?.move(p,view)||view;view=G.SquadBonds?.move(p,view)||view;view=G.TypeBonds?.move(p,view)||view;view=G.Abilities.move(p,view);view=G.SquadTraits?.move(p,view)||view;view=G.TrainerTalents?.move(p,view)||view;return {view,cd:cooldown(p,m),pp:G.MovePP.state(p,m),power:view.dmg||0};}
+  function move(p,m){
+    const view=G.Combat?.resolveMove?G.Combat.resolveMove(p,m):(()=>{let v=G.Specialization?.move(p,m)||m;v=G.Mega?.move(p,v)||v;v=G.SquadBonds?.move(p,v)||v;v=G.TypeBonds?.move(p,v)||v;v=G.SquadTraits?.move(p,v)||v;v=G.Abilities.move(p,v);v=G.TrainerTalents?.move(p,v)||v;v=G.LeaderAbilities?.move(p,v)||v;return v;})();
+    return {view,cd:cooldown(p,m),pp:G.MovePP.state(p,m),power:view.dmg||0};
+  }
   return {rows,move,cooldown,fmt};
 })();

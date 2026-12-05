@@ -1120,10 +1120,16 @@
    * Instancia de movimiento en una run: los números base de `def` con todas
    * las mejoras de la escalera hasta `lvl` ya aplicadas.
    */
+  const AREA_KINDS = new Set(['meteor', 'trail']);
+
   function instance(id, lvl = 1) {
     const def = BY_ID[id];
     const s = Object.assign({}, def, { id, def, lvl, t: 0 });
     delete s.ups;
+    if (def && AREA_KINDS.has(def.kind) && Number.isFinite(def.radius) && def.radius > 0) {
+      s.areaRadiusBase = def.radius;
+      s.areaRadiusBonus = 0;
+    }
     for (let i = 0; i < lvl - 1; i++) applyMods(s, def.ups[i].m);
     return s;
   }
@@ -1134,7 +1140,14 @@
   function applyMods(s, m) {
     for (const k in m) {
       if (k === 'arcAdd') s.arc = Math.min(Math.PI * 2, (s.arc || 0) + m[k]);
-      else if (MULT.includes(k) && s[k] != null) s[k] *= m[k];
+      else if (k === 'radius' && AREA_KINDS.has(s.kind) && s.radius != null) {
+        if (!(s.areaRadiusBase > 0)) {
+          s.areaRadiusBase = (s.def?.radius > 0 ? s.def.radius : s.radius);
+          s.areaRadiusBonus = s.areaRadiusBase > 0 ? (s.radius / s.areaRadiusBase - 1) : 0;
+        }
+        s.areaRadiusBonus = (s.areaRadiusBonus || 0) + (m[k] - 1);
+        s.radius = Math.max(1, s.areaRadiusBase * Math.max(0.2, 1 + s.areaRadiusBonus));
+      } else if (MULT.includes(k) && s[k] != null) s[k] *= m[k];
       else if (ADD.includes(k)) s[k] = (s[k] || 0) + m[k];
       else s[k] = m[k];
     }
@@ -1487,6 +1500,7 @@
       counts.set(key, (counts.get(key) || 0) + 1);
       for (const [k, v] of Object.entries(entry.m)) {
         if (k === 'arcAdd' || ADD.includes(k)) mod[k] = (mod[k] || 0) + v;
+        else if (k === 'radius' && AREA_KINDS.has(kind)) mod[k] = 1 + ((mod[k] ?? 1) - 1) + (v - 1);
         else if (MULT.includes(k)) mod[k] = (mod[k] ?? 1) * v;
         else mod[k] = v;
       }
@@ -1500,7 +1514,9 @@
       if (addKey) return e[lang].replace(/^\+\d+/, '+' + (m[addKey] * n));
       const mulKey = Object.keys(m).find(x => MULT.includes(x));
       if (mulKey) {
-        const pct = Math.round((Math.pow(m[mulKey], n) - 1) * 100);
+        const pct = (mulKey === 'radius' && AREA_KINDS.has(kind))
+          ? Math.round((m[mulKey] - 1) * n * 100)
+          : Math.round((Math.pow(m[mulKey], n) - 1) * 100);
         const absPct = Math.abs(pct);
         return e[lang].replace(/[+-]\d+%/, (pct >= 0 ? '+' : '-') + absPct + '%');
       }

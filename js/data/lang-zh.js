@@ -1,6 +1,11 @@
 // 简体中文词典，移植自 Gugusb 的 PokeSurvivor-PC combined.js（2026-10-14）。
 // 只导入显示文本；使用游戏原生语言系统。
 G.I18n.addChinese({
+  "Reequilibrio de alcance en Ataque de área (suma en un solo bloque, crecimiento ×2) y aviso de meteoros +50% · v0.43.0-alpha.121": "区域打击范围统一乘区加算、8区域膨胀改为×2 与陨石前摇延长 50% · v0.43.0-alpha.121",
+  "Todas las mejoras de alcance de habilidades de Ataque de área (Meteoro y Rastro: subidas de nivel, evolución, especializaciones, vínculo Dragón, talentos de entrenador y rasgos de capitán) se agrupan ahora en un único multiplicador con suma aditiva, evitando la explosión exponencial de área.": "区域打击类技能（流星与路径）除 8 区域打击羁绊膨胀外，其余所有范围提升（技能升级、超武进化、专精、龙属性羁绊、训练家潜能与队长特性等）均合并为同一乘区按加算叠加。",
+  "El crecimiento de radio del vínculo de clase Ataque de área (8 especies) se mantiene como multiplicador independiente final, pero se ajusta de ×3 a ×2.": "8 区域打击职业羁绊的溅射范围成长保持独立终乘，成长上限由 ×3 调整为 ×2。",
+  "El tiempo base de aviso/caída de los movimientos de tipo Meteoro aumenta un +50% (de 0,5 s a 0,75 s; 1,5 s con el vínculo de 8 especies).": "陨石类技能的基础前摇时间延长 50%（由 0.5 秒调整为 0.75 秒；激活 8 区域打击羁绊时对应延长至 1.5 秒）。",
+  "Reordené las reglas de compás para los ataques de Ataque de área: ahora las subidas de nivel, las especializaciones y el bono Dragón suman juntas en la misma columna antes de aplicar el crecimiento del vínculo de ocho especies, que pasa de triple a doble, y los meteoros tardan un cincuenta por ciento más en caer para que el campo vuelva a verse despejado y legible.": "把区域打击的范围刻度尺重新归并了一番：现在升级、专精、龙羁绊和队长增益都在同一个栏里老老实实加算，只有八区域羁绊的膨胀单独乘在最外头、而且从三倍收拢到两倍，陨石落下前也多留了一半预警时间，整片战场终于不再被一圈圈红影糊满啦。",
   "Pausa de recarga de 1 s al agotar PP y nuevos máximos de PP por tipo · v0.43.0-alpha.120": "PP 耗尽 1 秒填装前摇与 15 类技能最大 PP 重调 · v0.43.0-alpha.120",
   "Al agotar el PP de una habilidad, se aplica ahora un retardo de preparación de 1 segundo antes de que comience la recuperación de PP.": "当技能 PP 耗尽后，在开始回复 PP 之前新增 1 秒填装前摇。",
   "Se reajustan los máximos base de PP para los 15 tipos de habilidades: Proyectil 24, Órbita 16, Cuerpo a cuerpo 15, Bumerán 12, Cadena 12, Aura 12, Embestida 10, Apoyo 10, Abanico 5, Rayo 5, Mina 5, Nova 3, Meteoro 3, Torreta 3 y Rastro 2.": "重新调整全部 15 种技能类型的基础最大 PP：投射物 24、环绕 16、近战 15、回旋镖 12、连锁 12、光环 12、冲刺 10、增益 10、扇形 5、能量柱 5、地雷 5、新星 3、流星 3、炮台 3、路径 2。",

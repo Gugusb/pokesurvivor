@@ -449,7 +449,7 @@
       ],
       "windupMultiplier": 2,
       "windupSeconds": 1,
-      "maxRadiusMultiplier": 3,
+      "maxRadiusMultiplier": 2,
       "placementMultiplier": 2,
       "trailPlacementBase": 160,
       "trailMinDistanceMultiplier": 1.1,

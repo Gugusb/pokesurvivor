@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.121 — 2026-12-05
+
+- **区域打击技能范围乘区整合、8区域羁绊膨胀下调与陨石前摇延长**：
+  - **区域打击单一加算乘区**（`js/data/moves.js`、`js/systems/combat.js`、`js/systems/player-stats.js`）：
+    - 在 `G.Moves` 中为 `meteor`/`trail` 维护 `areaRadiusBase` / `areaRadiusBonus`，技能升级、超武进化及生得 `radius` 偏好步长改为同池加算；
+    - 新增 `G.Combat.resolveMove` 统一修饰管线（同步接入 `tickMove`、`run` 与 `G.PlayerStats.move`），将专精、龙属性羁绊、训练家潜能、队长特性（含 Mega 翻倍）等全部非 8 区域羁绊的范围增幅以加算合入同一乘区。
+  - **8 区域打击羁绊膨胀调整为 ×2**（`config/economy_config.json`）：`classBonds.area.maxRadiusMultiplier` 由 `3` 调整为 `2`，保持独立终乘，羁绊描述与实战同步生效。
+  - **陨石类基础前摇延长 50%**（`js/systems/combat.js`）：新增 `METEOR_BASE_FALL = 0.75`（原 `0.5s` × 1.5；8 区域羁绊下对应 `1.5s`）。
+- **验证**：
+  - 单元测试：新增 `tools/test_area_balance.cjs`（3/3 通过，校验公共与生得流星/路径加算升级、多源统一加算乘区、`PlayerStats.move` 一致性、非区域技能不受影响、8 区域 `×2` 独立终乘与 `0.75s`/`1.5s` 陨石落点时间），联合 `test_class_bond_thresholds.cjs`、`test_squad_pp_schedule.cjs`、`test_server.cjs` 全部通过。
+  - 构建与实测：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与 `git diff --check` 全部通过；重启本地服务并在无头 Edge 校验 `maxRadiusMultiplier === 2`、`METEOR_BASE_FALL === 0.75` 与加算范围计算（0 页面异常）。
+
 ### v0.43.0-alpha.120 — 2026-12-05
 
 - **PP 耗尽 1 秒填装前摇与 15 类技能基础最大 PP 调整**：
