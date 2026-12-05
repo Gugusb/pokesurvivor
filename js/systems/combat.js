@@ -21,13 +21,33 @@ G.Combat = (() => {
 
   // Unified move modifier pipeline:
   // - Area Strike (meteor/trail): all non-8-area-bond radius gains stack additively in one bucket.
+  // - Non-area range (radius/width/size/life): G0(upgrade) + G1(evo) + G2(spec) + G5(talent) + G6(leader) stack additively; G3(squad bond) & G4(dragon type bond) multiply independently.
   // - Skill damage B1: base upgrades + super evo + A7 overclock + B4 leader move gains stack additively; B2 spec & B3 squad bonds multiply separately; <1 penalties multiply independently.
+  const RANGE_KEYS = ['radius', 'width', 'size', 'life'];
   function resolveMove(pl, m, opts = null) {
     const isArea = m?.kind === 'meteor' || m?.kind === 'trail';
     const hasTracked = isArea && Number.isFinite(m.areaRadiusBase) && m.areaRadiusBase > 0 && Number.isFinite(m.areaRadiusBonus)
       && Math.abs((m.radius || 0) - Math.max(1, m.areaRadiusBase * Math.max(0.2, 1 + m.areaRadiusBonus))) < 1e-4;
     const baseR = isArea ? (hasTracked ? m.areaRadiusBase : m.radius) : null;
     let bonus = hasTracked ? m.areaRadiusBonus : 0;
+
+    // Non-area range tracking per field (radius/width/size/life): G0+G1+G2+G5+G6 additive; G3 & G4 independent.
+    const rangeState = {};
+    for (const rk of RANGE_KEYS) {
+      if (isArea && rk === 'radius') continue;
+      if (!Number.isFinite(m?.[rk]) || !(m[rk] > 0)) continue;
+      const minV = rk === 'life' ? 0.05 : 1;
+      const tb = m.rangeBase?.[rk], ta = m.rangeBonus?.[rk], tp = m.rangePenalty?.[rk] ?? 1;
+      const tracked = Number.isFinite(tb) && tb > 0 && Number.isFinite(ta)
+        && Math.abs(m[rk] - Math.max(minV, tb * Math.max(0.2, 1 + ta) * tp)) < 1e-4;
+      rangeState[rk] = {
+        base: tracked ? tb : m[rk],
+        bonus: tracked ? ta : 0,
+        penalty: tracked ? tp : 1,
+        extMul: 1,
+        minV
+      };
+    }
 
     const hasDmg = Number.isFinite(m?.dmg) && m.dmg > 0;
     const hasDmgTracked = hasDmg && Number.isFinite(m.baseDmgBase) && m.baseDmgBase > 0 && Number.isFinite(m.baseDmgBonus)
@@ -44,15 +64,42 @@ G.Combat = (() => {
       cur = { ...cur, baseDmgBase: baseDmg, baseDmgBonus: b1Bonus, baseDmgPenalty: b1Penalty, dmg: baseDmg * Math.max(0, 1 + b1Bonus) * b1Penalty };
     }
 
-    const step = (c, obj, dmgMode = 'keep') => {
+    const step = (c, obj, dmgMode = 'keep', rangeMode = 'keep') => {
       if (!obj || typeof obj.move !== 'function') return c;
       const prevR = c.radius, prevDmg = c.dmg;
+      const prevRange = {};
+      for (const rk in rangeState) prevRange[rk] = c[rk];
       const next = obj.move(pl, c) || c;
       if (next === c) return c;
       let patched = null;
       if (isArea && baseR > 0 && prevR > 0 && Number.isFinite(next.radius) && Math.abs(next.radius - prevR) > 1e-9) {
         bonus += next.radius / prevR - 1;
         patched = Object.assign(patched || { ...next }, { areaRadiusBase: baseR, areaRadiusBonus: bonus, radius: Math.max(1, baseR * Math.max(0.2, 1 + bonus)) });
+      }
+      if (rangeMode === 'add' || rangeMode === 'ext') {
+        for (const rk in rangeState) {
+          const pv = prevRange[rk], nv = next[rk];
+          if (!(pv > 0) || !Number.isFinite(nv) || Math.abs(nv - pv) <= 1e-9) continue;
+          const rs = rangeState[rk];
+          const ratio = nv / pv;
+          if (rangeMode === 'ext') {
+            rs.extMul *= ratio;
+          } else {
+            const zFullscreen = obj === G.LeaderAbilities && rk === 'radius' && (next.leaderZKind === 'petalDance' || next.leaderZKind === 'butterflyBeam') && nv >= 500;
+            if (zFullscreen) {
+              const curVal = Math.max(rs.minV, rs.base * Math.max(0.2, 1 + rs.bonus) * rs.penalty * rs.extMul);
+              if (nv > curVal) {
+                patched = Object.assign(patched || { ...next }, { [rk]: nv });
+                continue;
+              }
+            }
+            if (ratio <= 0) rs.penalty = 0;
+            else if (ratio >= 1) rs.bonus += (ratio - 1);
+            else rs.penalty *= ratio;
+          }
+          const val = Math.max(rs.minV, rs.base * Math.max(0.2, 1 + rs.bonus) * rs.penalty * rs.extMul);
+          patched = Object.assign(patched || { ...next }, { [rk]: val });
+        }
       }
       if (hasDmg && prevDmg > 0 && Number.isFinite(next.dmg) && Math.abs(next.dmg - prevDmg) > 1e-9) {
         const ratio = next.dmg / prevDmg;
@@ -70,15 +117,15 @@ G.Combat = (() => {
       }
       return patched || next;
     };
-    cur = step(cur, G.Specialization, 'b23');
+    cur = step(cur, G.Specialization, 'b23', 'add');
     if (opts?.particles && G.Mega) G.Mega.particles(pl);
-    cur = step(cur, G.Mega, 'keep');
-    cur = step(cur, G.SquadBonds, 'b23');
-    cur = step(cur, G.TypeBonds, 'keep');
-    cur = step(cur, G.SquadTraits, 'keep');
-    cur = step(cur, G.Abilities, 'keep');
-    cur = step(cur, G.TrainerTalents, 'keep');
-    cur = step(cur, G.LeaderAbilities, 'b1');
+    cur = step(cur, G.Mega, 'keep', 'keep');
+    cur = step(cur, G.SquadBonds, 'b23', 'ext');
+    cur = step(cur, G.TypeBonds, 'keep', 'ext');
+    cur = step(cur, G.SquadTraits, 'keep', 'keep');
+    cur = step(cur, G.Abilities, 'keep', 'keep');
+    cur = step(cur, G.TrainerTalents, 'keep', 'add');
+    cur = step(cur, G.LeaderAbilities, 'b1', 'add');
     return cur;
   }
 
@@ -98,19 +145,65 @@ G.Combat = (() => {
     for(const m of [...primary,...pl.moves.filter(m=>!primary.includes(m))])tickMove(dt,pl,m,now);
   }
 
-  // Cooldown reductions stack multiplicatively on duration: e.g. -10% and -30% -> 0.9 * 0.7 = 0.63.
-  function cooldownFactor(pl,m){
-    const factor=(pl.agilityCooldownFor?.(m)||pl.agilityCooldown||1)
-      *(G.Items?.cooldownFactor(pl)||1)
-      *(G.Specialization?.stats(m).cooldown||1)
-      *(G.SquadTraits?.cooldown(pl)||1)
-      *(G.TrainerTalents?.cooldownFactor?.(pl)??(1/(G.TrainerTalents?.rate(pl)||1)))
-      /(G.LeaderAbilities?.rate(pl,m)||1)
-      /(G.Abilities?.cooldownRate(pl,m)||1)
-      /(G.Mega?G.Mega.cooldownRate(pl,m):1);
-    return Math.max(0.01,factor);
+  // Cooldown Speed system:
+  // Final CD = baseCd / cooldownSpeed
+  // cooldownSpeed = agilityMul * baseMul(1 + additive base gains) * penaltyMul(independent debuffs) * otherMul(metronome etc.)
+  function cooldownSpeedParts(pl, m) {
+    const agilityMul = 1 / Math.max(0.05, pl.agilityCooldownFor?.(m) || pl.agilityCooldown || 1);
+    let baseAdd = m?.cdSpeedBonus || 0;
+    let penaltyMul = m?.cdSpeedPenalty ?? 1;
+
+    const cdMul = pl.cdMul ?? 1;
+    if (cdMul > 0 && cdMul < 1) baseAdd += (1 - cdMul);
+    else if (cdMul > 1) penaltyMul *= (1 / cdMul);
+
+    const spec = G.Specialization?.stats(m);
+    if (spec) {
+      if (spec.cdSpeedBonus != null) {
+        baseAdd += spec.cdSpeedBonus;
+        penaltyMul *= (spec.cdSpeedPenalty ?? 1);
+      } else if (spec.cooldown != null && spec.cooldown !== 1) {
+        if (spec.cooldown < 1) baseAdd += (1 - spec.cooldown);
+        else penaltyMul *= (1 / spec.cooldown);
+      }
+    }
+
+    const traitCd = G.SquadTraits?.cooldown?.(pl) || 1;
+    if (traitCd > 0 && traitCd < 1) baseAdd += (1 - traitCd);
+    else if (traitCd > 1) penaltyMul *= (1 / traitCd);
+
+    if (G.TrainerTalents?.cooldownSpeedBonus) {
+      baseAdd += G.TrainerTalents.cooldownSpeedBonus(pl);
+    } else if (G.TrainerTalents) {
+      const tf = G.TrainerTalents.cooldownFactor?.(pl) ?? (1 / (G.TrainerTalents.rate?.(pl) || 1));
+      if (tf > 0 && tf < 1) baseAdd += (1 - tf);
+      else if (tf > 1) penaltyMul *= (1 / tf);
+    }
+
+    const leaderRate = G.LeaderAbilities?.rate?.(pl, m) || 1;
+    if (leaderRate > 1) baseAdd += (leaderRate - 1);
+    else if (leaderRate > 0 && leaderRate < 1) penaltyMul *= leaderRate;
+
+    const abRate = G.Abilities?.cooldownRate?.(pl, m) || 1;
+    if (abRate > 1) baseAdd += (abRate - 1);
+    else if (abRate > 0 && abRate < 1) penaltyMul *= abRate;
+
+    const megaRate = G.Mega?.cooldownRate?.(pl, m) || 1;
+    if (megaRate > 1) baseAdd += (megaRate - 1);
+    else if (megaRate > 0 && megaRate < 1) penaltyMul *= megaRate;
+
+    const otherMul = G.Items?.cooldownSpeedFactor
+      ? G.Items.cooldownSpeedFactor(pl)
+      : (G.Items?.cooldownFactor ? 1 / Math.max(0.05, G.Items.cooldownFactor(pl) || 1) : 1);
+
+    const baseMul = Math.max(0.05, 1 + baseAdd);
+    const speed = Math.max(0.05, agilityMul * baseMul * Math.max(0.05, penaltyMul) * Math.max(0.05, otherMul));
+    return { agilityMul, baseAdd, baseMul, penaltyMul, otherMul, speed };
   }
-  const rateFor=(pl,m)=>1/cooldownFactor(pl,m);
+  const cooldownSpeed = (pl, m) => cooldownSpeedParts(pl, m).speed;
+  const cooldownFactor = (pl, m) => 1 / cooldownSpeed(pl, m);
+  const effectiveCooldown = (pl, m) => Math.max(0.05, (m?.baseCd ?? m?.cd ?? 0.5) / cooldownSpeed(pl, m));
+  const rateFor = (pl, m) => cooldownSpeed(pl, m);
   function tickMove(dt, pl, m, now) {
     const cooldownRate = rateFor(pl,m);
     m.t -= dt * cooldownRate;
@@ -125,10 +218,10 @@ G.Combat = (() => {
           for(const shot of G.Projectiles.all().filter(s=>s.orb&&s.owner===pl&&s.mid===m.id))G.Projectiles.remove(shot);
           m.t=0;return;
         }
-        m.t=Math.max(.05,m.cd*pl.cdMul)*G.Abilities.onCast(pl,m)*(G.SquadBonds?.sustain(pl,m)||1);
+        m.t=Math.max(.05,(m.baseCd??m.cd))*G.Abilities.onCast(pl,m)*(G.SquadBonds?.sustain(pl,m)||1);
         m.typeCastId=G.TypeBonds?.cast(pl,m)||0;if(pl.dead)return;
         pl.cast(m);G.MoveControl?.cast(pl,m);G.Items?.onCast(pl,m);
-        refill=true;extras(pl,m,m.t/cooldownRate);
+        refill=true;extras(pl,m,Math.max(.05,m.t/cooldownRate));
       }
       orbit(pl,m,dt,now,false,refill);return;
     }
@@ -140,11 +233,11 @@ G.Combat = (() => {
       return;
     }
     if(G.MovePP&&!G.MovePP.consume(pl,m)){m.t=0;return;}
-    m.t = Math.max(0.05, m.cd * pl.cdMul) * G.Abilities.onCast(pl, m);
+    m.t = Math.max(0.05, (m.baseCd ?? m.cd)) * G.Abilities.onCast(pl, m);
     m.typeCastId=G.TypeBonds?.cast(pl,m)||0;if(pl.dead)return;
     G.MoveControl?.cast(pl,m);G.Items?.onCast(pl,m);
     // Snapshot this cast's real interval, including its one-time cooldown penalty.
-    const castCooldown = m.t / cooldownRate;
+    const castCooldown = Math.max(0.05, m.t / cooldownRate);
     perform(pl,m,castCooldown);
     extras(pl,m,castCooldown);
     m.castAt = performance.now();
@@ -667,7 +760,7 @@ G.Combat = (() => {
   }
 
   function orbit(pl, m, dt, now, isGhost = false, refill = false) {
-    const rehit=m.remoteRehit||Math.max(.12,m.cd)*pl.cdMul/rateFor(pl,m);
+    const rehit=m.remoteRehit||Math.max(.12,(m.baseCd??m.cd)/rateFor(pl,m));
     m = resolveMove(pl, m);
     const col = moveColor(m);
     const want=Math.max(1,m.count|0),mid=m.orbitKey||m.id,conf=G.EconomyConfig.classBonds.orbit;
@@ -907,7 +1000,7 @@ G.Combat = (() => {
     }
   }
 
-  return { METEOR_BASE_FALL, resolveMove, reach, tick, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
+  return { METEOR_BASE_FALL, resolveMove, reach, tick, cooldownSpeedParts, cooldownSpeed, effectiveCooldown, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
            leaderCast(pl,m){run(pl,m,Math.max(.15,m.cd||1));},
            zHit(pl, e, dmg, m) { hit(pl,e,dmg,moveColor(m),e.x-pl.x,e.y-pl.y,m.knock||0,{...m,zMove:true}); },
            get fieldCount() { return fields.length; } };

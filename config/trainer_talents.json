@@ -202,9 +202,9 @@
         "es": "Rallying Whistle"
       },
       "desc": {
-        "zh": "战斗中队员脱战聚拢时间由 0.22s 缩短至 0.10s，聚拢期间所受伤害降低 25%。",
-        "en": "Gather after 0.10s; gathering companions take 25% less damage.",
-        "es": "El equipo se reúne tras 0,10 s; los compañeros que se reúnen reciben un 25% menos de daño."
+        "zh": "战斗中队员脱战聚拢时间由 0.22s 缩短至 0.10s，聚拢期间减伤倍率提高 25%。",
+        "en": "Gather after 0.10s; gathering companions gain +25% damage reduction multiplier.",
+        "es": "El equipo se reúne tras 0,10 s; los compañeros que se reúnen ganan +25% de multiplicador de reducción de daño."
       },
       "effects": {
         "gatherDelay": 0.1,
@@ -216,9 +216,9 @@
           "gatherDmgReduction": 0.5
         },
         "desc": {
-          "zh": "归队响应缩至0.05秒，归队期间减伤50%。",
-          "en": "Gather response 0.05s; gathering damage reduction 50%.",
-          "es": "Respuesta al reunir: 0,05 s; reducción de daño 50%."
+          "zh": "归队响应缩至0.05秒，归队期间减伤倍率提高50%。",
+          "en": "Gather response 0.05s; gathering damage reduction multiplier +50%.",
+          "es": "Respuesta al reunir: 0,05 s; multiplicador de reducción de daño +50%."
         }
       }
     },
@@ -938,9 +938,9 @@
         "es": "Eviolite Ward"
       },
       "desc": {
-        "zh": "队伍中未达到最终形态的宝可梦，受到伤害降低 25%，造成伤害提升 20%。",
-        "en": "Pokémon with a further evolution deal 20% more damage and take 25% less.",
-        "es": "Los Pokémon que aún pueden evolucionar infligen un 20% más de daño y reciben un 25% menos."
+        "zh": "队伍中未达到最终形态的宝可梦，减伤倍率提高 25%，造成伤害提升 20%。",
+        "en": "Pokémon with a further evolution deal 20% more damage and gain +25% damage reduction multiplier.",
+        "es": "Los Pokémon que aún pueden evolucionar infligen un 20% más de daño y ganan +25% de multiplicador de reducción de daño."
       },
       "effects": {
         "nfeDmgReduction": 0.25,
@@ -952,9 +952,9 @@
           "nfeDmgBonus": 0.4
         },
         "desc": {
-          "zh": "未到最终形态的宝可梦减伤50%，伤害+40%。",
-          "en": "Not fully evolved: damage reduction 50%, damage +40%.",
-          "es": "Sin evolución final: daño recibido −50%, daño causado +40%."
+          "zh": "未到最终形态的宝可梦减伤倍率提高50%，伤害+40%。",
+          "en": "Not fully evolved: damage reduction multiplier +50%, damage +40%.",
+          "es": "Sin evolución final: multiplicador de reducción de daño +50%, daño causado +40%."
         }
       }
     },
@@ -1096,9 +1096,9 @@
         "es": "Screen Synergy"
       },
       "desc": {
-        "zh": "队伍受到的接触碰撞伤害与预警爆炸伤害固定削减 20%。",
-        "en": "Contact and ranged/explosion damage taken is reduced by 20%.",
-        "es": "Reduce un 20% el daño recibido por contacto, ataques a distancia y explosiones."
+        "zh": "队伍面对接触碰撞伤害与预警爆炸伤害时，减伤倍率提高 20%。",
+        "en": "Damage reduction multiplier +20% against contact and ranged/explosion damage.",
+        "es": "Multiplicador de reducción de daño +20% contra contacto, ataques a distancia y explosiones."
       },
       "effects": {
         "contactDmgReduction": 0.2,
@@ -1110,9 +1110,9 @@
           "projectileDmgReduction": 0.4
         },
         "desc": {
-          "zh": "全队接触与远程伤害减免40%。",
-          "en": "Team contact and ranged damage reduction 40%.",
-          "es": "Daño de contacto y a distancia recibido por el equipo −40%."
+          "zh": "全队面对接触与远程伤害时，减伤倍率提高40%。",
+          "en": "Team damage reduction multiplier +40% against contact and ranged hits.",
+          "es": "Multiplicador de reducción de daño del equipo +40% contra contacto y distancia."
         }
       }
     },

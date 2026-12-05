@@ -101,14 +101,14 @@ G.LeaderAbilities=(()=>{
  function move(p,m){
   if(!team(p)||m.leaderApplied||m.leaderGenerated)return m;
   const f=profile(),s=own(p),mods=f.moves?.[m.kind]||{},a={...m,leaderApplied:true};
-  const map={damage:'dmg',range:['cone','projectile','nova'].includes(m.kind)?'life':'radius',radius:'radius',width:'width',life:['buff','mine','turret','trail'].includes(m.kind)?'dur':'life',speed:'speed',cd:'cd',knock:'knock',amount:'amount',windup:'delay'};
+  const map={damage:'dmg',range:['cone','projectile','nova'].includes(m.kind)?'life':'radius',radius:'radius',width:'width',life:['buff','mine','turret','trail'].includes(m.kind)?'dur':'life',speed:'speed',knock:'knock',amount:'amount',windup:'delay'};
   for(const[k,v]of Object.entries(mods)){
    if(map[k])a[map[k]]=(a[map[k]]||(['knock'].includes(k)?0:1))*v;
    if(['count','poison','burn'].includes(k))a[k]=(a[k]||0)+v;
    if(k==='slow')a.slow=Math.max(a.slow||0,v);
    if(k==='arc')a.arc=v;if(k==='arcFactor')a.arc*=v;
    if(k==='countFactor')a.count=Math.max(1,Math.round((a.count||1)*v));
-   if(k==='tickRate'){if(a.rate)a.rate/=v;else a.cd/=v;}
+   if(k==='tickRate'&&a.rate)a.rate/=v;
   }
   if(f.sheerForce){a.burn=0;a.poison=0;a.slow=0;a.stun=0;}
   if(f.projectileTerrain&&m.kind==='projectile')a.phaseWalls=true;
@@ -149,18 +149,26 @@ G.LeaderAbilities=(()=>{
   return a;
  }
  function rate(p,m){
-  if(!team(p))return 1;const f=profile(),mods=f.moves?.[m.kind]||{};let r=1/(f.cooldown||1)/(mods.cd||1);
-  if(f.smallMoveRate&&((m.lvl||1)===1||!p.isPrimaryMove(m)))r*=f.smallMoveRate;
-  if(f.wetCooldown&&['rain','snow'].includes(wx()))r/=f.wetCooldown;
-  if(f.sunCooldown&&isSun())r/=f.sunCooldown;
-  if(f.fullHpNovaCooldown&&captain().hp>=captain().maxHp&&m.kind==='nova')r/=f.fullHpNovaCooldown;
-  if(f.specialCooldown&&m.damageClass==='special')r/=f.specialCooldown;
-  if(f.nonStabCooldown&&!p.mon.types.includes(m.type))r/=f.nonStabCooldown;
-  if(f.dryCooldown&&!isRain())r/=f.dryCooldown;
-  if(f.weather==='sun'&&m.type==='fire'&&(run().trainerLevel||1)>=5)r*=1.25;
-  if(zOn('shellSmash')&&m.kind==='projectile')r*=1.5;
-  if(zOn('harvest')&&m.kind==='meteor'||zOn('genesis'))r=Math.max(r,m.cd*p.cdMul/.15);
-  return clamp(r,.1,Math.max(1,m.cd*p.cdMul/.15));
+  if(!team(p))return 1;const f=profile(),mods=f.moves?.[m.kind]||{};
+  let add=0,pen=1;
+  const applyCd=v=>{if(!Number.isFinite(v)||v===1)return;if(v>0&&v<1)add+=(1-v);else if(v>1)pen*=(1/v);};
+  const applyRate=v=>{if(!Number.isFinite(v)||v===1)return;if(v>1)add+=(v-1);else if(v>0&&v<1)pen*=v;};
+  applyCd(f.cooldown||1);
+  applyCd(mods.cd||1);
+  if(mods.tickRate&&m.kind!=='turret')applyRate(mods.tickRate);
+  if(f.smallMoveRate&&((m.lvl||1)===1||!p.isPrimaryMove(m)))applyRate(f.smallMoveRate);
+  if(f.wetCooldown&&['rain','snow'].includes(wx()))applyCd(f.wetCooldown);
+  if(f.sunCooldown&&isSun())applyCd(f.sunCooldown);
+  if(f.fullHpNovaCooldown&&captain().hp>=captain().maxHp&&m.kind==='nova')applyCd(f.fullHpNovaCooldown);
+  if(f.specialCooldown&&m.damageClass==='special')applyCd(f.specialCooldown);
+  if(f.nonStabCooldown&&!p.mon.types.includes(m.type))applyCd(f.nonStabCooldown);
+  if(f.dryCooldown&&!isRain())applyCd(f.dryCooldown);
+  if(f.weather==='sun'&&m.type==='fire'&&(run().trainerLevel||1)>=5)applyRate(1.25);
+  if(zOn('shellSmash')&&m.kind==='projectile')applyRate(1.5);
+  let r=Math.max(.1,(1+add)*pen);
+  const baseCd=m.baseCd??m.cd??1;
+  if(zOn('harvest')&&m.kind==='meteor'||zOn('genesis'))r=Math.max(r,baseCd/.15);
+  return clamp(r,.1,Math.max(1,baseCd/.15));
  }
  function agility(p,m){if(!team(p))return 1;return profile().moves?.[m.kind]?.agility||1;}
  function ppCost(p,m,n){if(!team(p))return n;const f=profile();if(zOn('genesis')||(f.genesisNova&&inZ()))return 0;return Math.max(0,n+(f.extraPP?.[m.kind]||0)-(f.ppDiscount||0));}
@@ -422,27 +430,44 @@ G.LeaderAbilities=(()=>{
   if(f.attackDebuffImmune)p.attackDebuff=0;
   return true;
  }
- function incoming(p,damage,type,source){
-  if(!team(p))return damage;const f=profile(),q=own(p),s=state(),mult=type?G.Types.mult(type,p.mon.types):1;let n=f.incoming||1;
-  n*=f.incomingTypes?.[type]||1;if(p===captain())n*=f.captainIncomingTypes?.[type]||1;
-  if(mult>1){n*=f.weakDamage||1;n*=1-(f.weakReduction||0);}
-  if(mult===1)n*=1-(f.neutralReduction||0);
-  if(f.typeResist&&p.mon.types.includes(type))n*=1-f.typeResist;
-  if(source.kind==='contact'||source.kind==='melee')n*=f.physicalIncoming||1;else if(['ranged','projectile','beam'].includes(source.kind))n*=f.specialIncoming||f.rangedIncoming||1;
-  if(f.dotIncoming&&['weather','environment'].includes(source.kind))n*=f.dotIncoming;
-  if(f.stationaryIncoming&&q.stationary>1)n*=f.stationaryIncoming;
-  if(f.sunIncoming&&isSun())n*=f.sunIncoming;
-  if(f.fullHpReduction&&p.hp>=p.maxHp*.99)n*=1-f.fullHpReduction;
-  if(f.statusDefense&&(p.slowT>0||p.attackDebuffT>0))n*=1-f.statusDefense;
-  if(f.poisonIncoming&&source.enemy?.poison>0)n*=f.poisonIncoming;
-  if(f.castGuard&&s.time-(q.lastCast||0)<.3)n*=1-f.castGuard;
-  if(f.dashGuard&&q.dashUntil>s.time)n*=1-f.dashGuard;
-  if(f.dashAfterIncoming&&q.dashEnd>s.time&&q.dashUntil<=s.time)n*=f.dashAfterIncoming;
-  if(f.dryGrassIncoming&&type==='grass'&&!isRain())n*=f.dryGrassIncoming;
-  if(f.postZWeakness&&q.postZUntil>s.time)n*=f.postZWeakness;
-  if(f.dashRecovery&&q.dashEnd>s.time&&q.dashUntil<=s.time)n*=1+f.dashRecovery;
-  if(source.enemy?.leaderDamageUntil>s.time)n*=source.enemy.leaderDamage||1;
-  let d=damage*n;d=G.LeaderUnova?.capIncoming(p,d,source)??d;if(f.hitCap)d=Math.min(d,p.maxHp*f.hitCap);
+ function applyIncomingFactor(ctx,v){
+  if(!ctx||!Number.isFinite(v))return;
+  if(v<=0){ctx.zero=true;return;}
+  if(v<1)ctx.dr+=(1-v);
+  else if(v>1)ctx.vuln*=v;
+ }
+ function incomingMod(p,type,source,ctx){
+  if(!team(p)||!ctx)return;const f=profile(),q=own(p),s=state(),mult=type?G.Types.mult(type,p.mon.types):1;
+  applyIncomingFactor(ctx,f.incoming||1);
+  applyIncomingFactor(ctx,f.incomingTypes?.[type]||1);
+  if(p===captain())applyIncomingFactor(ctx,f.captainIncomingTypes?.[type]||1);
+  if(mult>1){applyIncomingFactor(ctx,f.weakDamage||1);if(f.weakReduction)ctx.dr+=f.weakReduction;}
+  if(mult===1&&f.neutralReduction)ctx.dr+=f.neutralReduction;
+  if(f.typeResist&&p.mon.types.includes(type))ctx.dr+=f.typeResist;
+  if(source.kind==='contact'||source.kind==='melee')applyIncomingFactor(ctx,f.physicalIncoming||1);else if(['ranged','projectile','beam'].includes(source.kind))applyIncomingFactor(ctx,f.specialIncoming||f.rangedIncoming||1);
+  if(f.dotIncoming&&['weather','environment'].includes(source.kind))applyIncomingFactor(ctx,f.dotIncoming);
+  if(f.stationaryIncoming&&q.stationary>1)applyIncomingFactor(ctx,f.stationaryIncoming);
+  if(f.sunIncoming&&isSun())applyIncomingFactor(ctx,f.sunIncoming);
+  if(f.fullHpReduction&&p.hp>=p.maxHp*.99)ctx.dr+=f.fullHpReduction;
+  if(f.statusDefense&&(p.slowT>0||p.attackDebuffT>0))ctx.dr+=f.statusDefense;
+  if(f.poisonIncoming&&source.enemy?.poison>0)applyIncomingFactor(ctx,f.poisonIncoming);
+  if(f.castGuard&&s.time-(q.lastCast||0)<.3)ctx.dr+=f.castGuard;
+  if(f.dashGuard&&q.dashUntil>s.time)ctx.dr+=f.dashGuard;
+  if(f.dashAfterIncoming&&q.dashEnd>s.time&&q.dashUntil<=s.time)applyIncomingFactor(ctx,f.dashAfterIncoming);
+  if(f.dryGrassIncoming&&type==='grass'&&!isRain())applyIncomingFactor(ctx,f.dryGrassIncoming);
+  if(f.postZWeakness&&q.postZUntil>s.time)applyIncomingFactor(ctx,f.postZWeakness);
+  if(f.dashRecovery&&q.dashEnd>s.time&&q.dashUntil<=s.time)applyIncomingFactor(ctx,1+f.dashRecovery);
+  if(source.enemy?.leaderDamageUntil>s.time)applyIncomingFactor(ctx,source.enemy.leaderDamage||1);
+ }
+ function incoming(p,damage,type,source={}){
+  if(!team(p))return damage;const f=profile(),q=own(p);
+  let d=damage;
+  if(!source._leaderDrApplied){
+   const ctx={dr:0,vuln:1,zero:false};
+   incomingMod(p,type,source,ctx);
+   d=ctx.zero?0:damage/(1+Math.max(0,ctx.dr))*Math.max(0,ctx.vuln);
+  }
+  d=G.LeaderUnova?.capIncoming(p,d,source)??d;if(f.hitCap)d=Math.min(d,p.maxHp*f.hitCap);
   if(f.heavyShield&&d>p.maxHp*.2)shield(p,p.maxHp*f.heavyShield);
   if(f.delayedDamage){const part=d*f.delayedDamage;q.pain=(q.pain||0)+part;q.painRate=q.pain/4;d-=part;}
   if(q.shield>0){const absorbed=Math.min(d,q.shield);q.shield-=absorbed;d-=absorbed;event('absorb',absorbed);if(!q.shield&&f.shieldShards)synthetic(p,'nova',{type:'poison',dmg:.3,count:f.shieldShards});}
@@ -569,9 +594,9 @@ G.LeaderAbilities=(()=>{
   function description(dex){const d=definition(dex);return d?{definition:d,profile:active()&&dex===captain().dex?profile():d.base,unlocked:G.LeaderMedals.unlocked(dex)}:null;}
  function activate(){return false;} // Filled by the explicit Z dispatch below.
  return {definition,profile,active,state,begin,beginBattle,tick(dt){tick(dt);tickFood(dt);},sync,move,rate,agility,ppCost,regen,xp,allowed,learnPool,legalFixed,
-  factor,onCast,outgoing,penetration,crit,critMultiplier,hit,statusApplied,enemyTick,beforeHurt,incoming,hurt,rescue,killed,finishBattle,refreshCost,healEvent,pickup,slowImmune,phase,extraEliteItems,description,draw,drawAir,zGuardOn,
+  factor,onCast,outgoing,penetration,crit,critMultiplier,hit,statusApplied,enemyTick,beforeHurt,incomingMod,incoming,hurt,rescue,killed,finishBattle,refreshCost,healEvent,pickup,slowImmune,phase,extraEliteItems,description,draw,drawAir,zGuardOn,
   restore(){cachedRun=null;cachedKey='';fields=[];jobs=[];food=[];zFxList=[];},
   activate, get fields(){return fields;},
-  _z:{actors,enemies,captain,state,profile,definition,team,own,zOn,inZ,zGuardOn,addFx,screenRadius,shield,heal,healTeam,stun,vulnerable,pull,clearShots,direct,blast,percent,budget,field,schedule,synthetic,event,clamp,withoutCharge}
+  _z:{actors,enemies,captain,state,profile,definition,team,own,zOn,inZ,zGuardOn,addFx,screenRadius,shield,heal,healTeam,stun,vulnerable,pull,clearShots,direct,blast,percent,budget,field,schedule,synthetic,event,clamp,withoutCharge,applyIncomingFactor}
  };
 })();

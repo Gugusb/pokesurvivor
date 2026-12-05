@@ -116,20 +116,29 @@ G.TrainerTalents=(()=>{
  function attackPct(p){return represented(p)?sum('atkPct'):0;}
  function speedPct(p){return represented(p)?sum('moveSpeedPct'):0;}
  const low=s=>s&&s.squadHp/maxHp(s)<.5&&has('gold_blaze_instinct',s);
- function cooldownFactor(p){
-  if(!represented(p))return 1;
-  let cd=1;
-  if(low(run()))for(const t of entries())if(t.def.effects.atkSpdPct)cd/=1+t.def.effects.atkSpdPct;
-  if(p.isSquadMember)for(const t of entries())if(t.def.effects.cdrPct)cd*=Math.max(.15,1-t.def.effects.cdrPct);
-  return Math.max(.05,cd);
+ function cooldownSpeedBonus(p){
+  if(!represented(p))return 0;
+  let add=0;
+  if(low(run()))for(const t of entries())if(t.def.effects.atkSpdPct)add+=t.def.effects.atkSpdPct;
+  if(p.isSquadMember)for(const t of entries())if(t.def.effects.cdrPct)add+=t.def.effects.cdrPct;
+  return add;
  }
- function rate(p){return 1/cooldownFactor(p);}
+ function cooldownFactor(p){return 1/(1+cooldownSpeedBonus(p));}
+ function rate(p){return 1+cooldownSpeedBonus(p);}
  function agilityExtra(p){if(!p?.isSquadMember||!represented(p))return 0;const pct=linkBuffs.get(p)||0;return pct>0?(p.baseAgility||0)*pct:0;}
  const hasLinkBuff=p=>(linkBuffs.get(p)||0)>0;
  function crit(p){return represented(p)&&low(run())?sum('critPct'):0;}
  const nfe=p=>G.ExpeditionRules.next(p.dex).length>0;
  function outgoing(p){return represented(p)&&nfe(p)?1+sum('nfeDmgBonus'):1;}
- function incoming(p,source){if(!represented(p))return 1;let k=nfe(p)?Math.max(.1,1-sum('nfeDmgReduction')):1;if(p.isSquadMember&&G.Squad.gathering&&p.assaultMode!=='assault')k*=Math.max(.1,1-sum('gatherDmgReduction'));if(['contact','melee'].includes(source.kind))k*=Math.max(.1,1-sum('contactDmgReduction'));else if(['ranged','projectile','beam','hazard','explosion'].includes(source.kind))k*=Math.max(.1,1-sum('projectileDmgReduction'));return k;}
+ function incomingReduction(p,source={}){
+  if(!represented(p))return 0;
+  let dr=nfe(p)?sum('nfeDmgReduction'):0;
+  if(p.isSquadMember&&G.Squad.gathering&&p.assaultMode!=='assault')dr+=sum('gatherDmgReduction');
+  if(['contact','melee'].includes(source.kind))dr+=sum('contactDmgReduction');
+  else if(['ranged','projectile','beam','hazard','explosion'].includes(source.kind))dr+=sum('projectileDmgReduction');
+  return Math.max(0,dr);
+ }
+ function incoming(p,source={}){return 1/(1+incomingReduction(p,source));}
  function gatherDelay(){return Math.min(.22,...entries().filter(t=>t.def.effects.gatherDelay).map(t=>t.def.effects.gatherDelay));}
  function noPP(p,m){return represented(p)&&p.isSquadMember&&has('ultra_overclock_all')&&p.rank===3&&m.evolved;}
  function staminaBasePct(p){return represented(p)?sum('staminaBasePct'):0;}
@@ -184,5 +193,5 @@ G.TrainerTalents=(()=>{
  function rescueCaptain(p){return represented(p)&&!p.isSquadMember&&p.hp<=0&&rescue(run(),p);}
  function draw(ctx){for(const p of G.Squad?.actors?.()||[]){const s=shields.get(p);if(!s||s.hp<=0||run().elapsed>=s.until)continue;ctx.save();ctx.strokeStyle='#b6e9ff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y-p.bodyH*.4,p.r+9,p.bodyH*.6+8,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
  function tick(){const s=run();if(s)sync(s);}
- return {definition,choiceDefinition,permitted,catalogue,by,local,ensure,begin,onLevelUp,current,deal,eligible,canReroll,reroll,choose,entries,sum,has,maxHp,healSquad,receiveGifts,moveChoices,sync,attackPct,speedPct,cooldownFactor,rate,agilityExtra,hasLinkBuff,crit,outgoing,incoming,gatherDelay,noPP,staminaBasePct,defFactor,visualScale,move,interestDivisor,maxInterest,refreshDiscount,price,shop,wage,investments,repayInvestments,battleReward,beginBattle,battleEnd,absorb,onCast,onKill,pulse,rescue,rescueCaptain,draw,tick};
+ return {definition,choiceDefinition,permitted,catalogue,by,local,ensure,begin,onLevelUp,current,deal,eligible,canReroll,reroll,choose,entries,sum,has,maxHp,healSquad,receiveGifts,moveChoices,sync,attackPct,speedPct,cooldownSpeedBonus,cooldownFactor,rate,agilityExtra,hasLinkBuff,crit,outgoing,incoming,incomingReduction,gatherDelay,noPP,staminaBasePct,defFactor,visualScale,move,interestDivisor,maxInterest,refreshDiscount,price,shop,wage,investments,repayInvestments,battleReward,beginBattle,battleEnd,absorb,onCast,onKill,pulse,rescue,rescueCaptain,draw,tick};
 })();

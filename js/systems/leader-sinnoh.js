@@ -170,21 +170,21 @@ G.LeaderSinnoh=(()=>{
   if(a.phaseGuard&&b.phaseUntil>now())return false;
   return true;
  }
- function preIncoming(p,n,type,src){if(!has(p))return n;const a=f(),b=q(p),u=s();
-  if(a.directReduction&&!['status','weather','environment'].includes(src.kind))n*=1-a.directReduction;
-  if(a.allTypeGuard&&type)n*=1-a.allTypeGuard;
-  if(a.noEnemyCrit&&src.critical)n/=src.critMultiplier||1.5;
-  if(src.sinnohNormalize)n/=src.sinnohNormalize;
-  if(a.rainGuard&&wx()==='rain')n*=1-a.rainGuard;
-  if(a.lowIncoming&&p.hp<p.maxHp*.3)n*=a.lowIncoming;
-  if(a.startupGuard&&a.slowStart&&!awake())n*=1-a.startupGuard;
-  if(a.hurtGuard&&b.hurtGuardUntil>now())n*=1-a.hurtGuard;
-  if(a.waterGuard&&b.waterGuardUntil>now())n*=1-a.waterGuard;
-  if(a.cloak&&u.form==='trash'&&['ranged','projectile','beam'].includes(src.kind))n*=.7;
-  if(a.appliance&&u.form==='wash')n*=.75;
-  if(u.stolenUntil>now())n*=1-(u.stolenGuard||0);
-  return n;
+ function incomingMod(p,type,src,ctx){if(!has(p)||!ctx)return;const a=f(),b=q(p),u=s(),ap=Z.applyIncomingFactor;
+  if(a.directReduction&&!['status','weather','environment'].includes(src.kind))ctx.dr+=a.directReduction;
+  if(a.allTypeGuard&&type)ctx.dr+=a.allTypeGuard;
+  if(a.noEnemyCrit&&src.critical)ap(ctx,1/(src.critMultiplier||1.5));
+  if(src.sinnohNormalize)ap(ctx,1/src.sinnohNormalize);
+  if(a.rainGuard&&wx()==='rain')ctx.dr+=a.rainGuard;
+  if(a.lowIncoming&&p.hp<p.maxHp*.3)ap(ctx,a.lowIncoming);
+  if(a.startupGuard&&a.slowStart&&!awake())ctx.dr+=a.startupGuard;
+  if(a.hurtGuard&&b.hurtGuardUntil>now())ctx.dr+=a.hurtGuard;
+  if(a.waterGuard&&b.waterGuardUntil>now())ctx.dr+=a.waterGuard;
+  if(a.cloak&&u.form==='trash'&&['ranged','projectile','beam'].includes(src.kind))ctx.dr+=.3;
+  if(a.appliance&&u.form==='wash')ctx.dr+=.25;
+  if(u.stolenUntil>now()&&u.stolenGuard)ctx.dr+=u.stolenGuard;
  }
+ function preIncoming(p,n,type,src){if(!has(p)||src?._leaderDrApplied)return n;const ctx={dr:0,vuln:1,zero:false};incomingMod(p,type,src,ctx);return ctx.zero?0:n/(1+Math.max(0,ctx.dr))*Math.max(0,ctx.vuln);}
  function postIncoming(p,n,type,src){if(!has(p)||!(n>0))return n;const a=f(),b=q(p);
   if(a.hitCap&&!['status','weather','environment'].includes(src.kind))n=Math.min(n,p.maxHp*a.hitCap);
   if(a.sturdy&&p.hp>1&&n>=p.hp&&proc(p,'sturdy',10))n=p.hp-1;
@@ -345,7 +345,7 @@ G.LeaderSinnoh=(()=>{
  function draw(ctx){if(!active())return;const u=s(),c=captain();if(f().frontWall){ctx.save();ctx.strokeStyle='#eccd7b';ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(c.x,c.y,150,105,0,c.aim-Math.PI/3,c.aim+Math.PI/3);ctx.stroke();ctx.restore();}if(u.beeBlocks>0)for(let i=0;i<u.beeBlocks;i++){const a=now()*2+i*Math.PI*2/3;G.FX.ring(c.x+Math.cos(a)*80,c.y+Math.sin(a)*56,4,7,'#ffd976',.1,2);}for(const [key,color,r] of [['trails','#a879d9',80],['flowers','#ef9fcd',100]])for(const v of u[key]||[]){ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.5;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(v.x,v.y,r,r*.7,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
  wrap('factor',(old,p,k)=>old(p,k)*factor(p,k));wrap('rate',(old,p,m)=>old(p,m)*rate(p,m));wrap('move',(old,p,m)=>move(p,old(p,m)));wrap('outgoing',(old,p,e,m)=>old(p,e,m)*outgoing(p,e,m));wrap('crit',(old,p,m,e)=>old(p,m,e)+crit(p,m,e));
  wrap('critMultiplier',(old,p,m)=>Math.max(old(p,m),has(p)?Math.max(0,(m?.kind==='melee'?f().meleeCritMul||1.5:1.5)-1.5,tag(m,'space')?(f().spaceCritMul||1.5)-1.5:0, f().slowStart&&awake()?(f().awakeCritMul||1.5)-1.5:0):0));
- wrap('beforeHurt',(old,p,type,src)=>beforeHurt(p,type,src)&&old(p,type,src));wrap('incoming',(old,p,n,type,src)=>postIncoming(p,old(p,preIncoming(p,n,type,src),type,src),type,src));
+ wrap('beforeHurt',(old,p,type,src)=>beforeHurt(p,type,src)&&old(p,type,src));wrap('incomingMod',(old,p,type,src,ctx)=>{old(p,type,src,ctx);incomingMod(p,type,src,ctx);});wrap('incoming',(old,p,n,type,src)=>postIncoming(p,old(p,preIncoming(p,n,type,src),type,src),type,src));
  for(const [key,fn]of Object.entries({onCast,hit,hurt,killed,enemyTick}))wrap(key,(old,...args)=>{old(...args);fn(...args);});
  wrap('beginBattle',old=>{old();start();});wrap('tick',(old,dt)=>{old(dt);tick(dt);});wrap('finishBattle',old=>{finish();old();});wrap('rescue',(old,p)=>rescue(p,old));wrap('draw',(old,ctx)=>{old(ctx);draw(ctx);});
  wrap('phase',(old,p)=>old(p)||has(p)&&!!(f().space||f().phaseGuard));

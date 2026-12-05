@@ -167,22 +167,25 @@ G.LeaderHoenn=(()=>{
   if(a.damp&&['explosion','selfdestruct'].includes(source.kind))return false;
   return true;
  }
- function incoming(p,n,type,src){if(!has(p))return n;const a=f(),b=q(p);let k=1;
-  if(a.lowReduction&&p.hp<p.maxHp*.35)k*=1-a.lowReduction;
-  if(a.stationaryGuard&&own(p).stationary>=.5)k*=1-a.stationaryGuard;
-  if(a.bankGuard)k*=1-Math.min(.3,Math.floor(Math.max(0,G.Expedition.run.gold)/20)*a.bankGuard);
-  if(a.poorGold&&G.Expedition.run.gold<a.poorGold)k*=1.4;
-  if(a.poorCat&&G.Expedition.run.gold<30)k*=1.3;
-  if(a.debtDamage&&(G.Expedition.run.hoennMarket?.debt||0)>0)k*=a.debtDamage;
-  if(a.dashReduction&&b.dashUntil>now())k*=1-a.dashReduction;
-  if(a.noEnemyCrit&&src.critical)k/=src.critMultiplier||1.5;
-  if(a.delta&&type){const mult=G.Types.mult(type,p.mon.types);if(mult>1)k/=mult;}
-  if(a.halfFireAbsorb&&type==='fire')k*=.5;if(a.colorChange&&type&&q(p).nativeTypes&&p.mon.types.includes(type))k*=.7;
-  if(a.metalModes)k*=.7;
-  if(a.dna&&s().form==='attack')k*=1.4;
-  if(zOn()&&root()===265)k*=.6;
+ function incomingMod(p,type,src,ctx){if(!has(p)||!ctx)return;const a=f(),b=q(p),ap=Z.applyIncomingFactor;
+  if(a.lowReduction&&p.hp<p.maxHp*.35)ctx.dr+=a.lowReduction;
+  if(a.stationaryGuard&&own(p).stationary>=.5)ctx.dr+=a.stationaryGuard;
+  if(a.bankGuard)ctx.dr+=Math.min(.3,Math.floor(Math.max(0,G.Expedition.run.gold)/20)*a.bankGuard);
+  if(a.poorGold&&G.Expedition.run.gold<a.poorGold)ap(ctx,1.4);
+  if(a.poorCat&&G.Expedition.run.gold<30)ap(ctx,1.3);
+  if(a.debtDamage&&(G.Expedition.run.hoennMarket?.debt||0)>0)ap(ctx,a.debtDamage);
+  if(a.dashReduction&&b.dashUntil>now())ctx.dr+=a.dashReduction;
+  if(a.noEnemyCrit&&src.critical)ap(ctx,1/(src.critMultiplier||1.5));
+  if(a.delta&&type){const mult=G.Types.mult(type,p.mon.types);if(mult>1)ap(ctx,1/mult);}
+  if(a.halfFireAbsorb&&type==='fire')ctx.dr+=.5;if(a.colorChange&&type&&q(p).nativeTypes&&p.mon.types.includes(type))ctx.dr+=.3;
+  if(a.metalModes)ctx.dr+=.3;
+  if(a.dna&&s().form==='attack')ap(ctx,1.4);
+  if(zOn()&&root()===265)ctx.dr+=.4;
+ }
+ function incoming(p,n,type,src){if(!has(p))return n;const a=f(),b=q(p);
   if(a.curseReflect&&zOn()&&s().curseTargets?.length){for(const e of enemies().filter(e=>s().curseTargets.includes(e.id)))direct(p,e,Math.min(n,budget(p)*.3),'ghost');return 0;}
-  n*=k;if(a.lowHitCap&&p.hp<p.maxHp*.5)n=Math.min(n,p.maxHp*a.lowHitCap);if(a.hitCap)n=Math.min(n,p.maxHp*a.hitCap);
+  if(!src?._leaderDrApplied){const ctx={dr:0,vuln:1,zero:false};incomingMod(p,type,src,ctx);n=ctx.zero?0:n/(1+Math.max(0,ctx.dr))*Math.max(0,ctx.vuln);}
+  if(a.lowHitCap&&p.hp<p.maxHp*.5)n=Math.min(n,p.maxHp*a.lowHitCap);if(a.hitCap)n=Math.min(n,p.maxHp*a.hitCap);
   if(a.lethalShield&&!b.lethalUsed&&n>=p.hp){b.lethalUsed=true;n=Math.max(0,n-p.maxHp*a.lethalShield);}
   if(a.repeatSturdy&&p.hp>1&&n>=p.hp&&proc(p,'sturdy',10))n=p.hp-1;
   return n;
@@ -323,7 +326,7 @@ G.LeaderHoenn=(()=>{
  function draw(ctx){if(!active())return;for(const p of actors())if(q(p).warningUntil>now()){ctx.save();ctx.strokeStyle='#ff595e';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y-G.LIFT,p.r+14,(p.r+14)*.7,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
  const wrap=(key,fn)=>{const old=L[key];L[key]=(...args)=>fn(old,...args);};
  wrap('factor',(old,p,k)=>old(p,k)*factor(p,k));wrap('rate',(old,p,m)=>old(p,m)*rate(p,m));wrap('move',(old,p,m)=>move(p,old(p,m)));wrap('outgoing',(old,p,e,m)=>old(p,e,m)*outgoing(p,e,m));wrap('crit',(old,p,m,e)=>old(p,m,e)+crit(p,m,e));
- wrap('beforeHurt',(old,p,type,src)=>beforeHurt(p,type,src)&&old(p,type,src));wrap('incoming',(old,p,n,type,src)=>incoming(p,old(p,n,type,src),type,src));wrap('onCast',(old,...args)=>{old(...args);onCast(...args);});wrap('hit',(old,...args)=>{old(...args);hit(...args);});wrap('hurt',(old,...args)=>{old(...args);hurt(...args);});wrap('killed',(old,e)=>{old(e);killed(e);});
+ wrap('beforeHurt',(old,p,type,src)=>beforeHurt(p,type,src)&&old(p,type,src));wrap('incomingMod',(old,p,type,src,ctx)=>{old(p,type,src,ctx);incomingMod(p,type,src,ctx);});wrap('incoming',(old,p,n,type,src)=>incoming(p,old(p,n,type,src),type,src));wrap('onCast',(old,...args)=>{old(...args);onCast(...args);});wrap('hit',(old,...args)=>{old(...args);hit(...args);});wrap('hurt',(old,...args)=>{old(...args);hurt(...args);});wrap('killed',(old,e)=>{old(e);killed(e);});
  wrap('beginBattle',old=>{old();start();});wrap('tick',(old,dt)=>{old(dt);tick(dt);});wrap('finishBattle',old=>{finish();old();});wrap('rescue',(old,p)=>rescue(p,old));wrap('phase',(old,p)=>old(p)||has(p)&&!!f().phase);
  wrap('draw',(old,ctx)=>{old(ctx);draw(ctx);});
  const floating=p=>has(p)&&(root()===337||root()===355||L.profile().groundImmune),knockImmune=p=>has(p)&&!!(f().knockImmune||f().dna&&s().form==='defense'),guts=p=>has(p)&&!!(f().guts||f().toxicBoost);

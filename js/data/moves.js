@@ -32,19 +32,19 @@
     projectile: [
       { t: '+1 proyectil',                  m: { count: 1, spread: 1.4 } },
       { t: '+45% daño',                     m: { dmg: 1.45 } },
-      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+25% velocidad de recarga',     m: { cd: 0.75 } },
       { t: '+1 proyectil y +1 perforación',   m: { count: 1, pierce: 1, spread: 1.2 } }
     ],
     melee: [
       { t: '+40% daño',                     m: { dmg: 1.40 } },
       { t: '+25% alcance',                  m: { radius: 1.25 } },
-      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+25% velocidad de recarga',     m: { cd: 0.75 } },
       { t: 'Golpea en 360° y +50% daño',    m: { arc: 9, dmg: 1.50 } }
     ],
     beam: [
       { t: '+45% daño',                     m: { dmg: 1.45 } },
       { t: '+30% alcance y grosor',         m: { radius: 1.30, width: 1.30 } },
-      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+25% velocidad de recarga',     m: { cd: 0.75 } },
       { t: '+50% daño',                     m: { dmg: 1.50 } }
     ],
     orbit: [
@@ -56,13 +56,13 @@
     nova: [
       { t: '+4 proyectiles',                m: { count: 4 } },
       { t: '+40% daño',                     m: { dmg: 1.40 } },
-      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+25% velocidad de recarga',     m: { cd: 0.75 } },
       { t: '+4 proyectiles y +1 perforación', m: { count: 4, pierce: 1 } }
     ],
     aura: [
       { t: '+30% radio',                    m: { radius: 1.30 } },
       { t: '+45% daño',                     m: { dmg: 1.45 } },
-      { t: 'Golpea un 40% más a menudo',    m: { cd: 0.70 } },
+      { t: '+30% velocidad de recarga',     m: { cd: 0.70 } },
       { t: '+30% radio y +50% daño',        m: { radius: 1.30, dmg: 1.50 } }
     ],
     boomerang: [
@@ -74,20 +74,20 @@
     chain: [
       { t: '+2 saltos',                     m: { count: 2 } },
       { t: '+45% daño',                     m: { dmg: 1.45 } },
-      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+25% velocidad de recarga',     m: { cd: 0.75 } },
       { t: '+2 saltos y +40% daño',         m: { count: 2, dmg: 1.40 } }
     ],
     mine: [
       { t: '+1 mina',                       m: { count: 1 } },
       { t: '+50% daño',                     m: { dmg: 1.50 } },
       { t: '+30% radio de explosión',       m: { radius: 1.30 } },
-      { t: '+1 mina y -25% recarga',        m: { count: 1, cd: 0.75 } }
+      { t: '+1 mina y +25% velocidad de recarga', m: { count: 1, cd: 0.75 } }
     ],
     meteor: [
       { t: '+1 meteoro',                    m: { count: 1 } },
       { t: '+45% daño',                     m: { dmg: 1.45 } },
       { t: '+30% radio',                    m: { radius: 1.30 } },
-      { t: '+2 meteoros y -20% recarga',    m: { count: 2, cd: 0.80 } }
+      { t: '+2 meteoros y +20% velocidad de recarga', m: { count: 2, cd: 0.80 } }
     ],
     turret: [
       { t: '+50% daño',                     m: { dmg: 1.50 } },
@@ -98,7 +98,7 @@
     dash: [
       { t: '+40% daño',                     m: { dmg: 1.40 } },
       { t: '+30% distancia',                m: { radius: 1.30 } },
-      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+25% velocidad de recarga',     m: { cd: 0.75 } },
       { t: '+60% daño y más ancho',         m: { dmg: 1.60, width: 1.40 } }
     ],
     trail: [
@@ -1121,14 +1121,34 @@
    * las mejoras de la escalera hasta `lvl` ya aplicadas.
    */
   const AREA_KINDS = new Set(['meteor', 'trail']);
+  const RANGE_KEYS = ['radius', 'width', 'size', 'life'];
 
   function instance(id, lvl = 1) {
     const def = BY_ID[id];
     const s = Object.assign({}, def, { id, def, lvl, t: 0 });
     delete s.ups;
+    if (def && Number.isFinite(def.cd) && def.cd > 0) {
+      s.baseCd = def.cd;
+      s.cd = def.cd;
+      s.cdSpeedBonus = 0;
+      s.cdSpeedPenalty = 1;
+    }
     if (def && AREA_KINDS.has(def.kind) && Number.isFinite(def.radius) && def.radius > 0) {
       s.areaRadiusBase = def.radius;
       s.areaRadiusBonus = 0;
+    }
+    if (def) {
+      s.rangeBase = {};
+      s.rangeBonus = {};
+      s.rangePenalty = {};
+      for (const rk of RANGE_KEYS) {
+        if (rk === 'radius' && AREA_KINDS.has(def.kind)) continue;
+        if (Number.isFinite(def[rk]) && def[rk] > 0) {
+          s.rangeBase[rk] = def[rk];
+          s.rangeBonus[rk] = 0;
+          s.rangePenalty[rk] = 1;
+        }
+      }
     }
     if (def && Number.isFinite(def.dmg) && def.dmg > 0) {
       s.baseDmgBase = def.dmg;
@@ -1140,12 +1160,23 @@
   }
 
   const MULT = ['dmg', 'cd', 'speed', 'radius', 'dur', 'amount', 'arc', 'width', 'spread', 'life', 'size', 'rate'];
-  const ADD = ['count', 'pierce', 'stacks'];
+  const ADD = ['count', 'pierce', 'stacks', 'cdSpeed'];
 
   function applyMods(s, m) {
     for (const k in m) {
       if (k === 'arcAdd') s.arc = Math.min(Math.PI * 2, (s.arc || 0) + m[k]);
-      else if (k === 'dmg' && s.dmg != null) {
+      else if (k === 'cdSpeed') {
+        const v = m[k];
+        if (v >= 0) s.cdSpeedBonus = (s.cdSpeedBonus || 0) + v;
+        else s.cdSpeedPenalty = (s.cdSpeedPenalty ?? 1) * Math.max(0.05, 1 + v);
+      } else if (k === 'cd' && s.cd != null) {
+        // Base skill CD never changes; legacy cd multipliers map directly into cooldown speed.
+        if (!(s.baseCd > 0)) s.baseCd = s.def?.cd || s.cd;
+        s.cd = s.baseCd;
+        const v = m[k];
+        if (v > 0 && v < 1) s.cdSpeedBonus = (s.cdSpeedBonus || 0) + (1 - v);
+        else if (v > 1) s.cdSpeedPenalty = (s.cdSpeedPenalty ?? 1) * (1 / v);
+      } else if (k === 'dmg' && s.dmg != null) {
         if (!(s.baseDmgBase > 0)) {
           s.baseDmgBase = (s.def?.dmg > 0 ? s.def.dmg : s.dmg);
           s.baseDmgBonus = s.baseDmgBase > 0 ? (s.dmg / s.baseDmgBase - 1) : 0;
@@ -1162,6 +1193,19 @@
         }
         s.areaRadiusBonus = (s.areaRadiusBonus || 0) + (m[k] - 1);
         s.radius = Math.max(1, s.areaRadiusBase * Math.max(0.2, 1 + s.areaRadiusBonus));
+      } else if (RANGE_KEYS.includes(k) && s[k] != null) {
+        s.rangeBase ||= {};
+        s.rangeBonus ||= {};
+        s.rangePenalty ||= {};
+        if (!(s.rangeBase[k] > 0)) {
+          s.rangeBase[k] = (s.def?.[k] > 0 ? s.def[k] : s[k]);
+          s.rangeBonus[k] = s.rangeBase[k] > 0 ? (s[k] / s.rangeBase[k] - 1) : 0;
+          s.rangePenalty[k] = 1;
+        }
+        if (m[k] <= 0) s.rangePenalty[k] = 0;
+        else if (m[k] >= 1) s.rangeBonus[k] = (s.rangeBonus[k] || 0) + (m[k] - 1);
+        else s.rangePenalty[k] = (s.rangePenalty[k] ?? 1) * m[k];
+        s[k] = Math.max(k === 'life' ? 0.05 : 1, s.rangeBase[k] * Math.max(0.2, 1 + s.rangeBonus[k]) * s.rangePenalty[k]);
       } else if (MULT.includes(k) && s[k] != null) s[k] *= m[k];
       else if (ADD.includes(k)) s[k] = (s[k] || 0) + m[k];
       else s[k] = m[k];
@@ -1300,7 +1344,7 @@
     mine:       { t: '×1,8 daño, +2 minas y explosión más grande', m: { dmg: 1.8, count: 2, radius: 1.25 } },
     meteor:     { t: '×1,7 daño, +2 meteoros y más radio', m: { dmg: 1.7, count: 2, radius: 1.2 } },
     turret:     { t: '×1,8 daño, +1 a la vez y dispara más rápido', m: { dmg: 1.8, count: 1, rate: 0.8 } },
-    dash:       { t: '×1,9 daño, más distancia y menos recarga', m: { dmg: 1.9, radius: 1.25, cd: 0.8 } },
+    dash:       { t: '×1,9 daño, más distancia y +20% velocidad de recarga', m: { dmg: 1.9, radius: 1.25, cd: 0.8 } },
     trail:      { t: '×1,8 daño, charcos más grandes y duraderos', m: { dmg: 1.8, radius: 1.25, dur: 1.3 } },
     cone:       { t: '×1,7 daño, +4 disparos y +1 perforación', m: { dmg: 1.7, count: 4, pierce: 1 } }
   };
@@ -1407,7 +1451,7 @@
       damage: { m: { dmg: 1.25 }, zh: '伤害+25%', en: '+25% damage', es: '+25% daño' },
       count:  { m: { count: 1, spread: 1.2 }, zh: '+1投射物', en: '+1 projectile', es: '+1 proyectil' },
       pierce: { m: { pierce: 1 }, zh: '+1穿透', en: '+1 pierce', es: '+1 perforación' },
-      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' },
+      cd:     { m: { cd: 0.75 }, zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' },
       size:   { m: { size: 1.3 }, zh: '尺寸+30%', en: '+30% size', es: '+30% tamaño' }
     },
     boomerang: {
@@ -1427,7 +1471,7 @@
     melee: {
       damage: { m: { dmg: 1.35 }, zh: '伤害+35%', en: '+35% damage', es: '+35% daño' },
       radius: { m: { radius: 1.25 }, zh: '半径+25%', en: '+25% radius', es: '+25% radio' },
-      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' },
+      cd:     { m: { cd: 0.75 }, zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' },
       angle:  { m: { arcAdd: Math.PI / 3 }, zh: '扇角+60°', en: '+60° arc', es: '+60° ángulo' },
       arc:    { m: { arcAdd: Math.PI / 3 }, zh: '扇角+60°', en: '+60° arc', es: '+60° ángulo' }
     },
@@ -1435,7 +1479,7 @@
       damage: { m: { dmg: 1.4 }, zh: '伤害+40%', en: '+40% damage', es: '+40% daño' },
       reach:  { m: { radius: 1.3 }, zh: '冲程+30%', en: '+30% reach', es: '+30% distancia' },
       radius: { m: { radius: 1.3 }, zh: '冲程+30%', en: '+30% reach', es: '+30% distancia' },
-      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' },
+      cd:     { m: { cd: 0.75 }, zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' },
       width:  { m: { width: 1.4 }, zh: '宽度+40%', en: '+40% width', es: '+40% ancho' }
     },
     beam: {
@@ -1443,12 +1487,12 @@
       reach:  { m: { radius: 1.3 }, zh: '射程+30%', en: '+30% length', es: '+30% alcance' },
       radius: { m: { radius: 1.3 }, zh: '射程+30%', en: '+30% length', es: '+30% alcance' },
       width:  { m: { width: 1.3 }, zh: '宽度+30%', en: '+30% width', es: '+30% grosor' },
-      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' }
+      cd:     { m: { cd: 0.75 }, zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' }
     },
     chain: {
       damage: { m: { dmg: 1.45 }, zh: '伤害+45%', en: '+45% damage', es: '+45% daño' },
       count:  { m: { count: 2 }, zh: '+2跳数', en: '+2 bounces', es: '+2 saltos' },
-      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' },
+      cd:     { m: { cd: 0.75 }, zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' },
       search: { m: { radius: 1.2 }, zh: '索敌范围+20%', en: '+20% search radius', es: '+20% alcance' },
       radius: { m: { radius: 1.2 }, zh: '索敌范围+20%', en: '+20% search radius', es: '+20% alcance' }
     },
@@ -1456,7 +1500,7 @@
       damage: { m: { dmg: 1.3 }, zh: '伤害+30%', en: '+30% damage', es: '+30% daño' },
       count:  { m: { count: 1 }, zh: '+1陨石', en: '+1 meteor', es: '+1 meteoro' },
       radius: { m: { radius: 1.3 }, zh: '范围+30%', en: '+30% radius', es: '+30% radio' },
-      cd:     { m: { cd: 0.8 }, zh: '-20%冷却', en: '-20% cooldown', es: '-20% recarga' }
+      cd:     { m: { cd: 0.8 }, zh: '冷却速度+20%', en: '+20% cooldown speed', es: '+20% velocidad de recarga' }
     },
     trail: {
       damage:   { m: { dmg: 1.3 }, zh: '伤害+30%', en: '+30% damage', es: '+30% daño' },
@@ -1468,13 +1512,13 @@
       damage: { m: { dmg: 1.4 }, zh: '伤害+40%', en: '+40% damage', es: '+40% daño' },
       count:  { m: { count: 4 }, zh: '+4弹体', en: '+4 projectiles', es: '+4 proyectiles' },
       pierce: { m: { pierce: 1 }, zh: '+1穿透', en: '+1 pierce', es: '+1 perforación' },
-      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' }
+      cd:     { m: { cd: 0.75 }, zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' }
     },
     aura: {
       damage: { m: { dmg: 1.45 }, zh: '伤害+45%', en: '+45% damage', es: '+45% daño' },
       radius: { m: { radius: 1.3 }, zh: '范围+30%', en: '+30% radius', es: '+30% radio' },
-      tick:   { m: { cd: 0.7 }, zh: '跳频-30%间隔', en: '-30% tick cd', es: '-30% intervalo' },
-      cd:     { m: { cd: 0.7 }, zh: '跳频-30%间隔', en: '-30% tick cd', es: '-30% intervalo' }
+      tick:   { m: { cd: 0.7 }, zh: '冷却速度+30%', en: '+30% cooldown speed', es: '+30% velocidad de recarga' },
+      cd:     { m: { cd: 0.7 }, zh: '冷却速度+30%', en: '+30% cooldown speed', es: '+30% velocidad de recarga' }
     },
     orbit: {
       damage: { m: { dmg: 1.4 }, zh: '伤害+40%', en: '+40% damage', es: '+40% daño' },
@@ -1495,7 +1539,7 @@
       damage: { m: { dmg: 1.35 }, zh: '伤害+35%', en: '+35% damage', es: '+35% daño' },
       count:  { m: { count: 1 }, zh: '+1地雷', en: '+1 mine', es: '+1 mina' },
       radius: { m: { radius: 1.3 }, zh: '范围+30%', en: '+30% radius', es: '+30% radio' },
-      cd:     { m: { cd: 0.75 }, zh: '-25%冷却', en: '-25% cooldown', es: '-25% recarga' }
+      cd:     { m: { cd: 0.75 }, zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' }
     },
     buff: {
       stacks:   { m: { stacks: 1 }, zh: '+1最大层数', en: '+1 max stacks', es: '+1 acumulación' },
@@ -1515,7 +1559,10 @@
       counts.set(key, (counts.get(key) || 0) + 1);
       for (const [k, v] of Object.entries(entry.m)) {
         if (k === 'arcAdd' || ADD.includes(k)) mod[k] = (mod[k] || 0) + v;
-        else if (k === 'dmg' || (k === 'radius' && AREA_KINDS.has(kind))) mod[k] = 1 + ((mod[k] ?? 1) - 1) + (v - 1);
+        else if (k === 'cd') {
+          if (v > 0 && v < 1) mod.cdSpeed = (mod.cdSpeed || 0) + (1 - v);
+          else mod.cd = (mod.cd ?? 1) * v;
+        } else if (k === 'dmg' || RANGE_KEYS.includes(k)) mod[k] = 1 + ((mod[k] ?? 1) - 1) + (v - 1);
         else if (MULT.includes(k)) mod[k] = (mod[k] ?? 1) * v;
         else mod[k] = v;
       }
@@ -1525,13 +1572,19 @@
       if (n === 1) return e[lang];
       const m = e.m;
       if (m.arcAdd) return lang === 'zh' ? `扇角+${Math.round(m.arcAdd * n * 180 / Math.PI)}°` : `+${Math.round(m.arcAdd * n * 180 / Math.PI)}° arc`;
+      if (m.cdSpeed != null) {
+        const pct = Math.round(m.cdSpeed * n * 100);
+        return e[lang].replace(/[+-]\d+%/, (pct >= 0 ? '+' : '-') + Math.abs(pct) + '%');
+      }
       const addKey = Object.keys(m).find(x => ADD.includes(x));
       if (addKey) return e[lang].replace(/^\+\d+/, '+' + (m[addKey] * n));
       const mulKey = Object.keys(m).find(x => MULT.includes(x));
       if (mulKey) {
-        const pct = (mulKey === 'dmg' || (mulKey === 'radius' && AREA_KINDS.has(kind)))
-          ? Math.round((m[mulKey] - 1) * n * 100)
-          : Math.round((Math.pow(m[mulKey], n) - 1) * 100);
+        const pct = mulKey === 'cd' && m.cd < 1
+          ? Math.round((1 - m.cd) * n * 100)
+          : (mulKey === 'dmg' || RANGE_KEYS.includes(mulKey))
+            ? Math.round((m[mulKey] - 1) * n * 100)
+            : Math.round((Math.pow(m[mulKey], n) - 1) * 100);
         const absPct = Math.abs(pct);
         return e[lang].replace(/[+-]\d+%/, (pct >= 0 ? '+' : '-') + absPct + '%');
       }

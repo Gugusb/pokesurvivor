@@ -59,6 +59,23 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.123 — 2026-12-05
+
+- **耐力、双防、移速、非区域技能范围、技能冷却速度与玩家受击减伤倍率重构**：
+  - **耐力基础加算池**（`js/entities/player.js`）：新增 `staminaParts()`，合并 S1（成长与旧小队成长）+ S2（队员特性 `SquadTraits.factor`）+ S3（队长特性 `LeaderAbilities.factor`）为单一加算池（`< 1` 负代价独立），保留 S0（潜能基础耐力 `%`）、S4（Mega `×1.3`）、S5（非主槽/队员 `×0.5`）、S6（队员职业羁绊 `SquadBonds.stamina`）独立。
+  - **技能冷却速度体系**（`js/data/moves.js`、`js/systems/specialization.js`、`js/data/items.js`、`js/systems/trainer-talents.js`、`js/systems/leader-abilities.js`、`js/systems/combat.js`、`js/systems/player-stats.js`、`js/entities/player.js`）：
+    - 技能基础 `cd`（`baseCd`）不再变动，`最终冷却时间 = 技能基础 CD ÷ 技能冷却速度`；
+    - `cooldownSpeedParts(pl, m)` 按 `敏捷乘区(1/agilityCooldown) × 基础乘区(1 + 升级/超武/局外cdMul/专精正项/潜能/队长正项/特性冷却速率) × 减益乘区(专精负项/队长负项/懒惰等按等效速率独立累乘) × 其他乘区(节拍器 ×1.05)` 结算；
+    - 同步将升级阶梯、超武、天生技增量、专精、祭坛与节拍器三语文案统一为「技能冷却速度提高/降低」。
+  - **双防基础加算池**（`js/entities/player.js`）：新增 `defenseParts(key)`，合并 D1（成长/招式 Buff）+ D2（训练家潜能 `defFactor`）+ D3（队员特性）+ D4（队长特性）为单一加算池（`< 1` 负代价独立），D5（Mega `×1.5`）保持独立。
+  - **玩家受击四阶段结算与统一减伤倍率池**（`js/entities/player.js`、`js/systems/abilities.js`、`js/systems/type-bonds.js`、`js/systems/trainer-talents.js`、`js/systems/squad-support.js`、`js/systems/leader-abilities.js` 及城都/丰缘/神奥/合众/卡洛斯/阿罗拉队长模块）：
+    - 严格按「原始伤害（含属性克制×天气×电场）→ 基础伤害（`÷ 有效双防`，`pure` 跳过双防）→ 有效伤害（`÷ (1 + ∑减伤倍率) × 独立易伤乘区`）→ 最终伤害（护盾吸收与单次上限）」结算（仅影响玩家阵营）；
+    - R1–R9 全部正面减伤直接平移数值归入同一减伤倍率加算池并移除旧 80% 上限；同步更新突击背心、防尘护目镜、辅助羁绊、5 钢羁绊与训练家潜能三语文案为「减伤倍率提高 X%」。
+  - **移速基础加算池**（`js/entities/player.js`）：新增 `speedParts()`，合并 V1（成长/Buff/潜能）+ V2（`spdMul`/下载成长/讲究围巾）+ V3（特性疾走）+ V5（队员特性）+ V6（队长特性）为单一加算池（`< 1` 减速代价独立），保留 V4（5 电属性羁绊）、V7（Mega `×1.2`）与 V8（天气/地形/减速/漂浮/Z 定身）独立。
+  - **非区域技能范围加算池**（`js/data/moves.js`、`js/systems/combat.js`）：`radius`/`width`/`size`/`life` 合并 G0（升级）+ G1（超武）+ G2（专精）+ G5（潜能）+ G6（队长特性，含 Mega 队长正向翻倍）为各字段单一加算池，保留 G3（职业羁绊）、G4（龙属性羁绊）、G7（穿透成长、Mega Z 招式 `×1.5`）与 360° 扇角 `arc` 独立。
+  - **规则文档**：同步扩展 `AGENTS.md` 中的「数值乘区约定」。
+- **验证**：新增/扩展 `tools/test_damage_buckets.cjs` 覆盖耐力、冷却速度、双防、玩家四阶段减伤倍率、移速、非区域技能范围；同步回归 `test_battle_stats.cjs`、`test_pp_stats.cjs`、`test_area_balance.cjs`、`test_mega_system.cjs`、`test_squad_pp_schedule.cjs`、`test_abilities.cjs` 对应核心用例及 `test_server.cjs`；运行完整构建（`build.js`、`export_data.js`、`py -3.14 tools/make_seo_pages.py`）与本地无头 Edge 校验 `/` 和 `/dev.html`（0 报错）。
+
 ### v0.43.0-alpha.122 — 2026-12-05
 
 - **双攻、技能倍率与最终伤害乘区归并加算重构**：

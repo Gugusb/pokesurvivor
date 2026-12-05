@@ -148,19 +148,26 @@ G.LeaderJohto=(()=>{
   if(a.timeRewind&&near(p,a.timeAura)&&Math.random()<a.timeRewind&&proc(p,'rewind',.25)){const pos=s.positions?.[0];if(pos&&G.World.isFree(pos.x,pos.y,p.r)){p.x=pos.x;p.y=pos.y;}return false;}
   return true;
  }
+ function incomingMod(p,type,source,ctx){
+  if(!has(p)||!ctx)return;const a=f(),s=q(p),ap=Z.applyIncomingFactor;
+  if(a.aroma&&near(p,a.aroma)&&['contact','melee','ranged','projectile','beam'].includes(source.kind))ctx.dr+=.2;
+  if(a.tide&&near(p,a.tide)&&['ranged','projectile','beam'].includes(source.kind))ctx.dr+=.4;
+  if(a.movingIncoming&&p.walking)ap(ctx,a.movingIncoming);
+  if(a.openingIncoming&&battleTime()<6)ap(ctx,a.openingIncoming);
+  if(a.sandGuard&&weather('sand'))ctx.dr+=a.sandGuard;
+  if(a.snowGuard&&weather('snow'))ctx.dr+=a.snowGuard;
+  if(a.burnGuard&&source.enemy?.burn>0)ctx.dr+=a.burnGuard;
+  if(s.friendUntil>now())ctx.dr+=.3;
+  if(s.barrierUntil>now())ctx.dr+=.5;
+  if(a.unaware&&source.enemy&&(source.enemy.johtoAttackBuff||1)>1)ap(ctx,1/(source.enemy.johtoAttackBuff||1));
+  if(a.armorTail&&source.enemy){const angle=Math.atan2(source.enemy.y-p.y,source.enemy.x-p.x);if(Math.cos(angle-p.aim)<0)ctx.dr+=.5;}
+ }
  function incoming(p,n,type,source){
   if(!has(p))return n;const a=f(),s=q(p),old=n;
-  if(a.aroma&&near(p,a.aroma)&&['contact','melee','ranged','projectile','beam'].includes(source.kind))n*=.8;
-  if(a.tide&&near(p,a.tide)&&['ranged','projectile','beam'].includes(source.kind))n*=.6;
-  if(a.movingIncoming&&p.walking)n*=a.movingIncoming;
-  if(a.openingIncoming&&battleTime()<6)n*=a.openingIncoming;
-  if(a.sandGuard&&weather('sand'))n*=1-a.sandGuard;
-  if(a.snowGuard&&weather('snow'))n*=1-a.snowGuard;
-  if(a.burnGuard&&source.enemy?.burn>0)n*=1-a.burnGuard;
-  if(s.friendUntil>now())n*=.7;
-  if(s.barrierUntil>now())n*=.5;
-  if(a.unaware&&source.enemy){const e=source.enemy;n/=(e.johtoAttackBuff||1);}
-  if(a.armorTail&&source.enemy){const angle=Math.atan2(source.enemy.y-p.y,source.enemy.x-p.x);if(Math.cos(angle-p.aim)<0)n*=.5;}
+  if(!source?._leaderDrApplied){
+   const ctx={dr:0,vuln:1,zero:false};incomingMod(p,type,source,ctx);
+   n=ctx.zero?0:n/(1+Math.max(0,ctx.dr))*Math.max(0,ctx.vuln);
+  }
   if(a.lethalShield&&n>=p.hp&&!s.lethalShieldUsed){s.lethalShieldUsed=true;const amount=p.maxHp*a.lethalShield;n=Math.max(0,n-amount);shield(p,Math.max(0,amount-old),.5);}
   if(a.convertShield){const amount=n*a.convertShield;n-=amount;shield(p,amount,4);}
   if(a.blissShield&&n>p.hp*.4&&proc(p,'bliss',3))shield(p,p.maxHp*.2,3);
@@ -293,7 +300,7 @@ G.LeaderJohto=(()=>{
  const wrap=(key,fn)=>{const prior=L[key];L[key]=(...args)=>fn(prior,...args);};
  wrap('factor',(old,p,k)=>old(p,k)*factor(p,k));wrap('rate',(old,p,m)=>old(p,m)*rate(p,m));wrap('move',(old,p,m)=>move(p,old(p,m)));
  wrap('outgoing',(old,p,e,m)=>old(p,e,m)*outgoing(p,e,m));wrap('crit',(old,p,m,e)=>old(p,m,e)+crit(p,m,e));wrap('penetration',(old,p,e,m)=>Math.min(.8,old(p,e,m)+penetration(p,e,m)));
- wrap('beforeHurt',(old,p,t,src)=>beforeHurt(p,t,src)&&old(p,t,src));wrap('incoming',(old,p,n,t,src)=>incoming(p,old(p,n,t,src),t,src));
+ wrap('beforeHurt',(old,p,t,src)=>beforeHurt(p,t,src)&&old(p,t,src));wrap('incomingMod',(old,p,t,src,ctx)=>{old(p,t,src,ctx);incomingMod(p,t,src,ctx);});wrap('incoming',(old,p,n,t,src)=>incoming(p,old(p,n,t,src),t,src));
  wrap('onCast',(old,p,m)=>{old(p,m);onCast(p,m);});wrap('hit',(old,...args)=>{old(...args);hit(...args);});wrap('hurt',(old,...args)=>{old(...args);hurt(...args);});wrap('killed',(old,e)=>{old(e);killed(e);});
  wrap('beginBattle',(old)=>{old();start();});wrap('tick',(old,dt)=>{old(dt);tick(dt);});wrap('finishBattle',(old)=>{finish();old();});wrap('rescue',(old,p)=>{const restricted=has(p)&&[202,204,227,231].includes(root())&&p!==captain();const saved=rescue(p)||(!restricted&&old(p));if(saved&&has(p)&&root()===202){const e=enemies().find(e=>e.id===q(p).lastEnemy);if(e)direct(p,e,percent(p,e,.3),'psychic');}if(saved&&has(p)&&f().sturdyReflect){const e=enemies().find(e=>e.id===q(p).lastEnemy);if(e)direct(p,e,((p.activeMove?.()||p.moves[0])?.dmg||20)*p.atk*f().sturdyReflect,'rock');}return saved;});wrap('allowed',(old,m)=>old(m)&&allows(m));wrap('draw',(old,ctx)=>{old(ctx);draw(ctx);});
  wrap('ppCost',(old,p,m,n)=>has(p)&&zOn()&&f().timeFury?0:old(p,m,n));

@@ -103,12 +103,12 @@ test('all non-8-area-bond radius sources for meteor/trail stack additively in on
   const uiView = G.PlayerStats.move(pony, m).view;
   close(uiView.radius, baseR * 4.4);
 
-  // Non-area skill (aura) is NOT forced into area additive pooling
+  // Non-area skill (aura) merges G5 talent (+1.0) + G6 leader (+0.3) additively, while G4 Dragon (x1.4) multiplies separately
   const aura = G.Moves.instance('giga-drain', 1);
   const auraBase = aura.radius;
   const auraRes = G.Combat.resolveMove(cap, aura);
-  // Multiplicative for non-area: 1.4 * 2.0 * 1.3 = 3.64x
-  close(auraRes.radius, auraBase * 1.4 * 2.0 * 1.3);
+  // (1 + 1.0 + 0.3) * 1.4 = 2.3 * 1.4 = 3.22x
+  close(auraRes.radius, auraBase * 2.3 * 1.4);
 });
 
 test('8-area-bond maxRadiusMultiplier is 2x and meteor base windup is extended +50% (0.5s -> 0.75s; 1.5s with 8-area-bond)', () => {

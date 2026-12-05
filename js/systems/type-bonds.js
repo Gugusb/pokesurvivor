@@ -61,7 +61,8 @@ G.TypeBonds=(()=>{
     const t=team();if(state('steel').tier===5&&(p===t[0]||p===t[t.length-1]))bonus+=value('steel','damage')*t.length;
     return 1+bonus;
   }
-  function defense(p){const t=team();return active()&&state('steel').tier===5&&(p===t[0]||p===t[t.length-1])?Math.max(.05,1-value('steel','reduction')*t.length):1;}
+  function defenseBonus(p){const t=team();return active()&&state('steel').tier===5&&(p===t[0]||p===t[t.length-1])?Math.max(0,value('steel','reduction')*t.length):0;}
+  function defense(p){return 1/(1+defenseBonus(p));}
   function move(p,m){
     if(!active()||!p?.isSquadMember||!team().includes(p)||state('dragon').tier<2||m.typeSizeApplied||m.kind==='buff')return m;
     const k=1+value('dragon','size'),v={...m,typeSizeApplied:true,typeReachFactor:k};for(const key of ['radius','width','size','range'])if(m[key]!=null)v[key]=m[key]*k;return v;
@@ -198,6 +199,6 @@ G.TypeBonds=(()=>{
   }
   function snapshot(){return {time,nextCast,earth,earthTime,windTime,dragonKills,psychicUntil,psychicCdUntil,rockUntil,rockStacks,bug,hpAdded};}
   function restore(s){if(!s)return;({time,nextCast,earth,earthTime,windTime,dragonKills,psychicUntil,rockUntil,bug,hpAdded}=s);psychicCdUntil=s.psychicCdUntil||0;rockStacks=s.rockStacks||0;hpOwner=G.Squad.actors()[0];if(!active()){if(hpOwner&&hpAdded){const ratio=hpOwner.hp/hpOwner.maxHp;hpOwner.maxHp=Math.max(1,hpOwner.maxHp-hpAdded);hpOwner.hp=hpOwner.dead?0:hpOwner.maxHp*ratio;}hpAdded=0;bug={stacks:0,ascended:false,bonus:{},inherited:{}};}fields=[];pulses=[];records=new WeakMap();}
-  return {snapshot,restore,state,value,base,reset,beginStage,baseBonus,agility,agilityPct,agilityFlat,speed,regen,defense,damageMultiplier,move,cast,beforeHit,afterHit,forceCrit,critBonus,knock,onDamage,block,contact,enemySpeed,enemyRate,enemyTick,death,tick,
+  return {snapshot,restore,state,value,base,reset,beginStage,baseBonus,agility,agilityPct,agilityFlat,speed,regen,defense,defenseBonus,damageMultiplier,move,cast,beforeHit,afterHit,forceCrit,critBonus,knock,onDamage,block,contact,enemySpeed,enemyRate,enemyTick,death,tick,
     drawGround,drawAir,drawEnemy,immobile:e=>{const s=e.typeBondState;return !!s&&active()&&(s.root>0||s.fear?.left>0);},get fields(){return fields;},get shields(){return earth;},get cluster(){return bug.stacks;},get ascended(){return bug.ascended;},get clock(){return time;},get rockStacks(){return rockStacks;},get psychicCdUntil(){return psychicCdUntil;}};
 })();

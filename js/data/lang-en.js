@@ -53,7 +53,8 @@ G.I18n.add({
   "Aumenta el daño a cambio de un poco de vida al atacar.": "Raises damage at the cost of a little HP when attacking.",
   "Aumenta la velocidad de movimiento.": "Raises movement speed.",
   "Devuelve parte del daño al recibir contacto.": "Hurts attackers that make contact.",
-  "Reduce el daño recibido.": "Reduces incoming damage.",
+  "Aumenta el multiplicador de reducción de daño.": "Increases damage reduction multiplier.",
+  "Reduce el daño recibido.": "Increases damage reduction multiplier.",
   "Enlazador": "Move Linker",
   "Concede una oportunidad de unir movimientos.": "Grants one chance to link moves.",
   "Medalla Fortuna": "Lucky Medal",
@@ -303,12 +304,12 @@ G.I18n.add({
 
   // mejoras de los movimientos
   '+1 proyectil': '+1 projectile', '+1 proyectil y +1 perforación': '+1 projectile and +1 pierce', '+45% daño': '+45% damage',
-  '-25% recarga': '-25% cooldown', '+40% daño': '+40% damage', '+25% alcance': '+25% range', 'Golpea en 360° y +50% daño': 'Hits in 360° and +50% damage',
+  '+25% velocidad de recarga': '+25% cooldown speed', '-25% recarga': '+25% cooldown speed', '+40% daño': '+40% damage', '+25% alcance': '+25% range', 'Golpea en 360° y +50% daño': 'Hits in 360° and +50% damage',
   '+30% alcance y grosor': '+30% range and width', '+50% daño': '+50% damage', '+1 orbe': '+1 orb', '+55% daño': '+55% damage',
   '+25% radio y gira más rápido': '+25% radius and spins faster', '+1 orbe y +55% daño': '+1 orb and +55% damage',
   '+4 proyectiles': '+4 projectiles', '+4 proyectiles y +1 perforación': '+4 projectiles and +1 pierce', '+30% radio': '+30% radius',
   '+30% radio y +50% daño': '+30% radius and +50% damage', '+40% potencia': '+40% power', '+1 acumulación máxima': '+1 max stack',
-  '+50% duración': '+50% duration', '+1 acumulación y +40% potencia': '+1 stack and +40% power', 'Golpea un 40% más a menudo': 'Hits 40% more often',
+  '+50% duración': '+50% duration', '+1 acumulación y +40% potencia': '+1 stack and +40% power', '+30% velocidad de recarga': '+30% cooldown speed', 'Golpea un 40% más a menudo': '+30% cooldown speed',
   '×1,8 daño, +2 proyectiles, +2 perforación y más grandes': '×1.8 damage, +2 projectiles, +2 pierce and bigger',
   '×1,9 daño, más alcance y golpea en 360°': '×1.9 damage, more range and hits in 360°',
   '×1,8 daño, rayo un 50% más grueso y más largo': '×1.8 damage, a 50% wider and longer beam',
@@ -353,7 +354,7 @@ G.I18n.add({
 
   // ---------------- interactivos y clima ----------------
   '¡Poder {x}! {x} durante {x} s': '{x} power! {x} for {x} s', 'Furia': 'Fury', 'Prisa': 'Haste', 'daño ×2': 'damage ×2', '+45% velocidad': '+45% speed',
-  '-40% recarga': '-40% cooldown', 'atraes todo desde lejos': 'you pull everything from afar', '¡Pegajoso!': 'Sticky!',
+  '+40% velocidad de recarga': '+40% cooldown speed', '-40% recarga': '+40% cooldown speed', 'atraes todo desde lejos': 'you pull everything from afar', '¡Pegajoso!': 'Sticky!',
   'El manantial se ha secado (se recarga solo)': 'The spring has dried up (it refills on its own)',
   'Lluvia': 'Rain', 'Sol abrasador': 'Harsh sunlight', 'Tormenta de arena': 'Sandstorm', 'Nevada': 'Snowfall', 'Niebla': 'Fog',
   'el Agua se potencia y el Fuego se debilita': 'Water is boosted and Fire is weakened',
@@ -702,14 +703,14 @@ G.I18n.add({
   'Maldición que salta entre enemigos. Mucho más daño si están quemados, envenenados o frenados.': 'A curse that jumps between enemies. Much more damage if they are burned, poisoned or slowed.',
   '+1 bumerán': '+1 boomerang', '+30% alcance': '+30% range', '+1 bumerán y +40% daño': '+1 boomerang and +40% damage',
   '+2 saltos': '+2 jumps', '+2 saltos y +40% daño': '+2 jumps and +40% damage', '+1 mina': '+1 mine',
-  '+30% radio de explosión': '+30% blast radius', '+1 mina y -25% recarga': '+1 mine and -25% cooldown', '+1 meteoro': '+1 meteor',
-  '+2 meteoros y -20% recarga': '+2 meteors and -20% cooldown', 'Dispara un 35% más rápido': 'Fires 35% faster',
+  '+30% radio de explosión': '+30% blast radius', '+1 mina y +25% velocidad de recarga': '+1 mine and +25% cooldown speed', '+1 mina y -25% recarga': '+1 mine and +25% cooldown speed', '+1 meteoro': '+1 meteor',
+  '+2 meteoros y +20% velocidad de recarga': '+2 meteors and +20% cooldown speed', '+2 meteoros y -20% recarga': '+2 meteors and +20% cooldown speed', 'Dispara un 35% más rápido': 'Fires 35% faster',
   '+1 a la vez': '+1 at a time', '+50% duración y +40% daño': '+50% duration and +40% damage', '+30% distancia': '+30% distance',
   '+60% daño y más ancho': '+60% damage and wider', '+40% duración': '+40% duration', 'Charcos un 30% más grandes': 'Pools 30% bigger',
   '+50% daño y +30% radio': '+50% damage and +30% radius', '+3 disparos': '+3 shots', '+3 disparos y +1 perforación': '+3 shots and +1 pierce',
   '×1,8 daño, +1 bumerán y más alcance': '×1.8 damage, +1 boomerang and more range', '×1,7 daño y +3 saltos': '×1.7 damage and +3 jumps',
   '×1,8 daño, +2 minas y explosión más grande': '×1.8 damage, +2 mines and a bigger blast', '×1,7 daño, +2 meteoros y más radio': '×1.7 damage, +2 meteors and more radius',
-  '×1,8 daño, +1 a la vez y dispara más rápido': '×1.8 damage, +1 at a time and fires faster', '×1,9 daño, más distancia y menos recarga': '×1.9 damage, more distance and less cooldown',
+  '×1,8 daño, +1 a la vez y dispara más rápido': '×1.8 damage, +1 at a time and fires faster', '×1,9 daño, más distancia y +20% velocidad de recarga': '×1.9 damage, more distance and +20% cooldown speed', '×1,9 daño, más distancia y menos recarga': '×1.9 damage, more distance and +20% cooldown speed',
   '×1,8 daño, charcos más grandes y duraderos': '×1.8 damage, bigger and longer-lasting pools', '×1,7 daño, +4 disparos y +1 perforación': '×1.7 damage, +4 shots and +1 pierce',
 
   // ---------------- eventos y duendes (2026-10-10) ----------------

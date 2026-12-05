@@ -9,7 +9,7 @@ G.Abilities = (() => {
     return p.abilityState || (p.abilityState = { safeTime: 0, naturalReady: true, weatherTime: 0,
       casts: 0, confidence: [], haste: 0, hasteT: 0, sturdyUsed: false, stage: 0, kills: new Set(), phaseInside: false, phaseT: 0,
       contactCd: 0, telepathyCd: 0, kindleT: 0, sandTick: 0, justiceT: 0,
-      growthAtk: 0, growthSpeed: 0, growthCooldown: 0, defenseFactor: 1 });
+      growthAtk: 0, growthSpeed: 0, growthCooldown: 0, growthDr: 0, defenseFactor: 1 });
   }
   const buffDuration = (p, dur) => dur * (has(p, 'clearbody') ? 1.5 : 1);
   const attackBonus = p => state(p).growthAtk + (has(p, 'justified') && state(p).justiceT > 0 ? 0.4 :
@@ -27,21 +27,22 @@ G.Abilities = (() => {
   function onLevel(p) {
     const s = state(p);
     if (has(p, 'intrepidsword')) s.growthAtk += 0.02;
-    if (has(p, 'dauntlessshield')) s.defenseFactor *= 0.99;
+    if (has(p, 'dauntlessshield')) { s.growthDr += 0.01; s.defenseFactor = 1 / (1 + s.growthDr); }
     if (!has(p, 'download')) return;
     const baseHp = G.MonProgression ? G.MonProgression.stats(p.monStage || p.dex).hp : p.mon.hp;
     const hpScale = G.Mega && G.Mega.active(p) ? G.Mega.HP : 1;
     // Compare dimensionless permanent growth, never raw HP against speed or temporary buffs.
+    const cdSpeed = 1 + s.growthCooldown + Math.max(0, 1 - p.cdMul);
     const scores = [p.maxHp / hpScale / baseHp, p.atkMul + s.growthAtk,
-      p.spdMul + s.growthSpeed, (1 + s.growthCooldown) / p.cdMul,
-      1 / ((1 - Math.min(0.8, p.dmgReduce)) * s.defenseFactor)];
+      p.spdMul + s.growthSpeed, cdSpeed,
+      1 + Math.max(0, p.dmgReduce) + s.growthDr];
     const lowest = Math.min(...scores), ties = scores.map((v, i) => v <= lowest + 1e-8 ? i : -1).filter(i => i >= 0);
     const pick = G.U.pick(ties);
     if (pick === 0) p.addMaxHp(baseHp * 0.02);
     if (pick === 1) s.growthAtk += 0.02;
     if (pick === 2) s.growthSpeed += 0.02;
     if (pick === 3) s.growthCooldown += 0.02;
-    if (pick === 4) s.defenseFactor *= 0.98;
+    if (pick === 4) { s.growthDr += 0.02; s.defenseFactor = 1 / (1 + s.growthDr); }
     s.downloadLast = ['hp', 'atk', 'spd', 'cd', 'def'][pick];
   }
   const weatherActive = kind => !!(G.Weather.current && G.Weather.current.kind === kind && !weatherSuppressed());
@@ -153,13 +154,17 @@ G.Abilities = (() => {
     }
     return true;
   }
-  function damageFactor(p, source, type = null) {
+  function damageReductionBonus(p, source = {}, type = null) {
+    const s = state(p);
+    let bonus = s.growthDr || Math.max(0, 1 - (s.defenseFactor ?? 1));
+    if (has(p, 'multitype')) bonus += 0.2;
+    if (has(p, 'telepathy') && type && p.mon.types.includes(type)) bonus += 0.5;
+    if (has(p, 'multiscale') && p.hp >= p.maxHp && ['contact', 'ranged', 'attack'].includes(source.kind)) bonus += 0.5;
+    return bonus;
+  }
+  function damageFactor(p, source = {}, type = null) {
     if (G.ZMoves && G.ZMoves.immune(p)) return 0;
-    const factor = state(p).defenseFactor;
-    if (has(p, 'multitype')) return factor * 0.8;
-    if (has(p, 'telepathy') && type && p.mon.types.includes(type)) return factor * 0.5;
-    return factor * (has(p, 'multiscale') && p.hp >= p.maxHp &&
-      ['contact', 'ranged', 'attack'].includes(source.kind) ? 0.5 : 1);
+    return 1 / (1 + damageReductionBonus(p, source, type));
   }
   function applyEffect(e, kind, value, owner = null) {
     if (!e || e.dead) return;
@@ -305,6 +310,6 @@ G.Abilities = (() => {
   return { has, equipped, equip, state, buffDuration, attackBonus, speedBonus, slowImmune, debuffImmune, weatherActive, weatherSuppressed,
            xpFactor, levelChoices, projectileSpeed, outgoingType, outgoingDamage, cooldownRate, fieldDamage, move, suppressEffects, onLevel,
            enemyDamage, critMultiplier, canCast, updatePhase, movementFactor, onDamage, resetStage, saveLethal, onCast, onKill, WEATHER, DEBUFFS, status,
-           pressure, slowStrength, slowFactor, beforeHurt, damageFactor, afterHurt,
+           pressure, slowStrength, slowFactor, beforeHurt, damageFactor, damageReductionBonus, afterHurt,
            onHit, applyEffect, fireballDamage, reflectSlow, playerTick, enemyTick, healEnemy, PRESSURE_RADIUS };
 })();

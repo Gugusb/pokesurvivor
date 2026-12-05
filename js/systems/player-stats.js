@@ -22,17 +22,9 @@ G.PlayerStats=(()=>{
     });
   }
   function cooldown(p,m){
-    const factor=G.Combat?.cooldownFactor?G.Combat.cooldownFactor(p,m):(
-      (p.agilityCooldownFor?.(m)||p.agilityCooldown)
-      *(G.Items?.cooldownFactor(p)||1)
-      *(G.Specialization?.stats(m).cooldown||1)
-      *(G.SquadTraits?.cooldown(p)||1)
-      *(G.TrainerTalents?.cooldownFactor?.(p)??(1/(G.TrainerTalents?.rate(p)||1)))
-      /(G.LeaderAbilities?.rate(p,m)||1)
-      /(G.Abilities?.cooldownRate(p,m)||1)
-      /(G.Mega?.cooldownRate(p,m)||1)
-    );
-    return Math.max(.05,m.cd*p.cdMul)*factor;
+    if(G.Combat?.effectiveCooldown)return G.Combat.effectiveCooldown(p,m);
+    const speed=1/((p.agilityCooldownFor?.(m)||p.agilityCooldown||1)*(G.Items?.cooldownFactor(p)||1)*(G.Specialization?.stats(m).cooldown||1)*(G.SquadTraits?.cooldown(p)||1)*(G.TrainerTalents?.cooldownFactor?.(p)??(1/(G.TrainerTalents?.rate(p)||1)))/(G.LeaderAbilities?.rate(p,m)||1)/(G.Abilities?.cooldownRate(p,m)||1)/(G.Mega?.cooldownRate(p,m)||1));
+    return Math.max(.05,(m.baseCd??m.cd)/Math.max(.05,speed));
   }
   function move(p,m){
     const view=G.Combat?.resolveMove?G.Combat.resolveMove(p,m):(()=>{let v=G.Specialization?.move(p,m)||m;v=G.Mega?.move(p,v)||v;v=G.SquadBonds?.move(p,v)||v;v=G.TypeBonds?.move(p,v)||v;v=G.SquadTraits?.move(p,v)||v;v=G.Abilities.move(p,v);v=G.TrainerTalents?.move(p,v)||v;v=G.LeaderAbilities?.move(p,v)||v;return v;})();

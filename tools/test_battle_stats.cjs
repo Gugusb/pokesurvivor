@@ -38,11 +38,11 @@ test('base-stat move buffs merge into the unified attack additive pool while deb
  p.ability=null;p.applyAttackDebuff(.25,3);close(p.atk,2*1.5*.75);close(p.spa,5*1.5*.75);
  p.ability='defiant';close(p.atk,2*1.5);close(p.spa,5*1.5);
 });
-test('contact and melee use physical defense; ranged uses special defense; reduction and pure/environment damage preserve their own rules',()=>{
+test('contact and melee use physical defense; ranged uses special defense; unified DR multiplier applies after defense and pure skips defense',()=>{
  const s=fixture(),p=s.player(150);p.hp=p.maxHp=10000;p.baseDefense=2;p.baseSpDef=4;p.dmgReduce=.2;
- for(const [kind,loss]of [['contact',40],['melee',40],['ranged',20],['projectile',20],['beam',20],['environment',80]]){p.invuln=0;const before=p.hp;p.hurt(100,null,false,{kind});close(before-p.hp,loss);}
- p.invuln=0;let before=p.hp;p.hurt(100,null,true,{kind:'ranged'});close(before-p.hp,100);
- p.moves=[s.G.Moves.instance('tackle')];p.slots=[p.moves];p.invuln=0;before=p.hp;p.hurt(100,null,false,{kind:'contact'});close(before-p.hp,30);
+ for(const [kind,loss]of [['contact',50/1.2],['melee',50/1.2],['ranged',25/1.2],['projectile',25/1.2],['beam',25/1.2],['environment',100/1.2]]){p.invuln=0;const before=p.hp;p.hurt(100,null,false,{kind});close(before-p.hp,loss);}
+ p.invuln=0;let before=p.hp;p.hurt(100,null,true,{kind:'ranged'});close(before-p.hp,100/1.2);
+ p.moves=[s.G.Moves.instance('tackle')];p.slots=[p.moves];p.invuln=0;before=p.hp;p.hurt(100,null,false,{kind:'contact'});close(before-p.hp,50/1.45);
 });
 test('ordinary physical and special projectiles snapshot 65/35 blended attack stats and carry category through collision',()=>{
  const s=fixture(),{G}=s,p=s.player(150),e=s.enemy();e.x=80;p.target=e;p.baseAtk=2;p.baseSpa=5;

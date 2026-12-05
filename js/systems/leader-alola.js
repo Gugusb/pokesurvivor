@@ -61,10 +61,10 @@ G.LeaderAlola=(()=>{
  wrap('critMultiplier',(old,p,m,e)=>Math.max(old(p,m,e),has(p)?Math.max(0,(q(p).critUntil>now()?f().meleeCritBoost||1.5:1.5)-1.5,(['melee','dash'].includes(m?.kind)?f().meleeDashCritMul||1.5:1.5)-1.5):0));
  wrap('penetration',(old,p,e,m)=>Math.min(.6,old(p,e,m)+(has(p)&&ordinary(m)&&m.kind==='melee'?f().meleePenetration||0:0)));
 
+ wrap('incomingMod',(old,p,type,src,ctx)=>{old(p,type,src,ctx);if(!has(p)||!ctx)return;const a=f();if(a.lowWeak&&p.hp<p.maxHp*.4&&a.lowWeak[type])Z.applyIncomingFactor(ctx,a.lowWeak[type]);if(a.highHpReduction&&p.hp>=p.maxHp*a.highHpThreshold)ctx.dr+=a.highHpReduction;});
  wrap('incoming',(old,p,n,type,src)=>{if(!has(p))return old(p,n,type,src);const a=f(),before=own(p).shield||0,raw=G.Types.mult(type,p.mon.types),extra=L.profile().incomingTypes?.[type]||1;
   if(type==='water'&&a.waterAbsorb&&n>0&&raw>0){const v=a.waterAbsorb,oldFactor=Math.max(.3,Math.min(2.4,raw*extra)),ratio=v.final? v.final/oldFactor:v.factor;const reduced=n*ratio;event('absorb',Math.max(0,n-reduced));K.queue(p,p.maxHp*v.heal);n=reduced;}
-  if(a.lowWeak&&p.hp<p.maxHp*.4)n*=a.lowWeak[type]||1;
-  if(a.highHpReduction&&p.hp>=p.maxHp*a.highHpThreshold)n*=1-a.highHpReduction;
+  if(!src?._leaderDrApplied){if(a.lowWeak&&p.hp<p.maxHp*.4)n*=a.lowWeak[type]||1;if(a.highHpReduction&&p.hp>=p.maxHp*a.highHpThreshold)n/=(1+a.highHpReduction);}
   const result=old(p,n,type,src);if(before>0&&own(p).shield<=0)shards(p);return result;});
  wrap('beforeHurt',(old,p,type,src)=>{const at=has(p)?own(p).parryAt:0,result=old(p,type,src);if(has(p)){const a=f();if(a.rodTeam&&!result&&type==='electric')s().rodUntil=now()+4;if(a.parryRage&&own(p).parryAt!==at)own(p).hurtUntil=now()+3;}return result;});
  for(const [key,fn]of Object.entries({onCast,hit,killed,hurt,tick}))wrap(key,(old,...args)=>{old(...args);fn(...args);});

@@ -255,27 +255,30 @@ G.LeaderUnova=(()=>{
   let dodge=0;if(!a.noDodge){if(a.movingDodge&&p.walking)dodge=Math.max(dodge,a.movingDodge);if(a.sunDodge&&wx()==='sun')dodge=Math.max(dodge,a.sunDodge);if(a.rainDodge&&wx()==='rain')dodge=Math.max(dodge,a.rainDodge);if(b.unburdenUntil>now())dodge=Math.max(dodge,a.unburdenDodge||0);if(b.leafDodgeUntil>now())dodge=Math.max(dodge,a.leafDodge||0);}
   if(dodge&&Math.random()<Math.min(.5,dodge)){if(a.leafDodge&&proc(p,'dodgeLeaf',.5)){const e=G.Projectiles.nearest(enemies(),p.x,p.y,300);if(e)echo(p,e,p.atk*1.2,'grass');}return false;}return true;
  }
- function incoming(p,n,type,src){if(!has(p))return n;const a=f(),b=q(p),u=s();n*=src.unovaWeak||1;
-  if(a.unaware&&src.enemy?.skillAttackBuff>1)n/=src.enemy.skillAttackBuff;
-  if(a.physicalReduction&&['contact','melee'].includes(src.kind))n*=1-a.physicalReduction;
-  if(a.physicalIncoming&&['contact','melee'].includes(src.kind))n*=a.physicalIncoming;
-  if(a.notMeleeIncoming&&!p.activeGroup().some(m=>melee(m)))n*=a.notMeleeIncoming;
-  if(a.emptySoulIncoming&&!H.s().kills)n*=a.emptySoulIncoming;
-  if(a.nearIncoming&&enemies().filter(e=>Math.hypot(e.x-p.x,e.y-p.y)<150).length>=3)n*=a.nearIncoming;
-  if(a.stillIncoming&&!p.walking)n*=a.stillIncoming;
-  if(a.lowIncoming&&p.hp<p.maxHp*.5)n*=a.lowIncoming;
-  if(a.dashReduction&&b.dashUntil>now())n*=1-a.dashReduction;
-  if(a.burnedEnemyAttackDown&&src.enemy?.burn>0)n*=1-a.burnedEnemyAttackDown;
-  if(u.coilUntil>now())n*=.9;
-  if(u.danceUntil>now()&&['ranged','projectile','beam'].includes(src.kind))n*=.75;
-  if(u.zWindowIncoming&&state().zUntil>now())n*=u.zWindowIncoming;
-  if(u.chargeUntil>now()&&p===captain())n*=1.25;
+ function incomingMod(p,type,src,ctx){if(!has(p)||!ctx)return;const a=f(),b=q(p),u=s(),ap=Z.applyIncomingFactor;
+  if(src.unovaWeak)ap(ctx,src.unovaWeak);
+  if(a.unaware&&src.enemy?.skillAttackBuff>1)ap(ctx,1/src.enemy.skillAttackBuff);
+  if(a.physicalReduction&&['contact','melee'].includes(src.kind))ctx.dr+=a.physicalReduction;
+  if(a.physicalIncoming&&['contact','melee'].includes(src.kind))ap(ctx,a.physicalIncoming);
+  if(a.notMeleeIncoming&&!p.activeGroup().some(m=>melee(m)))ap(ctx,a.notMeleeIncoming);
+  if(a.emptySoulIncoming&&!H.s().kills)ap(ctx,a.emptySoulIncoming);
+  if(a.nearIncoming&&enemies().filter(e=>Math.hypot(e.x-p.x,e.y-p.y)<150).length>=3)ap(ctx,a.nearIncoming);
+  if(a.stillIncoming&&!p.walking)ap(ctx,a.stillIncoming);
+  if(a.lowIncoming&&p.hp<p.maxHp*.5)ap(ctx,a.lowIncoming);
+  if(a.dashReduction&&b.dashUntil>now())ctx.dr+=a.dashReduction;
+  if(a.burnedEnemyAttackDown&&src.enemy?.burn>0)ctx.dr+=a.burnedEnemyAttackDown;
+  if(u.coilUntil>now())ctx.dr+=.1;
+  if(u.danceUntil>now()&&['ranged','projectile','beam'].includes(src.kind))ctx.dr+=.25;
+  if(u.zWindowIncoming&&state().zUntil>now())ap(ctx,u.zWindowIncoming);
+  if(u.chargeUntil>now()&&p===captain())ap(ctx,1.25);
+  if(a.noEnemyCrit&&src.critical)ap(ctx,1/(src.critMultiplier||1.5));
+  if(a.waterRing&&own(p).shield>0)ctx.dr+=.05;
+  if(a.ironWillShield&&own(p).shield>0)ctx.dr+=.2;
+ }
+ function incoming(p,n,type,src){if(!has(p))return n;const a=f(),b=q(p),u=s();
+  if(!src?._leaderDrApplied){const ctx={dr:0,vuln:1,zero:false};incomingMod(p,type,src,ctx);n=ctx.zero?0:n/(1+Math.max(0,ctx.dr))*Math.max(0,ctx.vuln);}
   if(a.absorbKinetic&&!['status','weather','environment'].includes(src.kind)){const saved=n*a.absorbKinetic;u.kinetic=Math.min(budget(captain()),(u.kinetic||0)+saved);n-=saved;}
-
   if((a.sturdy||a.fullSturdy)&&p.hp>1&&(!a.fullSturdy||p.hp>=p.maxHp-1e-6)&&n>=p.hp&&proc(p,'sturdy',10)){u.lethal=true;n=p.hp-1;b.sturdyUntil=now()+3;if(a.sturdyRage)p.invuln=Math.max(p.invuln,3);if(a.sturdyTeamGuard)for(const ally of actors())ally.invuln=Math.max(ally.invuln,a.sturdyTeamGuard);if(a.sturdyNova)areaEcho(p,p.x,p.y,Z.screenRadius(),Math.min(budget(p)*.3,n),'rock',{leaderStun:2});}
-  if(a.noEnemyCrit&&src.critical)n/=src.critMultiplier||1.5;
-  if(a.waterRing&&own(p).shield>0)n*=.95;
-  if(a.ironWillShield&&own(p).shield>0)n*=.8;
   return n;
  }
  function hurt(p,n,type,src){if(!has(p)||!(n>0)||src.kind==='shared')return;const a=f(),u=s(),b=q(p);b.lastHurt=now();b.safeUsed=false;b.hurt++;u.hurt=(u.hurt||0)+1;if(actionMatch('hurt',p))charge([531,594].includes(root())?n/Math.max(1,p.maxHp)*5:1);
@@ -435,7 +438,7 @@ G.LeaderUnova=(()=>{
  const wrap=H.wrap;
  wrap('factor',(old,p,k)=>old(p,k)*factor(p,k));wrap('rate',(old,p,m)=>old(p,m)*haste(p,m));wrap('move',(old,p,m)=>move(p,old(p,m)));wrap('outgoing',(old,p,e,m)=>old(p,e,m)*outgoing(p,e,m));wrap('crit',(old,p,m,e)=>old(p,m,e)+crit(p,m,e));
  wrap('critMultiplier',(old,p,m,e)=>Math.max(old(p,m,e),critMultiplier(p,m,e||p?.target)-1.5));
- wrap('beforeHurt',(old,p,type,src)=>beforeHurt(p,type,src)&&old(p,type,src));wrap('incoming',(old,p,n,type,src)=>old(p,incoming(p,n,type,src),type,src));
+ wrap('beforeHurt',(old,p,type,src)=>beforeHurt(p,type,src)&&old(p,type,src));wrap('incomingMod',(old,p,type,src,ctx)=>{old(p,type,src,ctx);incomingMod(p,type,src,ctx);});wrap('incoming',(old,p,n,type,src)=>old(p,incoming(p,n,type,src),type,src));
  for(const [key,fn]of Object.entries({onCast,hit,hurt,killed}))wrap(key,(old,...args)=>{old(...args);fn(...args);});
  wrap('beginBattle',old=>{old();start();});wrap('tick',(old,dt)=>{old(dt);tick(dt);});wrap('finishBattle',old=>{finish();old();afterFinish();});wrap('rescue',(old,p)=>rescue(p,old));wrap('draw',(old,ctx)=>{old(ctx);draw(ctx);});
  wrap('ppCost',(old,p,m,n)=>has(p)&&f().lowFireFree&&m.type==='fire'&&p.hp<p.maxHp*.35?0:old(p,m,n));

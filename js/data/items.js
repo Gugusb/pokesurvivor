@@ -9,7 +9,7 @@ G.Items = (() => {
     {id:'luckyegg',name:'Huevo Suerte',desc:'Aumenta la experiencia obtenida.'},
     {id:'choicescarf',name:'Pañuelo Elección',desc:'Aumenta la velocidad de movimiento.'},
     {id:'rockyhelmet',name:'Casco Dentado',desc:'Devuelve parte del daño al recibir contacto.'},
-    {id:'assaultvest',name:'Chaleco Asalto',desc:'Reduce el daño recibido.'},
+    {id:'assaultvest',name:'Chaleco Asalto',desc:'Aumenta el multiplicador de reducción de daño.'},
     {id:'masterytm',name:'MT de Especialización',desc:'Permite especializar un movimiento que haya alcanzado su nivel máximo.',boss:true,icon:'pixel:1162358'},
     {id:'linker',name:'Enlazador',desc:'Concede una oportunidad de unir movimientos.',boss:true,icon:'pixel:213770'},
     {id:'luckymedal',name:'Medalla Fortuna',desc:'Añade una opción al subir de nivel.',boss:true,icon:'pixel:768207'},
@@ -57,7 +57,8 @@ G.Items = (() => {
     }
     return out;
   }
-  const cooldownFactor=p=>count(p,'metronomeitem')?0.95:1;
+  const cooldownSpeedFactor=p=>count(p,'metronomeitem')?1.05:1;
+  const cooldownFactor=p=>1/cooldownSpeedFactor(p);
   const agilityBonus=p=>5*count(p,'quickclaw');
   const ranged=m=>['projectile','beam','boomerang','chain','meteor','nova','cone','turret'].includes(m?.kind);
   function onCast(p,m){
@@ -88,5 +89,5 @@ G.Items = (() => {
   }
   const typeBonus=(p,m)=>G.STARTER_ITEMS?.reduce((n,i)=>n+(i.type&&i.type===m.type?.toLowerCase()||i.effect&&i.effect===m.damageClass?.toLowerCase()?count(p,i.id)*(i.value||.05):0),0)||0;
   const critBonus=p=>.03*count(p,'scopelens'),critDamage=p=>.1*count(p,'zoomlens');
-  return {permitted,typeBonus,critBonus,critDamage,LIST,BY,ACTIVE,count,icon,gain,remove,roll,rewardChoices,cooldownFactor,agilityBonus,ranged,onCast,onHit,useActive};
+  return {permitted,typeBonus,critBonus,critDamage,LIST,BY,ACTIVE,count,icon,gain,remove,roll,rewardChoices,cooldownSpeedFactor,cooldownFactor,agilityBonus,ranged,onCast,onHit,useActive};
 })();

@@ -163,7 +163,26 @@ G.Player = class Player {
     return { base, mul, extra, total };
   }
   get agility() { return this.agilityParts(null).total; }
-  get stamina() { return (this.baseStamina*(1+(G.TrainerTalents?.staminaBasePct(this)||0))+(G.TypeBonds?.baseBonus(this,'stamina')||0)+(G.SquadTraits?.flat(this,'stamina')||0)) * (1+this.statGrowth.stamina+(G.Squad?.growth(this,'stamina')||0))*(G.SquadTraits?.factor(this,'stamina')||1)*(G.LeaderAbilities?.factor(this,'stamina')||1)*(G.Mega?.statFactor?.(this,'stamina')||1); }
+  staminaParts() {
+    const base = this.baseStamina * (1 + (G.TrainerTalents?.staminaBasePct(this) || 0))
+      + (G.TypeBonds?.baseBonus(this, 'stamina') || 0)
+      + (G.SquadTraits?.flat(this, 'stamina') || 0);
+    let add = (this.statGrowth.stamina || 0)
+      + (G.Squad?.growth(this, 'stamina') || 0);
+    let penalty = 1;
+    const merge = f => {
+      if (!Number.isFinite(f)) return;
+      if (f <= 0) { penalty = 0; return; }
+      if (f >= 1) add += (f - 1);
+      else penalty *= f;
+    };
+    merge(G.SquadTraits?.factor(this, 'stamina') || 1);
+    merge(G.LeaderAbilities?.factor(this, 'stamina') || 1);
+    const mega = G.Mega?.statFactor?.(this, 'stamina') || 1;
+    const total = Math.max(0, base * Math.max(0, 1 + add) * penalty * mega);
+    return { base, add, penalty, mega, total };
+  }
+  get stamina() { return this.staminaParts().total; }
   get agilityCooldown() { return G.MonProgression ? G.MonProgression.cooldownFactor(this.agility) : 1; }
   get ppInterval() { return G.MonProgression ? G.MonProgression.ppInterval(this.stamina) : 1; }
   isPrimaryMove(m) { const group=this.slots.find(g=>g.some(x=>x===m||x.id===m?.id));return !group||group===this.activeGroup(); }
@@ -180,22 +199,69 @@ G.Player = class Player {
       ? this.spa * 0.65 + this.atk * 0.35
       : this.atk * 0.65 + this.spa * 0.35;
   }
+  defenseParts(key) {
+    const isSpDef = key === 'spdef';
+    const base = (isSpDef ? this.baseSpDef : this.baseDefense)
+      + (G.TypeBonds?.baseBonus(this, key) || 0)
+      + (G.SquadTraits?.flat(this, key) || 0);
+    let add = (this.statGrowth[key] || 0) + this.buffFraction('def');
+    let penalty = 1;
+    const merge = f => {
+      if (!Number.isFinite(f)) return;
+      if (f <= 0) { penalty = 0; return; }
+      if (f >= 1) add += (f - 1);
+      else penalty *= f;
+    };
+    merge(G.TrainerTalents?.defFactor(this) || 1);
+    merge(G.SquadTraits?.factor(this, key) || 1);
+    merge(G.LeaderAbilities?.factor(this, key) || 1);
+    const mega = G.Mega?.statFactor?.(this, key) || 1;
+    const total = Math.max(0.1, base * Math.max(0, 1 + add) * penalty * mega);
+    return { base, add, penalty, mega, total };
+  }
   defenseFor(source) {
-    const kind=source?.kind;
-    if (kind==='contact' || kind==='melee') return Math.max(.1,(this.baseDefense+(G.TypeBonds?.baseBonus(this,'defense')||0)+(G.SquadTraits?.flat(this,'defense')||0))*(1+this.statGrowth.defense+this.buffFraction('def'))*(G.TrainerTalents?.defFactor(this)||1)*(G.SquadTraits?.factor(this,'defense')||1)*(G.LeaderAbilities?.factor(this,'defense')||1)*(G.Mega?.statFactor?.(this,'defense')||1));
-    if (kind==='ranged' || kind==='projectile' || kind==='beam') return Math.max(.1,(this.baseSpDef+(G.TypeBonds?.baseBonus(this,'spdef')||0)+(G.SquadTraits?.flat(this,'spdef')||0))*(1+this.statGrowth.spdef+this.buffFraction('def'))*(G.TrainerTalents?.defFactor(this)||1)*(G.SquadTraits?.factor(this,'spdef')||1)*(G.LeaderAbilities?.factor(this,'spdef')||1)*(G.Mega?.statFactor?.(this,'spdef')||1));
+    const kind = source?.kind;
+    if (kind === 'contact' || kind === 'melee') return this.defenseParts('defense').total;
+    if (kind === 'ranged' || kind === 'projectile' || kind === 'beam') return this.defenseParts('spdef').total;
     return 1;
   }
-  get spd() {
-    if(this.actorStunT>0||G.LeaderUnova?.immobile(this))return 0;
-    const s = (this.baseSpd+(G.TypeBonds?.baseBonus(this,'spd')||0)+(G.SquadTraits?.flat(this,'spd')||0)) * (1+this.statGrowth.spd+this.buffFraction('spd')+(G.TrainerTalents?.speedPct(this)||0)) * (this.spdMul + G.Abilities.state(this).growthSpeed + .07*(G.Items?.count(this,'choicescarf')||0)) *
-      (1 + G.Abilities.speedBonus(this));
-    const w = G.LeaderKalos?.terrainImmune(this)?1:G.Weather.speedFor(this.mon.types);
-    const slow = G.LeaderKalos?.terrainImmune(this)?1:this.inLiquid ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
-    return s * (G.Abilities.slowImmune(this) ? 1 : ((G.LeaderJohto?.floating(this)||G.LeaderHoenn?.floating(this)||G.LeaderSinnoh?.floating(this))?1:slow) * w * (this.slowT > 0 ? 0.5 : 1)) * G.Abilities.movementFactor(this) *
-      (G.ZMoves && G.ZMoves.busy(this) ? 0.001 : 1)*(G.TypeBonds?.speed(this)||1)*(G.SquadTraits?.factor(this,'spd')||1)*(G.LeaderAbilities?.factor(this,'spd')||1)*(G.Mega?.statFactor?.(this,'spd')||1);
+  speedParts() {
+    if (this.actorStunT > 0 || G.LeaderUnova?.immobile(this)) {
+      return { base: this.baseSpd, add: 0, penalty: 0, typeBond: 1, mega: 1, env: 0, total: 0 };
+    }
+    const base = this.baseSpd
+      + (G.TypeBonds?.baseBonus(this, 'spd') || 0)
+      + (G.SquadTraits?.flat(this, 'spd') || 0);
+    let add = (this.statGrowth.spd || 0)
+      + this.buffFraction('spd')
+      + (G.TrainerTalents?.speedPct(this) || 0);
+    let penalty = 1;
+    const merge = f => {
+      if (!Number.isFinite(f)) return;
+      if (f <= 0) { penalty = 0; return; }
+      if (f >= 1) add += (f - 1);
+      else penalty *= f;
+    };
+    merge(this.spdMul);
+    const growthSpd = G.Abilities.state(this).growthSpeed || 0;
+    if (growthSpd >= 0) add += growthSpd; else penalty *= Math.max(0, 1 + growthSpd);
+    add += 0.07 * (G.Items?.count(this, 'choicescarf') || 0);
+    const abSpd = G.Abilities.speedBonus(this) || 0;
+    if (abSpd >= 0) add += abSpd; else penalty *= Math.max(0, 1 + abSpd);
+    merge(G.SquadTraits?.factor(this, 'spd') || 1);
+    merge(G.LeaderAbilities?.factor(this, 'spd') || 1);
+    const typeBond = G.TypeBonds?.speed(this) || 1;
+    const mega = G.Mega?.statFactor?.(this, 'spd') || 1;
+    const w = G.LeaderKalos?.terrainImmune(this) ? 1 : G.Weather.speedFor(this.mon.types);
+    const slow = G.LeaderKalos?.terrainImmune(this) ? 1 : this.inLiquid ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
+    const env = (G.Abilities.slowImmune(this) ? 1 : ((G.LeaderJohto?.floating(this) || G.LeaderHoenn?.floating(this) || G.LeaderSinnoh?.floating(this)) ? 1 : slow) * w * (this.slowT > 0 ? 0.5 : 1))
+      * G.Abilities.movementFactor(this)
+      * (G.ZMoves && G.ZMoves.busy(this) ? 0.001 : 1);
+    const total = Math.max(0, base * Math.max(0, 1 + add) * penalty * typeBond * mega * env);
+    return { base, add, penalty, typeBond, mega, env, total };
   }
-  get reduction() { return Math.min(0.8, this.dmgReduce + .04*(G.Items?.count(this,'assaultvest')||0)); }
+  get spd() { return this.speedParts().total; }
+  get reduction() { return Math.max(0, this.dmgReduce + 0.04 * (G.Items?.count(this, 'assaultvest') || 0)); }
   get flatRegen() { return this.regenFlat + this.baseHp*this.regenBase + this.maxHp*.003*(G.Items?.count(this,'leftovers')||0)+this.baseHp*(G.Squad?.growth(this,'regen')||0)+(G.TypeBonds?.regen(this)||0); }
   get missingHpRegen() { return this.buffFraction('regen'); }
   get regen() { return this.flatRegen + Math.max(0,this.maxHp-this.hp)*this.missingHpRegen; }
@@ -315,8 +381,7 @@ G.Player = class Player {
     if (this.anim.busy() && this.anim.progress() < 0.65) return;
     const meta = G.Sprites.animMeta(this.spriteDex, anim);
     const len = meta ? meta.d.reduce((a, b) => a + b, 0) / 60 : 0.4;
-    const cdFactor = G.Combat?.cooldownFactor ? G.Combat.cooldownFactor(this, m) : ((G.Specialization?.stats(m).cooldown||1) * this.agilityCooldownFor(m) * (G.Items?.cooldownFactor(this)||1) * (G.SquadTraits?.cooldown(this)||1) * (G.TrainerTalents?.cooldownFactor?.(this)??(1/(G.TrainerTalents?.rate(this)||1))) / (G.LeaderAbilities?.rate(this,m)||1) / G.Abilities.cooldownRate(this, m) / (G.Mega ? G.Mega.cooldownRate(this, m) : 1));
-    const cd = Math.max(0.12, m.cd * this.cdMul * cdFactor);
+    const cd = Math.max(0.12, G.Combat?.effectiveCooldown ? G.Combat.effectiveCooldown(this, m) : ((m.baseCd ?? m.cd) * this.cdMul * (this.agilityCooldownFor(m) || 1)));
     this.anim.play(anim, { speed: Math.max(1, len / (cd * 0.9)) });
     this.attackFace = 0.35;
   }
@@ -351,12 +416,39 @@ G.Player = class Player {
       eff = G.Types.label(k);
       amount *= k * G.Weather.mult(type) * G.Abilities.fieldDamage(type);
     }
-    // Con un ataque cuerpo a cuerpo activo se recibe un 25 % menos: hay que
-    // estar encima de los enemigos para pegar (iban muy por detrás).
-    const close = this.activeGroup().some(m => m.kind === 'melee') ? 0.75 : 1;
-    const d = (pure ? Math.max(1, amount) : Math.max(1, amount / this.defenseFor(source) * (1 - this.reduction) * close)) * G.Abilities.damageFactor(this, source, type) * (G.Mega ? G.Mega.defense(this) : 1)*(['environment','weather'].includes(source.kind)?Math.pow(.9,G.Items.count(this,'safetygoggles')):1);
-    let finalDamage=d*(G.TypeBonds?.defense(this)||1)*(G.TrainerTalents?.incoming(this,source)||1)*(G.SquadSupport?.reduction(this)||1);finalDamage=G.TrainerTalents?.absorb(this,finalDamage)??finalDamage;
-    finalDamage=G.LeaderAbilities?.incoming(this,finalDamage,type,source)??finalDamage;finalDamage=G.SquadTraits?.absorb(this,finalDamage)??finalDamage;if(!(finalDamage>0)){this.invuln=.45;return false;}
+    // Stage 1: Raw damage (type effectiveness * weather * electric field)
+    // Stage 2: Base damage (raw damage divided by target defense; pure skips defense)
+    // Stage 3: Effective damage (base damage / (1 + unified DR bonus) * independent vulnerability)
+    // Stage 4: Final damage (effective damage after shield absorption & caps)
+    const rawDamage = amount;
+    const baseDamage = pure ? rawDamage : (rawDamage / this.defenseFor(source));
+    let drBonus = this.reduction;
+    if (this.activeGroup().some(m => m.kind === 'melee')) drBonus += 0.25;
+    if (G.Abilities.damageReductionBonus) {
+      drBonus += G.Abilities.damageReductionBonus(this, source, type);
+    } else {
+      const abF = G.Abilities.damageFactor(this, source, type);
+      if (abF <= 0) return false;
+      if (abF < 1) drBonus += (1 - abF);
+    }
+    if (G.Mega && this.megaDashGuard > 0) drBonus += 0.7;
+    if (['environment', 'weather'].includes(source.kind)) drBonus += 0.1 * (G.Items?.count(this, 'safetygoggles') || 0);
+    drBonus += G.TypeBonds?.defenseBonus ? G.TypeBonds.defenseBonus(this) : Math.max(0, 1 - (G.TypeBonds?.defense(this) || 1));
+    drBonus += G.TrainerTalents?.incomingReduction ? G.TrainerTalents.incomingReduction(this, source) : Math.max(0, 1 - (G.TrainerTalents?.incoming(this, source) || 1));
+    drBonus += G.SquadSupport?.reductionBonus ? G.SquadSupport.reductionBonus(this) : Math.max(0, 1 - (G.SquadSupport?.reduction(this) || 1));
+
+    const drCtx = { dr: drBonus, vuln: 1, zero: false };
+    const leaderSplit = typeof G.LeaderAbilities?.incomingMod === 'function';
+    if (leaderSplit) G.LeaderAbilities.incomingMod(this, type, source, drCtx);
+    if (drCtx.zero) { this.invuln = .45; return false; }
+
+    const drMult = Math.max(1, 1 + Math.max(0, drCtx.dr));
+    const effectiveDamage = Math.max(1, baseDamage / drMult * Math.max(0, drCtx.vuln));
+    const d = effectiveDamage;
+    let finalDamage = G.TrainerTalents?.absorb(this, effectiveDamage) ?? effectiveDamage;
+    finalDamage = G.LeaderAbilities?.incoming(this, finalDamage, type, leaderSplit ? Object.assign({}, source, { _leaderDrApplied: true }) : source) ?? finalDamage;
+    finalDamage = G.SquadTraits?.absorb(this, finalDamage) ?? finalDamage;
+    if (!(finalDamage > 0)) { this.invuln = .45; return false; }
     if (G.FailureProtection?.avoidLethal(this,finalDamage)) return false;
     const hpLost=Math.min(this.hp,finalDamage);
     this.hp -= finalDamage;G.TypeBonds?.onDamage(this,hpLost);

@@ -86,14 +86,14 @@ test('Download compares normalized permanent growth and can improve each of five
   for(let pick=0;pick<5;pick++){
     const s=context(),{G}=s,p=s.player(649,'download'),st=G.Abilities.state(p);
     const baseHp=G.MonProgression.stats(p.dex).hp;p.maxHp=p.hp=baseHp*1.2;
-    p.atkMul=p.spdMul=1.2;p.cdMul=1/1.2;p.dmgReduce=1-1/1.2;
+    p.atkMul=p.spdMul=1.2;p.cdMul=.8;p.dmgReduce=.2;
     s.random([(pick+.01)/5]);const hp=p.maxHp;G.Abilities.onLevel(p);
     assert.equal(st.downloadLast,['hp','atk','spd','cd','def'][pick]);
     if(pick===0)approx(p.maxHp,hp+baseHp*.02);
     if(pick===1)approx(p.atk,p.baseAtk*1.22);
     if(pick===2)approx(p.spd,p.baseSpd*1.22);
     if(pick===3)approx(G.Abilities.cooldownRate(p,{kind:'melee'}),1.02);
-    if(pick===4)approx(G.Abilities.damageFactor(p,{kind:'attack'}),.98);
+    if(pick===4)approx(G.Abilities.damageFactor(p,{kind:'attack'}),1/1.02);
     p.buffs.atk={n:50,t:5,amount:1};p.buffs.spd={n:50,t:5,amount:1};
     G.Abilities.onLevel(p);assert.notEqual(st.downloadLast,['hp','atk','spd','cd','def'][pick]);
   }
@@ -268,13 +268,13 @@ test('Levitate never triggers a ground trap, but another grounded unit can still
   G.Interact.update(.1,p);assert.equal(breaks,2);
 });
 
-test('Telepathy always halves matching typed damage; only its five-percent heal has a one-second cooldown', () => {
+test('Telepathy raises damage reduction multiplier by +50% against matching typed damage; only its five-percent heal has a one-second cooldown', () => {
   const s=context(),{G}=s,p=s.player(483,'telepathy');p.maxHp=100;p.hp=60;
-  p.hurt(20,'dragon',true,{kind:'attack'});approx(p.hp,55);
-  p.invuln=0;p.hurt(20,'dragon',true,{kind:'attack'});approx(p.hp,45);
-  p.invuln=0;p.hurt(10,'fire',true,{kind:'attack'});approx(p.hp,35);
-  G.Abilities.playerTick(p,1);p.invuln=0;p.hurt(20,'steel',true,{kind:'attack'});approx(p.hp,30);
-  p.invuln=0;p.hurt(5,null,true);approx(p.hp,25);
+  p.hurt(20,'dragon',true,{kind:'attack'});approx(p.hp,60-20/1.5+5);
+  p.invuln=0;p.hurt(20,'dragon',true,{kind:'attack'});approx(p.hp,60-40/1.5+5);
+  p.invuln=0;p.hurt(10,'fire',true,{kind:'attack'});approx(p.hp,60-40/1.5+5-10);
+  G.Abilities.playerTick(p,1);p.invuln=0;p.hurt(20,'steel',true,{kind:'attack'});approx(p.hp,60-60/1.5+10-10);
+  p.invuln=0;p.hurt(5,null,true);approx(p.hp,60-60/1.5+10-15);
 });
 
 test('Flash Fire grants fifty-percent attack for five seconds, refreshes without stacking and requires actual Fire damage', () => {
@@ -320,9 +320,9 @@ test('Bad Dreams drains current HP each second under any slow, stops when slow e
 test('Multitype ignores type resistance, immunity and weakness; all received and caused damage has its fixed modifier', () => {
   const s=context(),{G}=s,p=s.player(493,'multitype'),e=s.enemy();p.maxHp=100;p.hp=100;
   G.Types.mult=()=>0;assert.equal(G.Abilities.outgoingType(p,'normal',['ghost']),1);
-  p.hurt(10,'normal',true,{kind:'attack'});approx(p.hp,92);p.invuln=0;
-  G.Types.mult=()=>4;p.hurt(10,'fighting',true,{kind:'attack'});approx(p.hp,84);p.invuln=0;
-  p.hurt(10);approx(p.hp,76);
+  p.hurt(10,'normal',true,{kind:'attack'});approx(p.hp,100-10/1.2);p.invuln=0;
+  G.Types.mult=()=>4;p.hurt(10,'fighting',true,{kind:'attack'});approx(p.hp,100-20/1.2);p.invuln=0;
+  p.hurt(10);approx(p.hp,100-30/1.2);
   e.hurt(10,'#fff',0,0,0,null,p);assert.equal(e.hp,488);
   e.applyBurn(1,p);e.burnTick=0;e.update(.1,p);assert.equal(e.hp,486);
   e.remote=true;let sent;G.Coop.hit=(target,d)=>sent=d;e.hurt(10,'#fff',0,0,0,null,p);assert.equal(sent,10);
