@@ -120,7 +120,7 @@ G.Projectiles = (() => {
       }
 
       p.px = p.x; p.py = p.y;          // para la colisión barrida (ver combat.js)
-      if (p.vis && p.vis.trail && G.Camera.sees(p.x, p.y, 20)) {
+      if (p.vis && p.vis.trail && !(p.friendly && G.Settings?.get?.('dimSkillFx')) && G.Camera.sees(p.x, p.y, 20)) {
         p.trailT = (p.trailT || 0) - dt;
         if (p.trailT <= 0) { p.trailT = 0.04; G.FX.trail(p.vis.trail, p.vis.pal, p.x, p.y - G.LIFT, p.vx, p.vy); }
       }
@@ -156,9 +156,10 @@ G.Projectiles = (() => {
   }
 
   function draw(ctx) {
+    const dimAlly = !!G.Settings?.get?.('dimSkillFx');
     // Sombras primero, todas juntas.
-    ctx.fillStyle = 'rgba(0,0,0,.25)';
     for (const p of list) {
+      ctx.fillStyle = (p.friendly !== false && dimAlly) ? 'rgba(0,0,0,.11)' : 'rgba(0,0,0,.25)';
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 0.9, p.r * 0.38, 0, 0, 6.2832); ctx.fill();
     }
     // Los disparos enemigos llevan un aro rojo en el suelo: "esto te hace daño".
@@ -174,13 +175,14 @@ G.Projectiles = (() => {
   function drawSprite(ctx,p) {
       const v = p.vis || G.VFX.forType('normal');
       const shape = v.proj;
-      const a = p.orb ? 1 : Math.min(1, (p.life - p.t) * 4);
+      const dimAlly = p.friendly !== false && !!G.Settings?.get?.('dimSkillFx');
+      const a = (p.orb ? 1 : Math.min(1, (p.life - p.t) * 4)) * (dimAlly ? 0.36 : 1);
       let angle = 0;
       if (G.VFX.isDir(shape)) angle = p.orb ? p.oa + Math.PI / 2 : Math.atan2(p.vy, p.vx);
       else if (G.VFX.spins(shape)) angle = p.t * 9;
       const pal = p.friendly===false&&G.Settings?.get('hostileRed')===true?'hostileRed':v.pal;
       const sc = p.visualScale || (p.r >= 8 ? 1.5 : 1);
-      if (p.zFx || p.specMove?.zFx) {
+      if ((p.zFx || p.specMove?.zFx) && !dimAlly) {
         const spd = Math.hypot(p.vx || 0, p.vy || 0) || 1;
         const bx = p.orb ? -Math.sin(p.oa || 0) : -(p.vx || 0) / spd;
         const by = p.orb ? Math.cos(p.oa || 0) : -(p.vy || 0) / spd;

@@ -730,36 +730,36 @@ G.Combat = (() => {
 
   /** Lo de los campos que va en el suelo (debajo de los Pokémon). */
   function drawGroundFields(ctx) {
-    const now = performance.now() / 1000;
+    const now = performance.now() / 1000, dim = G.Settings?.get?.('dimSkillFx') ? 0.36 : 1;
     for (const f of fields) {
       if(['repeat','orbitcopy','bondbeam','bondchain'].includes(f.kind))continue;
       if (!G.Camera.sees(f.x, f.y, 60)) continue;
       ctx.save();
       if (f.kind === 'patch') {
         const a = Math.min(1, (f.life - f.t) * 2, f.t * 6);
-        ctx.globalAlpha = 0.32 * a;
+        ctx.globalAlpha = 0.32 * a * dim;
         ctx.fillStyle = f.col;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.62, 0, 0, 6.2832); ctx.fill();
-        ctx.globalAlpha = 0.5 * a;
+        ctx.globalAlpha = 0.5 * a * dim;
         ctx.strokeStyle = f.col; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * 0.8, f.r * 0.5, 0, 0, 6.2832); ctx.stroke();
       } else if (f.kind === 'mine') {
         const armed = f.t >= f.arm, blink = armed && Math.sin(now * 8 + f.x) > 0.3;
         const armFrac = f.arm > 0 ? Math.min(1, Math.max(0, f.t / f.arm)) : 1;
-        ctx.globalAlpha = armed ? 0.22 : 0.12;
+        ctx.globalAlpha = (armed ? 0.22 : 0.12) * dim;
         ctx.fillStyle = f.col;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * 0.45, f.r * 0.28, 0, 0, 6.2832); ctx.fill();
         if (!armed) {
-          ctx.globalAlpha = 0.65;
+          ctx.globalAlpha = 0.65 * dim;
           ctx.strokeStyle = f.col; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(f.x, f.y, 13, -Math.PI / 2, -Math.PI / 2 + 6.2832 * armFrac); ctx.stroke();
         }
         ctx.globalAlpha = 1;
-        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 4, { scale: 1, alpha: armed ? (blink ? 1 : 0.78) : 0.45, frame: 0 });
+        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 4, { scale: 1, alpha: (armed ? (blink ? 1 : 0.78) : 0.45) * dim, frame: 0 });
       } else if (f.kind === 'meteor') {
         G.FX.drawMeteorShadow(ctx,f);
       } else if (f.kind === 'turret') {
-        ctx.globalAlpha = 0.3;
+        ctx.globalAlpha = 0.3 * dim;
         ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse(f.x, f.y, 11, 4.5, 0, 0, 6.2832); ctx.fill();
       }
@@ -769,7 +769,7 @@ G.Combat = (() => {
 
   /** Lo de los campos que va por encima (meteoros cayendo, torretas). */
   function drawAirFields(ctx) {
-    const now = performance.now() / 1000;
+    const now = performance.now() / 1000, dim = G.Settings?.get?.('dimSkillFx') ? 0.36 : 1;
     for (const f of fields) {
       if(['repeat','orbitcopy','bondbeam','bondchain'].includes(f.kind))continue;
       if (!G.Camera.sees(f.x, f.y, 200)) continue;
@@ -778,7 +778,7 @@ G.Combat = (() => {
       } else if (f.kind === 'turret') {
         const fade = Math.min(1, (f.life - f.t) * 2, f.t * 5);
         const bob = Math.sin(now * 4 + f.x) * 2 - (f.kick > 0 ? 2 : 0);
-        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 16 + bob, { scale: 1.5, alpha: fade, frame: Math.floor(now * 8) });
+        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 16 + bob, { scale: 1.5, alpha: fade * dim, frame: Math.floor(now * 8) });
       }
     }
   }

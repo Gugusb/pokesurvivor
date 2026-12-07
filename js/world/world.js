@@ -516,6 +516,7 @@ G.World = (() => {
 
   /** Brillos animados sobre el agua / burbujas de la lava (y del veneno y la electricidad). */
   function drawLiquid(ctx, cam, t) {
+    if (G.Settings?.get?.('reduceEnvFx')) return;
     const B = G.Tiles.BIOMES[biome];
     const lava = B.liquid === 'lava' || B.liquid === 'poison' || B.liquid === 'spark';
     ctx.fillStyle = B.foam;
@@ -548,8 +549,8 @@ G.World = (() => {
   }
 
   function drawProp(ctx, p, t) {
-    const P = G.Sprites.PX;
-    const variant = p.type === 'grass' ? (Math.sin(t * 2.4 + p.wiggle) > 0.55 ? 1 : 0)
+    const P = G.Sprites.PX, lowEnv = !!G.Settings?.get?.('reduceEnvFx');
+    const variant = p.type === 'grass' ? (!lowEnv && Math.sin(t * 2.4 + p.wiggle) > 0.55 ? 1 : 0)
                   : p.type === 'rock' ? (p.hp < p.maxHp * 0.5 ? 1 : 0)
                   : p.type === 'altar' ? p.kind * 2 + (p.used ? 1 : 0)
                   : p.type === 'spring' ? (p.charge < 0.15 ? 1 : 0)
@@ -559,7 +560,7 @@ G.World = (() => {
     if (p.flat) {
       // Planos (manantial, trampa): pegados al suelo, centrados en su casilla.
       ctx.drawImage(img, Math.round(p.x - w / 2), Math.round(p.y - 8 - h / 2), w, h);
-      if (p.type === 'spring' && p.charge >= 0.15 && Math.sin(t * 3 + p.wiggle) > 0.92) {
+      if (!lowEnv && p.type === 'spring' && p.charge >= 0.15 && Math.sin(t * 3 + p.wiggle) > 0.92) {
         G.FX.twinkle(p.x + G.U.rand(-20, 20), p.y - 8 + G.U.rand(-6, 6));
       }
       return;
@@ -568,7 +569,7 @@ G.World = (() => {
       // Halo del orbe, latiendo.
       const col = ['#ff5f6d', '#5fd4ff', '#ff8ad8', '#ffd23f'][p.kind];
       ctx.save();
-      ctx.globalAlpha = 0.22 + Math.sin(t * 3 + p.wiggle) * 0.1;
+      ctx.globalAlpha = lowEnv ? 0.14 : (0.22 + Math.sin(t * 3 + p.wiggle) * 0.1);
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(p.x, p.y - h + 11 * P, 13, 0, 6.2832); ctx.fill();
       ctx.restore();
@@ -638,6 +639,7 @@ G.World = (() => {
   let vigW = 0, vigH = 0, vigG = null;
   /** Viñeta en coordenadas de pantalla. */
   function drawVignette(ctx, w, h) {
+    if (G.Settings?.get?.('reduceEnvFx')) return;
     if (w !== vigW || h !== vigH || !vigG) {
       vigW = w; vigH = h;
       vigG = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34, w / 2, h / 2, Math.max(w, h) * 0.78);

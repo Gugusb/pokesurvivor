@@ -1034,9 +1034,13 @@ G.Game = (() => {
     G.World.drawGround(ctx, cam);G.Expedition?.drawWarnings(ctx);G.EnemyMgr?.drawWarnings?.(ctx);
     G.World.drawLiquid(ctx, cam, t);
     G.Hazards.draw(ctx);
-    G.Combat.drawGroundFields(ctx);G.LeaderAbilities?.draw(ctx);
+    const dimAlly = !!G.Settings?.get?.('dimSkillFx');
+    G.Combat.drawGroundFields(ctx);
+    ctx.save();if (dimAlly) ctx.globalAlpha *= 0.36;
+    G.LeaderAbilities?.draw(ctx);
     G.TypeBonds?.drawGround(ctx);
     if (G.ZMoves) G.ZMoves.drawGround(ctx);
+    ctx.restore();
     G.Pickups.draw(ctx);
     G.Capture?.draw(ctx);
 
@@ -1067,11 +1071,17 @@ G.Game = (() => {
     ctx.scale(G.Camera.scale, G.Camera.scale);
     G.Camera.apply(ctx);
     drawScene(G.Camera, everyone());
-    G.SquadTraits?.draw(ctx);G.TrainerTalents?.draw(ctx);G.SquadSupport?.draw(ctx);G.Projectiles.draw(ctx);
+    const dimAllyAir = !!G.Settings?.get?.('dimSkillFx');
+    ctx.save();if (dimAllyAir) ctx.globalAlpha *= 0.36;
+    G.SquadTraits?.draw(ctx);G.TrainerTalents?.draw(ctx);G.SquadSupport?.draw(ctx);
+    ctx.restore();
+    G.Projectiles.draw(ctx);
     G.Combat.drawAirFields(ctx);
+    ctx.save();if (dimAllyAir) ctx.globalAlpha *= 0.36;
     G.TypeBonds?.drawAir(ctx);
     G.LeaderAbilities?.drawAir?.(ctx);
     if (G.ZMoves) G.ZMoves.draw(ctx);
+    ctx.restore();
     G.FX.draw(ctx);
     G.Judgment.drawAir(ctx);
     ctx.restore();
@@ -1088,7 +1098,7 @@ G.Game = (() => {
         fogG.addColorStop(1, 'rgba(200,205,220,0.45)');
       }
       ctx.save();
-      ctx.globalAlpha = fog;
+      ctx.globalAlpha = fog * (G.Settings?.get?.('reduceEnvFx') ? 0.35 : 1);
       ctx.fillStyle = fogG;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();

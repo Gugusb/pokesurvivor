@@ -12,6 +12,26 @@ G.SettingsUI = (() => {
   G.I18n.addChinese({'Apuntado manual':'手动索敌','Controla la dirección con las flechas o la palanca derecha. Al soltar, conserva la última dirección.':'用方向键或右侧轮盘控制攻击方向，松开后保持最后朝向。','apuntar':'控制攻击方向','Apuntar':'瞄准','Izquierda: moverse · derecha: apuntar':'左侧移动 · 右侧瞄准','Arrastra para moverte · habilidades a la derecha':'拖动移动 · 右侧切换技能'});
   G.I18n.add({'Todos los huecos pueden actuar a la vez. El seleccionado es principal; los demás usan la mitad de agilidad y aguante.':'All slots can act together. The selected slot is primary; others use half agility and stamina.','Principal':'Primary','Secundario':'Secondary','Agilidad efectiva':'Effective agility','Aguante efectivo':'Effective stamina'});
   G.I18n.addChinese({'Todos los huecos pueden actuar a la vez. El seleccionado es principal; los demás usan la mitad de agilidad y aguante.':'所有技能槽可同时释放。选中槽为主要技能，其余技能按一半敏捷与耐力结算。','Principal':'主','Secundario':'副','Agilidad efectiva':'结算敏捷','Aguante efectivo':'结算耐力'});
+  G.I18n.add({
+    'Efectos visuales':'Visual effects',
+    'Controla por separado los efectos de derrota, habilidades aliadas y entorno.':'Independently toggle defeat effects, ally skill visibility, and environment effects.',
+    'Efectos de derrota':'Defeat (KO) effects',
+    'Muestra partículas, destellos y ondas al derrotar enemigos.':'Show splash particles, rings, and impact cues when enemies are defeated.',
+    'Atenuar efectos de habilidades aliadas':'Dim ally skill effects',
+    'Reduce la opacidad y partículas de los ataques de tu equipo sin atenuar los ataques enemigos.':'Lower opacity and particle clutter for your team’s skills while keeping enemy attacks clear.',
+    'Reducir efectos ambientales':'Reduce environment effects',
+    'Reduce partículas y tinte de clima, brillos del agua/lava, balanceo de hierba y viñeta.':'Cut back weather particles/tint, water & lava shimmer, swaying grass, and screen vignette.'
+  });
+  G.I18n.addChinese({
+    'Efectos visuales':'特效开关',
+    'Controla por separado los efectos de derrota, habilidades aliadas y entorno.':'可按需分别开关击败特效、削弱我方技能特效与减少环境特效。',
+    'Efectos de derrota':'开启击败特效',
+    'Muestra partículas, destellos y ondas al derrotar enemigos.':'击败敌人时显示飞溅粒子、光环与击败震动特效；关闭后可提升团战清晰度。',
+    'Atenuar efectos de habilidades aliadas':'削弱我方技能特效',
+    'Reduce la opacidad y partículas de los ataques de tu equipo sin atenuar los ataques enemigos.':'降低我方弹幕、光柱、斩击、区域招式与连携特效的透明度与粒子密度，不影响敌方攻击显示。',
+    'Reducir efectos ambientales':'减少环境特效',
+    'Reduce partículas y tinte de clima, brillos del agua/lava, balanceo de hierba y viñeta.':'减少天气粒子与屏幕色调、水面/熔岩闪烁、草丛晃动、泉水星点与屏幕暗角。'
+  });
   const $ = G.UI.$;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const VERSION = '0.43.0-alpha.88 · 2026-11-28';
@@ -89,6 +109,10 @@ G.SettingsUI = (() => {
              `<button class="chip ${G.I18n.lang === v ? 'on' : ''}" data-lang="${v}">${l}</button>`).join('')}</div>`
         + section('Calidad', 'Cuántos efectos y partículas se dibujan. <b>Auto</b> la baja sola si el juego va a tirones (ahora: ' + auto + ').')
         + choice('quality', [['auto', 'Auto'], ['high', 'Alta'], ['mid', 'Media'], ['low', 'Baja']])
+        + section('Efectos visuales', 'Controla por separado los efectos de derrota, habilidades aliadas y entorno.')
+        + toggle('koFx', 'Efectos de derrota', 'Muestra partículas, destellos y ondas al derrotar enemigos.')
+        + toggle('dimSkillFx', 'Atenuar efectos de habilidades aliadas', 'Reduce la opacidad y partículas de los ataques de tu equipo sin atenuar los ataques enemigos.')
+        + toggle('reduceEnvFx', 'Reducir efectos ambientales', 'Reduce partículas y tinte de clima, brillos del agua/lava, balanceo de hierba y viñeta.')
         + section('Pantalla')
         + `<div class="set-row"><div class="grow"><label for="set-zoom"><b>${G.T('Zoom de cámara')}</b></label><small>${G.T('Aléjate para ver más del camino o acércate a tu Pokémon.')}</small></div><output id="set-zoom-value" for="set-zoom" translate="no">${Math.round(G.Settings.get('zoom') * 100)}%</output></div>
            <input id="set-zoom" type="range" min="0.5" max="1.5" step="0.05" value="${G.Settings.get('zoom')}" aria-label="${G.T('Zoom de cámara')}">

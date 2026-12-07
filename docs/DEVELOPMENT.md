@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.128 — 2026-12-07
+
+- **三项独立特效开关（击败特效 / 削弱我方技能特效 / 减少环境特效）**：
+  - **设置存储与界面**（`js/core/settings.js`、`js/ui/settings-ui.js`）：新增本地设备偏好项 `koFx`（默认 `true`，开启击败特效）、`dimSkillFx`（默认 `false`，削弱我方技能特效）与 `reduceEnvFx`（默认 `false`，减少环境特效），并在「设置 → 画面」新增「特效开关」分栏与三语（简中/英/西）文案。
+  - **击败特效开关（`koFx`）**（`js/entities/fx.js`、`js/entities/enemy.js`）：关闭后跳过敌人倒下时的 `koSplash` 飞溅粒子、光环、闪光死亡环及微震顿帧，保留倒下精灵动画、音效、掉落与击杀结算。
+  - **削弱我方技能特效（`dimSkillFx`）**（`js/entities/projectile.js`、`js/entities/fx.js`、`js/systems/combat.js`、`js/game.js`）：开启后将我方投射物/环绕物、能量柱、斩击、地面区域/地雷/陨石/炮台以及队长特性/属性羁绊/Z 招式等我方特效图层统一淡化至 `0.36×` 透明度并跳过我方弹道拖尾与多重残影；敌方弹幕、预警与环境伤害源保持 100% 清晰。
+  - **减少环境特效（`reduceEnvFx`）**（`js/systems/weather.js`、`js/world/world.js`、`js/game.js`）：开启后将天气粒子数量降至 18%、天气色调与雾气暗角降至 35%，并跳过水面/熔岩闪烁动画、草丛晃动、泉水星点、祭坛脉冲与屏幕暗角。
+- **验证**：
+  - 单元测试：`node --test tools/test_vfx_settings.cjs tools/test_pool_and_shop.cjs tools/test_battle_presentation.cjs` 全部通过（8/8）。
+  - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 隔离无头 Edge 验证：打开「设置 → 画面」核对三项特效开关的简体中文标题、默认状态（`koFx=true`、`dimSkillFx=false`、`reduceEnvFx=false`）、点击切换后的即时状态与刷新持久化，以及正式构建页 `/` 无控制台/页面报错。
+
 ### v0.43.0-alpha.127 — 2026-12-07
 
 - **本局宝可梦筛选弹窗、商店卡片等高统一、商店点击查看详情与队伍已有标签闪烁**：

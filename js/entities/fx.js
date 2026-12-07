@@ -35,6 +35,7 @@ G.FX = (() => {
   }
 
   function koSplash(x,y,colors,boss=false){
+    if(G.Settings?.get?.('koFx')===false)return;
     const palette=colors?.length?colors:['#ffffff'],calm=G.Settings.get('calm'),now=performance.now();
     const bright=palette.map(c=>{const n=parseInt(c.slice(1),16);return '#'+[n>>16&255,n>>8&255,n&255].map(v=>Math.round(v+(255-v)*.62).toString(16).padStart(2,'0')).join('');});
     const n=Math.max(1,Math.round((boss?56:36)*DENS[q()]*(calm?.55:1))),power=(boss?480:380)*(calm?.65:1);
@@ -104,6 +105,7 @@ G.FX = (() => {
     const pal = fx.pal || 'normal';
     const scale = fx.visualScale || 1;
     slashes.push({ x, y, angle, radius, arc, pal, t: 0, life: fx.life || (fx.zFx ? 0.36 : 0.22), zFx: !!fx.zFx });
+    if (G.Settings?.get?.('dimSkillFx')) return;
     const mx = x + Math.cos(angle) * radius * 0.7, my = y + Math.sin(angle) * radius * 0.7;
     switch (fx.melee) {
       case 'impact': sp('impact', pal, mx, my, { life: 0.2, scale: 1.5 * scale, frameRate: 12, fade: false }); break;
@@ -123,6 +125,7 @@ G.FX = (() => {
   /** Rayo recto. fx: { pal, beam } — beam = forma que viaja por él o 'lightning'. */
   function beam(x, y, angle, len, width, color, fx = {}) {
     beams.push({ x, y, angle, len, width, pal: fx.pal || 'normal', shape: fx.beam || null, t: 0, life: fx.life || (fx.zFx ? 0.36 : 0.2), seed: Math.random() * 100, zFx: !!fx.zFx, visualScale: fx.visualScale || 1 });
+    if (G.Settings?.get?.('dimSkillFx')) return;
     sp('impact', fx.pal || 'normal', x + Math.cos(angle) * 10, y + Math.sin(angle) * 10, { life: 0.14, scale: fx.zFx ? 2.0 : 1 });
     sp('impact', fx.pal || 'normal', x + Math.cos(angle) * len, y + Math.sin(angle) * len, { life: 0.22, scale: fx.zFx ? 2.6 : 1.5 });
   }
@@ -168,15 +171,17 @@ G.FX = (() => {
 
   // La transparencia va a escalones (1 · ,66 · ,33) para que no parezca vectorial.
   const step = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
+  const skillDim = () => G.Settings?.get?.('dimSkillFx') ? 0.36 : 1;
 
   function drawBeam(ctx, b) {
     const k = 1 - b.t / b.life;
+    const dim = skillDim();
     const P = G.VFX.PAL[b.pal] || G.VFX.PAL.normal;
     const a = b.precise ? b.angle : Math.round(b.angle / (Math.PI / 16)) * (Math.PI / 16);
     ctx.save();
     ctx.translate(snap(b.x), snap(b.y));
     ctx.rotate(a);
-    ctx.globalAlpha = step(k);
+    ctx.globalAlpha = step(k) * dim;
     const seg = PX * 4, now = performance.now() / 1000;
     const from = Math.max(0, Math.floor((b.from || 0) / seg) * seg);
 
@@ -203,7 +208,7 @@ G.FX = (() => {
         ctx.fillStyle = P[4]; ctx.fillRect(d, -(b.zFx ? PX * 2 : PX), seg, b.zFx ? PX * 4 : PX * 2);
       }
       // Sprites que viajan por el rayo (llamas, gotas, cristales, ondas).
-      if (b.shape) {
+      if (b.shape && dim >= 1) {
         const scale = b.visualScale || 1, gap = 26 * scale, off = (now * 420) % gap;
         for (let d = off + Math.max(0, Math.ceil((from - off) / gap)) * gap; d < b.len - 6; d += gap) {
           const yo = Math.sin(d * 0.3 + b.seed) * b.width * 0.18;
@@ -216,15 +221,16 @@ G.FX = (() => {
 
   function drawSlash(ctx, s) {
     const k = 1 - s.t / s.life;
+    const dim = skillDim();
     const P = G.VFX.PAL[s.pal] || G.VFX.PAL.normal;
     const half = Math.min(s.arc, 6.2832) / 2;
     const r = s.radius * (0.72 + 0.28 * (1 - k));
     const stepArc = PX * 2;
     const n = Math.max(6, Math.min(72, Math.ceil(r * half * 2 / stepArc)));
-    const layers = s.zFx ? [1, 0.86, 0.72] : [1];
+    const layers = s.zFx && dim >= 1 ? [1, 0.86, 0.72] : [1];
     for (let li = 0; li < layers.length; li++) {
       const rrBase = r * layers[li];
-      ctx.globalAlpha = step(k) * (li === 0 ? 1 : li === 1 ? 0.65 : 0.35);
+      ctx.globalAlpha = step(k) * (li === 0 ? 1 : li === 1 ? 0.65 : 0.35) * dim;
       for (let i = 0; i <= n; i++) {
         const u = i / n, a = s.angle - half + u * half * 2;
         const thick = Math.round(Math.sin(Math.PI * u) * (s.zFx ? 5 : 3) * k);
@@ -254,22 +260,23 @@ G.FX = (() => {
 
   // Shared by ordinary and Z meteors: the same warning shadow and falling sprite.
   function drawMeteorShadow(ctx, f) {
-    const k = G.U.clamp(f.t / f.fall, 0, 1);
-    ctx.save();ctx.globalAlpha = f.zFx ? (0.28 + k * 0.35) : (0.2 + k * 0.3);ctx.fillStyle = '#000';
+    const k = G.U.clamp(f.t / f.fall, 0, 1), dim = skillDim();
+    ctx.save();ctx.globalAlpha = (f.zFx ? (0.28 + k * 0.35) : (0.2 + k * 0.3)) * dim;ctx.fillStyle = '#000';
     ctx.beginPath();ctx.ellipse(f.x, f.y, f.r * (0.3 + k * 0.7), f.r * 0.6 * (0.3 + k * 0.7), 0, 0, 6.2832);ctx.fill();
-    ctx.globalAlpha = f.zFx ? 0.85 : 0.6;ctx.strokeStyle = f.col;ctx.lineWidth = f.zFx ? 3 : 1.5;ctx.setLineDash(f.zFx ? [6, 4] : [4, 4]);
+    ctx.globalAlpha = (f.zFx ? 0.85 : 0.6) * dim;ctx.strokeStyle = f.col;ctx.lineWidth = f.zFx ? 3 : 1.5;ctx.setLineDash(f.zFx ? [6, 4] : [4, 4]);
     ctx.beginPath();ctx.ellipse(f.x, f.y, f.r, f.r * 0.6, 0, 0, 6.2832);ctx.stroke();
-    if (f.zFx) { ctx.setLineDash([]); ctx.globalAlpha = 0.45; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (1 - k * 0.7), f.r * 0.6 * (1 - k * 0.7), 0, 0, 6.2832); ctx.stroke(); }
+    if (f.zFx && dim >= 1) { ctx.setLineDash([]); ctx.globalAlpha = 0.45; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (1 - k * 0.7), f.r * 0.6 * (1 - k * 0.7), 0, 0, 6.2832); ctx.stroke(); }
     ctx.restore();
   }
   function drawMeteor(ctx, f) {
     if(f.t <= 0)return;
+    const dim = skillDim();
     const k = G.U.clamp(f.t / f.fall, 0, 1), px = f.x + (1-k)*40, py = f.y - (1-k)*170 - 6, sc = 1.5*(f.visualScale||1), ang = Math.atan2(170,-40), fr = Math.floor(performance.now()/1000*12);
-    if (f.zFx) {
+    if (f.zFx && dim >= 1) {
       G.VFX.draw(ctx, f.vis.proj, f.vis.pal, px + 14, py - 24, {scale: sc * 0.78, angle: ang, alpha: 0.35, frame: fr});
       G.VFX.draw(ctx, f.vis.proj, f.vis.pal, px + 7, py - 12, {scale: sc * 0.9, angle: ang, alpha: 0.6, frame: fr});
     }
-    G.VFX.draw(ctx, f.vis.proj, f.vis.pal, px, py, {scale: sc, angle: ang, frame: fr});
+    G.VFX.draw(ctx, f.vis.proj, f.vis.pal, px, py, {scale: sc, angle: ang, alpha: dim, frame: fr});
   }
 
   function draw(ctx) {
