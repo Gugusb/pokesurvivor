@@ -1172,6 +1172,11 @@
       s.baseDmgBonus = 0;
       s.baseDmgPenalty = 1;
     }
+    if (def && Number.isFinite(def.dur) && def.dur > 0) {
+      s.baseDurBase = def.dur;
+      s.baseDurBonus = 0;
+      s.baseDurPenalty = 1;
+    }
     for (let i = 0; i < lvl - 1; i++) applyMods(s, def.ups[i].m);
     return s;
   }
@@ -1223,6 +1228,16 @@
         else if (m[k] >= 1) s.rangeBonus[k] = (s.rangeBonus[k] || 0) + (m[k] - 1);
         else s.rangePenalty[k] = (s.rangePenalty[k] ?? 1) * m[k];
         s[k] = Math.max(k === 'life' ? 0.05 : 1, s.rangeBase[k] * Math.max(0.2, 1 + s.rangeBonus[k]) * s.rangePenalty[k]);
+      } else if (k === 'dur' && s.dur != null) {
+        if (!(s.baseDurBase > 0)) {
+          s.baseDurBase = (s.def?.dur > 0 ? s.def.dur : s.dur);
+          s.baseDurBonus = s.baseDurBase > 0 ? (s.dur / s.baseDurBase - 1) : 0;
+          s.baseDurPenalty = 1;
+        }
+        if (m[k] <= 0) s.baseDurPenalty = 0;
+        else if (m[k] >= 1) s.baseDurBonus = (s.baseDurBonus || 0) + (m[k] - 1);
+        else s.baseDurPenalty = (s.baseDurPenalty ?? 1) * m[k];
+        s.dur = Math.max(0.1, s.baseDurBase * Math.max(0.2, 1 + (s.baseDurBonus || 0)) * (s.baseDurPenalty ?? 1));
       } else if (MULT.includes(k) && s[k] != null) s[k] *= m[k];
       else if (ADD.includes(k)) s[k] = (s[k] || 0) + m[k];
       else s[k] = m[k];
@@ -1579,7 +1594,7 @@
         else if (k === 'cd') {
           if (v > 0 && v < 1) mod.cdSpeed = (mod.cdSpeed || 0) + (1 - v);
           else mod.cd = (mod.cd ?? 1) * v;
-        } else if (k === 'dmg' || RANGE_KEYS.includes(k)) mod[k] = 1 + ((mod[k] ?? 1) - 1) + (v - 1);
+        } else if (k === 'dmg' || k === 'dur' || RANGE_KEYS.includes(k)) mod[k] = 1 + ((mod[k] ?? 1) - 1) + (v - 1);
         else if (MULT.includes(k)) mod[k] = (mod[k] ?? 1) * v;
         else mod[k] = v;
       }
@@ -1599,7 +1614,7 @@
       if (mulKey) {
         const pct = mulKey === 'cd' && m.cd < 1
           ? Math.round((1 - m.cd) * n * 100)
-          : (mulKey === 'dmg' || RANGE_KEYS.includes(mulKey))
+          : (mulKey === 'dmg' || mulKey === 'dur' || RANGE_KEYS.includes(mulKey))
             ? Math.round((m[mulKey] - 1) * n * 100)
             : Math.round((Math.pow(m[mulKey], n) - 1) * 100);
         const absPct = Math.abs(pct);

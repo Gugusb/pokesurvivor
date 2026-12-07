@@ -348,10 +348,10 @@ test('Max HP merges all percentage bonuses (growth, talents, squad traits, leade
   close(member.maxHp, mBase * (1 + 0.20 + 0.30 + 0.20) * qHp);
 });
 
-test('Trail skills are nerfed to base PP 1 and -50% base duration; Mine skills have base PP 1, count+1, dur=4s, cd x2', () => {
+test('Trail skills have base PP 2 and -50% base duration; Mine skills have base PP 2, count+1, dur=4s, cd x2', () => {
   const { G } = setupDamage();
-  assert.equal(G.MovePP.baseMax({ kind: 'trail' }), 1);
-  assert.equal(G.MovePP.baseMax({ kind: 'mine' }), 1);
+  assert.equal(G.MovePP.baseMax({ kind: 'trail' }), 2);
+  assert.equal(G.MovePP.baseMax({ kind: 'mine' }), 2);
 
   // Public trail: toxic had dur=3 -> now 1.5; flame-wheel had dur=2.6 -> now 1.3
   close(G.Moves.BY_ID['toxic'].dur, 1.5);
@@ -417,4 +417,158 @@ test('Mine skill fires a zero-damage carrier projectile that deploys count mines
   G.Projectiles.update(1.1, cap, []);
   assert.equal(G.Projectiles.all().length, 0);
   assert.equal(G.Combat.fieldCount, 3, 'Deploys 3 mines when carrier reaches max distance');
+});
+
+test('Poison DoT is tagged as status/fraction damage and capped at 200% of captain Atk+SpAtk sum', () => {
+  const { s, G, cap } = setupDamage();
+  s.load('js/systems/expedition-damage.js');
+  G.Game.st.pl = cap;
+  G.Expedition = { run: { day: 1, phase: 'combat' } };
+  G.ExpeditionDamage.beginBattle(1);
+
+  const atkSum = G.Enemy.captainAttackSum(cap);
+  assert.ok(atkSum > 50, 'captainAttackSum returns displayed Atk + Sp.Atk');
+  const expectedCap = Math.round(atkSum * 2);
+
+  // Extreme Boss with 500,000 HP, 3 stacks of poison, +100% outgoing bonus, and Dark bond dotAmp x4
+  const boss = s.enemy();
+  boss.boss = true;
+  boss.maxHp = boss.hp = 500000;
+  boss.defense = 1; boss.spdef = 1;
+  boss.poison = 3;
+  boss.poisonT = 5;
+  boss.poisonTick = 0.01;
+  boss.poisonOwner = cap;
+  G.TrainerTalents = { outgoing: () => 2.0, attackPct: () => 0, pulse: noop, onKill: noop };
+  G.TypeBonds = {
+    ...G.TypeBonds,
+    enemyRate: () => 1,
+    enemyTick: noop,
+    enemySpeed: () => 1,
+    damage: (p, e, a) => ({ factor: a.typeBondDot ? 4 : 1, dotAmp: a.typeBondDot ? 4 : 1, bonus: 0, penalty: 1, contributions: [] }),
+    onHit: noop, onKill: noop, damageParts: () => []
+  };
+
+  boss.update(0.05, cap);
+  const dealt = 500000 - boss.hp;
+  assert.equal(dealt, expectedCap, 'Single poison tick cannot exceed 200% of captain Atk+SpAtk');
+
+  // Verify ExpeditionDamage tracks poison independently from the Pokémon
+  const rows = G.ExpeditionDamage.snapshot('battle');
+  const poisonRow = rows.find(r => r.id === 'status:poison');
+  assert.ok(poisonRow, 'Poison damage gets its own status:poison row');
+  assert.equal(poisonRow.damage, dealt);
+  const capRow = rows.find(r => r.kind === 'pokemon');
+  assert.equal(capRow.damage, 0, 'Poison DoT is not attributed to the Pokémon row');
+});
+
+test('Bad Dreams (Nightmare) caps Boss single-tick damage at 200% of captain Atk+SpAtk while preserving non-Boss 5% HP drain', () => {
+  const { s, G, cap } = setupDamage();
+  s.load('js/systems/expedition-damage.js');
+  cap.ability = 'baddreams';
+  G.Game.st.pl = cap;
+  G.Expedition = { run: { day: 1, phase: 'combat' } };
+  G.ExpeditionDamage.beginBattle(1);
+
+  const expectedCap = Math.round(G.Enemy.captainAttackSum(cap) * 2);
+
+  const boss = s.enemy();
+  boss.boss = true;
+  boss.maxHp = boss.hp = 500000;
+  boss.slow = 0.3; boss.slowT = 5;
+  boss.nightmareTick = 0.05;
+  G.Abilities.enemyTick(boss, 0.1);
+  assert.equal(500000 - boss.hp, expectedCap, 'Nightmare on Boss is capped at 200% captain Atk+SpAtk');
+
+  const mob = s.enemy();
+  mob.boss = false;
+  mob.maxHp = mob.hp = 2000;
+  mob.slow = 0.3; mob.slowT = 5;
+  mob.nightmareTick = 0.05;
+  G.Abilities.enemyTick(mob, 0.1);
+  assert.equal(2000 - mob.hp, 100, 'Nightmare on normal enemy still drains 5% current HP');
+
+  const nmRow = G.ExpeditionDamage.snapshot('battle').find(r => r.id === 'status:nightmare');
+  assert.ok(nmRow && nmRow.damage === expectedCap + 100);
+});
+
+test('ExpeditionDamage separates Poison, Burn, Nightmare status damage from Pokemon and Type Bond damage', () => {
+  const { s, G, cap } = setupDamage();
+  s.load('js/systems/expedition-damage.js');
+  G.Expedition = { run: { day: 1, phase: 'combat' } };
+  G.ExpeditionDamage.beginBattle(1);
+
+  G.ExpeditionDamage.record(cap, { id: 'ember', type: 'fire' }, 100);
+  G.ExpeditionDamage.record(cap, { id: 'typebond-poison', type: 'poison', typeBondSecondary: true }, 40);
+  G.ExpeditionDamage.record(cap, { typeBondSecondary: true, typeBondDot: true, typeBondFraction: true, poisonDot: true, statusKind: 'poison' }, 60);
+  G.ExpeditionDamage.record(cap, { typeBondSecondary: true, typeBondDot: true, burnDot: true, statusKind: 'burn' }, 25);
+
+  const rows = G.ExpeditionDamage.snapshot('battle');
+  assert.equal(rows.find(r => r.kind === 'pokemon').damage, 100);
+  assert.equal(rows.find(r => r.id === 'bond:poison').damage, 40);
+  assert.equal(rows.find(r => r.id === 'status:poison').damage, 60);
+  assert.equal(rows.find(r => r.id === 'status:burn').damage, 25);
+});
+
+test('Skill duration (dur) stacks additively in moves.js upgrades/evos and in Combat.resolveMove while preserving flat dur bonuses', () => {
+  const { s, G, cap } = setupDamage();
+  s.load('js/data/fixed-skills.js');
+  s.load('js/data/unique-items.js');
+  s.load('js/systems/unique-items.js');
+
+  // Public trail: toxic base dur = 1.5; Lv5 ladder has +40%, evo has +30% -> 1.5 * (1 + 0.4 + 0.3) = 2.55s
+  const tox = G.Moves.instance('toxic', 5);
+  assert.equal(G.Moves.evolve(tox), true);
+  close(tox.dur, 1.5 * 1.7);
+
+  // With UniqueItem u_slow_gel (+75% trail dur): additive 1.5 * (1 + 0.4 + 0.3 + 0.75) = 3.675s (NOT 2.55 * 1.75 = 4.4625s)
+  G.Items.gain(cap, 'u_slow_gel');
+  const resolvedTox = G.Combat.resolveMove(cap, tox);
+  close(resolvedTox.dur, 1.5 * 2.45);
+
+  // Innate trail innate_gen1_146 (base dur 1.3 after -50% trail balance): 6x (+40%) additive = 1.3 * (1 + 2.4) = 4.42s (NOT 1.3 * 1.4^6 = 9.79s)
+  const moltresTrail = G.Moves.instance('innate_gen1_146', 5);
+  assert.equal(G.Moves.evolve(moltresTrail), true);
+  close(moltresTrail.dur, 1.3 * 3.4);
+
+  // Flat +2s from u_frag_casing on mine stays exact flat +2s
+  G.Items.gain(cap, 'u_frag_casing');
+  const mine = G.Moves.instance('spikes', 1); // base dur = 4
+  const resolvedMine = G.Combat.resolveMove(cap, mine);
+  close(resolvedMine.dur, 6);
+});
+
+test('Trail projectile impact does not trigger an immediate 0-frame puddle tick double-hit', () => {
+  const { s, G, cap } = setupDamage();
+  const tr = G.Moves.instance('flame-wheel', 1); // trail, dmg=10, dur=1.3
+  tr.burn = 0; // isolate direct + puddle hits
+  cap.moves = [tr];
+  cap.slots = [cap.moves];
+  cap.active = 0;
+  cap.x = 0; cap.y = 0; cap.aim = 0;
+
+  G.Projectiles.clear();
+  G.Combat.clearFields();
+  const foe = s.enemy();
+  foe.x = 20; foe.y = 0; foe.maxHp = foe.hp = 10000; foe.defense = 1; foe.spdef = 1;
+  cap.target = foe;
+  tr.t = 0;
+
+  G.Combat.tick(0.01, cap, 1);
+  assert.equal(G.Projectiles.all().length, 1);
+  // Impact hits enemy once and spawns puddle
+  G.Projectiles.update(0.15, cap, [foe]);
+  G.Combat.resolve(0.15, cap, 1.15);
+  assert.equal(G.Combat.fieldCount, 1);
+  const dmgAfterImpact = 10000 - foe.hp;
+  assert.ok(dmgAfterImpact > 0, 'Impact deals initial hit');
+
+  // Next frame (dt=0.05s): NO immediate 0-frame puddle tick!
+  G.Combat.updateFields(0.05);
+  assert.equal(10000 - foe.hp, dmgAfterImpact, 'No immediate 0-frame double-hit after trail impact');
+
+  // After 0.50s total (0.05 + 0.46 = 0.51s): first puddle tick fires once
+  G.Combat.updateFields(0.46);
+  const dmgAfterFirstTick = 10000 - foe.hp;
+  assert.ok(dmgAfterFirstTick > dmgAfterImpact, 'First puddle tick fires after 0.5s interval');
 });

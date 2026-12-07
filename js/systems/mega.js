@@ -286,7 +286,7 @@ G.Mega = (() => {
         out[k] = b * 2;
       }
     }
-    for (const k of ['count', 'pierce', 'burn', 'poison', 'leaderBounce']) {
+    for (const k of ['count', 'pierce', 'burn', 'poison', 'leaderBounce', 'durFlat']) {
       const a = Number(m0[k] || 0), b = Number(m1[k] || 0);
       if (b > a) {
         const val = a + (b - a) * 2;

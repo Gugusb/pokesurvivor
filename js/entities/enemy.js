@@ -21,6 +21,20 @@
     return G.U.clamp(Math.round(110 / h * 2) / 2, 1, 2);
   }
 
+  function captainAttackSum(fallback) {
+    const cap = G.Game?.st?.pl || (fallback && !fallback.isSquadMember ? fallback : null) || fallback;
+    if (!cap) return 0;
+    const mon = cap.mon || {};
+    const b = mon.baseStats || {};
+    const atkDen = mon.atk || 0;
+    const spaDen = (mon.spa ?? mon.atk) || 0;
+    const curAtk = Number.isFinite(cap.atk) ? cap.atk : (atkDen || 1);
+    const curSpa = Number.isFinite(cap.spa) ? cap.spa : (Number.isFinite(cap.atk) ? cap.atk : (spaDen || 1));
+    const atkVal = atkDen > 0 ? (b.atk ?? atkDen) * (curAtk / atkDen) : curAtk * 60;
+    const spaVal = spaDen > 0 ? (b.spa ?? spaDen) * (curSpa / spaDen) : curSpa * 60;
+    return Math.max(0, atkVal + spaVal);
+  }
+
   class Enemy {
     constructor(def, x, y, sc, boss = false) {
       this.id = nextId++;
@@ -181,6 +195,7 @@
       if((attack.sinnohZ||attack.sinnohSoul)&&(this.boss||this.elite)&&G.LeaderSinnoh?.has(attacker))amount=Math.min(amount,G.LeaderAbilities._z.budget(attacker)*.3);
       if(attack.unovaZ)amount=G.LeaderUnova?.zBudget(this,amount,attack)??amount;
       if(attack.kalosZ)amount=G.LeaderKalos?.zBudget(this,amount,attack)??amount;
+      if(attack.statusCap>0)amount=Math.min(amount,attack.statusCap);
       if(!(amount>0))return 0;const d = Math.max(1, Math.round(amount));
       // Copia de un enemigo del anfitrión: el golpe se le manda a él, que es
       // quien decide si cae. Aquí sólo se ve (número, destello y animación).
@@ -385,12 +400,21 @@
       if (this.slowT > 0) { this.slowT -= dt; if (this.slowT <= 0) this.slow = 0; }
       if (this.burn > 0) {
         this.burnT -= dt; this.burnTick -= dt;
-        if (this.burnTick <= 0) { this.burnTick = 0.5; this.hurt(1.6 * this.burn * (1 + pl.level * 0.06), '#ff9a4d', 0, 0, 0, null, this.burnOwner,{typeBondSecondary:true,typeBondDot:true,burnDot:true,...(G.LeaderUnova?.has(this.burnOwner)?{unovaBurnDot:true,type:'fire'}:{})}); }
+        if (this.burnTick <= 0) { this.burnTick = 0.5; this.hurt(1.6 * this.burn * (1 + pl.level * 0.06), '#ff9a4d', 0, 0, 0, null, this.burnOwner,{typeBondSecondary:true,typeBondDot:true,burnDot:true,statusKind:'burn',...(G.LeaderUnova?.has(this.burnOwner)?{unovaBurnDot:true,type:'fire'}:{})}); }
         if (this.burnT <= 0) this.burn = 0;
       }
       if (this.poison > 0) {
         this.poisonT -= dt; this.poisonTick -= dt;
-        if (this.poisonTick <= 0) { this.poisonTick = 0.6; this.hurt(this.maxHp * 0.012 * this.poison + 1, '#d47cf0', 0, 0, 0, null, this.poisonOwner,{typeBondSecondary:true,typeBondDot:true}); }
+        if (this.poisonTick <= 0) {
+          this.poisonTick = 0.6;
+          const capSum = captainAttackSum(this.poisonOwner || pl);
+          const capLimit = capSum > 0 ? capSum * 2 : 0;
+          const rawPoison = this.maxHp * 0.012 * this.poison + 1;
+          this.hurt(capLimit > 0 ? Math.min(rawPoison, capLimit) : rawPoison, '#d47cf0', 0, 0, 0, null, this.poisonOwner, {
+            typeBondSecondary: true, typeBondDot: true, typeBondFraction: true, poisonDot: true, statusKind: 'poison',
+            ...(capLimit > 0 ? { statusCap: capLimit } : {})
+          });
+        }
         if (this.poisonT <= 0) this.poison = 0;
       }
       if (this.dead) return;
@@ -997,6 +1021,7 @@
 
   // ---------------- gestor ----------------
 
+  Enemy.captainAttackSum = captainAttackSum;
   G.Enemy = Enemy;
 
   G.EnemyMgr = (() => {

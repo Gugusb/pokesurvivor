@@ -97,7 +97,7 @@ G.LeaderHoenn=(()=>{
   if(a.punchStep&&tag(m,'punch'))n.radius+=a.punchStep;
   if(a.shieldCut&&m.kind==='cone')n.hoennShieldCut=a.shieldCut;
   if(a.contrary&&m.kind==='buff')n.amount=-Math.abs(n.amount);
-  if(a.bugBuffDuration&&m.kind==='buff')n.dur+=Math.min(6,actors().filter(p=>p.mon.types.some(t=>['bug','electric'].includes(t))).length*a.bugBuffDuration);
+  if(a.bugBuffDuration&&m.kind==='buff'){const d=Math.min(6,actors().filter(p=>p.mon.types.some(t=>['bug','electric'].includes(t))).length*a.bugBuffDuration);n.dur+=d;n.durFlat=(n.durFlat||0)+d;}
   if(a.instantBuff&&m.kind==='buff')n.delay=0;
   if(a.diveSpeed&&m.kind==='dash')n.speed=(n.speed||300)*a.diveSpeed;
   if(a.waterGround){if(m.hoennGround)n.dmg*=1.4;if(m.hoennWater){n.radius=(n.radius||30)*1.4;n.life=(n.life||1)*1.4;}}

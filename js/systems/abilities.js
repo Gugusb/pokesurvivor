@@ -269,7 +269,19 @@ G.Abilities = (() => {
       if (slowFactor(e, environmental) < 1) {
         const active = environmental < 1 ? dt : Math.min(dt, Math.max(e.slow > 0 ? e.slowT || 0 : 0, e.staticT || 0));
         e.nightmareTick = (e.nightmareTick == null ? 1 : e.nightmareTick) - active;
-        while (e.nightmareTick <= 1e-8 && !e.dead) { e.nightmareTick += 1; e.hurt(e.hp * 0.05, '#a878dc', 0, 0, 0, null, nightmare); }
+        while (e.nightmareTick <= 1e-8 && !e.dead) {
+          e.nightmareTick += 1;
+          let dmg = e.hp * 0.05;
+          let statusCap = 0;
+          if (e.boss) {
+            const sum = G.Enemy?.captainAttackSum ? G.Enemy.captainAttackSum(nightmare) : ((nightmare?.atk || 0) + (nightmare?.spa || 0)) * 60;
+            if (sum > 0) { statusCap = sum * 2; dmg = Math.min(dmg, statusCap); }
+          }
+          e.hurt(dmg, '#a878dc', 0, 0, 0, null, nightmare, {
+            typeBondSecondary: true, typeBondFraction: true, typeBondDot: true, statusKind: 'nightmare',
+            ...(statusCap > 0 ? { statusCap } : {})
+          });
+        }
       } else e.nightmareTick = 1;
     } else if (e.nightmareTick != null) e.nightmareTick = 1;
     if (e.staticT > 0) e.staticT = Math.max(0, e.staticT - dt);
@@ -282,7 +294,7 @@ G.Abilities = (() => {
     b.remaining -= active; b.tick -= active;
     while (b.tick <= 1e-8 && !e.dead) {
       b.tick += 1;
-      e.hurt(b.total / 5, '#ff9a4d', 0, 0, 0, null, b.owner,{typeBondSecondary:true,typeBondDot:true,burnDot:true});
+      e.hurt(b.total / 5, '#ff9a4d', 0, 0, 0, null, b.owner, { typeBondSecondary: true, typeBondDot: true, burnDot: true, statusKind: 'burn' });
     }
     if (b.remaining <= 1e-8 || e.dead) e.abilityBurn = null;
   }

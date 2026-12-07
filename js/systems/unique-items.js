@@ -361,7 +361,7 @@ G.UniqueItems = (() => {
       if (has(p, 'u_cluster_pouch')) patch({ count: Math.max(1, (out?.count ?? m.count) | 0) + 2 }); // S64
       if (has(p, 'u_frag_casing')) {
         if ((out?.radius ?? m.radius) > 0) patch({ radius: (out?.radius ?? m.radius) * 1.5 });
-        patch({ dur: (out?.dur ?? m.dur ?? 4) + 2 }); // S65
+        patch({ dur: (out?.dur ?? m.dur ?? 4) + 2, durFlat: (out?.durFlat || 0) + 2 }); // S65
       }
     } else if (k === 'turret') {
       if (has(p, 'u_heavy_barrel') && (out?.dmg ?? m.dmg) > 0) patch({ dmg: (out?.dmg ?? m.dmg) * 1.5 }); // S68

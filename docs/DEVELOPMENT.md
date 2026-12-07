@@ -59,6 +59,24 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.129 — 2026-12-07
+
+- **异常状态 DoT 标记、伤害统计独立归栏与单跳上限**：
+  - **中毒/灼烧/梦魇标记与上限**（`js/entities/enemy.js`、`js/systems/abilities.js`）：
+    - 新增 `Enemy.captainAttackSum(fallback)` 按与面板一致口径换算队长当前显示物攻+特攻之和；`Enemy.prototype.hurt()` 新增 `attack.statusCap` 终段硬上限检查。
+    - `enemy.js` 中毒跳伤补充 `typeBondFraction: true`、`poisonDot: true`、`statusKind: 'poison'` 与 `statusCap`，修复中毒误吃全套通用出伤增伤乘区的问题，并将中毒单跳伤害限制为不超过队长双攻之和的 `200%`。
+    - `enemy.js` 与 `abilities.js` 灼烧跳伤补充 `statusKind: 'burn'`；`abilities.js` 梦魇（`baddreams`）对 BOSS 的单跳伤害同步加上不超过队长双攻之和 `200%` 的上限并标记 `statusKind: 'nightmare'`（对普通敌人的 5% 当前生命扣血逻辑保持不变）。
+  - **伤害统计独立显示异常状态**（`js/systems/expedition-damage.js`）：`ExpeditionDamage` 新增独立状态行 `status:poison`（中毒伤害）、`status:burn`（灼烧伤害）、`status:nightmare`（梦魇伤害），保留羁绊行（`typebond-*`）与宝可梦本体直伤行分离，维持总伤害守恒。
+- **技能持续时间（`dur`）改入基础加算乘区**：
+  - `js/data/moves.js`：`instance()` 初始化 `baseDurBase` / `baseDurBonus` / `baseDurPenalty`，`applyMods()` 与 `combineInnateStep()` 将 `dur` 百分比提升改为基础加算（负代价 `< 1` 保持独立累乘），修正多段升级/超武下持续时间连乘膨胀。
+  - `js/systems/combat.js`、`js/systems/unique-items.js`、`js/systems/leader-hoenn.js`、`js/systems/mega.js`：`Combat.resolveMove()` 将百分比 `dur` 提升归入同一基础加算池，同时通过 `durFlat` 保留固定秒数加成（如破片雷壳 `+2s`、丰缘虫系增益持续时间加成）不被折算为百分比。
+- **路径首跳双计移除与路径/地雷基础 PP 调整**：
+  - `js/systems/combat.js`：`spawnTrailField()` 将初始 `tick` 由 `0` 改为 `windup > 0 ? 0 : 0.5`，移除路径投射物命中目标后下一帧立刻结算第 0 帧池水伤害的双计。
+  - `js/systems/move-pp.js`：将 `trail`（路径）与 `mine`（地雷）的基础最大 PP 统一调整为 `2`。
+- **验证**：
+  - 单元测试：`node --test tools/test_damage_buckets.cjs tools/test_unique_items.cjs tools/test_area_balance.cjs` 全部通过（24/24），覆盖中毒 200% 上限、梦魇对 BOSS 200% 上限、伤害统计异常状态独立归栏、`dur` 基础加算与固定秒数兼容、路径取消首跳双计及路径/地雷基础 PP=2。
+  - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+
 ### v0.43.0-alpha.128 — 2026-12-07
 
 - **三项独立特效开关（击败特效 / 削弱我方技能特效 / 减少环境特效）**：

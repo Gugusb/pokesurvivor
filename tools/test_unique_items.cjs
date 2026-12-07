@@ -93,10 +93,10 @@ test('1. Catalog integrity: 98 unique items, 28 unified tags (no orphan tags), d
   assert.equal(G.Items.count(cap, 'u_king_mirror'), 1);
 });
 
-test('2. Mine base PP is 1 and out-of-run skill:maxpp bonus is completely removed', () => {
+test('2. Mine & Trail base PP is 2 and out-of-run skill:maxpp bonus is completely removed', () => {
   const { G, cap } = setup();
-  assert.equal(G.MovePP.BASE_MAX.mine, 1);
-  assert.equal(G.MovePP.BASE_MAX.trail, 1);
+  assert.equal(G.MovePP.BASE_MAX.mine, 2);
+  assert.equal(G.MovePP.BASE_MAX.trail, 2);
 
   // Even if legacy save had taken skill:maxpp = 6, perks.maxPpBonus is 0 and pack no longer offers it
   G.DB.save.cardPack = G.CardPacks.normalize(G.DB.save);
@@ -109,11 +109,11 @@ test('2. Mine base PP is 1 and out-of-run skill:maxpp bonus is completely remove
   const p = new G.Player(G.DEX_BY[6], perks);
   const mine = G.Moves.instance('spikes');
   p.moves = [mine]; p.slots = [[mine]];
-  assert.equal(G.MovePP.max(p, mine), 1);
+  assert.equal(G.MovePP.max(p, mine), 2);
 
-  // A05 Expanded PP Tank: +50% rounded up -> 1 -> 2, 24 -> 36
+  // A05 Expanded PP Tank: +50% rounded up -> 2 -> 3, 24 -> 36
   G.Items.gain(cap, 'u_pp_tank');
-  assert.equal(G.MovePP.max(cap, mine), 2);
+  assert.equal(G.MovePP.max(cap, mine), 3);
   const proj = G.Moves.instance('ember');
   assert.equal(G.MovePP.max(cap, proj), 36);
 });
@@ -348,7 +348,7 @@ test('4. All 15 skill kinds unique items S01–S74 modify resolveMove, cooldowns
   m = G.Combat.resolveMove(cap, trailM);
   close(m.dmg, 30); close(m.dur, 7); close(m.radius, 150);
   close(G.UniqueItems.cooldownSpeedBonus(cap, m), 0.30);
-  assert.equal(G.MovePP.max(cap, trailM), 2); // 1 base + 1 S47
+  assert.equal(G.MovePP.max(cap, trailM), 3); // 2 base + 1 S47
   foe = s.enemy(); G.UniqueItems.onHit(cap, foe, { kind: 'trail' }, 30, false); close(foe.slow, 0.30);
 
   // Nova S48–S52

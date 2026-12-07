@@ -60,6 +60,15 @@ G.Combat = (() => {
     let b1Penalty = hasDmgTracked ? (m.baseDmgPenalty ?? 1) : 1;
     let b23Mul = 1;
 
+    const hasDur = Number.isFinite(m?.dur) && m.dur > 0;
+    const hasDurTracked = hasDur && Number.isFinite(m.baseDurBase) && m.baseDurBase > 0 && Number.isFinite(m.baseDurBonus)
+      && Math.abs(m.dur - Math.max(0.1, m.baseDurBase * Math.max(0.2, 1 + m.baseDurBonus) * (m.baseDurPenalty ?? 1))) < 1e-4;
+    const baseDur = hasDur ? (hasDurTracked ? m.baseDurBase : m.dur) : 0;
+    let durBonus = hasDurTracked ? m.baseDurBonus : 0;
+    let durPenalty = hasDurTracked ? (m.baseDurPenalty ?? 1) : 1;
+    let durExtMul = 1;
+    let durFlat = 0;
+
     let cur = m;
     const ocBonus = hasDmg ? (m?.overclock || 0) * (G.EconomyConfig?.endless?.overclockDamagePerPurchase || 0) : 0;
     if (ocBonus > 0) {
@@ -67,9 +76,9 @@ G.Combat = (() => {
       cur = { ...cur, baseDmgBase: baseDmg, baseDmgBonus: b1Bonus, baseDmgPenalty: b1Penalty, dmg: baseDmg * Math.max(0, 1 + b1Bonus) * b1Penalty };
     }
 
-    const step = (c, obj, dmgMode = 'keep', rangeMode = 'keep') => {
+    const step = (c, obj, dmgMode = 'keep', rangeMode = 'keep', durMode = rangeMode) => {
       if (!obj || typeof obj.move !== 'function') return c;
-      const prevR = c.radius, prevDmg = c.dmg;
+      const prevR = c.radius, prevDmg = c.dmg, prevDur = c.dur, prevDurFlat = c.durFlat || 0;
       const prevRange = {};
       for (const rk in rangeState) prevRange[rk] = c[rk];
       const next = obj.move(pl, c) || c;
@@ -102,6 +111,28 @@ G.Combat = (() => {
           }
           const val = Math.max(rs.minV, rs.base * Math.max(0.2, 1 + rs.bonus) * rs.penalty * rs.extMul);
           patched = Object.assign(patched || { ...next }, { [rk]: val });
+        }
+      }
+      if (hasDur && (durMode === 'add' || durMode === 'ext') && prevDur > 0 && Number.isFinite(next.dur)) {
+        const nextFlat = next.durFlat || 0;
+        const deltaFlat = nextFlat - prevDurFlat;
+        const nextScaled = next.dur - deltaFlat;
+        if (Math.abs(deltaFlat) > 1e-9 || Math.abs(nextScaled - prevDur) > 1e-9) {
+          if (Math.abs(deltaFlat) > 1e-9) durFlat += deltaFlat;
+          if (Math.abs(nextScaled - prevDur) > 1e-9) {
+            const ratio = nextScaled / prevDur;
+            if (durMode === 'ext') {
+              durExtMul *= ratio;
+            } else {
+              if (ratio <= 0) durPenalty = 0;
+              else if (ratio >= 1) durBonus += (ratio - 1);
+              else durPenalty *= ratio;
+            }
+          }
+          const val = Math.max(0.1, baseDur * Math.max(0.2, 1 + durBonus) * durPenalty * durExtMul + durFlat);
+          patched = Object.assign(patched || { ...next }, {
+            baseDurBase: baseDur, baseDurBonus: durBonus, baseDurPenalty: durPenalty, dur: val
+          });
         }
       }
       if (hasDmg && prevDmg > 0 && Number.isFinite(next.dmg) && Math.abs(next.dmg - prevDmg) > 1e-9) {
@@ -606,7 +637,7 @@ G.Combat = (() => {
     const col = moveColor(m), vis = G.VFX.forMove(m);
     const windup=m.bondArea?G.EconomyConfig.classBonds.area.windupSeconds:0;
     const f = { kind: 'patch', owner: pl, ghost: isGhost, m, col, vis, x, y, t: 0, windup, life: (m.dur || 6)+windup, baseR:m.radius, r: m.radius,
-                tick: 0, dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk) };
+                tick: windup > 0 ? 0 : 0.5, dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk) };
     fields.push(f);
     G.FX.ring(x, y, 8, m.radius, col, 0.25, 2.5);
     const mine = fields.filter(o => o.kind === 'patch' && o.owner === pl && o.m.id===m.id && !!o.m.extraCast===!!m.extraCast && !o.gone);

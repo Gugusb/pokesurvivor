@@ -14,19 +14,33 @@ G.ExpeditionDamage=(()=>{
   function entry(map,row){if(!map.has(row.id))map.set(row.id,{...row,damage:0,elements:{},types:row.types?.slice()});return map.get(row.id);}
   function add(row,n,type){if(!(n>0))return;for(const map of [rows,battle]){const r=entry(map,row);r.damage+=n;if(G.U.TYPE_COLOR[type])r.elements[type]=(r.elements[type]||0)+n;}}
   function addBond(type,n,element){if(!(n>0))return;const id='bond:'+type,row=rows.get(id)||{id,type,kind:'bond',damage:0,elements:{}};add(row,n,G.U.TYPE_COLOR[type]?type:element);}
+  function addStatus(statusKind,n,element){if(!(n>0))return;const id='status:'+statusKind,type=statusKind==='burn'?'fire':statusKind==='poison'?'poison':statusKind==='nightmare'?'ghost':(G.U.TYPE_COLOR[element]?element:'normal'),row=rows.get(id)||{id,type,statusKind,kind:'status',damage:0,elements:{}};add(row,n,type);}
   function beginBattle(day=G.Expedition?.run?.day||0){battle=new Map();battleDay=day;last=0;for(const p of G.Squad?.actors()||[])entry(battle,actor(p));}
   function record(p,attack,n,context){
-    if(!G.Squad?.active||!p||!(n>0)||!Number.isFinite(n))return;
+    if(!G.Squad?.active||!(n>0)||!Number.isFinite(n))return;
+    const statusKind=attack?.statusKind||(attack?.poisonDot?'poison':attack?.burnDot?'burn':null);
+    if(!p&&!statusKind)return;
     G.ExpeditionRecorder?.damage(n);
-    const id=attack?.id||'',bond=id.startsWith('typebond-')?id.slice(9):attack?.typeBondSecondary?attack?.bondDamageKind:null,element=attack?.type||p.mon.types[0];
+    const id=attack?.id||'',bond=id.startsWith('typebond-')?id.slice(9):attack?.typeBondSecondary?attack?.bondDamageKind:null,element=attack?.type||p?.mon?.types?.[0]||'normal';
     if(bond)addBond(bond,n,element);
+    else if(statusKind)addStatus(statusKind,n,element);
     else if(context?.execute)addBond(context.executionSource||'fairy',n,element);
     else add(actor(p,true),n,element);
   }
   const snapshot=(scope='run')=>[...(scope==='battle'?battle:rows).values()].map(r=>({...r,types:r.types?.slice(),elements:{...r.elements}})).sort((a,b)=>b.damage-a.damage||a.id.localeCompare(b.id));
-  function label(r){if(r.type?.startsWith('trait:')){const d=G.SquadTraitDefs?.BY[r.type.slice(6)];return (d?G.SquadTraits.local(d.name):r.type.slice(6))+L(' · rasgo',' trait damage','特性伤害');}return r.kind==='bond'?(G.U.TYPE_NAME[r.type]?G.T(G.U.TYPE_NAME[r.type]):G.Expedition.skillLabel(r.type))+L(' · vínculo',' bond damage','羁绊伤害'):G.T(r.name);}
+  function label(r){
+    if(r.kind==='status'){
+      if(r.statusKind==='poison')return L('Daño por veneno','Poison damage','中毒伤害');
+      if(r.statusKind==='burn')return L('Daño por quemadura','Burn damage','灼烧伤害');
+      if(r.statusKind==='nightmare')return L('Daño de pesadilla','Nightmare damage','梦魇伤害');
+      return L('Daño de estado','Status damage','异常状态伤害');
+    }
+    if(r.type?.startsWith('trait:')){const d=G.SquadTraitDefs?.BY[r.type.slice(6)];return (d?G.SquadTraits.local(d.name):r.type.slice(6))+L(' · rasgo',' trait damage','特性伤害');}
+    return r.kind==='bond'?(G.U.TYPE_NAME[r.type]?G.T(G.U.TYPE_NAME[r.type]):G.Expedition.skillLabel(r.type))+L(' · vínculo',' bond damage','羁绊伤害'):G.T(r.name);
+  }
   function colors(r){
     if(r.kind==='pokemon')return (r.types||G.DEX_BY[r.dex]?.types||['normal']).map(type=>[type,1]);
+    if(r.kind==='status')return [[G.U.TYPE_COLOR[r.type]?r.type:'normal',1]];
     if(G.U.TYPE_COLOR[r.type])return [[r.type,1]];
     const values=Object.entries(r.elements||{}).filter(([type,n])=>G.U.TYPE_COLOR[type]&&n>0);return values.length?values:[['normal',1]];
   }
@@ -51,6 +65,7 @@ G.ExpeditionDamage=(()=>{
       let item=s.cache.get(r.id);if(!item){const row=node('div','expedition-damage-row');row.dataset.damageId=r.id;const portrait=node('span','damage-portrait'),info=node('div','damage-info'),name=node('span','damage-name'),numbers=node('div','damage-numbers'),value=node('b','damage-value'),percent=node('small','damage-share'),track=node('div','damage-track'),bar=node('span','damage-bar');track.append(bar);numbers.append(value,percent);info.append(name,numbers,track);row.append(portrait,info);item={row,portrait,name,value,percent,bar,dex:null};s.cache.set(r.id,item);}
       const {row,portrait,name,value,percent,bar}=item;name.textContent=label(r);name.title=name.textContent;value.textContent=fmt(r.damage);const ratio=total>0?r.damage/total*100:0;percent.textContent=ratio.toFixed(1)+'%';bar.style.width=ratio+'%';bar.style.background=gradient(r);bar.dataset.share=ratio;row.dataset.damage=r.damage;row.title=name.textContent+' · '+colors(r).map(([type])=>G.T(G.U.TYPE_NAME[type]||type)).join(' / ');
       if(r.kind==='pokemon'){const key=(r.spriteDex||r.dex)+':'+!!r.shiny;if(item.dex!==key){portrait.replaceChildren(G.UI.spriteCanvas(r.spriteDex||r.dex,48,48,{scale:3,hero:true,portrait:true,shiny:!!r.shiny,shadow:false}));item.dex=key;}portrait.setAttribute('aria-hidden','true');}
+      else if(r.kind==='status'){portrait.textContent=r.statusKind==='poison'?L('V','P','毒'):r.statusKind==='burn'?L('Q','B','灼'):L('E','S','异');portrait.style.background=gradient(r);portrait.setAttribute('aria-hidden','true');}
       else{portrait.textContent=r.type?.startsWith('trait:')?L('R','T','特'):L('V','B','羁');portrait.style.background=gradient(r);portrait.setAttribute('aria-hidden','true');}
       if(ids!==s.order)s.list.append(row);
     }
