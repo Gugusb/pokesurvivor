@@ -708,7 +708,7 @@ G.Game = (() => {
   // ---------------- teclado ----------------
 
   function handleKeys() {
-    if(G.Expedition?.phase==='battle-result'||G.Expedition?.phase==='battle-outro'||G.ExpeditionLootUI?.chestBusy)return;
+    if(G.Expedition?.phase==='battle-result'||G.Expedition?.phase==='battle-outro'||G.ExpeditionLootUI?.chestBusy||G.SquadUI?.previewOpen?.()||G.Expedition?.poolModalOpen?.())return;
     if(G.SquadUI?.isOpen()){if(G.Input.tap('keyt'))G.SquadUI.close();else if(G.Input.tap('escape'))G.SquadUI.back();return;}
     if(G.BackpackUI.isOpen()){if(G.Input.tap('keye')||G.Input.tap('escape'))toggleBackpack();return;}
     if(G.UI.isOpen('scr-specialization')){for(let i=0;i<3;i++)if(G.Input.tap('digit'+(i+1))||G.Input.tap('numpad'+(i+1)))G.SpecializationUI.pick(i);if(G.Input.tap('keyr'))G.SpecializationUI.reroll();return;}

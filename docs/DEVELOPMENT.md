@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.127 — 2026-12-07
+
+- **本局宝可梦筛选弹窗、商店卡片等高统一、商店点击查看详情与队伍已有标签闪烁**：
+  - **本局宝可梦按钮与多维筛选**（`js/systems/expedition.js`、`js/ui/squad-ui.js`、`js/game.js`、`css/expedition.css`）：在编队页面（`#squad-pool-btn`）与开局生成本局世代后的战前准备页（`#prep-pool-btn` / `#prep-footer-pool-btn`）均提供「本局宝可梦」入口，打开 `#expedition-pool-modal` 查看本局三世代池内所有「可招募」与「战斗遭遇」宝可梦；支持按 **属性（type）**、**标签（职业羁绊 `skill:*` 与蛋组 `egg:*`）**、**稀有度（1–5 品 quality）** 及关键词组合筛选与一键重置，且点击可招募卡片可直接查看完整宝可梦详情。
+  - **宝可梦商店卡片高度统一**（`js/systems/expedition.js`、`css/expedition.css`）：为商店每张 `.journey-product` 预留固定高度的 `.journey-card-status` 状态条（无论是否显示「队伍已有 / 可合成升星」），统一桌面/平板/手机端卡片高度与内部特性滚动区、标签区、招式行及底部按钮区排版，确保同屏 5 张卡片像素等高对齐。
+  - **商店卡片点击查看宝可梦详情**（`js/ui/squad-ui.js`、`js/systems/expedition.js`）：新增只读预览弹窗 `G.SquadUI.showCandidateDetail()`（`#squad-preview-dialog`，不影响 `Squad.roster`/`formation`/`unitPool`），在宝可梦商店点击任意宝可梦卡片（排除购买/招募券按钮）或键盘确认均可打开完整详情（立绘、品质倍率、标签、队员特性、预估属性及可交互招式详情），并统一 `Escape` 分层关闭顺序。
+  - **商店队伍已有标签闪烁**（`js/systems/expedition.js`、`css/expedition.css`）：`G.Expedition.tags(p, { highlightSquad: true })` 将属性、蛋组与职业标签拆分为独立徽章（`data-tag-kind="type|egg|skill"`），对比 `G.SquadBonds.count()`，凡已在当前出战队伍中存在的标签添加 `.journey-tag-match`（`data-squad-match="true"`）并播放金色呼吸闪烁动画（遵循 `prefers-reduced-motion`）。
+- **验证**：
+  - 单元测试：`node --test tools/test_pool_and_shop.cjs tools/test_battle_presentation.cjs`（4/4 通过）。
+  - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 隔离无头 Edge 端到端验证：实测开局生成世代后打开「本局宝可梦」弹窗并执行属性/标签/稀有度组合筛选、编队页面打开「本局宝可梦」弹窗、宝可梦商店 5 张卡片（含「队伍已有 / 可合成升星」及不同标签行数）`getBoundingClientRect().height` 完全一致、点击商店卡片弹出 `#squad-preview-dialog` 完整详情、与队伍已有标签匹配的 `.journey-tag-match` 徽章正确触发 `shopTagPulse` 闪烁且非匹配标签不闪烁，页面与脚本错误为 0。
+
 ### v0.43.0-alpha.126 — 2026-12-07
 
 - **潜能选择动效、全歼结算彩纸、战后慢动作与离场过渡、结算前开宝箱界面**：

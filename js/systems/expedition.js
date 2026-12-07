@@ -1,7 +1,7 @@
 /* Schedule-driven solo expedition. Account resources and expedition gold are separate. */
 G.Expedition = (() => {
   const R=G.ExpeditionRules;
-  let run=null,draft=null,offer=[],note='',busy=false,lastHud=0,battleResult=null,battleOutro=null,eventSelectTimer=null,eventSelectOverlay=null;
+  let run=null,draft=null,offer=[],note='',busy=false,lastHud=0,battleResult=null,battleOutro=null,eventSelectTimer=null,eventSelectOverlay=null,poolOverlay=null,poolReturnFocus=null,poolKeyHandler=null;
   const BATTLE_RESULT_MS=1500,EVENT_SELECT_MS=800,OUTRO_SLOWMO_S=1.5,OUTRO_DEPART_S=1.0,OUTRO_SPEED=0.5;
   const eventAccent=k=>({battle:'#67cfff',elite:'#c7a3ff',rift:'#ff70d9',shop:'#f6d584','item-shop':'#e6b3ee',peddler:'#f4b38e',training:'#bb9df0','pokemon-training':'#7fe7ff',wild:'#7ddeb4',rest:'#6df0c2',boss:'#ff7894',start:'#94e6d4'})[k]||'#67cfff';
   function clearEventSelect(){
@@ -119,15 +119,215 @@ G.Expedition = (() => {
     section.append(node('p','note',L('La selección de objetos se ajusta en la colección de paquetes.','Item availability is managed in the pack collection.','可在卡包收藏中调整已解锁道具的启用状态。')));
     return section;
   }
+  function buildPoolData(gens){
+    const pool=R.pool(gens);
+    const fallback=entries=>entries.length?entries:pool;
+    const foes=new Map();
+    for(const day of [1,5,9,13])for(const mon of fallback(R.encounterCandidates(pool,day,false)))foes.set(mon.dex,mon);
+    const bosses=fallback(R.encounterCandidates(pool,20,true));
+    const bossDex=new Set(bosses.map(mon=>mon.dex));
+    const recruitByLoot=new Set(R.shopFamilies([...foes.values()]).map(mon=>mon.dex));
+    const encounters=new Map([...foes,...bosses.map(mon=>[mon.dex,mon])]);
+    if(G.DEX_BY[493])encounters.set(493,G.DEX_BY[493]);
+    const enrich=(mon,isRecruit)=>{
+      const moveId=G.FIXED_SKILLS?.[mon.dex]||G.Moves.startFor(mon);
+      const move=G.Moves.BY_ID[moveId]||null;
+      const skillGroup=move?G.SquadBonds.group(move.kind):'';
+      const eggs=G.EGG_GROUPS?.[mon.dex]||[15];
+      const quality=G.ExpeditionQuality?.quality?G.ExpeditionQuality.quality(mon):1;
+      return {mon,dex:mon.dex,name:T(mon.name),types:mon.types||[],eggs,moveId,move,skillGroup,quality,isRecruit};
+    };
+    const recruit=R.shopFamilies(pool).sort((a,b)=>a.dex-b.dex).map(m=>enrich(m,true));
+    const enemy=[...encounters.values()].sort((a,b)=>a.dex-b.dex).map(m=>enrich(m,false));
+    return {gens,pool,foes,bossDex,recruitByLoot,sources:{recruit,enemy}};
+  }
+  function filterRunPool(gens,opts={}){
+    const data=buildPoolData(gens);
+    const mode=opts.mode==='enemy'?'enemy':'recruit';
+    const type=opts.type||'all',tag=opts.tag||'all',quality=opts.quality||'all',query=(opts.query||'').trim().toLowerCase();
+    return data.sources[mode].filter(entry=>{
+      if(type!=='all'&&!entry.types.includes(type))return false;
+      if(tag!=='all'){
+        if(tag.startsWith('skill:')){if(entry.skillGroup!==tag.slice(6))return false;}
+        else if(tag.startsWith('egg:')){if(!entry.eggs.includes(Number(tag.slice(4))))return false;}
+      }
+      if(quality!=='all'&&entry.quality!==Number(quality))return false;
+      if(query){
+        const typeNames=entry.types.map(t=>T(G.U.TYPE_NAME[t]||t));
+        const eggNames=entry.eggs.map(e=>G.ExpeditionTerms?.egg?G.ExpeditionTerms.egg(e):String(e));
+        const skillName=entry.move?T(entry.move.name):'';
+        const bondName=entry.skillGroup?G.SquadBonds.label(entry.skillGroup):'';
+        const hay=[entry.name,entry.mon.name,'#'+entry.dex,...typeNames,...eggNames,skillName,bondName];
+        if(!hay.some(v=>String(v||'').toLowerCase().includes(query)))return false;
+      }
+      return true;
+    });
+  }
+  const poolModalOpen=()=>!!poolOverlay&&poolOverlay.isConnected;
+  function closePoolModal(focus=true){
+    if(poolKeyHandler){removeEventListener('keydown',poolKeyHandler,true);poolKeyHandler=null;}
+    if(poolOverlay){poolOverlay.remove();poolOverlay=null;}
+    const rf=poolReturnFocus;poolReturnFocus=null;
+    if(focus&&rf?.isConnected)rf.focus({preventScroll:true});
+  }
+  function openPoolModal(gens,returnFocus=null){
+    gens=gens||run?.gens||draft?.gens;
+    if(!gens?.length)return false;
+    closePoolModal(false);
+    poolReturnFocus=returnFocus||document.activeElement;
+    const data=buildPoolData(gens);
+    let mode='recruit',typeFilter='all',tagFilter='all',qualityFilter='all',query='';
+    const overlay=node('div','pool-modal-overlay');overlay.id='expedition-pool-modal';
+    overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-labelledby','pool-modal-heading');overlay.setAttribute('translate','no');
+    const dialog=node('section','pool-modal-card');
+    const head=node('header','pool-modal-head');
+    const headLeft=node('div');
+    headLeft.append(node('small','journey-eyebrow',L('CATÁLOGO DE LA EXPEDICIÓN','EXPEDITION POOL','本局宝可梦图鉴')),node('h2','',L('Pokémon de esta partida','Pokémon in this run','本局宝可梦')));
+    headLeft.lastChild.id='pool-modal-heading';
+    const regions=node('div','journey-prep-regions pool-modal-regions');
+    for(const g of gens)regions.append(node('span','',T(genNames[g-1])));
+    headLeft.append(regions);
+    const closeBtn=button('×',()=>closePoolModal(),'btn small pool-modal-close');closeBtn.id='pool-modal-close';closeBtn.setAttribute('aria-label',L('Cerrar','Close','关闭'));
+    head.append(headLeft,closeBtn);
+
+    const tabs=node('div','pool-modal-tabs');
+    const tabRecruit=button(L('Reclutables','Recruitable','可招募')+' · '+data.sources.recruit.length,()=>{mode='recruit';rebuildFilterOptions();renderGrid();},'btn small pool-tab on');
+    tabRecruit.dataset.poolSource='recruit';
+    const tabEnemy=button(L('Encuentros','Encounters','战斗遭遇')+' · '+data.sources.enemy.length,()=>{mode='enemy';rebuildFilterOptions();renderGrid();},'btn small pool-tab');
+    tabEnemy.dataset.poolSource='enemy';
+    tabs.append(tabRecruit,tabEnemy);
+
+    const filters=node('div','pool-modal-filters');
+    const typeSel=node('select');typeSel.dataset.poolFilter='type';typeSel.setAttribute('aria-label',L('Filtrar por tipo','Filter by type','按属性筛选'));
+    const tagSel=node('select');tagSel.dataset.poolFilter='tag';tagSel.setAttribute('aria-label',L('Filtrar por etiqueta','Filter by tag','按标签筛选'));
+    const qualitySel=node('select');qualitySel.dataset.poolFilter='quality';qualitySel.setAttribute('aria-label',L('Filtrar por rareza','Filter by rarity','按稀有度筛选'));
+    const searchInput=node('input');searchInput.type='search';searchInput.dataset.poolFilter='query';
+    searchInput.placeholder=L('Nombre, #dex o movimiento','Name, #dex or move','搜索名称、编号或招式');
+    searchInput.setAttribute('aria-label',searchInput.placeholder);
+    const resetBtn=button(L('Limpiar','Reset','重置'),()=>{typeFilter='all';tagFilter='all';qualityFilter='all';query='';typeSel.value='all';tagSel.value='all';qualitySel.value='all';searchInput.value='';renderGrid();},'btn small pool-reset-btn');
+    filters.append(typeSel,tagSel,qualitySel,searchInput,resetBtn);
+
+    const summaryBar=node('div','pool-modal-summary');
+    const grid=node('div','pool-modal-grid');
+
+    function rebuildFilterOptions(){
+      tabRecruit.classList.toggle('on',mode==='recruit');
+      tabEnemy.classList.toggle('on',mode==='enemy');
+      const list=data.sources[mode];
+      const presentTypes=[...new Set(list.flatMap(e=>e.types))].sort((a,b)=>T(G.U.TYPE_NAME[a]||a).localeCompare(T(G.U.TYPE_NAME[b]||b)));
+      typeSel.replaceChildren(new Option(L('Todos los tipos','All types','全部属性'),'all'));
+      for(const t of presentTypes)typeSel.append(new Option(T(G.U.TYPE_NAME[t]||t),t));
+      if(![...typeSel.options].some(o=>o.value===typeFilter))typeFilter='all';
+      typeSel.value=typeFilter;
+
+      tagSel.replaceChildren(new Option(L('Todas las etiquetas','All tags','全部标签'),'all'));
+      const presentSkills=[...new Set(list.map(e=>e.skillGroup).filter(Boolean))];
+      if(presentSkills.length){
+        const grpSkill=document.createElement('optgroup');grpSkill.label=L('Vínculo de oficio','Class bond','职业羁绊');
+        for(const k of G.SquadBonds.KINDS.filter(k=>presentSkills.includes(k)))grpSkill.append(new Option(G.SquadBonds.label(k),'skill:'+k));
+        tagSel.append(grpSkill);
+      }
+      if(G.LeagueRank?.allows('eggTags')??true){
+        const presentEggs=[...new Set(list.flatMap(e=>e.eggs))].sort((a,b)=>a-b);
+        if(presentEggs.length){
+          const grpEgg=document.createElement('optgroup');grpEgg.label=L('Grupo huevo / Especie','Egg group','蛋组／种族');
+          for(const eg of presentEggs)grpEgg.append(new Option(G.ExpeditionTerms.egg(eg),'egg:'+eg));
+          tagSel.append(grpEgg);
+        }
+      }
+      if(![...tagSel.querySelectorAll('option')].some(o=>o.value===tagFilter))tagFilter='all';
+      tagSel.value=tagFilter;
+
+      qualitySel.replaceChildren(new Option(L('Todas las rarezas','All rarities','全部稀有度'),'all'));
+      const presentQualities=[...new Set(list.map(e=>e.quality))].sort((a,b)=>a-b);
+      for(const q of presentQualities){
+        const sample=list.find(e=>e.quality===q)?.mon;
+        const label=sample&&G.ExpeditionQuality?.label?G.ExpeditionQuality.label(sample):(G.I18n.lang==='zh'?q+'品':'Q'+q);
+        qualitySel.append(new Option(label,String(q)));
+      }
+      if(![...qualitySel.options].some(o=>o.value===qualityFilter))qualityFilter='all';
+      qualitySel.value=qualityFilter;
+    }
+
+    function renderGrid(){
+      const matched=filterRunPool(gens,{mode,type:typeFilter,tag:tagFilter,quality:qualityFilter,query});
+      const total=data.sources[mode].length;
+      const activeFilters=typeFilter!=='all'||tagFilter!=='all'||qualityFilter!=='all'||!!query.trim();
+      resetBtn.disabled=!activeFilters;
+      summaryBar.textContent=L(`Mostrando ${matched.length} de ${total} Pokémon`,`Showing ${matched.length} of ${total} Pokémon`,`共显示 ${matched.length} / ${total} 只宝可梦`)+(mode==='recruit'?L(' · Pulsa una ficha para ver detalles',' · Click a card to view details',' · 点击卡片查看详情'):'');
+      grid.replaceChildren();
+      if(!matched.length){
+        grid.append(node('p','pool-modal-empty',L('Ningún Pokémon coincide con los filtros actuales.','No Pokémon match the current filters.','没有符合当前筛选条件的宝可梦。')));
+        return;
+      }
+      for(const entry of matched){
+        const mon=entry.mon;
+        const card=node('article','pool-mon-card quality-'+entry.quality+(entry.isRecruit?' pool-mon-clickable':''));
+        card.dataset.poolDex=mon.dex;card.dataset.quality=entry.quality;
+        card.style.setProperty('--quality-color',G.ExpeditionQuality?.color?.(mon)||'#8ec5e8');
+        const glyph=G.UI.spriteCanvas(mon.dex,52,52,{portrait:true,hero:true,shadow:false});
+        glyph.setAttribute('aria-hidden','true');
+        const info=node('div','pool-mon-info');
+        const titleRow=node('div','pool-mon-title');
+        titleRow.append(node('h4','',entry.name),node('span','pool-mon-rarity',G.ExpeditionQuality?.label?G.ExpeditionQuality.label(mon):('Q'+entry.quality)));
+        info.append(titleRow);
+        const chips=node('div','pool-mon-chips');
+        for(const t of entry.types){const c=node('span','pool-chip pool-chip-type',T(G.U.TYPE_NAME[t]||t));chips.append(c);}
+        if(entry.skillGroup)chips.append(node('span','pool-chip pool-chip-skill',G.SquadBonds.label(entry.skillGroup)));
+        if(G.LeagueRank?.allows('eggTags')??true){for(const eg of entry.eggs)chips.append(node('span','pool-chip pool-chip-egg',G.ExpeditionTerms.egg(eg)));}
+        info.append(chips);
+        if(entry.isRecruit){
+          info.append(node('p','pool-mon-move',(entry.move?T(entry.move.name):'')+' · '+(data.recruitByLoot.has(mon.dex)?L('Tienda / botín','Shop / loot','商店／战后邀请'):L('Tienda','Shop','商店'))));
+          card.tabIndex=0;card.setAttribute('role','button');
+          const openDetail=()=>G.SquadUI?.showCandidateDetail?.({dex:mon.dex,rank:1,moveId:entry.moveId,label:L('Pokémon de esta partida','Run Pokémon pool','本局宝可梦'),returnFocus:card});
+          card.onclick=openDetail;
+          card.onkeydown=e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();openDetail();}};
+        }else{
+          const labels=[];
+          if(data.foes.has(mon.dex))labels.push(L('Oleadas','Waves','战斗波次'));
+          if(data.bossDex.has(mon.dex))labels.push('BOSS');
+          if(mon.dex===493)labels.push(L('Jefe cada 60 días','Every 60 days boss','每 60 天首领'));
+          info.append(node('p','pool-mon-move',labels.join(' · ')));
+        }
+        card.append(glyph,info);
+        grid.append(card);
+      }
+    }
+
+    typeSel.onchange=()=>{typeFilter=typeSel.value;renderGrid();};
+    tagSel.onchange=()=>{tagFilter=tagSel.value;renderGrid();};
+    qualitySel.onchange=()=>{qualityFilter=qualitySel.value;renderGrid();};
+    searchInput.oninput=()=>{query=searchInput.value;renderGrid();};
+
+    dialog.append(head,tabs,filters,summaryBar,grid);
+    overlay.append(dialog);
+    document.body.append(overlay);
+    poolOverlay=overlay;
+    overlay.onclick=e=>{if(e.target===overlay)closePoolModal();};
+    poolKeyHandler=e=>{
+      if(poolOverlay!==overlay)return;
+      if(G.SquadUI?.previewOpen?.())return;
+      if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();closePoolModal();}
+    };
+    addEventListener('keydown',poolKeyHandler,true);
+    rebuildFilterOptions();renderGrid();
+    closeBtn.focus({preventScroll:true});
+    return true;
+  }
   function prepCandidates(gens){
     const section=prepCard(L('Pokémon de esta expedición','Pokémon in this expedition','本局宝可梦候选'));
     if(!gens){
       section.append(node('p','note',L('Prepara la ruta para consultar sus regiones y Pokémon.','Prepare the route to review its regions and Pokémon.','生成本局路线后可查看地区和宝可梦候选。')));
       return section;
     }
+    const topBar=node('div','journey-prep-regions-bar');
     const regions=node('div','journey-prep-regions');
     for(const g of gens)regions.append(node('span','',T(genNames[g-1])));
-    section.append(regions);
+    const openFullBtn=button(L('Ver catálogo completo y filtros','Full pool & filters','本局宝可梦筛选'),()=>openPoolModal(gens,openFullBtn),'btn small prep-pool-btn');
+    openFullBtn.id='prep-pool-btn';openFullBtn.dataset.prepPoolBtn='true';
+    topBar.append(regions,openFullBtn);
+    section.append(topBar);
     const pool=R.pool(gens);
     const fallback=entries=>entries.length?entries:pool;
     const foes=new Map();
@@ -216,7 +416,11 @@ G.Expedition = (() => {
       const actions=node('div','journey-actions journey-prep-actions');
       actions.append(button('← '+L('Volver','Back','返回'),()=>{draft=null;G.MenuUI.open();},'btn small ghost'));
       if(!draft.gens)actions.append(button(L('Preparar ruta','Prepare route','生成本局世代'),()=>{draft.gens=R.generations(mon);render();},'btn gold prep-cta'));
-      else actions.append(button(L('¡En marcha!','Set out!','出发！'),async()=>{if(busy)return;if(G.ExpeditionSave?.hasSave&&!confirm(L('La nueva expedición reemplazará el archivo local. ¿Continuar?','A new expedition will replace the local checkpoint. Continue?','开始新远征会替换本机存档，是否继续？')))return;busy=true;try{if(G.DB.save.partner!==draft.dex)G.DB.save.partnerShiny=false;G.DB.save.partner=draft.dex;G.DB.commit();await G.Game.startRun(null,true);}finally{busy=false;}},'btn gold prep-cta'));
+      else{
+        const poolFooterBtn=button(L('Pokémon de esta partida','Run Pokémon pool','本局宝可梦'),()=>openPoolModal(draft.gens,poolFooterBtn),'btn small');
+        poolFooterBtn.id='prep-footer-pool-btn';
+        actions.append(poolFooterBtn,button(L('¡En marcha!','Set out!','出发！'),async()=>{if(busy)return;if(G.ExpeditionSave?.hasSave&&!confirm(L('La nueva expedición reemplazará el archivo local. ¿Continuar?','A new expedition will replace the local checkpoint. Continue?','开始新远征会替换本机存档，是否继续？')))return;busy=true;try{if(G.DB.save.partner!==draft.dex)G.DB.save.partnerShiny=false;G.DB.save.partner=draft.dex;G.DB.commit();await G.Game.startRun(null,true);}finally{busy=false;}},'btn gold prep-cta'));
+      }
       footer.append(summaryPill,actions);
       box.append(scrollBody,footer);G.UI.show('scr-journey');
     };render();
@@ -257,8 +461,26 @@ G.Expedition = (() => {
     G.UI.show('scr-journey');requestAnimationFrame(()=>{const c=grid.querySelector('.reachable');if(c)route.scrollTop=Math.max(0,c.offsetTop-grid.offsetTop-route.clientHeight/2+c.clientHeight/2);box.scrollTop=0;});
   }
   const skillNames={projectile:'Proyectil',melee:'Cuerpo a cuerpo',beam:'Rayo',orbit:'Órbita',chain:'Cadena',dash:'Embestida',meteor:'Meteoro',buff:'Atributos',boomerang:'Bumerán',nova:'Onda',aura:'Aura',mine:'Mina',turret:'Torreta',trail:'Rastro',cone:'Abanico'};
-  function tags(p){
+  function tags(p,opts={}){
     const t=G.Squad.tags(p),wrap=node('div','journey-tags');
+    if(opts.highlightSquad){
+      G.SquadBonds?.refresh?.();
+      wrap.classList.add('journey-tags-split');
+      const allowEggs=G.LeagueRank?.allows('eggTags')??true;
+      const chip=(kind,id,text,title,category)=>{
+        const s=node('span','',text);
+        s.title=title;s.dataset.tagKind=kind;s.dataset.tagId=String(id);
+        if((G.SquadBonds?.count?.(category,id)||0)>0){
+          s.classList.add('journey-tag-match');
+          s.dataset.squadMatch='true';
+        }
+        wrap.append(s);
+      };
+      for(const x of t.types)chip('type',x,T(G.U.TYPE_NAME[x]||x),L('Tipo','Type','属性'),'types');
+      if(allowEggs)for(const x of t.eggs)chip('egg',x,G.ExpeditionTerms.egg(x),L('Talento de especie','Species talent','种族天赋'),'eggs');
+      if(t.skill)chip('skill',t.skill,G.SquadBonds.label(t.skill),L('Vínculo de oficio','Class bond','职业羁绊'),'skill');
+      return wrap;
+    }
     const groups=[[L('Tipo','Type','属性'),t.types.map(x=>T(G.U.TYPE_NAME[x]||x))], [L('Talento de especie','Species talent','种族天赋'),t.eggs.map(x=>G.ExpeditionTerms.egg(x))], [L('Vínculo de oficio','Class bond','职业羁绊'),[G.SquadBonds.label(t.skill)]]];
     for(const [label,names]of groups.filter((_,i)=>i!==1||(G.LeagueRank?.allows('eggTags')??true))){const s=node('span','',names.join(' / '));s.title=label;wrap.append(s);}return wrap;
   }
@@ -390,11 +612,18 @@ G.Expedition = (() => {
     offer.forEach((o,i)=>{
       if(!o){goods.append(node('article','journey-product journey-empty',L('Reserva agotada','Pool exhausted','当前费用档位暂无可招募伙伴')));return;}
       const cost=G.HoennMarket?.price((G.TrainerTalents?.price(run,G.SquadTraits?.price(o.cost,o.kind)??o.cost)??o.cost),'mon')??o.cost;
-      const card=node('article','journey-product quality-'+(G.ExpeditionQuality?.quality(o.dex)||1));card.dataset.product=i;
+      const card=node('article','journey-product journey-product-clickable quality-'+(G.ExpeditionQuality?.quality(o.dex)||1));card.dataset.product=i;card.dataset.shopDex=o.dex;card.tabIndex=0;
       const need=(G.EconomyConfig?.compatibility?.mergeCopies||3)-1,family=G.MonProgression.rootFor(o.dex),owned=[run.captain,...G.Squad.roster].filter(p=>G.MonProgression.rootFor(p.dex)===family),merge=(o.rank||1)<(G.EconomyConfig?.compatibility?.maxRank||3)&&G.Squad.roster.filter(p=>G.MonProgression.rootFor(p.dex)===family&&p.rank===(o.rank||1)).length>=need;
-      if(!o.sold&&owned.length){card.classList.add('journey-owned');card.dataset.owned='true';card.dataset.merge=String(merge);card.append(node('strong','journey-owned-badge',merge?L('¡Ascenso disponible!','Ready to merge!','可合成升星'):L('Ya está en el equipo','Already in your squad','队伍已有')));}
+      const statusSlot=node('div','journey-card-status');
+      if(!o.sold&&owned.length){card.classList.add('journey-owned');card.dataset.owned='true';card.dataset.merge=String(merge);statusSlot.append(node('strong','journey-owned-badge',merge?L('¡Ascenso disponible!','Ready to merge!','可合成升星'):L('Ya está en el equipo','Already in your squad','队伍已有')));}
+      else statusSlot.setAttribute('aria-hidden','true');
+      card.append(statusSlot);
       const head=node('div','journey-product-head'),content=node('div','journey-product-art'),titleBox=node('div','journey-product-title');
-      {const mon=G.DEX_BY[o.dex],rank=o.rank||1,move=G.Moves.instance(o.moveId,[0,1,3,5][rank]);content.append(portrait(mon,100));titleBox.append(node('small','',L('Compañero','Companion','队员')+' · '+(G.ExpeditionQuality?.label(mon)||'')+' · '+'★'.repeat(rank)),node('h3','',T(mon.name)));head.append(content,titleBox);card.append(head);const dummy={mon,dex:mon.dex,rank,moves:[move]};if(G.SquadTraits&&(G.LeagueRank?.allows('traits')??true)){const trait=node('p','journey-shop-trait',G.SquadTraits.description(dummy));trait.setAttribute('translate','no');card.append(trait);}card.append(tags(dummy),node('p','journey-shop-move',T(move.name)+' · '+(move.evolved?L('Definitivo','Ultimate','超武'):'Lv.'+move.lvl)));}
+      {const mon=G.DEX_BY[o.dex],rank=o.rank||1,move=G.Moves.instance(o.moveId,[0,1,3,5][rank]);content.append(portrait(mon,100));titleBox.append(node('small','',L('Compañero','Companion','队员')+' · '+(G.ExpeditionQuality?.label(mon)||'')+' · '+'★'.repeat(rank)),node('h3','',T(mon.name)));head.append(content,titleBox);card.append(head);const dummy={mon,dex:mon.dex,rank,moves:[move]};if(G.SquadTraits&&(G.LeagueRank?.allows('traits')??true)){const trait=node('p','journey-shop-trait',G.SquadTraits.description(dummy));trait.setAttribute('translate','no');card.append(trait);}card.append(tags(dummy,{highlightSquad:true}),node('p','journey-shop-move',T(move.name)+' · '+(move.evolved?L('Definitivo','Ultimate','超武'):'Lv.'+move.lvl)));}
+      const openShopDetail=()=>G.SquadUI?.showCandidateDetail?.({dex:o.dex,rank:o.rank||1,moveId:o.moveId,label:L('Candidato de tienda','Shop candidate','商店候选'),highlightSquad:true,returnFocus:card});
+      card.onclick=e=>{if(e.target.closest('button,a'))return;openShopDetail();};
+      card.onkeydown=e=>{if(e.target!==card)return;if(e.code==='Enter'||e.code==='Space'){e.preventDefault();openShopDetail();}};
+      card.title=L('Pulsa la tarjeta para ver detalles','Click card to view Pokémon details','点击卡片查看宝可梦详情');
       const foot=node('div','journey-product-foot');
       const b=button(o.sold?L('Invitado / adquirido','Recruited / acquired','已邀请／购入'):cost+' '+L('oro','gold','金币'),()=>buy(i),'btn gold');b.dataset.buy=i;b.disabled=o.sold||!(G.HoennMarket?.canPay(cost,o.hoennToken)??run.gold>=cost);foot.append(node('small','',L('En reserva','In pool','池内剩余')+' '+run.unitPool.stock.get(G.MonProgression.rootFor(o.dex))),b);if(run.traitRecruitTickets>0){const t=button(L('Invitación dirigida','Directed recruit ticket','使用定向招募券')+' · '+run.traitRecruitTickets,()=>buy(i,true),'btn');t.dataset.recruitTicket=i;t.disabled=!!o.sold;foot.append(t);}card.append(foot);goods.append(card);
     });
@@ -735,7 +964,7 @@ G.Expedition = (() => {
     if(run.freeShopPending){run.freeShopPending=false;openShop(true);}else showRoute();G.ExpeditionSave?.auto();
   }
   function continueAfterVictory(){if(!run)return;run.cashout=false;G.Server?.heartbeat?.().catch(()=>{});if(run.freeShopPending){run.freeShopPending=false;openShop(true);}else showRoute();}
-  function reset(){G.TrainerTalentsUI?.reset();G.ExpeditionLootUI?.reset?.();clearBattleOutro();clearBattleResult();clearEventSelect();G.ExpeditionRecorder?.reset();G.ExpeditionDamage?.reset?.();run=null;G.Squad.reset();G.ExpeditionSave?.reset();$('journey-content')?.replaceChildren();$('squad-list')?.replaceChildren();const el=$('journey-status');if(el)el.hidden=true;const xp=$('expedition-progress-hud');if(xp)xp.hidden=true;}
+  function reset(){G.TrainerTalentsUI?.reset();G.ExpeditionLootUI?.reset?.();G.SquadUI?.closeCandidateDetail?.(false);closePoolModal(false);clearBattleOutro();clearBattleResult();clearEventSelect();G.ExpeditionRecorder?.reset();G.ExpeditionDamage?.reset?.();run=null;G.Squad.reset();G.ExpeditionSave?.reset();$('journey-content')?.replaceChildren();$('squad-list')?.replaceChildren();const el=$('journey-status');if(el)el.hidden=true;const xp=$('expedition-progress-hud');if(xp)xp.hidden=true;}
   function hud(){
     const xp=$('expedition-progress-hud');if(xp){const collapsed=isHudCollapsed();xp.hidden=run?.phase!=='combat'||G.Game.state!=='playing';xp.classList.toggle('collapsed',collapsed);if(!xp.hidden){const p=run.captain,key=[collapsed?1:0,run.trainerLevel,run.trainerXp,p.level,p.xp,p.xpNext,run.cycle,run.squadHp,run.squadShield,run.trainerTalents?.length,run.talentGifts?.length].join(':');if(xp.dataset.state!==key){xp.dataset.state=key;xp.replaceChildren(progressPanel());}}}
     const el=$('journey-status');if(!el)return;el.hidden=run?.phase!=='combat'||G.Game.state!=='playing';if(el.hidden||performance.now()-lastHud<150)return;lastHud=performance.now();
@@ -754,6 +983,6 @@ G.Expedition = (() => {
   }
   function restoreData(saved,goods){run=saved;G.LeaderAbilities?.restore?.();G.ExpeditionSupplies?.restore(run);run.leagueTier??=G.LeagueRank?.view(G.DB.save).tier||1;G.LeagueRank?.filterMap(run);if(!(G.LeagueRank?.allows('types',run)??true))run.bossEmblemChoices=null;if(!(G.LeagueRank?.allows(run.phase,run)??true)){run.phase='rest';run.eventKind='rest';}offer=goods||[];draft=null;note='';clearBattleOutro();clearBattleResult();}
   function restoreView(){G.Game.expeditionPause();if(run.phase==='training')G.ExpeditionTraining.open(run,()=>finishStage(),true);else if(run.phase==='pokemon-training')G.PokemonTraining.open(run,()=>{if(run.labChoice==='train'){run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();}else finishStage();});else if(run.phase==='rest')openRest();else refreshScreen();if(run.pendingTalentPicks?.length)G.TrainerTalentsUI.showPickModal(()=>restoreView());}
-  return {restoreData,restoreView,skillLabel:kind=>G.SquadBonds.label(kind),tags,talentText,progressPanel,refreshScreen,restChoice,recordPokemonXp,recordPickup,queueChestItem,resolveChestItem,bankGroundXp,takeStoredXp,showLoot,claimCompanion,setup,begin,reset,choose,pickEvent,EVENT_SELECT_MS,OUTRO_SLOWMO_S,OUTRO_DEPART_S,OUTRO_SPEED,buy,refreshShop,toggleShopLock,upgrade,tick,tickOutro,tickPresentation,enemyDepartProgress,allyTeleportProgress,killed,depart,continueAfterVictory,hud,summary,showRoute,
+  return {restoreData,restoreView,skillLabel:kind=>G.SquadBonds.label(kind),tags,talentText,progressPanel,refreshScreen,restChoice,recordPokemonXp,recordPickup,queueChestItem,resolveChestItem,bankGroundXp,takeStoredXp,showLoot,claimCompanion,setup,begin,reset,choose,pickEvent,EVENT_SELECT_MS,OUTRO_SLOWMO_S,OUTRO_DEPART_S,OUTRO_SPEED,openPoolModal,closePoolModal,poolModalOpen,filterRunPool,buy,refreshShop,toggleShopLock,upgrade,tick,tickOutro,tickPresentation,enemyDepartProgress,allyTeleportProgress,killed,depart,continueAfterVictory,hud,summary,showRoute,
     drawWarnings,drawEnemyPointers,requeueEnemy,get active(){return !!run;},get inCombat(){return run?.phase==='combat';},get inOutro(){return run?.phase==='battle-outro'&&!!battleOutro;},get outroStage(){return run?.phase==='battle-outro'&&battleOutro?battleOutro.stage:null;},get phase(){return run?.phase;},get run(){return run;},get offers(){return offer;}};
 })();

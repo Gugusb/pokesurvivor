@@ -3,7 +3,7 @@ G.SquadUI=(()=>{
   const $=id=>document.getElementById(id),T=s=>G.T(s),L=(es,en,zh)=>G.I18n.lang==='zh'?zh:G.I18n.lang==='en'?en:es;
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   let selected=null,editable=false,done=null,last=0,stats=[],moves=[],health=null,drag=null,bondMode='types',bondRevision=-1;
-  let rankQueue=[],rankTimer=0,rankOverlay=null,rankFocus=null,scrollState={board:0,warehouse:0};
+  let rankQueue=[],rankTimer=0,rankOverlay=null,rankFocus=null,scrollState={board:0,warehouse:0},previewOverlay=null,previewReturnFocus=null,previewKeyHandler=null;
   function rememberScroll(){const list=$('squad-list');if(!list)return;scrollState.board=list.querySelector('.squad-battle-scroll')?.scrollTop??scrollState.board;scrollState.warehouse=list.querySelector('.squad-warehouse-strip')?.scrollTop??scrollState.warehouse;}
   function clearRankUps(){clearTimeout(rankTimer);rankQueue=[];rankOverlay?.remove();rankOverlay=null;rankFocus=null;}
   function rankUp(before,after){rankQueue.push({before:{...before},after:{...after}});if(!rankOverlay)showNextRankUp();}
@@ -34,16 +34,29 @@ G.SquadUI=(()=>{
   function init(){const b=$('squad-open');b.innerHTML=G.Icons.html('friends',24)+'<kbd>T</kbd>';b.title=b.ariaLabel=L('Ver equipo','View squad','查看小队');b.onclick=()=>G.Game.toggleSquad();}
   function show(options={}){scrollState={board:0,warehouse:0};editable=!!options.editable;done=options.onClose||null;selected=null;render();G.UI.show('scr-squad');$('squad-close').focus();last=performance.now();}
   const detailsOpen=()=>!!$('squad-member-dialog')&&!$('squad-member-dialog').classList.contains('hidden');
+  const previewOpen=()=>!!previewOverlay&&previewOverlay.isConnected;
+  function closeCandidateDetail(focus=true){
+    if(previewKeyHandler){removeEventListener('keydown',previewKeyHandler,true);previewKeyHandler=null;}
+    if(previewOverlay){previewOverlay.remove();previewOverlay=null;}
+    const rf=previewReturnFocus;previewReturnFocus=null;
+    if(focus&&rf?.isConnected)rf.focus({preventScroll:true});
+  }
   function closeDetails(focus=true){if(!detailsOpen())return;$('squad-member-dialog').classList.add('hidden');if(focus&&selected)$('squad-list').querySelector('[data-squad-select="'+id(selected)+'"]')?.focus();}
-  function back(){if(detailsOpen())closeDetails();else close();}
-  function close(){if(!isOpen())return;drag?.destroy();drag=null;closeDetails(false);G.UI.hide('scr-squad');const cb=done;done=null;cb?.();}
+  function back(){if(previewOpen())closeCandidateDetail();else if(G.Expedition?.poolModalOpen?.())G.Expedition.closePoolModal();else if(detailsOpen())closeDetails();else close();}
+  function close(){if(!isOpen())return;drag?.destroy();drag=null;closeCandidateDetail(false);G.Expedition?.closePoolModal?.();closeDetails(false);G.UI.hide('scr-squad');const cb=done;done=null;cb?.();}
   function render(){
     rememberScroll();drag?.destroy();$('squad-member-dialog')?.remove();const root=$('squad-content');root.replaceChildren();
     const header=node('header','squad-header'),heading=node('div');heading.append(node('small','journey-eyebrow','TEAM FORMATION'),node('h2','',L('Formación del equipo','Squad formation','队伍组建')));
     const closeButton=button('←',close,'btn squad-back-btn');closeButton.id='squad-close';closeButton.setAttribute('aria-label',L('Volver','Back','返回'));
     const wallet=node('div','squad-wallet');wallet.append(node('span','',L('Oro','Gold','局内金币')+' '+G.Economy.formatGold(G.Expedition.run.gold)),node('span','',T('Gemas de habilidad')+' '+(G.DB.save.abilityGems||0)));header.append(closeButton,heading,wallet);root.append(header);
     root.append(G.Expedition.progressPanel());
-    const bar=node('div','squad-mode');bar.append(node('b','',(G.Squad.deployed().length+1)+' / '+G.Squad.capacity+' · '+L('Plazas','Squad limit','编队上限')),node('span','',canEdit()?L('Arrastra para organizar · toca para ver detalles','Drag to arrange · select for details','拖拽调整编队 · 点击查看详情'):L('Combate en pausa · consulta del equipo','Combat paused · squad inspection','战斗已暂停 · 查看小队')));root.append(bar);
+    const bar=node('div','squad-mode');bar.append(node('b','',(G.Squad.deployed().length+1)+' / '+G.Squad.capacity+' · '+L('Plazas','Squad limit','编队上限')));
+    if(G.Expedition?.openPoolModal&&G.Expedition.run?.gens?.length){
+      const poolBtn=button(L('Pokémon de esta partida','Run Pokémon pool','本局宝可梦'),()=>G.Expedition.openPoolModal(G.Expedition.run.gens,poolBtn),'btn small squad-pool-btn');
+      poolBtn.id='squad-pool-btn';poolBtn.dataset.squadPoolBtn='true';
+      bar.append(poolBtn);
+    }
+    bar.append(node('span','',canEdit()?L('Arrastra para organizar · toca para ver detalles','Drag to arrange · select for details','拖拽调整编队 · 点击查看详情'):L('Combate en pausa · consulta del equipo','Combat paused · squad inspection','战斗已暂停 · 查看小队')));root.append(bar);
     const list=node('div','squad-formation-surface');list.id='squad-list';root.append(list);renderList();
     drag=G.ReorderGrid.bind(list,{enabled:()=>canEdit()&&!detailsOpen(),onDrop:(key,drop)=>{
       const p=G.Squad.roster.find(p=>id(p)===key);if(!p||!canEdit())return;let changed=false;
@@ -204,11 +217,65 @@ G.SquadUI=(()=>{
     const rows=statRows(selected);for(const el of stats){const r=rows.find(r=>r.key===el.key);el.value.textContent=G.PlayerStats.fmt(r.total);el.battle.textContent=r.battle;}
     for(const el of moves){const p=G.MovePP.state(selected,el.m);el.pp.textContent=G.PlayerStats.fmt(p.current)+' / '+p.max+' PP';}
   }
+  function showCandidateDetail(opts={}){
+    const dex=Number(opts.dex);if(!dex||!G.DEX_BY?.[dex])return false;
+    closeCandidateDetail(false);
+    previewReturnFocus=opts.returnFocus||document.activeElement;
+    const rank=Math.max(1,Math.min(3,Number(opts.rank)||1));
+    const p=new G.Squad.Member(dex,rank,opts.moveId||null);
+    p.level=G.Expedition?.run?.captain?.level||1;
+    p.syncMaxHp?.(true);p.hp=p.maxHp;
+    const modal=node('div','squad-modal squad-preview-modal');modal.id='squad-preview-dialog';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label',T(p.mon.name)+' · '+L('Detalles','Details','宝可梦详情'));modal.setAttribute('translate','no');
+    const box=node('article','squad-detail');box.id='squad-preview-detail';
+    const closeBar=node('div','squad-detail-closebar'),dismiss=button('×',()=>closeCandidateDetail(),'btn small');dismiss.id='squad-preview-close';dismiss.setAttribute('aria-label',L('Cerrar detalles','Close details','关闭详情'));closeBar.append(dismiss);box.append(closeBar);
+    const hero=node('div','squad-hero');const art=portrait(p,144);if(G.ExpeditionQuality){art.style.border='3px solid '+G.ExpeditionQuality.color(p);art.style.borderRadius='14px';}hero.append(art);
+    const title=node('div');
+    title.append(node('small','squad-status',opts.label||L('Candidato','Candidate','宝可梦详情')),node('h3','',T(p.mon.name)),node('p','',L('Nivel','Level','等级')+' '+p.level+' · '+'★'.repeat(p.rank)),node('p','squad-health-value',Math.ceil(p.hp)+' / '+Math.ceil(p.maxHp)+' HP'));
+    hero.append(title);box.append(hero,G.Expedition.tags(p,opts.highlightSquad?{highlightSquad:true}:{}));
+    if(G.LeagueRank?.allows('traits')??true){
+      const talent=node('section','squad-talent');talent.append(node('h4','',L('Habilidad','Ability','特性')));
+      const text=node('p','',G.Expedition.talentText(p));text.setAttribute('translate','no');talent.append(text);
+      talent.append(node('small','',L('Activa mientras está vivo y en formación.','Active while alive and deployed.','仅上阵且存活时触发；候补和倒下者不触发。')));
+      box.append(talent);
+    }
+    if(G.ExpeditionQuality){const f=G.ExpeditionQuality.factors(p);box.append(node('p','squad-quality-factors',G.ExpeditionQuality.label(p)+' · '+L('Ataques','Attacks','双攻')+' ×'+f.ad+' · '+L('Vida','HP','生命')+' ×'+f.hp));}
+    if(G.SquadAssault?.controls(p))box.append(node('p','squad-assault-status',G.SquadAssault.label(p)+' · '+L('Busca a 4× alcance. Sin regeneración natural de PP fuera de la formación; vuelve y espera la recarga completa.','Searches at 4× attack reach. No natural PP regeneration away; returns and waits for full PP.','索敌距离为攻击距离4倍；离队期间停止自然回复PP，归队后充满再出击。')));
+    box.append(node('h4','squad-section-title',L('Atributos estimados','Estimated stats','当前属性')));
+    const table=node('div','squad-stats');for(const r of statRows(p)){const cell=node('div','squad-stat');cell.dataset.stat=r.key;cell.append(node('span','',T(r.name)),node('b','',G.PlayerStats.fmt(r.total)),node('small','',r.battle));table.append(cell);}box.append(table);
+    box.append(node('h4','squad-section-title',L('Movimientos (pulsa para ver detalles)','Moves (click for details)','招式（点击按钮查看基础与升级详情）')));
+    for(const m of p.moves){
+      const info=G.PlayerStats.move(p,m),ppState=G.MovePP?.state?.(p,m);
+      const card=node('button','squad-skill squad-skill-btn');card.type='button';card.dataset.skill=m.id;
+      const heading=node('div','squad-skill-heading'),pp=node('b','squad-pp',ppState?(G.PlayerStats.fmt(ppState.current)+' / '+ppState.max+' PP'):'');
+      const origin=node('span','skill-origin-pill '+(m.def?.innate?'is-innate':'is-public'),m.def?.innate?L('Innata','Innate','生得'):L('Pública','Public','公有'));
+      const leftHead=node('span','squad-skill-title-group');leftHead.append(origin,node('strong','',T(m.name)+' · '+(m.evolved?L('Definitivo','Ultimate','超武'):'Lv.'+m.lvl)));
+      heading.append(leftHead,pp);card.append(heading,node('p','',T(m.def.desc)));
+      const facts=node('p','squad-skill-facts'),power=m.kind==='buff'?T('Efecto de apoyo'):T('Multiplicador del movimiento')+' ×'+G.PlayerStats.fmt(info.power);
+      facts.textContent=T('Recarga')+' '+G.PlayerStats.fmt(info.cd)+' s · '+power;card.append(facts);
+      card.append(node('small','',L('Automático · agilidad y aguante al 50%','Automatic · 50% agility and stamina','自动释放 · 按50%敏捷和耐力结算')));
+      if(m.kind==='buff')card.append(node('p','',L('Apoya al usuario y a sus vecinos de formación al 30% del efecto original.','Supports the user and adjacent formation partners at 30% of the original effect.','增益自身与编队中前、后各一位队友，效果为原来的30%。')));
+      card.append(node('span','squad-skill-cta',L('Ver ficha y progresión ›','Inspect stats & upgrades ›','查看基础参数与升级成长 ›')));
+      card.onclick=()=>G.SkillDetail?.open(m,{owner:p,mount:modal,returnFocus:card});
+      box.append(card);
+    }
+    modal.append(box);document.body.append(modal);previewOverlay=modal;
+    modal.onclick=e=>{if(e.target===modal)closeCandidateDetail();};
+    previewKeyHandler=e=>{
+      if(previewOverlay!==modal)return;
+      if(e.code==='Escape'){
+        if(document.querySelector('.skill-detail-modal'))return;
+        e.preventDefault();e.stopImmediatePropagation();closeCandidateDetail();
+      }
+    };
+    addEventListener('keydown',previewKeyHandler,true);
+    dismiss.focus({preventScroll:true});
+    return true;
+  }
   function tick(){
     const launcher=$('squad-open');if(launcher)launcher.classList.toggle('hidden',!G.Expedition?.active||G.Game.state!=='playing');
     if(document.body?.classList?.contains('squad-drag-active'))return;
     if(isOpen()&&performance.now()-last>300){last=performance.now();if(G.SquadBonds&&bondRevision!==G.SquadBonds.revision)renderBonds();if(detailsOpen())refreshDetails();}
   }
   let resizeTimer=0;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(isOpen()&&!detailsOpen()&&!document.body.classList.contains('squad-drag-active'))render();},80);});
-  return {init,show,refresh:render,close,back,detailsOpen,closeDetails,isOpen,tick,statRows,rankUp,clearRankUps,get editable(){return canEdit();}};
+  return {init,show,refresh:render,close,back,detailsOpen,closeDetails,showCandidateDetail,closeCandidateDetail,previewOpen,isOpen,tick,statRows,rankUp,clearRankUps,get editable(){return canEdit();}};
 })();
