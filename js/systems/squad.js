@@ -28,10 +28,9 @@ G.Squad = (() => {
     bonus={};for(const p of (G.SquadTraits?[]:deployed())){const [key,value]=support[p.mon.types[0]]||support.normal;bonus[key]=(bonus[key]||0)+value*p.rank;}
     for(const p of [captain,...roster].filter(Boolean)){
       G.ExpeditionQuality?.sync(p);
-      const value=actors().includes(p)?(bonus.hp||0)*p.baseHp:0,delta=value-(p.squadHpBonus||0);
-      p.maxHp=Math.max(1,p.maxHp+delta);if(!p.dead)p.hp=Math.min(p.maxHp,Math.max(1,p.hp+delta));p.squadHpBonus=value;
+      p.syncMaxHp?.(true);
     }
-    for(const p of roster){G.SquadTraits?.assign(p);G.SquadTraits?.sync(p);}G.TrainerTalents?.sync();G.ExpeditionGrowth?.sync();for(const p of [captain,...roster].filter(Boolean))G.LeaderAbilities?.sync(p);
+    for(const p of roster){G.SquadTraits?.assign(p);G.SquadTraits?.sync(p);}G.TrainerTalents?.sync();G.ExpeditionGrowth?.sync();for(const p of [captain,...roster].filter(Boolean)){G.LeaderAbilities?.sync(p);p.syncMaxHp?.(true);}
   }
   class Member extends G.Player{
     constructor(dex,rank=1,moveId=null){
@@ -45,7 +44,6 @@ G.Squad = (() => {
     }
     get atk(){return super.atk*(G.ExpeditionQuality?.factors(this).ad||1);}
     get spa(){return super.spa*(G.ExpeditionQuality?.factors(this).ad||1);}
-    addMaxHp(amount){super.addMaxHp(amount*(G.ExpeditionQuality?.factors(this).hp||1)*(this.traitHpFactor||1));}
     isPrimaryMove(){return false;}
     staminaFor(m){return super.staminaFor(m)*(G.SquadBonds?.stamina(this,m)||1);}
     ppIntervalFor(m){return G.MonProgression.ppInterval(this.staminaFor(m));}
@@ -96,7 +94,7 @@ G.Squad = (() => {
     const oldDex=p.dex,dex=G.U.pick(choices),mon=G.DEX_BY[dex],fraction=p.hp/p.maxHp,iv=G.MonProgression.normalizeIV(G.DB.save?.owned?.[dex]?.iv),s=G.MonProgression.stats(dex,iv);
     p.mon=mon;p.dex=p.spriteDex=p.ivDex=dex;p.baseHp=s.hp;p.baseAtk=s.atk;p.baseSpa=s.spa;p.baseDefense=s.defense;p.baseSpDef=s.spdef;p.baseSpd=s.spd;p.baseAgility=s.agility;p.baseStamina=s.stamina;
     G.Moves.syncInnateForm?.(p,oldDex,dex);
-    p.leaderHpFactor=1;p.sinnohHpFactor=1;p.unovaHpFactor=1;p.hoennPaidHp=0;p.squadHpBonus=0;p.talentHpBonus=0;p.traitHpFactor=1;p.qualityHpFactor=p.isSquadMember?(G.ExpeditionQuality?.factors(p).hp||1):1;p.maxHp=s.hp*(1+p.statGrowth.hp)*p.qualityHpFactor;p.hp=p.dead?0:p.maxHp*fraction;p.anim=new G.Sprites.Animator(dex);p.r=G.Sprites.bodyRadius(dex);p.bodyH=G.Sprites.bodyHeight(dex);
+    p.leaderHpFactor=1;p.sinnohHpFactor=1;p.unovaHpFactor=1;p.hoennPaidHp=0;p.squadHpBonus=0;p.talentHpBonus=0;p.traitHpFactor=1;p.qualityHpFactor=p.isSquadMember?(G.ExpeditionQuality?.factors(p).hp||1):1;p._syncedMaxHp=p.maxHp;p.syncMaxHp?.(true);if(p.dead)p.hp=0;p.anim=new G.Sprites.Animator(dex);p.r=G.Sprites.bodyRadius(dex);p.bodyH=G.Sprites.bodyHeight(dex);
     if(!p.isSquadMember){p.monStage=dex;p.evolutionPath=G.MonProgression.pathFor(dex);p.ability=G.LeaderAbilities?.active()?null:G.Abilities.equipped(G.DB.save,dex)||null;G.Mega?.init(p,G.DB.save);}
     G.Sprites.preload([dex]);
   }

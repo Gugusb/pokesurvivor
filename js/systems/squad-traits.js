@@ -42,8 +42,7 @@ G.SquadTraits=(()=>{
  const crit=p=>flat(p,'crit');
  const visualScale=p=>1+live(p).all;
  function sync(p){
-  if(!p?.isSquadMember)return;assign(p);const next=factor(p,'hp'),old=p.traitHpFactor||1;
-  if(next!==old){const fraction=p.hp/p.maxHp;p.maxHp=Math.max(1,p.maxHp/old*next);p.hp=p.dead?0:p.maxHp*fraction;p.traitHpFactor=next;}
+  if(!p?.isSquadMember)return;assign(p);p.traitHpFactor=factor(p,'hp');p.syncMaxHp?.(true);
   const size=visualScale(p);p.r=G.Sprites.bodyRadius(p.spriteDex||p.dex)*size;p.bodyH=G.Sprites.bodyHeight(p.spriteDex||p.dex)*size;
  }
  function heal(p,n){if(!p||p.dead||p.hp<=0)return 0;const before=p.hp;p.heal(n);if(p.hp>before)G.FX.ring(p.x,p.y,6,p.r+20,'#8bf0be',.3,2);return Math.max(0,p.hp-before);}

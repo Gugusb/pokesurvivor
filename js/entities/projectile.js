@@ -69,7 +69,13 @@ G.Projectiles = (() => {
         continue;
       }
 
-      if (p.t >= p.life) { remove(p); continue; }
+      if (p.t >= p.life) {
+        if (p.mineCarrier && !p._minesDeployed) {
+          p._minesDeployed = true;
+          G.Combat?.deployMines?.(p.owner || player, p.mineMove || p.specMove, p.x, p.y, !!p.mineGhost);
+        }
+        remove(p); continue;
+      }
 
       // Bumerán: a los `boom` segundos se da la vuelta (y puede volver a
       // golpear a los mismos) y vuelve a su dueño; al llegar, desaparece.
@@ -124,7 +130,13 @@ G.Projectiles = (() => {
       }else{p.x += p.vx * dt;p.y += p.vy * dt;}
 
       // Fuera de la vista con margen generoso -> se descarta.
-      if (!p.bondOrbitShot && !p.recalling && !G.Camera.sees(p.x, p.y, 260)) { remove(p); continue; }
+      if (!p.bondOrbitShot && !p.recalling && !G.Camera.sees(p.x, p.y, 260)) {
+        if (p.mineCarrier && !p._minesDeployed) {
+          p._minesDeployed = true;
+          G.Combat?.deployMines?.(p.owner || player, p.mineMove || p.specMove, p.x, p.y, !!p.mineGhost);
+        }
+        remove(p); continue;
+      }
     }
   }
 

@@ -286,7 +286,7 @@ G.LeaderSinnoh=(()=>{
   for(const p of actors()){
    const b=q(p);if(p.dead)continue;const newSlow=p.slowT>0&&!b.hadSlow,newAttack=p.attackDebuffT>0&&!b.hadAttack;b.hadSlow=p.slowT>0;b.hadAttack=p.attackDebuffT>0;if(newSlow||newAttack){if(status(p,newSlow?'slow':'attack',null)===false){p.slowT=0;p.attackDebuffT=0;p.attackDebuff=0;}}
    if(a.ghostTrail&&p.walking&&proc(p,'movingTrail',.3)){u.trails||=[];u.trails.push({x:p.x,y:p.y,left:3});if(u.trails.length>24)u.trails.shift();}
-   const wanted=factor(p,'hp'),before=p.sinnohHpFactor||1;if(wanted!==before){const ratio=p.hp/p.maxHp;p.maxHp=p.maxHp/before*wanted;p.hp=p.maxHp*ratio;p.sinnohHpFactor=wanted;}
+   p.sinnohHpFactor=factor(p,'hp');p.syncMaxHp?.(true);
    if(a.pickup)p.leaderMagnet=a.pickup;
    if(a.rootRegen&&!captain().walking)heal(p,p.maxHp*a.rootRegen*dt);
    if(a.rainRegen&&wx()==='rain')heal(p,p.maxHp*a.rainRegen*dt);if(a.snowRegen&&wx()==='snow')heal(p,p.maxHp*a.snowRegen*dt);

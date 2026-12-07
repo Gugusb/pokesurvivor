@@ -1078,6 +1078,22 @@
     return m;
   }
 
+  // 路径与地雷基础平衡：
+  // - 路径（trail）：基础持续时间减少 50%（基础 PP 在 move-pp.js 降至 1）
+  // - 地雷（mine）：基础数量 +1、持续时间降至 4s、基础冷却增加 100%（×2；基础 PP 降至 2，2s 启动时间）
+  const TRAIL_MINE_BALANCE = Object.freeze({ trailDurMult: 0.5, mineCountAdd: 1, mineDur: 4, mineCdMult: 2 });
+  function applyTrailMineBalance(m) {
+    if (!m) return m;
+    if (m.kind === 'trail') {
+      m.dur = +(Math.max(0.2, (m.dur || 3) * TRAIL_MINE_BALANCE.trailDurMult)).toFixed(2);
+    } else if (m.kind === 'mine') {
+      m.count = Math.max(1, (m.count || 1) + TRAIL_MINE_BALANCE.mineCountAdd);
+      m.dur = TRAIL_MINE_BALANCE.mineDur;
+      if (Number.isFinite(m.cd)) m.cd = +(m.cd * TRAIL_MINE_BALANCE.mineCdMult).toFixed(3);
+    }
+    return m;
+  }
+
   // Cuerpo a cuerpo (12-10-2026): +20 % de daño y +25 % de alcance y de arco
   // (y -25 % de daño recibido mientras sea tu ataque activo, en player.js).
   // Pegaban bien, pero había que arriesgar mucho más que con los de distancia.
@@ -1096,6 +1112,7 @@
       m.dmg = Math.round(m.dmg * 1.2);
     }
     if (BLOOM_KINDS.has(m.kind)) applyBloomBalance(m);
+    applyTrailMineBalance(m);
   }
 
   // Pool de movimientos por tipo. El pool `normal` lo tienen todos.
@@ -1596,7 +1613,7 @@
   function registerInnate(entries) {
     for (const raw of entries) {
       if (!raw || !raw.id) continue;
-      const m = applyBloomBalance(Object.assign({}, raw, { innate: true }));
+      const m = applyTrailMineBalance(applyBloomBalance(Object.assign({}, raw, { innate: true })));
       const [m1, c1, c2] = m.prefs || [];
       m.ups = [
         combineInnateStep(m.kind, [m1]),
@@ -1680,5 +1697,5 @@
   const classLabel=m=>{const text=m.damageClass==='physical'?'Físico':m.damageClass==='special'?'Especial':'Estado';return G.T?G.T(text):text;};
   G.Moves = { ALL: RAW, PUBLIC: RAW, INNATE, INNATE_BY_ID, INNATE_DELTAS, BY_ID, POOL, poolFor,
               instance, levelUp, nextUpText, startFor, classLabel, EVO, NEED_NAME, evoInfo, evolve,
-              registerInnate, levelsFor, syncInnateForm, BLOOM_BALANCE };
+              registerInnate, levelsFor, syncInnateForm, BLOOM_BALANCE, TRAIL_MINE_BALANCE };
 })();

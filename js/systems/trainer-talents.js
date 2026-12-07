@@ -108,9 +108,12 @@ G.TrainerTalents=(()=>{
   if(e.grantMegaAccess)G.Mega?.grantRunAccess?.(s.captain);
   if(e.grantTypeMon)for(let i=0;i<(e.grantTypeMonCount||1);i++)grantType(s,e.grantTypeMon);sync(s);G.Squad.refresh();return true;
  }
+ function hpBonusPct(p,s=run()){
+  return represented(p)&&!p.isSquadMember?entries(s).reduce((n,t)=>n+Math.max(0,(t.def.effects.hpMult||1)-1),0):0;
+ }
  function sync(s=run()){
-  if(!s)return;const p=s.captain,hpBonus=entries(s).reduce((n,t)=>n+Math.max(0,(t.def.effects.hpMult||1)-1),0);
-  if(p){const bonus=p.baseHp*(1+p.statGrowth.hp)*hpBonus*(G.Mega?.active(p)?G.Mega.HP:1),delta=bonus-(p.talentHpBonus||0);if(delta){const fraction=p.hp/p.maxHp;p.maxHp=Math.max(1,p.maxHp+delta);p.hp=p.dead?0:p.maxHp*fraction;}p.talentHpBonus=bonus;}
+  if(!s)return;const p=s.captain;
+  if(p)p.syncMaxHp?.(true);
   const levels=sum('maxStarSkillLevelBonus',s);if(levels)for(const actor of G.Squad?.roster||[])if(actor.rank===3)for(const m of actor.moves)while((m.talentExtraLevels||0)<levels){const last=m.def.ups.at(-1);m.def={...m.def,maxLvl:m.def.maxLvl+1,ups:[...m.def.ups,last]};G.Moves.levelUp(m);m.talentExtraLevels=(m.talentExtraLevels||0)+1;}
  }
  function attackPct(p){return represented(p)?sum('atkPct'):0;}
@@ -193,5 +196,5 @@ G.TrainerTalents=(()=>{
  function rescueCaptain(p){return represented(p)&&!p.isSquadMember&&p.hp<=0&&rescue(run(),p);}
  function draw(ctx){for(const p of G.Squad?.actors?.()||[]){const s=shields.get(p);if(!s||s.hp<=0||run().elapsed>=s.until)continue;ctx.save();ctx.strokeStyle='#b6e9ff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y-p.bodyH*.4,p.r+9,p.bodyH*.6+8,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
  function tick(){const s=run();if(s)sync(s);}
- return {definition,choiceDefinition,permitted,catalogue,by,local,ensure,begin,onLevelUp,current,deal,eligible,canReroll,reroll,choose,entries,sum,has,maxHp,healSquad,receiveGifts,moveChoices,sync,attackPct,speedPct,cooldownSpeedBonus,cooldownFactor,rate,agilityExtra,hasLinkBuff,crit,outgoing,incoming,incomingReduction,gatherDelay,noPP,staminaBasePct,defFactor,visualScale,move,interestDivisor,maxInterest,refreshDiscount,price,shop,wage,investments,repayInvestments,battleReward,beginBattle,battleEnd,absorb,onCast,onKill,pulse,rescue,rescueCaptain,draw,tick};
+ return {definition,choiceDefinition,permitted,catalogue,by,local,ensure,begin,onLevelUp,current,deal,eligible,canReroll,reroll,choose,entries,sum,has,maxHp,hpBonusPct,healSquad,receiveGifts,moveChoices,sync,attackPct,speedPct,cooldownSpeedBonus,cooldownFactor,rate,agilityExtra,hasLinkBuff,crit,outgoing,incoming,incomingReduction,gatherDelay,noPP,staminaBasePct,defFactor,visualScale,move,interestDivisor,maxInterest,refreshDiscount,price,shop,wage,investments,repayInvestments,battleReward,beginBattle,battleEnd,absorb,onCast,onKill,pulse,rescue,rescueCaptain,draw,tick};
 })();

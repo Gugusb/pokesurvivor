@@ -94,8 +94,7 @@ G.LeaderAbilities=(()=>{
   return Math.max(.1,n);
  }
  function sync(p){
-  if(!p)return;const wanted=factor(p,'hp'),old=p.leaderHpFactor||1;
-  if(Math.abs(wanted-old)>1e-8){const fraction=p.maxHp>0?clamp(p.hp/p.maxHp,0,1):1;p.maxHp=Math.max(1,p.maxHp/old*wanted);p.hp=p.dead?0:p.maxHp*fraction;p.leaderHpFactor=wanted;}
+  if(!p)return;p.leaderHpFactor=factor(p,'hp');p.syncMaxHp?.(true);
   if(active()&&p===captain())p.ability=null;
  }
  function move(p,m){

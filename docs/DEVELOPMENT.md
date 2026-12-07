@@ -59,6 +59,14 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.124 — 2026-12-07
+
+- **最大生命乘区归并、路径削弱与地雷释放迭代**：
+  - **最大生命统一加算池**（`js/entities/player.js`、`js/systems/squad.js`、`js/systems/expedition-quality.js`、`js/systems/squad-traits.js`、`js/systems/trainer-talents.js`、`js/systems/type-bonds.js`、`js/systems/leader-abilities.js`、`js/systems/leader-hoenn.js`、`js/systems/leader-sinnoh.js`、`js/systems/leader-unova.js`、`js/systems/hoenn-market.js`、`js/systems/mega.js`、`js/systems/progression-mon.js`）：新增 `Player.maxHpParts()` 与 `Player.syncMaxHp(preserveRatio)`，将除队员品质星级（`quality`）和 Mega（`×1.5`）外的全部最大生命百分比增益（成长、旧小队、潜能 `hpMult`、队员特性、各世代队长特性）统一归入单一基础加算池，负向代价独立累乘，并消除各模块各自直接乘改 `maxHp` 造成的叠乘漂移。
+  - **路径技能削弱**（`js/systems/move-pp.js`、`js/data/moves.js`）：全部公共与生得路径（`trail`）技能基础 PP 降至 `1`（原 `2`），基础持续时间直接减少 `50%`。
+  - **地雷技能迭代**（`js/systems/move-pp.js`、`js/data/moves.js`、`js/entities/projectile.js`、`js/systems/combat.js`）：由脚下部署改为发射无伤害投射物（`mineCarrier`），命中敌人（零伤害不触发受击）或到达极限距离/墙体时在落点附近小范围随机部署对应数量地雷；部署后需 `2s` 启动（带启动进度环，启动前不可踩爆），基础 PP 降至 `2`（原 `5`），基础地雷数量 `+1`（`2 → 3`），持续时间降至 `4s`，基础冷却增加 `100%`（`×2`）。
+- **验证**：新增最大生命统一加算池、路径削弱、地雷投射物部署与 `2s` 启动单元测试；回归 `test_damage_buckets.cjs`、`test_squad_pp_schedule.cjs`、`test_battle_stats.cjs`、`test_area_balance.cjs`、`test_mega_system.cjs`、`test_pp_stats.cjs`、`test_abilities.cjs` 对应核心用例与 `test_server.cjs`；运行完整构建（`build.js`、`export_data.js`、`py -3.14 tools/make_seo_pages.py`）与无头 Edge 校验 `/` 与 `/dev.html`（0 报错）。
+
 ### v0.43.0-alpha.123 — 2026-12-05
 
 - **耐力、双防、移速、非区域技能范围、技能冷却速度与玩家受击减伤倍率重构**：

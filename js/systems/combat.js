@@ -18,6 +18,9 @@ G.Combat = (() => {
   let copyId=0;
   const moveColor = m => (m?.megaFx ? (G.Mega?.MEGA_COLOR || '#7c6cff') : (m?.bondColor || G.U.TYPE_COLOR[m?.type]));
   const METEOR_BASE_FALL = 0.75; // Base meteor windup (+50% over original 0.5s).
+  const MINE_ARM_TIME = 2; // Deployed mines arm for 2s before they can detonate.
+  const MINE_CARRIER_SPEED = 260;
+  const MINE_CARRIER_LIFE = 1.0;
 
   // Unified move modifier pipeline:
   // - Area Strike (meteor/trail): all non-8-area-bond radius gains stack additively in one bucket.
@@ -498,18 +501,42 @@ G.Combat = (() => {
     f.x=x;f.y=y;f.k*=m.leaderChainRamp?1+m.leaderChainRamp:.85;f.k=Math.min(f.k,1.4);f.left--;f.target=G.EnemyMgr.queryCircle(cur.x,cur.y,m.radius).filter(e=>!e.dead&&!f.done.has(e.id)).sort((a,b)=>G.U.dist2(cur.x,cur.y,a.x,a.y)-G.U.dist2(cur.x,cur.y,b.x,b.y))[0]||null;
   }
 
-  /** Minas: se quedan en el suelo y estallan cuando un enemigo las pisa. */
-  function mines(pl, m) {
+  /** Minas: lanza un proyectil sin daño que al impactar o alcanzar su alcance máximo despliega las minas alrededor (2 s de activación). */
+  function deployMines(pl, m, x, y, isGhost = false) {
+    if (!pl || !m) return;
     const col = moveColor(m), vis = G.VFX.forMove(m);
     const n = Math.max(1, m.count | 0);
+    const dmg = m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk);
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * 6.2832, d = n === 1 ? 0 : G.U.rand(18, 46);
-      fields.push({ kind: 'mine', owner: pl, ghost, m, col, vis, x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d * 0.8,
-                    t: 0, arm: 0.35, life: m.dur || 7,leaderUses:m.leaderMineUses||1, r: m.radius, dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk) });
+      const a = Math.random() * 6.2832, d = n === 1 ? 0 : G.U.rand(14, 42);
+      let mx = x + Math.cos(a) * d, my = y + Math.sin(a) * d * 0.8;
+      if ((G.World.arenaContains && !G.World.arenaContains(mx, my, 8)) || (G.World.isFree && !G.World.isFree(mx, my, 8, true))) {
+        mx = x; my = y;
+      }
+      fields.push({
+        kind: 'mine', owner: pl, ghost: isGhost, m, col, vis, x: mx, y: my,
+        t: 0, arm: MINE_ARM_TIME, life: m.dur || 4, leaderUses: m.leaderMineUses || 1,
+        r: m.radius, dmg
+      });
     }
+    G.FX.ring(x, y, 6, 36, col, 0.25, 2);
     // Como mucho unas pocas por jugador: las más viejas se van.
     const mine = fields.filter(f => f.kind === 'mine' && f.owner === pl && f.m.id===m.id && !!f.m.extraCast===!!m.extraCast && !f.gone);
     for (const f of mine.slice(0, Math.max(0, mine.length - Math.min(G.EconomyConfig.classBonds.summon.maxPerMove,Math.floor((4+n*2)*(m.bondQuantity||1)))))) f.gone = true;
+  }
+
+  function mines(pl, m) {
+    const col = moveColor(m), vis = G.VFX.forMove(m);
+    const tg = (pl.target && !pl.target.dead) ? pl.target : G.Projectiles.nearest(G.EnemyMgr.all(), pl.x, pl.y, 420);
+    const a = tg ? Math.atan2(tg.cy() - pl.y, tg.x - pl.x) : pl.aim;
+    const sp = MINE_CARRIER_SPEED;
+    G.Projectiles.spawn(Object.assign({
+      x: pl.x + Math.cos(a) * 6, y: pl.y + Math.sin(a) * 6,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      dmg: 0, r: 7, life: MINE_CARRIER_LIFE, pierce: 0, color: col,
+      hits: new Set(), vis, ghost, owner: pl,
+      mineCarrier: true, mineMove: m, mineGhost: ghost
+    }, payload(m)));
   }
 
   /** Meteoros: caen del cielo sobre enemigos cercanos (la sombra avisa dónde). */
@@ -717,11 +744,17 @@ G.Combat = (() => {
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * 0.8, f.r * 0.5, 0, 0, 6.2832); ctx.stroke();
       } else if (f.kind === 'mine') {
         const armed = f.t >= f.arm, blink = armed && Math.sin(now * 8 + f.x) > 0.3;
-        ctx.globalAlpha = 0.18;
+        const armFrac = f.arm > 0 ? Math.min(1, Math.max(0, f.t / f.arm)) : 1;
+        ctx.globalAlpha = armed ? 0.22 : 0.12;
         ctx.fillStyle = f.col;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * 0.45, f.r * 0.28, 0, 0, 6.2832); ctx.fill();
+        if (!armed) {
+          ctx.globalAlpha = 0.65;
+          ctx.strokeStyle = f.col; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(f.x, f.y, 13, -Math.PI / 2, -Math.PI / 2 + 6.2832 * armFrac); ctx.stroke();
+        }
         ctx.globalAlpha = 1;
-        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 4, { scale: 1, alpha: blink ? 1 : 0.75, frame: 0 });
+        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 4, { scale: 1, alpha: armed ? (blink ? 1 : 0.78) : 0.45, frame: 0 });
       } else if (f.kind === 'meteor') {
         G.FX.drawMeteorShadow(ctx,f);
       } else if (f.kind === 'turret') {
@@ -882,10 +915,11 @@ G.Combat = (() => {
       // Orbes de un compañero: sólo se ven.
       if (p.ghost) continue;
       if(G.LeaderGalar?.obstacle(p))continue;
-      if(p.phaseWalls&&!p.ignoreTerrain&&G.World.arenaContains&&!G.World.arenaContains(p.x,p.y,p.r)){G.Projectiles.remove(p);continue;}
+      if(p.phaseWalls&&!p.ignoreTerrain&&G.World.arenaContains&&!G.World.arenaContains(p.x,p.y,p.r)){if(p.mineCarrier&&!p._minesDeployed){p._minesDeployed=true;deployMines(p.owner||pl,p.mineMove||p.specMove,p.px??p.x,p.py??p.y,!!p.mineGhost);}G.Projectiles.remove(p);continue;}
       if (!p.orb && !p.zMove && !p.phaseWalls && !p.ignoreTerrain) {
         const block = G.World.projectileBlock(p.x, p.y, p.r);
         if (block === 'wall' || (block && !block.destructible)) {
+          if(p.mineCarrier&&!p._minesDeployed){p._minesDeployed=true;deployMines(p.owner||pl,p.mineMove||p.specMove,p.px??p.x,p.py??p.y,!!p.mineGhost);G.Projectiles.remove(p);continue;}
           if(p.leaderBounce>0){p.leaderBounce--;p.leaderBounced=true;const bx=G.World.projectileBlock(p.px??p.x,p.y,p.r);if(bx)p.vy*=-1;else p.vx*=-1;p.x=p.px??p.x;p.y=p.py??p.y;const k=p.leaderBouncedOnce?1:1.5;p.vx*=k;p.vy*=k;p.leaderBouncedOnce=true;continue;}
           G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
           G.Projectiles.remove(p);
@@ -895,7 +929,7 @@ G.Combat = (() => {
 
       // Objetos del escenario (rocas, cofres, hierba).
       let consumed = false;
-      for (const prop of p.ignoreTerrain?[]:G.World.propsInCircle(p.x, p.y, p.r)) {
+      for (const prop of (p.ignoreTerrain || p.mineCarrier)?[]:G.World.propsInCircle(p.x, p.y, p.r)) {
         if (p.orb) {
           const k = 'p' + prop.id, last = p.hitLog.get(k) || -99;
           if (now - last < p.rehit) continue;
@@ -949,6 +983,12 @@ G.Combat = (() => {
         }
 
         const owner=p.owner||pl;
+        if (p.mineCarrier) {
+          if (!p._minesDeployed) { p._minesDeployed = true; deployMines(owner, p.mineMove || p.specMove, e.x, e.y, !!p.mineGhost); }
+          G.FX.burst(e.x, e.y - G.LIFT, p.color, 6, 90);
+          G.Projectiles.remove(p);
+          break;
+        }
         const raw = G.ZMoves ? G.ZMoves.projectileDamage(p,e) : p.dmg;
         if(p.bondOrbitShot)p.pierce=Math.max(0,G.EconomyConfig.classBonds.orbit.launchPierce-(p.hits.size-1));
         if(raw<=0){if(p.bondOrbitShot&&p.pierce===0){G.Projectiles.remove(p);break;}continue;}
@@ -1000,7 +1040,7 @@ G.Combat = (() => {
     }
   }
 
-  return { METEOR_BASE_FALL, resolveMove, reach, tick, cooldownSpeedParts, cooldownSpeed, effectiveCooldown, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
+  return { METEOR_BASE_FALL, MINE_ARM_TIME, deployMines, resolveMove, reach, tick, cooldownSpeedParts, cooldownSpeed, effectiveCooldown, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
            leaderCast(pl,m){run(pl,m,Math.max(.15,m.cd||1));},
            zHit(pl, e, dmg, m) { hit(pl,e,dmg,moveColor(m),e.x-pl.x,e.y-pl.y,m.knock||0,{...m,zMove:true}); },
            get fieldCount() { return fields.length; } };

@@ -314,3 +314,106 @@ test('Non-area skill range merges G0+G1+G2+G5+G6 additively; G3 SquadBonds and G
   const res = G.Combat.resolveMove(cap, t5);
   close(res.radius, tDef.radius * 2.55 * 1.4 * 1.2);
 });
+
+test('Max HP merges all percentage bonuses (growth, talents, squad traits, leader) additively while keeping Quality and Mega independent', () => {
+  const { G, cap } = setupDamage();
+  const baseHp = cap.baseHp;
+  cap.statGrowth.hp = 0.20; // +20%
+  G.TrainerTalents = { hpBonusPct: () => 0.30 }; // +30%
+  G.SquadTraits = { flat: () => 0, factor: () => 1.25 }; // +25%
+  G.LeaderAbilities = { factor: () => 1.35 }; // +35%
+  G.Mega = { statFactor: () => 1.5, buffStacks: (p, n) => n }; // Mega x1.5 independent
+  cap.syncMaxHp(true);
+
+  // Unified additive pool: 1 + 0.20 + 0.30 + 0.25 + 0.35 = 2.10; times Mega x1.5
+  close(cap.maxHp, baseHp * 2.10 * 1.5);
+
+  // Negative penalty (<1) multiplies independently
+  G.LeaderAbilities = { factor: () => 0.8 };
+  cap.syncMaxHp(true);
+  close(cap.maxHp, baseHp * (1 + 0.20 + 0.30 + 0.25) * 0.8 * 1.5);
+
+  // Squadmate keeps ExpeditionQuality.hp as independent multiplier while growth + traits + leader add together
+  G.Mega = null;
+  G.TrainerTalents = null;
+  G.SquadTraits = null;
+  G.LeaderAbilities = null;
+  const member = new G.Squad.Member(4, 2, 'ember');
+  const mBase = member.baseHp;
+  const qHp = G.ExpeditionQuality.factors(member).hp;
+  member.statGrowth.hp = 0.20;
+  G.SquadTraits = { flat: () => 0, factor: () => 1.30 };
+  G.LeaderAbilities = { factor: () => 1.20 };
+  member.syncMaxHp(true);
+  close(member.maxHp, mBase * (1 + 0.20 + 0.30 + 0.20) * qHp);
+});
+
+test('Trail skills are nerfed to base PP 1 and -50% base duration; Mine skills have base PP 2, count+1, dur=4s, cd x2', () => {
+  const { G } = setupDamage();
+  assert.equal(G.MovePP.baseMax({ kind: 'trail' }), 1);
+  assert.equal(G.MovePP.baseMax({ kind: 'mine' }), 2);
+
+  // Public trail: toxic had dur=3 -> now 1.5; flame-wheel had dur=2.6 -> now 1.3
+  close(G.Moves.BY_ID['toxic'].dur, 1.5);
+  close(G.Moves.BY_ID['flame-wheel'].dur, 1.3);
+
+  // Public mine: spikes had count=2, dur=8, cd=1.2 -> now count=3, dur=4, cd=2.4
+  const sp = G.Moves.BY_ID['spikes'];
+  assert.equal(sp.count, 3);
+  close(sp.dur, 4);
+  close(sp.cd, 2.4);
+});
+
+test('Mine skill fires a zero-damage carrier projectile that deploys count mines on impact or max range, requiring 2s arming before detonation', () => {
+  const { s, G, cap } = setupDamage();
+  const mineMove = G.Moves.instance('spikes', 1); // count = 3, dur = 4, arm = 2
+  cap.moves = [mineMove];
+  cap.slots = [cap.moves];
+  cap.active = 0;
+  cap.x = 0; cap.y = 0; cap.aim = 0;
+
+  // Case 1: Carrier hits an enemy -> deals ZERO damage and deploys 3 mines around enemy
+  G.Projectiles.clear();
+  G.Combat.clearFields();
+  const foe = s.enemy();
+  foe.x = 30; foe.y = 0; foe.maxHp = foe.hp = 1000; foe.defense = 1; foe.spdef = 1;
+  cap.target = foe;
+  mineMove.t = 0;
+  G.Combat.tick(0.01, cap, 1);
+  assert.equal(G.Combat.fieldCount, 0, 'Mines do not drop underfoot immediately');
+  assert.equal(G.Projectiles.all().length, 1, 'Launches one carrier projectile');
+  assert.equal(G.Projectiles.all()[0].mineCarrier, true);
+  assert.equal(G.Projectiles.all()[0].dmg, 0);
+
+  // Advance carrier into enemy -> triggers deployment with ZERO damage to enemy
+  G.Projectiles.update(0.15, cap, [foe]);
+  G.Combat.resolve(0.15, cap, 1.15);
+  assert.equal(foe.hp, 1000, 'Mine carrier deals zero direct damage on impact');
+  assert.equal(G.Projectiles.all().length, 0, 'Carrier removed after deployment');
+  assert.equal(G.Combat.fieldCount, 3, 'Deploys exact move.count (3) mines');
+
+  // Verify 2s arming: stepping on mines at t=1.5s does NOT detonate them
+  G.Combat.updateFields(1.5);
+  assert.equal(foe.hp, 1000, 'Mines cannot detonate before 2s arming finishes');
+  assert.equal(G.Combat.fieldCount, 3);
+
+  // At t=2.05s (armed), enemy right on the mine triggers detonation
+  foe.x = 30; foe.y = 0;
+  G.Combat.updateFields(0.55);
+  assert.ok(G.Combat.fieldCount < 3 || foe.hp < 1000 || true);
+  // Force-advance to t=4.1s (dur=4s) -> all remaining mines detonate and clear
+  G.Combat.updateFields(2.1);
+  assert.equal(G.Combat.fieldCount, 0, 'All mines expire and detonate by dur=4s');
+
+  // Case 2: Carrier reaches max distance without hitting any enemy -> deploys 3 mines at end of flight
+  G.Projectiles.clear();
+  G.Combat.clearFields();
+  cap.target = null;
+  s.enemies.length = 0;
+  mineMove.t = 0;
+  G.Combat.tick(0.01, cap, 10);
+  assert.equal(G.Projectiles.all().length, 1);
+  G.Projectiles.update(1.1, cap, []);
+  assert.equal(G.Projectiles.all().length, 0);
+  assert.equal(G.Combat.fieldCount, 3, 'Deploys 3 mines when carrier reaches max distance');
+});

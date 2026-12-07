@@ -121,7 +121,7 @@ test('Bloom skills (nova and aura, both public and innate) apply +80% base coold
    close(def.dmg,raw.dmg*2.1);
   }else{
    nonBloomInnate++;
-   if(Number.isFinite(raw.cd))close(def.cd,raw.cd);
+   if(Number.isFinite(raw.cd))close(def.cd,raw.kind==='mine'?raw.cd*2:raw.cd);
    if(Number.isFinite(raw.dmg))close(def.dmg,raw.dmg);
   }
  }

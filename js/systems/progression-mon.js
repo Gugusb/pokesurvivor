@@ -90,7 +90,11 @@ G.MonProgression = (() => {
     const nextStats=stats(next,ivs);
     p.baseAtk=nextStats.atk;p.baseSpa=nextStats.spa;p.baseDefense=nextStats.defense;p.baseSpDef=nextStats.spdef;p.baseSpd=nextStats.spd;
     p.baseHp=nextStats.hp;p.baseAgility=nextStats.agility;p.baseStamina=nextStats.stamina;
-    p.maxHp=Math.max(1,nextStats.hp*(1+growthHp)+bonus);p.hp=Math.min(p.maxHp,p.maxHp*fraction);
+    if (typeof p.syncMaxHp === 'function' && (p._syncedMaxHp == null || Math.abs(p.maxHp - p._syncedMaxHp) <= 1e-4)) {
+      p.syncMaxHp(true);
+    } else {
+      p.maxHp=Math.max(1,nextStats.hp*(1+growthHp)+bonus);p.hp=Math.min(p.maxHp,p.maxHp*fraction);
+    }
     p.anim=new G.Sprites.Animator(next,1,p.shiny);p.anim.dir=dir;
     p.r=G.Sprites.bodyRadius(next);p.bodyH=G.Sprites.bodyHeight(next);G.Sprites.preload([next],8000,p.shiny);
     p.ability=G.Abilities?.equipped(G.DB.save,next) || null;

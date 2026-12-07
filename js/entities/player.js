@@ -40,7 +40,10 @@ G.Player = class Player {
     this.baseAgility = (G.MonProgression?.agilityBase(mon) || 80) * ivm[6];
     this.baseStamina = (G.MonProgression?.staminaBase(mon) || 80) * ivm[7];
     this.maxPpBonus = perks.maxPpBonus || 0; this.ppRetention=perks.ppRetention||0; this.tempPP = 0; this.ppPotionReady=0;
-    this.maxHp = this.baseHp * (1+this.statGrowth.hp) + (perks.hp || 0);
+    this.flatHpBonus = perks.hp || 0;
+    this.hoennPaidHp = 0;
+    this.maxHp = this.baseHp * (1 + this.statGrowth.hp) + this.flatHpBonus;
+    this._syncedMaxHp = this.maxHp;
     this.hp = this.maxHp;
     this.baseSpd = mon.spd * ivm[2];
     this.baseAtk = mon.atk * ivm[1];
@@ -190,9 +193,54 @@ G.Player = class Player {
   staminaFor(m) { return this.stamina*(this.isPrimaryMove(m)?1:.5); }
   agilityCooldownFor(m) { return G.MonProgression?G.MonProgression.cooldownFactor(this.agilityFor(m)):this.agilityCooldown; }
   ppIntervalFor(m,primary=this.isPrimaryMove(m)) { return G.MonProgression?G.MonProgression.ppInterval(this.stamina*(primary?1:.5)):this.ppInterval; }
+  maxHpParts() {
+    const base = this.baseHp
+      + (G.TypeBonds?.baseBonus(this, 'hp') || 0)
+      + (G.SquadTraits?.flat(this, 'hp') || 0);
+    let add = (this.statGrowth.hp || 0)
+      + (G.Squad?.growth(this, 'hp') || 0)
+      + (G.TrainerTalents?.hpBonusPct?.(this) || 0);
+    let penalty = 1;
+    const merge = f => {
+      if (!Number.isFinite(f)) return;
+      if (f <= 0) { penalty = 0; return; }
+      if (f >= 1) add += (f - 1);
+      else penalty *= f;
+    };
+    merge(G.SquadTraits?.factor(this, 'hp') || 1);
+    merge(G.LeaderAbilities?.factor(this, 'hp') || 1);
+    const quality = this.isSquadMember ? (G.ExpeditionQuality?.factors(this).hp || 1) : 1;
+    const mega = G.Mega?.statFactor?.(this, 'hp') || 1;
+    const flat = (this.flatHpBonus || 0) + (this.hoennPaidHp || 0);
+    const total = Math.max(1, (base * Math.max(0.1, 1 + add) * penalty + flat) * quality * mega);
+    return { base, add, penalty, flat, quality, mega, total };
+  }
+  syncMaxHp(preserveRatio = true) {
+    if (this._syncedMaxHp != null && Math.abs(this.maxHp - this._syncedMaxHp) > 1e-4) return this.maxHp;
+    const next = this.maxHpParts().total;
+    if (Math.abs(next - this.maxHp) > 1e-8) {
+      if (preserveRatio) {
+        const ratio = this.maxHp > 0 ? Math.max(0, Math.min(1, this.hp / this.maxHp)) : 1;
+        this.maxHp = next;
+        this.hp = this.dead ? 0 : Math.min(this.maxHp, this.maxHp * ratio);
+      } else {
+        const delta = next - this.maxHp;
+        this.maxHp = next;
+        if (!this.dead) this.hp = Math.min(this.maxHp, Math.max(1, this.hp + delta));
+      }
+    }
+    this._syncedMaxHp = this.maxHp;
+    return this.maxHp;
+  }
   growStat(key, fraction) {
     this.statGrowth[key]=(this.statGrowth[key]||0)+fraction;
-    if(key==='hp')this.addMaxHp(this.baseHp*fraction);
+    if (key === 'hp') {
+      if (this._syncedMaxHp != null && Math.abs(this.maxHp - this._syncedMaxHp) > 1e-4) {
+        this.addMaxHp(this.baseHp * fraction);
+      } else {
+        this.syncMaxHp(false);
+      }
+    }
   }
   attackFor(move) {
     return move?.damageClass === 'special'
@@ -499,7 +547,18 @@ G.Player = class Player {
     this.attackDebuffT = Math.max(this.attackDebuffT, duration); return true;
   }
 
-  addMaxHp(amount) { amount *= G.Mega && G.Mega.active(this) ? G.Mega.HP : 1; this.maxHp += amount; this.hp += amount; }
+  addMaxHp(amount) {
+    if (this._syncedMaxHp != null && Math.abs(this.maxHp - this._syncedMaxHp) > 1e-4) {
+      const q = this.isSquadMember ? (G.ExpeditionQuality?.factors(this).hp || 1) : 1;
+      const m = G.Mega && G.Mega.active(this) ? G.Mega.HP : 1;
+      const delta = amount * q * m;
+      this.maxHp = Math.max(1, this.maxHp + delta);
+      if (!this.dead) this.hp = Math.min(this.maxHp, Math.max(1, this.hp + delta));
+      return;
+    }
+    this.flatHpBonus = (this.flatHpBonus || 0) + amount;
+    this.syncMaxHp(false);
+  }
 
   /** Devuelve cuántos niveles ha subido (pueden ser varios de golpe). */
   gainXp(amount) {

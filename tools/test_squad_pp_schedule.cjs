@@ -49,8 +49,8 @@ test('all 15 skill kinds use the updated per-kind base max PP table', () => {
     melee: 15, dash: 10, buff: 10,
     projectile: 24, cone: 5, boomerang: 12,
     beam: 5, chain: 12, aura: 12,
-    nova: 3, meteor: 3, trail: 2,
-    orbit: 16, mine: 5, turret: 3
+    nova: 3, meteor: 3, trail: 1,
+    orbit: 16, mine: 2, turret: 3
   };
   for (const [kind, cap] of Object.entries(expected)) {
     assert.equal(G.MovePP.baseMax({ kind }), cap, `kind ${kind} baseMax`);

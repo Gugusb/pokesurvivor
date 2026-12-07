@@ -37,13 +37,13 @@ G.TypeBonds=(()=>{
     const cap=captain();if(!cap)return;
     const sums=bug.ascended?bug.inherited:rawBugStats(),factor=bug.ascended?value('bug','inherit'):bug.stacks*value('bug','cluster');
     bug.bonus=Object.fromEntries(Object.entries(sums).map(([k,v])=>[k,v*factor]));
-    const amount=(bug.bonus.hp||0)*(1+(cap.statGrowth.hp||0)+(G.Squad.growth(cap,'hp')||0))*(G.Mega?.active(cap)?G.Mega.HP:1);
-    if(hpOwner&&hpOwner!==cap){hpOwner.maxHp=Math.max(1,hpOwner.maxHp-hpAdded);hpOwner.hp=Math.min(hpOwner.hp,hpOwner.maxHp);hpAdded=0;}
-    hpOwner=cap;const delta=amount-hpAdded;cap.maxHp=Math.max(1,cap.maxHp+delta);if(!cap.dead)cap.hp=Math.min(cap.maxHp,Math.max(1,cap.hp+delta));hpAdded=amount;
+    if(hpOwner&&hpOwner!==cap)hpOwner.syncMaxHp?.(true);
+    hpOwner=cap;hpAdded=bug.bonus.hp||0;cap.syncMaxHp?.(true);
   }
   function reset(){
-    if(hpOwner){hpOwner.maxHp=Math.max(1,hpOwner.maxHp-hpAdded);if(!hpOwner.dead)hpOwner.hp=Math.min(hpOwner.maxHp,Math.max(1,hpOwner.hp-hpAdded));}
+    const prev=hpOwner;
     time=0;nextCast=1;fields=[];pulses=[];lastImpact=-1;lastByType=new Map();earth=earthTime=windTime=dragonKills=psychicUntil=psychicCdUntil=rockUntil=rockStacks=0;records=new WeakMap();bug={stacks:0,ascended:false,bonus:{},inherited:{}};hpOwner=null;hpAdded=0;
+    if(prev)prev.syncMaxHp?.(true);
   }
   function beginStage(){
     fields=[];pulses=[];lastImpact=-1;lastByType=new Map();earth=earthTime=windTime=dragonKills=psychicUntil=psychicCdUntil=rockUntil=rockStacks=0;records=new WeakMap();bug={stacks:0,ascended:false,bonus:{},inherited:{}};syncStats();

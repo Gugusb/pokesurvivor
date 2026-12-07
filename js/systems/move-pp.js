@@ -6,8 +6,8 @@ G.MovePP = (() => {
     melee:15, dash:10, buff:10,
     projectile:24, cone:5, boomerang:12,
     beam:5, chain:12, aura:12,
-    nova:3, meteor:3, trail:2,
-    orbit:16, mine:5, turret:3
+    nova:3, meteor:3, trail:1,
+    orbit:16, mine:2, turret:3
   });
   const baseMax=m=>BASE_MAX[m?.kind]??15;
   const max=(p,m)=>Math.max(1,Math.floor((baseMax(m)+Math.max(0,p.maxPpBonus||0))*(G.Specialization?.stats(m).maxPP||1)));

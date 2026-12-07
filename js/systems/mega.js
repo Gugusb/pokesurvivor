@@ -182,9 +182,13 @@ G.Mega = (() => {
 
   function finish(p, silent = false) {
     if (!active(p)) return;
-    p.maxHp /= HP;
-    p.hp = Math.min(p.maxHp, p.hp / HP);
     p.megaState.left = 0;
+    if (typeof p.syncMaxHp === 'function' && (p._syncedMaxHp == null || Math.abs(p.maxHp - p._syncedMaxHp) <= 1e-4)) {
+      p.syncMaxHp(true);
+    } else {
+      p.maxHp /= HP;
+      p.hp = Math.min(p.maxHp, p.hp / HP);
+    }
     setVisual(p, null);
     if (!silent && !p.dead && G.Game?.state === 'playing') {
       repel(p, true);
@@ -228,8 +232,12 @@ G.Mega = (() => {
     if (G.MegaPreview && p.megaForm) G.MegaPreview.restore(p);
     s.energy = 0;
     s.left = DURATION;
-    p.maxHp *= HP;
-    p.hp *= HP;
+    if (typeof p.syncMaxHp === 'function' && (p._syncedMaxHp == null || Math.abs(p.maxHp - p._syncedMaxHp) <= 1e-4)) {
+      p.syncMaxHp(true);
+    } else {
+      p.maxHp *= HP;
+      p.hp *= HP;
+    }
     setVisual(p, s.id);
     repel(p, false);
     G.Audio?.sfx?.('evolve');

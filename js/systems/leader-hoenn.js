@@ -280,7 +280,7 @@ G.LeaderHoenn=(()=>{
  function tick(dt){if(!active()||G.Expedition.run.phase!=='combat'||!(dt>0))return;const a=f(),u=s();u.pulse=(u.pulse||0)+dt;G.HoennMarket?.applyHp();
   if(a.delta&&G.Weather.hasWeather?.())G.Weather.clear();
   for(const p of actors()){const b=q(p);if(p.dead)continue;if(a.pickup)p.leaderMagnet=a.pickup;if(a.largeBody&&!b.bodySet){p.r*=a.largeBody;b.bodySet=true;}
-   {const wanted=factor(p,'hp'),old=p.hoennHpFactor||1;if(wanted!==old){const frac=p.hp/p.maxHp;p.maxHp=p.maxHp/old*wanted;p.hp=p.maxHp*frac;p.hoennHpFactor=wanted;}}
+   {p.hoennHpFactor=factor(p,'hp');p.syncMaxHp?.(true);}
    if(a.phase){if(G.World.arenaContains?.(p.x,p.y,p.r)===false&&b.safe){p.x=b.safe.x;p.y=b.safe.y;}else b.safe={x:p.x,y:p.y};}
    if(a.rainHeal&&wx()==='rain')heal(p,p.maxHp*a.rainHeal*dt);if(a.snowHeal&&wx()==='snow')heal(p,p.maxHp*a.snowHeal*dt);
    if(a.rooting&&!captain().walking)heal(p,p.maxHp*.02*dt);if(a.stationaryHeal&&own(p).stationary>.2)heal(p,p.maxHp*a.stationaryHeal*dt);
