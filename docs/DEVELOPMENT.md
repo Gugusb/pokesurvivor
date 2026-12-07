@@ -99,7 +99,6 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：
   - 单元测试：`node --test tools/test_damage_buckets.cjs tools/test_unique_items.cjs tools/test_area_balance.cjs` 全部通过（24/24），覆盖中毒 200% 上限、梦魇对 BOSS 200% 上限、伤害统计异常状态独立归栏、`dur` 基础加算与固定秒数兼容、路径取消首跳双计及路径/地雷基础 PP=2。
   - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
-  - 隔离无头 Edge 验证：分别加载正式构建页 `/` 与调试源码页 `/dev.html`，核对新星/光环基础参数与 PP=5、绽放羁绊三语说明、43 个新星与 36 个光环生得技能注册完整，并在真实 Canvas 2D 渲染 `bloomBurst` / `bloomArc` 帧循环无页面/脚本异常。
 
 ### v0.43.0-alpha.128 — 2026-12-07
 
@@ -111,7 +110,6 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：
   - 单元测试：`node --test tools/test_vfx_settings.cjs tools/test_pool_and_shop.cjs tools/test_battle_presentation.cjs` 全部通过（8/8）。
   - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
-  - 隔离无头 Edge 验证：分别加载正式构建页 `/` 与调试源码页 `/dev.html`，核对新星/光环基础参数与 PP=5、绽放羁绊三语说明、43 个新星与 36 个光环生得技能注册完整，并在真实 Canvas 2D 渲染 `bloomBurst` / `bloomArc` 帧循环无页面/脚本异常。
   - 隔离无头 Edge 验证：打开「设置 → 画面」核对三项特效开关的简体中文标题、默认状态（`koFx=true`、`dimSkillFx=false`、`reduceEnvFx=false`）、点击切换后的即时状态与刷新持久化，以及正式构建页 `/` 无控制台/页面报错。
 
 ### v0.43.0-alpha.127 — 2026-12-07
@@ -124,7 +122,6 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：
   - 单元测试：`node --test tools/test_pool_and_shop.cjs tools/test_battle_presentation.cjs`（4/4 通过）。
   - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
-  - 隔离无头 Edge 验证：分别加载正式构建页 `/` 与调试源码页 `/dev.html`，核对新星/光环基础参数与 PP=5、绽放羁绊三语说明、43 个新星与 36 个光环生得技能注册完整，并在真实 Canvas 2D 渲染 `bloomBurst` / `bloomArc` 帧循环无页面/脚本异常。
   - 隔离无头 Edge 端到端验证：实测开局生成世代后打开「本局宝可梦」弹窗并执行属性/标签/稀有度组合筛选、编队页面打开「本局宝可梦」弹窗、宝可梦商店 5 张卡片（含「队伍已有 / 可合成升星」及不同标签行数）`getBoundingClientRect().height` 完全一致、点击商店卡片弹出 `#squad-preview-dialog` 完整详情、与队伍已有标签匹配的 `.journey-tag-match` 徽章正确触发 `shopTagPulse` 闪烁且非匹配标签不闪烁，页面与脚本错误为 0。
 
 ### v0.43.0-alpha.126 — 2026-12-07
@@ -137,7 +134,6 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：
   - 单元测试：`node --test tools/test_battle_presentation.cjs`（2/2 通过）、`node --test tools/test_damage_buckets.cjs tools/test_unique_items.cjs tools/test_expedition_supplies.cjs tools/test_server.cjs` 全部通过；`tools/test_battle_result.cjs` 适配新 `battle-outro` 流程后 9/10 通过（仅余既有 `restChoice` 基础训练家经验断言基线差异）。
   - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
-  - 隔离无头 Edge 验证：分别加载正式构建页 `/` 与调试源码页 `/dev.html`，核对新星/光环基础参数与 PP=5、绽放羁绊三语说明、43 个新星与 36 个光环生得技能注册完整，并在真实 Canvas 2D 渲染 `bloomBurst` / `bloomArc` 帧循环无页面/脚本异常。
   - 隔离无头 Edge 端到端验证（`http://127.0.0.1:8000/dev.html` 与 `http://127.0.0.1:8000/`）：实测潜能入场与点击选择动画状态、3× 倍速下战后 1.5s 固定 0.5× 慢放免伤/零收益与 1.0s 离场进度、开宝箱界面逐一接收与遗弃、结算页特殊战利品 `.loot-item-flash` 依次闪光及全歼彩纸 `<canvas id="expedition-confetti">` 渲染，页面与控制台错误为 0。
 
 ### v0.43.0-alpha.125 — 2026-12-07
