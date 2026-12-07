@@ -457,6 +457,7 @@ G.Player = class Player {
    */
   hurt(amount, type = null, pure = false, source = { kind: 'environment' }) {
     if (this.dead || !(amount > 0)) return false;
+    if (G.Expedition?.inOutro) return false;
     if (G.ZMoves && G.ZMoves.immune(this)) return false;
     if (G.Dev && G.Dev.invincible) return false;
     if (type === 'electric' && G.Abilities.has(this, 'voltabsorb')) { this.heal(this.maxHp * 0.25); return false; }
@@ -753,6 +754,61 @@ G.Player = class Player {
   }
 
   draw(ctx) {
+    const tp = G.Expedition?.allyTeleportProgress?.() || 0;
+    if (tp > 0) {
+      const talentScale=(G.TrainerTalents?.visualScale(this)||1)*(G.SquadTraits?.visualScale(this)||1);
+      const ease = tp * tp * (3 - 2 * tp);
+      const rise = tp * tp;
+      const bodyAlpha = Math.max(0, 1 - Math.max(0, (tp - 0.25) / 0.75));
+      const beamAlpha = tp < 0.2 ? tp / 0.2 : Math.max(0, 1 - (tp - 0.2) / 0.8);
+      const bw = Math.max(12, this.r * (1.25 - tp * 0.55));
+      const bh = 180 + ease * 110;
+      ctx.save();
+      if (beamAlpha > 0.01) {
+        const grad = ctx.createLinearGradient(this.x, this.y + 6, this.x, this.y - bh);
+        grad.addColorStop(0, `rgba(120,235,255,${(0.72 * beamAlpha).toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(180,248,255,${(0.45 * beamAlpha).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(this.x - bw, this.y - bh, bw * 2, bh + 6);
+        const coreW = bw * 0.42;
+        const coreGrad = ctx.createLinearGradient(this.x, this.y + 4, this.x, this.y - bh * 0.85);
+        coreGrad.addColorStop(0, `rgba(255,255,255,${(0.92 * beamAlpha).toFixed(3)})`);
+        coreGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = coreGrad;
+        ctx.fillRect(this.x - coreW, this.y - bh * 0.85, coreW * 2, bh * 0.85 + 4);
+        ctx.strokeStyle = `rgba(155,245,255,${(0.85 * beamAlpha).toFixed(3)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y, this.r * (1.1 + ease * 1.15), this.r * (0.45 + ease * 0.42), 0, 0, 6.2832);
+        ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          const p = (tp * 1.6 + k * 0.25) % 1;
+          const ang = k * 1.57 + tp * 4.5;
+          const mx = this.x + Math.cos(ang) * bw * 0.85;
+          const my = this.y - p * 145;
+          ctx.fillStyle = `rgba(220,252,255,${((1 - p) * beamAlpha).toFixed(3)})`;
+          ctx.fillRect(mx - 2, my - 5, 4, 10);
+        }
+      }
+      if (bodyAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - tp * 1.5);
+        G.Sprites.drawShadow(ctx, this.spriteDex, this.x, this.y);
+        ctx.restore();
+        const sx = Math.max(0.18, 1 - ease * 0.72) * talentScale;
+        const sy = (1 + ease * 1.35) * talentScale;
+        const liftY = rise * 140;
+        ctx.save();
+        ctx.translate(this.x, this.y - liftY);
+        ctx.scale(sx, sy);
+        ctx.translate(-this.x, -this.y);
+        this.anim.draw(ctx, this.x, this.y, { flash: tp > 0.1 && tp < 0.6, softFlash: true, alpha: bodyAlpha, gray: !!this.dead, color: '#a8f4ff' });
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
     const talentScale=(G.TrainerTalents?.visualScale(this)||1)*(G.SquadTraits?.visualScale(this)||1);ctx.save();if(talentScale!==1){ctx.translate(this.x,this.y);ctx.scale(talentScale,talentScale);ctx.translate(-this.x,-this.y);}
     // Halo del tipo del movimiento activo, en el suelo.
     const m = this.activeMove();

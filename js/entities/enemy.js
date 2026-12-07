@@ -255,9 +255,13 @@
 
     die() {
       if (this.dead) return;
-      this.dead = true;G.LeaderAbilities?.killed(this);
-      G.TypeBonds?.death(this);G.SquadTraits?.kill(this.lastAttacker);
-      if (G.Rift && G.Rift.noteDefeated) G.Rift.noteDefeated(this);
+      this.dead = true;
+      const inOutro = !!G.Expedition?.inOutro;
+      if (!inOutro) {
+        G.LeaderAbilities?.killed(this);
+        G.TypeBonds?.death(this);G.SquadTraits?.kill(this.lastAttacker);
+        if (G.Rift && G.Rift.noteDefeated) G.Rift.noteDefeated(this);
+      }
       this.fade = 0.9;
       this.anim.play('Faint', { hold: true });
       const col = this.boss ? '#ffd95e' : '#ffffff';
@@ -265,6 +269,10 @@
       const palette=G.Sprites.themeColors?.(this.spriteDex,this.shiny)||this.types.map(t=>G.U.TYPE_COLOR[t]).filter(Boolean);
       if(G.FX.koSplash)G.FX.koSplash(this.x,cy,palette,this.boss);else G.FX.burst(this.x,cy,palette[0]||col,this.boss?34:14,this.boss?200:125);
       G.FX.ring(this.x, this.y, this.r, this.r * (this.boss ? 6 : 2.6), col, this.boss ? 0.6 : 0.3, this.boss ? 6 : 3);
+      if (inOutro) {
+        G.Audio.sfx(this.boss ? 'bossDown' : 'faint',{elite:!!this.elite});
+        return;
+      }
       // En una copia, el botín y los shinies los reparte el anfitrión.
       if (this.remote) {
         if (this.boss) G.Camera.kick(0.9);
@@ -834,6 +842,43 @@
     draw(ctx) {
       const alpha = this.dead ? G.U.clamp(this.fade / 0.5, 0, 1) : 1;
       if (alpha <= 0) return;
+
+      const dep = G.Expedition?.enemyDepartProgress?.() || 0;
+      if (dep > 0) {
+        const ease = 1 - Math.pow(1 - dep, 2.2);
+        const vanishAlpha = alpha * Math.max(0, 1 - dep * 1.12);
+        const ringAlpha = Math.sin(dep * Math.PI) * 0.72;
+        const sc = Math.max(0.06, 1 - ease * 0.88);
+        const lift = (this.flying && !this.boss ? 1 + Math.sin(this.bob) * 1.5 : 0) + (this.jumpLift || 0) + ease * 26;
+        ctx.save();
+        if (ringAlpha > 0.01) {
+          ctx.strokeStyle = `rgba(216,180,255,${ringAlpha.toFixed(3)})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(this.x, this.y, this.r * (0.7 + ease * 1.45), this.r * (0.35 + ease * 0.65), 0, 0, 6.2832);
+          ctx.stroke();
+          for (let k = 0; k < 4; k++) {
+            const ang = k * 1.5708 + dep * 3.2;
+            const dist = this.r * (0.4 + ease * 1.6);
+            const sx = this.x + Math.cos(ang) * dist;
+            const sy = this.y - this.bodyH * 0.4 - ease * 30 + Math.sin(ang) * dist * 0.45;
+            ctx.fillStyle = `rgba(240,215,255,${(ringAlpha * 0.95).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(sx, sy, Math.max(1.5, 3.2 * (1 - dep)), 0, 6.2832); ctx.fill();
+          }
+        }
+        if (vanishAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = vanishAlpha * 0.65;
+          G.Sprites.drawShadow(ctx, this.spriteDex, this.x, this.y, this.scale * sc);
+          ctx.restore();
+          ctx.translate(this.x, this.y - lift);
+          ctx.scale(sc, sc * (1 + dep * 0.22));
+          ctx.translate(-this.x, -this.y);
+          this.anim.draw(ctx, this.x, this.y, { flash: dep < 0.35, alpha: vanishAlpha });
+        }
+        ctx.restore();
+        return;
+      }
 
       const gold = this.golden || this.behavior === 'thief' || (this.remote && !this.boss && G.Events.golden);
       if ((this.boss || this.shiny || gold) && !this.dead) {

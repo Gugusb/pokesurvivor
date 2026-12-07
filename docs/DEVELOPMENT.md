@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.126 — 2026-12-07
+
+- **潜能选择动效、全歼结算彩纸、战后慢动作与离场过渡、结算前开宝箱界面**：
+  - **训练家潜能入场与选择动画**（`css/trainer-talents.css`、`js/ui/trainer-talents-ui.js`、`tools/build.js`）：为潜能弹窗补充遮罩渐入、面板弹性入场、图标球弹入、三卡错峰流光发牌及单卡刷新翻转动画；选择潜能时锁定输入并播放 460ms 确认动效（选中卡上浮高光闪烁、其余卡缩放淡出），兼容冷静模式与 `prefers-reduced-motion`，并将 `css/trainer-talents.css` 纳入 `tools/build.js` 构建指纹与缓存失效替换。
+  - **全歼结算彩纸庆祝**（`js/ui/expedition-loot-ui.js`、`css/expedition.css`）：当 `battleCleared === true` 首次渲染战后结算界面时，启动全屏无交互 `<canvas id="expedition-confetti">` 彩纸喷射庆祝动画（左/右/中三股彩带物理抛物下落与翻转淡出，单场仅触发一次，离开结算或重置自动清理，遵循冷静模式与减少动态设置）。
+  - **战后 1.5s 慢动作与 1.0s 敌方移除 / 我方传送过渡**（`js/systems/expedition.js`、`js/game.js`、`js/entities/player.js`、`js/systems/squad.js`、`js/entities/enemy.js`）：单场战斗结束（全歼或计时归零）进入 `battle-outro` 阶段，先在 `slowmo` 子阶段运行 1.5 秒真实时间、固定 `0.5×` 模拟速度（完全不受 `runSpeed` 倍速影响），期间提前快照小队扣血与队长生命比例、我方全员免疫伤害、击杀敌人仅播倒下特效而不计入击杀/掉落/捕捉/扣血变动且暂停拾取；随后在 `depart` 子阶段 1.0 秒真实时间内冻结战斗，所有剩余敌方播放缩放消散光环移除动画、我方队长与出战队员播放青白传送光柱升空动画；完成后再依次显示大字报（1.5s）并进入奖励与结算流程。
+  - **结算前道具开宝箱界面与特殊战利品依次闪光**（`js/systems/expedition.js`、`js/game.js`、`js/ui/expedition-loot-ui.js`、`css/expedition.css`）：远征战中及战后掉落的非 BOSS 三选一道具在拾取时暂存于 `run.pendingChestItems`（自动对已拥有或已排队的唯一道具去重重随，不提前写入背包与 `run.loot`；BOSS 奖励箱三选一逻辑保持不变）；结算前弹出独立 `#expedition-chest-modal` 开宝箱界面，依次晃动并弹开宝箱展示每个道具的图标、类型、标签与效果，由玩家选择「接收道具」（支持 `1`/`Enter`）或「遗弃道具」（支持 `2`/`Backspace`）；全部处理完毕后进入结算界面，已接收的宝箱道具在「特殊战利品」栏通过 `.loot-item-flash` 按序错峰闪光登场。
+- **验证**：
+  - 单元测试：`node --test tools/test_battle_presentation.cjs`（2/2 通过）、`node --test tools/test_damage_buckets.cjs tools/test_unique_items.cjs tools/test_expedition_supplies.cjs tools/test_server.cjs` 全部通过；`tools/test_battle_result.cjs` 适配新 `battle-outro` 流程后 9/10 通过（仅余既有 `restChoice` 基础训练家经验断言基线差异）。
+  - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 隔离无头 Edge 端到端验证（`http://127.0.0.1:8000/dev.html` 与 `http://127.0.0.1:8000/`）：实测潜能入场与点击选择动画状态、3× 倍速下战后 1.5s 固定 0.5× 慢放免伤/零收益与 1.0s 离场进度、开宝箱界面逐一接收与遗弃、结算页特殊战利品 `.loot-item-flash` 依次闪光及全歼彩纸 `<canvas id="expedition-confetti">` 渲染，页面与控制台错误为 0。
+
 ### v0.43.0-alpha.125 — 2026-12-07
 
 - **日程表残留浅色滤镜修复、地雷基础 PP=1 与局外 PP 上限移除、98 件唯一构筑道具实装**：

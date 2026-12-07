@@ -638,6 +638,7 @@ G.Game = (() => {
 
   /** @param who  quien lo ha cogido (en cooperativo puede ser un compañero) */
   function onCollect(p, who = pl) {
+    if (G.Expedition?.inOutro) return;
     const mine = who === pl;
     if (G.Coop.active && !G.Coop.isHost) {
       // Copia de un objeto del anfitrión: el efecto lo decide él.
@@ -661,7 +662,10 @@ G.Game = (() => {
       return;
     }
     if (p.kind === 'item') {
-      if (mine) offerItem(p.value);
+      if (mine) {
+        if (G.Expedition?.active && ['combat', 'rewards'].includes(G.Expedition.phase)) G.Expedition.queueChestItem(p.value);
+        else offerItem(p.value);
+      }
       return;
     }
     if (p.kind === 'pokeball') {
@@ -704,7 +708,7 @@ G.Game = (() => {
   // ---------------- teclado ----------------
 
   function handleKeys() {
-    if(G.Expedition?.phase==='battle-result')return;
+    if(G.Expedition?.phase==='battle-result'||G.Expedition?.phase==='battle-outro'||G.ExpeditionLootUI?.chestBusy)return;
     if(G.SquadUI?.isOpen()){if(G.Input.tap('keyt'))G.SquadUI.close();else if(G.Input.tap('escape'))G.SquadUI.back();return;}
     if(G.BackpackUI.isOpen()){if(G.Input.tap('keye')||G.Input.tap('escape'))toggleBackpack();return;}
     if(G.UI.isOpen('scr-specialization')){for(let i=0;i<3;i++)if(G.Input.tap('digit'+(i+1))||G.Input.tap('numpad'+(i+1)))G.SpecializationUI.pick(i);if(G.Input.tap('keyr'))G.SpecializationUI.reroll();return;}
@@ -855,11 +859,27 @@ G.Game = (() => {
     frameDt = state === 'playing' ? dt : 0;
 
     const stopped=state==='playing'&&performance.now()<hitStopUntil;
-    if (state === 'playing'&&(!stopped||G.Coop.active)) {
+    const outro=state==='playing'?G.Expedition?.outroStage:null;
+    if (outro) {
+      const realStep = Math.min(1 / 30, real);
+      const stage = G.Expedition.tickOutro(real);
+      if (stage === 'slowmo') {
+        const slowDt = realStep * (G.Expedition.OUTRO_SPEED || 0.5);
+        frameDt = slowDt;
+        update(slowDt);
+      } else if (stage === 'depart') {
+        frameDt = 0;
+        G.FX.update(realStep);
+        G.World.update(realStep, G.Camera);
+      } else {
+        frameDt = 0;
+      }
+    } else if (state === 'playing'&&(!stopped||G.Coop.active)) {
       speedBonus += Math.max(0, real) * (runSpeed - 1);
       const steps=Math.ceil(runSpeed);
       for(let i=0;i<steps&&state==='playing';i++){
         update(dt/steps);
+        if(G.Expedition?.inOutro)break;
         if(!G.Coop.active&&performance.now()<hitStopUntil)break;
       }
     }
@@ -885,7 +905,7 @@ G.Game = (() => {
   }
 
   function update(dt) {
-    if(G.Expedition?.active&&!G.Expedition.inCombat){
+    if(G.Expedition?.active&&!G.Expedition.inCombat&&!G.Expedition.inOutro){
       if(G.Expedition.phase==='rewards'){
         G.Expedition.bankGroundXp();
         for(const o of [...G.Pickups.all()]){G.Pickups.removeId(o.id);onCollect(o,pl);}
@@ -960,8 +980,11 @@ G.Game = (() => {
     G.Projectiles.update(dt, pl, G.EnemyMgr.all());
     G.Combat.resolve(dt, pl, time);
     G.Combat.updateFields(dt);
-    G.Pickups.update(dt, G.Squad?.active?[pl]:all, onCollect);
-    G.Capture?.update(dt, pl);
+    const inOutro = !!G.Expedition?.inOutro;
+    if (!inOutro) {
+      G.Pickups.update(dt, G.Squad?.active?[pl]:all, onCollect);
+      G.Capture?.update(dt, pl);
+    }
     G.Hazards.update(dt);
     G.Interact.update(dt, pl);
     if(!G.Expedition?.active){
@@ -975,7 +998,7 @@ G.Game = (() => {
 
     G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.inArena ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
     const zBusy = G.ZMoves && everyone().some(G.ZMoves.busy);
-    if (!zBusy) {
+    if (!zBusy && !inOutro) {
       if(maybeVictoryChoice())return;
       if (!coop || G.Coop.isHost) maybeLevelUp();
       if (pl.bonds > 0) offerBond(true);
@@ -983,7 +1006,7 @@ G.Game = (() => {
       maybeSpecialization();
     }
     if (G.Coop.isHost) checkAllDown(dt);
-    if(G.Expedition?.active&&state==='playing')G.Expedition.tick(dt);
+    if(G.Expedition?.active&&state==='playing'&&!inOutro)G.Expedition.tick(dt);
   }
 
   /** Caído en grupo: un compañero a tu lado te va levantando. */

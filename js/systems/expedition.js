@@ -1,14 +1,14 @@
 /* Schedule-driven solo expedition. Account resources and expedition gold are separate. */
 G.Expedition = (() => {
   const R=G.ExpeditionRules;
-  let run=null,draft=null,offer=[],note='',busy=false,lastHud=0,battleResult=null,eventSelectTimer=null,eventSelectOverlay=null;
-  const BATTLE_RESULT_MS=1500,EVENT_SELECT_MS=800;
+  let run=null,draft=null,offer=[],note='',busy=false,lastHud=0,battleResult=null,battleOutro=null,eventSelectTimer=null,eventSelectOverlay=null;
+  const BATTLE_RESULT_MS=1500,EVENT_SELECT_MS=800,OUTRO_SLOWMO_S=1.5,OUTRO_DEPART_S=1.0,OUTRO_SPEED=0.5;
   const eventAccent=k=>({battle:'#67cfff',elite:'#c7a3ff',rift:'#ff70d9',shop:'#f6d584','item-shop':'#e6b3ee',peddler:'#f4b38e',training:'#bb9df0','pokemon-training':'#7fe7ff',wild:'#7ddeb4',rest:'#6df0c2',boss:'#ff7894',start:'#94e6d4'})[k]||'#67cfff';
   function clearEventSelect(){
     if(eventSelectTimer){clearTimeout(eventSelectTimer);eventSelectTimer=null;}
     if(eventSelectOverlay){eventSelectOverlay.remove();eventSelectOverlay=null;}
     const box=$('journey-content');
-    if(box){box.classList.remove('route-picking');box.style.removeProperty('--pick-accent');}
+    if(box){box.classList.remove('route-picking');box.style?.removeProperty?.('--pick-accent');}
   }
   const T=s=>G.T(s),L=(es,en,zh)=>G.I18n.lang==='zh'?zh:G.I18n.lang==='en'?en:es;
   const $=id=>document.getElementById(id),node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
@@ -17,7 +17,7 @@ G.Expedition = (() => {
   const genNames=['Kanto','Johto','Hoenn','Sinnoh','Teselia','Kalos','Alola','Galar','Paldea'];
   const summary=()=>run?{...R.progress({day:run.day,arceus:run.arceus,cashout:run.cashout}),squadHp:run.squadHp,leagueTier:run.leagueTier??1}:null;
   function header(title,sub){
-    const box=$('journey-content');box.replaceChildren();box.classList.remove('battle-loot-box','training-room','event-room','route-room','route-picking','shop-room','journey-prep-shell');box.style.removeProperty('--pick-accent');const head=node('header','journey-head');head.append(node('small','journey-eyebrow',L('EXPEDICIÓN','EXPEDITION','小队远征')),node('h2','',title),node('p','',sub));box.append(head);if(run&&run.phase!=='shop')box.append(progressPanel());return box;
+    const box=$('journey-content');box.replaceChildren();box.classList.remove('battle-loot-box','training-room','event-room','route-room','route-picking','shop-room','journey-prep-shell');box.style?.removeProperty?.('--pick-accent');const head=node('header','journey-head');head.append(node('small','journey-eyebrow',L('EXPEDICIÓN','EXPEDITION','小队远征')),node('h2','',title),node('p','',sub));box.append(head);if(run&&run.phase!=='shop')box.append(progressPanel());return box;
   }
   let hudCollapsed=null;
   const isHudCollapsed=()=>hudCollapsed===null?(typeof innerHeight==='number'&&innerHeight<=520):hudCollapsed;
@@ -415,7 +415,7 @@ G.Expedition = (() => {
     run.eliteType=kind==='elite'?(eliteType||G.U.pick(poolTypes.length?poolTypes:Object.keys(G.Types.CHART))):null;
     run.waveType=kind==='elite'?run.eliteType:(Math.random()<.5?G.U.pick(poolTypes):null);
     run.appeared=new Set();run.xpJarStored=0;run.xpJarSpent=0;run.pokemonXpGained=0;run.battleCleared=false;
-    run.bossEmblemChoices=null;run.bossEmblemClaimed=false;run.companion=null;run.companionOffer=null;run.companionResolved=false;run.loot={};run.goldStart=run.gold;run.lockedGoldAtBattleStart=run.gold;run.inWaveCoinDrops=0;run.settlement=null;run.traitBattleRewards={};
+    run.bossEmblemChoices=null;run.bossEmblemClaimed=false;run.companion=null;run.companionOffer=null;run.companionResolved=false;run.loot={};run.pendingChestItems=[];run.unboxedItems=[];run._confettiPlayed=false;run._lootFlashPlayed=false;run.goldStart=run.gold;run.lockedGoldAtBattleStart=run.gold;run.inWaveCoinDrops=0;run.settlement=null;run.traitBattleRewards={};
     run.extraStart=JSON.parse(JSON.stringify(G.Game.loot||{}));
     run.pendingSpawns=[];G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Pickups.clear();G.Hazards.clear();G.Path.clear();G.Capture?.reset();
     G.World.setBiome(Math.floor((run.day-1)/5));G.Squad.recover();
@@ -488,8 +488,8 @@ G.Expedition = (() => {
       const due=Math.min(run.wave.count,Math.floor(run.wave.count*run.elapsed/run.wave.spawnDuration+1e-8));
       while(run.spawned<due){if(!spawn())break;run.spawned++;}
       const cleared=run.spawned>=run.wave.count&&G.EnemyMgr.count===0&&!run.pendingSpawns?.length&&!G.EnemyMgr.all().some(e=>!e.dead);
-      if(cleared||run.elapsed>=run.wave.duration){if(!G.Capture?.hasActive())finishBattle(cleared);}
-    }else if(run.bossDead&&!G.EnemyMgr.all().some(e=>e.boss&&!e.dead)){if(!G.Capture?.hasActive())finishBattle(true);}else if(run.elapsed>=run.wave.duration){if(run.kind==='rift')G.UI.toast(L('¡Se acabó el tiempo! Expulsado de la grieta.','Time up! Expelled from the rift.','时间到！你被驱逐出了裂隙区域。'),3500);finishBattle(false);}else if(!run.spawned){if(spawn(true))run.spawned=1;}
+      if(cleared||run.elapsed>=run.wave.duration){if(!G.Capture?.hasActive())beginBattleOutro(cleared);}
+    }else if(run.bossDead&&!G.EnemyMgr.all().some(e=>e.boss&&!e.dead)){if(!G.Capture?.hasActive())beginBattleOutro(true);}else if(run.elapsed>=run.wave.duration){if(run.kind==='rift')G.UI.toast(L('¡Se acabó el tiempo! Expulsado de la grieta.','Time up! Expelled from the rift.','时间到！你被驱逐出了裂隙区域。'),3500);beginBattleOutro(false);}else if(!run.spawned){if(spawn(true))run.spawned=1;}
   }
   function drawWarnings(ctx){
     if(!run||run.phase!=='combat')return;ctx.save();ctx.textAlign='center';ctx.font='bold 15px sans-serif';
@@ -534,17 +534,59 @@ G.Expedition = (() => {
     if(!run.companionOffer){const dex=R.lootCompanion(run.appeared||new Set(),run.pool,level);if(dex)run.companionOffer={kind:'mon',dex:R.formForRank(dex,1),rank:1,cost:R.monCost(G.DEX_BY[dex]),reserved:false,poolCopies:0};}
     run.companion=run.companionOffer?.dex||null;
   }
-  function finishBattle(cleared){
-    if(run.phase!=='combat')return;
+  function clearBattleOutro(){battleOutro=null;}
+  function beginBattleOutro(cleared){
+    if(!run||run.phase!=='combat')return;
+    const snapshotDamage=run.kind==='rift'&&!cleared?{normal:0,elite:0,boss:0,raw:0,cap:0,applied:0}:R.squadDamage([...G.EnemyMgr.all(),...(run.pendingSpawns||[]).map(w=>w.enemy)],R.cycleOf(run.day));
+    const remainingHpRatio=Math.max(0,run.captain.hp/run.captain.maxHp);
+    run.pendingSpawns=[];
+    run.phase='battle-outro';
+    battleOutro={run,cleared:!!cleared,stage:'slowmo',elapsed:0,slowmoDur:OUTRO_SLOWMO_S,departDur:OUTRO_DEPART_S,departT:0,snapshotDamage,remainingHpRatio};
+  }
+  function tickOutro(realDt){
+    if(!battleOutro)return null;
+    if(run!==battleOutro.run||run?.phase!=='battle-outro'||run.captain?.dead||['over','ui'].includes(G.Game.state)){clearBattleOutro();return null;}
+    const dt=Math.max(0,Math.min(0.1,Number(realDt)||0));
+    if(battleOutro.stage==='slowmo'){
+      battleOutro.elapsed+=dt;
+      if(battleOutro.elapsed>=battleOutro.slowmoDur-1e-9){
+        battleOutro.stage='depart';battleOutro.departT=0;
+        G.Projectiles?.clear?.();G.Combat?.clearFields?.();G.Hazards?.clear?.();
+        G.Audio?.sfx?.('confirm');
+        if(G.FX){
+          for(const e of G.EnemyMgr?.all?.()||[]){if(!e.dead)G.FX.ring(e.x,e.y,Math.max(4,e.r*.4),Math.max(22,e.r*1.8),'#d8b4ff',0.65,2.5);}
+          const allies=G.Squad?.actors?.()||[run.captain];
+          for(const a of allies){if(a&&!a.dead)G.FX.ring(a.x,a.y,4,Math.max(28,(a.r||14)*2.5),'#7beeff',0.85,3);}
+        }
+      }
+      return 'slowmo';
+    }
+    if(battleOutro.stage==='depart'){
+      battleOutro.departT+=dt;
+      if(battleOutro.departT>=battleOutro.departDur-1e-9){
+        const {cleared,snapshotDamage,remainingHpRatio}=battleOutro;
+        clearBattleOutro();
+        finishBattle(cleared,snapshotDamage,remainingHpRatio);
+        return 'done';
+      }
+      return 'depart';
+    }
+    return null;
+  }
+  function enemyDepartProgress(){return run?.phase==='battle-outro'&&battleOutro?.stage==='depart'?Math.max(0,Math.min(1,battleOutro.departT/battleOutro.departDur)):0;}
+  function allyTeleportProgress(){return run?.phase==='battle-outro'&&battleOutro?.stage==='depart'?Math.max(0,Math.min(1,battleOutro.departT/battleOutro.departDur)):0;}
+  function finishBattle(cleared,precomputedDamage=null,precomputedHpRatio=null){
+    if(run.phase!=='combat'&&run.phase!=='battle-outro')return;
+    clearBattleOutro();
     G.Mega?.finish?.(run.captain,true);
     G.LeaderAbilities?.finishBattle();G.ExpeditionGrowth?.endBattle();
-    const damage=run.kind==='rift'&&!cleared?{normal:0,elite:0,boss:0,raw:0,cap:0,applied:0}:R.squadDamage([...G.EnemyMgr.all(),...(run.pendingSpawns||[]).map(w=>w.enemy)],R.cycleOf(run.day));
+    const damage=precomputedDamage||(run.kind==='rift'&&!cleared?{normal:0,elite:0,boss:0,raw:0,cap:0,applied:0}:R.squadDamage([...G.EnemyMgr.all(),...(run.pendingSpawns||[]).map(w=>w.enemy)],R.cycleOf(run.day)));
     G.ExpeditionSupplies?.absorb(run,damage);damage.before=run.squadHp;run.squadHp=Math.max(0,run.squadHp-damage.applied);damage.after=run.squadHp;run.squadDamage=damage;
     if(run.squadHp<=0&&G.TrainerTalents?.rescue(run)){damage.after=run.squadHp;damage.rescued=true;}
     if(run.squadHp<=0){G.ExpeditionRecorder?.finish('defeat');run.phase='squad-defeat';run.pendingSpawns=[];G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Game.expeditionDefeat();return;}
     run.battleCleared=cleared;G.ExpeditionRecorder?.finish(cleared?'cleared':'survived');run.battlesCompleted++;battleCompanion();
     if(run.kind==='boss'&&(G.LeagueRank?.allows('types')??true)){const types=Object.keys(G.U.TYPE_NAME);run.bossEmblemChoices=[];while(run.bossEmblemChoices.length<G.EconomyConfig.bossEmblem.choices)run.bossEmblemChoices.push(types.splice(Math.floor(Math.random()*types.length),1)[0]);run.bossEmblemClaimed=false;}
-    run.remainingHpRatio=Math.max(0,run.captain.hp/run.captain.maxHp);
+    run.remainingHpRatio=precomputedHpRatio!=null?precomputedHpRatio:Math.max(0,run.captain.hp/run.captain.maxHp);
     const isArceusBoss=cleared&&run.kind==='boss'&&run.day>=60&&run.day%60===0;
     if(cleared)G.Mega?.onBattleClear?.(run.captain,run.kind);
     G.SquadTraits?.finishBattle(cleared);if(isArceusBoss){run.arceus=true;if(run.day===G.EconomyConfig.cycleLengthDays*G.EconomyConfig.clearCycleThreshold)run.cashout=true;run.arceusDefeats=(run.arceusDefeats||0)+1;run.arceusSquadSlots=(run.arceusSquadSlots||0)+1;G.Squad.syncTrainer();run.loot.arceusSlot=(run.loot.arceusSlot||0)+1;}run.phase='battle-result';run.pendingSpawns=[];
@@ -590,17 +632,66 @@ G.Expedition = (() => {
   }
   function xpJarPanel(){
     const panel=node('p','journey-xp-jar');panel.dataset.xpJar=run.xpJar||0;
-    const cap=G.ExpeditionSupplies.jarMax(run),ratio=G.ExpeditionSupplies.extraction(run);panel.append(node('b','',L('Reserva de experiencia','Experience jar','经验罐')+' · '+Math.round(run.xpJar||0).toLocaleString()+' / '+cap),node('small','',L('Retirada por XP: ','Withdrawal per XP: ','拾取经验额外提取 ×')+Number(ratio.toFixed(2))));const track=node('span','expedition-xp-track'),fill=node('span');fill.style.width=Math.min(1,(run.xpJar||0)/cap)*100+'%';track.append(fill);panel.append(track);return panel;
+    const cap=G.ExpeditionSupplies?.jarMax?.(run)||5000,ratio=G.ExpeditionSupplies?.extraction?.(run)||1;panel.append(node('b','',L('Reserva de experiencia','Experience jar','经验罐')+' · '+Math.round(run.xpJar||0).toLocaleString()+' / '+cap),node('small','',L('Retirada por XP: ','Withdrawal per XP: ','拾取经验额外提取 ×')+Number(ratio.toFixed(2))));const track=node('span','expedition-xp-track'),fill=node('span');fill.style.width=Math.min(1,(run.xpJar||0)/cap)*100+'%';track.append(fill);panel.append(track);return panel;
+  }
+  function queueChestItem(id){
+    if(!run||!['combat','rewards'].includes(run.phase))return null;
+    run.pendingChestItems=run.pendingChestItems||[];
+    if(G.Items.BY[id]?.unlock&&!G.CardPacks?.enabled?.(G.DB.save,id))id='leftovers';
+    const unavailable=cid=>{
+      const def=G.Items.BY[cid];
+      if(!def)return true;
+      const isUnique=def.infinite===false||!!def.unique||!!def.uniquePool;
+      if(!isUnique)return false;
+      return (G.Items.count(run.captain,cid)>0)||run.pendingChestItems.includes(cid);
+    };
+    if(unavailable(id)){
+      for(let tries=0;tries<24;tries++){
+        const alt=G.Items.roll?.(run.captain);
+        if(alt&&!unavailable(alt)){id=alt;break;}
+      }
+      if(unavailable(id))id='leftovers';
+    }
+    run.pendingChestItems.push(id);
+    if(run.phase==='combat'&&run.captain&&G.FX?.dmgText){
+      G.FX.dmgText(run.captain.x,run.captain.y-(run.captain.bodyH||24)-10,L('¡Cofre!','Chest!','获得宝箱道具！'),'#ffd966',true);
+    }
+    return id;
+  }
+  function resolveChestItem(id,accept=true){
+    if(!run||!id||!G.Items.BY[id])return false;
+    if(!accept)return false;
+    if(!G.Items.gain(run.captain,id))return false;
+    G.Progress?.event?.('item',{id});
+    run.loot['item:'+id]=(run.loot['item:'+id]||0)+1;
+    run.unboxedItems=run.unboxedItems||[];
+    run.unboxedItems.push(id);
+    return true;
   }
   function recordPickup(p){
     if(!run||!['combat','rewards'].includes(run.phase))return;
     if(!G.EconomyConfig.combatGoldDrops&&['coin','treasure'].includes(p.kind))return;
     G.LeaderAbilities?.pickup();if(p.kind==='coin'||p.kind==='treasure')run.inWaveCoinDrops+=Math.max(0,Number(p.value)||0);
-    const k=p.kind,key=k==='item'?'item:'+p.value:k;
+    const k=p.kind;
+    if(k==='item')return; // Expedition item pickups are decided via pre-settlement chest unboxing.
+    const key=k;
     if(['xp','xpBig','coin','treasure'].includes(k))run.loot[key]=(run.loot[key]||0)+Number(p.value||0);
-    else if(['ticket','ticket10','item','bossChest','pokeball'].includes(k))run.loot[key]=(run.loot[key]||0)+1;
+    else if(['ticket','ticket10','bossChest','pokeball'].includes(k))run.loot[key]=(run.loot[key]||0)+1;
   }
-  function showLoot(levels=0){if(run?.phase!=='rewards')return;G.Economy.settleDay(run,{eventType:run.kind,victory:!run.captain.dead,cleared:run.battleCleared,remainingHpRatio:run.remainingHpRatio,inWaveCoinDrops:run.inWaveCoinDrops,lockedGoldAtBattleStart:run.lockedGoldAtBattleStart});G.Squad.syncTrainer();run.freeShopPending=run.settlement.grantFreePostBossShop;run.levels=levels;run.phase='loot';G.Game.expeditionPause();if(run.pendingTalentPicks?.length)G.TrainerTalentsUI.showPickModal(renderLoot);else renderLoot();}
+  function showLoot(levels=0){
+    if(run?.phase!=='rewards')return;
+    G.Economy.settleDay(run,{eventType:run.kind,victory:!run.captain.dead,cleared:run.battleCleared,remainingHpRatio:run.remainingHpRatio,inWaveCoinDrops:run.inWaveCoinDrops,lockedGoldAtBattleStart:run.lockedGoldAtBattleStart});
+    G.Squad.syncTrainer();run.freeShopPending=run.settlement.grantFreePostBossShop;run.levels=levels;run.phase='loot';G.Game.expeditionPause();
+    const afterTalents=()=>{
+      if(run?.pendingChestItems?.length&&G.ExpeditionLootUI?.openChestModal){
+        G.ExpeditionLootUI.openChestModal(run,()=>{
+          if(run)run.pendingChestItems=[];
+          renderLoot();
+        });
+      }else renderLoot();
+    };
+    if(run.pendingTalentPicks?.length)G.TrainerTalentsUI.showPickModal(afterTalents);else afterTalents();
+  }
   function claimCompanion(){
     if(run?.phase!=='loot'||!run.companion||run.companionResolved)return false;
     if(!G.Squad.recruit(run.companion,run.companionOffer.moveId||null,1,run.companionOffer.poolCopies===0?{poolCopies:0}:{})){G.UI.toast(L('Organiza el equipo para recibir al compañero.','Arrange your squad to collect the companion.','请先整理小队，伙伴会保留等待领取。'));G.Game.toggleSquad();return false;}run.companionOffer.sold=true;
@@ -631,7 +722,7 @@ G.Expedition = (() => {
       onRelease:()=>{if(run.phase!=='loot'||run.companionResolved)return;run.unitPool.putBack(run.companionOffer);run.companionResolved=true;run.companion=null;renderLoot();},
       onEmblem:type=>{if(run.bossEmblemClaimed||run.phase!=='loot'||!run.bossEmblemChoices.includes(type))return;run.bossEmblemClaimed=true;run.emblems[type]=(run.emblems[type]||0)+G.EconomyConfig.bossEmblem.countBonus;G.Squad.refresh();renderLoot();},
       onSquad:()=>G.Game.toggleSquad(),
-      onNext:()=>{if(run.phase!=='loot'||run.bossEmblemChoices&&!run.bossEmblemClaimed)return;run.unitPool.putBack(run.companionOffer);run.companionResolved=true;run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();}
+      onNext:()=>{if(run.phase!=='loot'||run.bossEmblemChoices&&!run.bossEmblemClaimed)return;G.ExpeditionLootUI?.stopConfetti?.();run.unitPool.putBack(run.companionOffer);run.companionResolved=true;run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();}
     });G.UI.show('scr-journey');box.scrollTop=scroll;G.ExpeditionSave?.mark();
   }
   function recordPokemonXp(p,amount){if(run&&run.captain===p&&['combat','rewards'].includes(run.phase)&&Number.isFinite(amount)&&amount>0)run.pokemonXpGained=(run.pokemonXpGained||0)+amount;}
@@ -644,7 +735,7 @@ G.Expedition = (() => {
     if(run.freeShopPending){run.freeShopPending=false;openShop(true);}else showRoute();G.ExpeditionSave?.auto();
   }
   function continueAfterVictory(){if(!run)return;run.cashout=false;G.Server?.heartbeat?.().catch(()=>{});if(run.freeShopPending){run.freeShopPending=false;openShop(true);}else showRoute();}
-  function reset(){G.TrainerTalentsUI?.reset();clearBattleResult();clearEventSelect();G.ExpeditionRecorder?.reset();G.ExpeditionDamage?.reset?.();run=null;G.Squad.reset();G.ExpeditionSave?.reset();$('journey-content')?.replaceChildren();$('squad-list')?.replaceChildren();const el=$('journey-status');if(el)el.hidden=true;const xp=$('expedition-progress-hud');if(xp)xp.hidden=true;}
+  function reset(){G.TrainerTalentsUI?.reset();G.ExpeditionLootUI?.reset?.();clearBattleOutro();clearBattleResult();clearEventSelect();G.ExpeditionRecorder?.reset();G.ExpeditionDamage?.reset?.();run=null;G.Squad.reset();G.ExpeditionSave?.reset();$('journey-content')?.replaceChildren();$('squad-list')?.replaceChildren();const el=$('journey-status');if(el)el.hidden=true;const xp=$('expedition-progress-hud');if(xp)xp.hidden=true;}
   function hud(){
     const xp=$('expedition-progress-hud');if(xp){const collapsed=isHudCollapsed();xp.hidden=run?.phase!=='combat'||G.Game.state!=='playing';xp.classList.toggle('collapsed',collapsed);if(!xp.hidden){const p=run.captain,key=[collapsed?1:0,run.trainerLevel,run.trainerXp,p.level,p.xp,p.xpNext,run.cycle,run.squadHp,run.squadShield,run.trainerTalents?.length,run.talentGifts?.length].join(':');if(xp.dataset.state!==key){xp.dataset.state=key;xp.replaceChildren(progressPanel());}}}
     const el=$('journey-status');if(!el)return;el.hidden=run?.phase!=='combat'||G.Game.state!=='playing';if(el.hidden||performance.now()-lastHud<150)return;lastHud=performance.now();
@@ -661,8 +752,8 @@ G.Expedition = (() => {
     meta.textContent=L('Día','Day','第')+' '+run.day+(G.I18n.lang==='zh'?' 天':'')+' · '+L('Ciclo','Cycle','周期')+' '+R.cycleOf(run.day)+' · '+G.Economy.formatGold(run.gold)+' '+L('oro','gold','金币')+' · '+(G.Squad.deployed().filter(p=>!p.dead).length+1)+'/'+G.Squad.capacity+' · '+diff+((run.xpJar||0)>0?' · '+L('Reserva XP ','XP jar ','经验罐 ')+Math.round(run.xpJar):'');
     el.replaceChildren(top,meta);
   }
-  function restoreData(saved,goods){run=saved;G.LeaderAbilities?.restore?.();G.ExpeditionSupplies?.restore(run);run.leagueTier??=G.LeagueRank?.view(G.DB.save).tier||1;G.LeagueRank?.filterMap(run);if(!(G.LeagueRank?.allows('types',run)??true))run.bossEmblemChoices=null;if(!(G.LeagueRank?.allows(run.phase,run)??true)){run.phase='rest';run.eventKind='rest';}offer=goods||[];draft=null;note='';clearBattleResult();}
+  function restoreData(saved,goods){run=saved;G.LeaderAbilities?.restore?.();G.ExpeditionSupplies?.restore(run);run.leagueTier??=G.LeagueRank?.view(G.DB.save).tier||1;G.LeagueRank?.filterMap(run);if(!(G.LeagueRank?.allows('types',run)??true))run.bossEmblemChoices=null;if(!(G.LeagueRank?.allows(run.phase,run)??true)){run.phase='rest';run.eventKind='rest';}offer=goods||[];draft=null;note='';clearBattleOutro();clearBattleResult();}
   function restoreView(){G.Game.expeditionPause();if(run.phase==='training')G.ExpeditionTraining.open(run,()=>finishStage(),true);else if(run.phase==='pokemon-training')G.PokemonTraining.open(run,()=>{if(run.labChoice==='train'){run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();}else finishStage();});else if(run.phase==='rest')openRest();else refreshScreen();if(run.pendingTalentPicks?.length)G.TrainerTalentsUI.showPickModal(()=>restoreView());}
-  return {restoreData,restoreView,skillLabel:kind=>G.SquadBonds.label(kind),tags,talentText,progressPanel,refreshScreen,restChoice,recordPokemonXp,recordPickup,bankGroundXp,takeStoredXp,showLoot,claimCompanion,setup,begin,reset,choose,pickEvent,EVENT_SELECT_MS,buy,refreshShop,toggleShopLock,upgrade,tick,tickPresentation,killed,depart,continueAfterVictory,hud,summary,showRoute,
-    drawWarnings,drawEnemyPointers,requeueEnemy,get active(){return !!run;},get inCombat(){return run?.phase==='combat';},get phase(){return run?.phase;},get run(){return run;},get offers(){return offer;}};
+  return {restoreData,restoreView,skillLabel:kind=>G.SquadBonds.label(kind),tags,talentText,progressPanel,refreshScreen,restChoice,recordPokemonXp,recordPickup,queueChestItem,resolveChestItem,bankGroundXp,takeStoredXp,showLoot,claimCompanion,setup,begin,reset,choose,pickEvent,EVENT_SELECT_MS,OUTRO_SLOWMO_S,OUTRO_DEPART_S,OUTRO_SPEED,buy,refreshShop,toggleShopLock,upgrade,tick,tickOutro,tickPresentation,enemyDepartProgress,allyTeleportProgress,killed,depart,continueAfterVictory,hud,summary,showRoute,
+    drawWarnings,drawEnemyPointers,requeueEnemy,get active(){return !!run;},get inCombat(){return run?.phase==='combat';},get inOutro(){return run?.phase==='battle-outro'&&!!battleOutro;},get outroStage(){return run?.phase==='battle-outro'&&battleOutro?battleOutro.stage:null;},get phase(){return run?.phase;},get run(){return run;},get offers(){return offer;}};
 })();

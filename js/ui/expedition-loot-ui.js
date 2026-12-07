@@ -5,6 +5,236 @@ G.ExpeditionLootUI=(()=>{
   const fmt=n=>Number((Number(n)||0).toFixed(1)).toLocaleString(G.I18n.lang==='zh'?'zh-CN':G.I18n.lang);
   const icon=(id,size=24)=>{const e=node('span','loot-icon');e.innerHTML=G.Icons.html(id,size);e.setAttribute('aria-hidden','true');return e;};
   const button=(text,fn,cls='btn')=>{const e=node('button',cls,text);e.type='button';e.onclick=fn;return e;};
+  const reducedMotion=()=>!!G.Settings?.get('calm')||!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let confettiCanvas=null,confettiRaf=0;
+  let chestOverlay=null,chestTimers=[],chestKeyHandler=null;
+  function stopConfetti(){
+    if(confettiRaf){cancelAnimationFrame(confettiRaf);confettiRaf=0;}
+    if(confettiCanvas){confettiCanvas.remove();confettiCanvas=null;}
+  }
+  function launchConfetti(){
+    stopConfetti();
+    if(reducedMotion()||typeof document==='undefined'||!document.body)return;
+    const canvas=document.createElement('canvas');
+    canvas.id='expedition-confetti';
+    canvas.className='loot-confetti-canvas';
+    canvas.setAttribute('aria-hidden','true');
+    document.body.append(canvas);
+    confettiCanvas=canvas;
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    const resize=()=>{
+      canvas.width=Math.max(1,Math.floor(window.innerWidth*dpr));
+      canvas.height=Math.max(1,Math.floor(window.innerHeight*dpr));
+    };
+    resize();
+    const ctx=canvas.getContext?.('2d');
+    if(!ctx){stopConfetti();return;}
+    const W=window.innerWidth||960,H=window.innerHeight||640;
+    const colors=['#ffd166','#ff6b8b','#5fe08a','#67cfff','#c7a3ff','#ff9f43','#ffffff','#ffe66d'];
+    const particles=[];
+    const emit=(ox,oy,count,angMin,angMax,spdMin,spdMax)=>{
+      for(let i=0;i<count;i++){
+        const ang=angMin+Math.random()*(angMax-angMin);
+        const spd=spdMin+Math.random()*(spdMax-spdMin);
+        particles.push({
+          x:ox+(Math.random()-.5)*28,y:oy+(Math.random()-.5)*18,
+          vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,
+          w:6+Math.random()*6,h:4+Math.random()*5,
+          color:colors[i%colors.length],
+          rot:Math.random()*Math.PI*2,vr:(Math.random()-.5)*11,
+          tilt:Math.random()*Math.PI*2,vt:4+Math.random()*6,
+          flutter:Math.random()*Math.PI*2,
+          life:0,maxLife:2.6+Math.random()*0.9
+        });
+      }
+    };
+    emit(W*0.14,H*0.36,42,-Math.PI*0.44,-Math.PI*0.12,320,660);
+    emit(W*0.86,H*0.36,42,-Math.PI*0.88,-Math.PI*0.56,320,660);
+    emit(W*0.50,H*0.24,40,-Math.PI*0.82,-Math.PI*0.18,240,540);
+    let last=performance.now();
+    const tick=now=>{
+      if(confettiCanvas!==canvas)return;
+      const dt=Math.min(0.05,Math.max(0.001,(now-last)/1000));
+      last=now;
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.clearRect(0,0,W,H);
+      let alive=0;
+      for(const p of particles){
+        p.life+=dt;
+        if(p.life>=p.maxLife)continue;
+        alive++;
+        p.vy+=460*dt;
+        p.vx*=Math.pow(0.45,dt);
+        p.x+=p.vx*dt+Math.sin(p.flutter+p.life*5.2)*26*dt;
+        p.y+=p.vy*dt;
+        p.rot+=p.vr*dt;
+        p.tilt+=p.vt*dt;
+        const fade=p.life>p.maxLife-0.85?Math.max(0,(p.maxLife-p.life)/0.85):1;
+        ctx.save();
+        ctx.globalAlpha=fade;
+        ctx.translate(p.x,p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(1,Math.max(0.18,Math.abs(Math.cos(p.tilt))));
+        ctx.fillStyle=p.color;
+        ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+        ctx.restore();
+      }
+      if(alive>0)confettiRaf=requestAnimationFrame(tick);
+      else stopConfetti();
+    };
+    confettiRaf=requestAnimationFrame(tick);
+  }
+  function clearChestTimers(){for(const id of chestTimers)clearTimeout(id);chestTimers=[];}
+  function closeChestModal(){
+    clearChestTimers();
+    if(chestKeyHandler){removeEventListener('keydown',chestKeyHandler,true);chestKeyHandler=null;}
+    if(chestOverlay){chestOverlay.remove();chestOverlay=null;}
+  }
+  function chestGraphic(){
+    const wrap=node('div','loot-chest-art');
+    wrap.innerHTML='<div class="loot-chest-rays" aria-hidden="true"></div><div class="loot-chest-flash" aria-hidden="true"></div><div class="loot-chest-box" aria-hidden="true"><div class="loot-chest-lid"><span class="loot-chest-band"></span><span class="loot-chest-clasp"></span></div><div class="loot-chest-base"><span class="loot-chest-band"></span><span class="loot-chest-lock"></span></div></div>';
+    return wrap;
+  }
+  function openChestModal(s,onDone){
+    closeChestModal();
+    const queue=(s?.pendingChestItems||[]).filter(id=>G.Items.BY[id]);
+    if(!queue.length){onDone?.();return;}
+    const overlay=node('div','loot-chest-overlay');
+    overlay.id='expedition-chest-modal';
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-labelledby','loot-chest-heading');
+    overlay.setAttribute('translate','no');
+    if(reducedMotion())overlay.classList.add('loot-chest-calm');
+    const modal=node('section','loot-chest-modal');
+    overlay.append(modal);
+    document.body.append(overlay);
+    chestOverlay=overlay;
+    const decisions=queue.map(()=>'pending');
+    let index=0,locked=false,revealed=false;
+
+    const finishAll=()=>{
+      closeChestModal();
+      onDone?.();
+    };
+
+    const decide=accept=>{
+      if(locked||!revealed||index>=queue.length)return;
+      locked=true;
+      for(const b of modal.querySelectorAll('button'))b.disabled=true;
+      const id=queue[index];
+      decisions[index]=accept?'accepted':'discarded';
+      G.Expedition?.resolveChestItem?.(id,accept);
+      G.Audio?.sfx?.(accept?'confirm':'select');
+      const card=modal.querySelector('.loot-chest-reveal');
+      if(card&&!reducedMotion()){
+        card.classList.add(accept?'is-accepted':'is-discarded');
+        chestTimers.push(setTimeout(()=>{
+          index++;
+          if(index>=queue.length)finishAll();
+          else renderCurrent();
+        },260));
+      }else{
+        index++;
+        if(index>=queue.length)finishAll();
+        else renderCurrent();
+      }
+    };
+
+    chestKeyHandler=e=>{
+      if(chestOverlay!==overlay)return;
+      e.stopImmediatePropagation();
+      if(!revealed||locked)return;
+      if(e.code==='Enter'||e.code==='Space'||e.code==='Digit1'||e.code==='Numpad1'){e.preventDefault();decide(true);}
+      else if(e.code==='Backspace'||e.code==='Digit2'||e.code==='Numpad2'){e.preventDefault();decide(false);}
+    };
+    addEventListener('keydown',chestKeyHandler,true);
+
+    function renderCurrent(){
+      clearChestTimers();
+      locked=false;revealed=false;
+      const id=queue[index],it=G.Items.BY[id];
+      if(!it){index++;if(index>=queue.length)finishAll();else renderCurrent();return;}
+      modal.replaceChildren();
+      const head=node('header','loot-chest-head');
+      const titleWrap=node('div');
+      titleWrap.append(
+        node('small','loot-chest-eyebrow',L('COFRE DE BOTÍN','TREASURE CHEST','战利品宝箱')),
+        node('h2','',L('Abriendo recompensas','Opening battle chest','开启战利品宝箱'))
+      );
+      titleWrap.lastChild.id='loot-chest-heading';
+      const counter=node('div','loot-chest-progress');
+      counter.append(node('span','',`${index+1} / ${queue.length}`));
+      const dots=node('div','loot-chest-dots');
+      decisions.forEach((st,i)=>{
+        const d=node('i','loot-chest-dot '+(i===index?'is-current':'is-'+st));
+        dots.append(d);
+      });
+      counter.append(dots);
+      head.append(titleWrap,counter);
+
+      const stage=node('div','loot-chest-stage');
+      stage.dataset.chestState='shaking';
+      stage.append(chestGraphic());
+
+      const reveal=node('article','loot-chest-reveal');
+      reveal.dataset.itemId=id;
+      const itemTop=node('div','loot-chest-item-top');
+      const ic=node('div','loot-chest-item-icon');
+      ic.innerHTML=G.Icons.html(G.Items.icon(id),56);
+      ic.setAttribute('aria-hidden','true');
+      const itemTitle=node('div','loot-chest-item-title');
+      const isUnique=it.infinite===false||!!it.unique||!!it.uniquePool;
+      itemTitle.append(
+        node('span','loot-chest-kind',isUnique?L('Objeto único','Unique item','唯一道具'):L('Objeto acumulable','Stackable item','可叠加道具')),
+        node('h3','',T(it.name))
+      );
+      const tags=G.Items.tagsOf?.(id)||[];
+      if(tags.length){
+        const tg=node('div','item-tags loot-chest-tags');
+        for(const k of tags)tg.append(node('span','',G.Items.tagLabel(k)));
+        itemTitle.append(tg);
+      }
+      itemTop.append(ic,itemTitle);
+      reveal.append(itemTop,node('p','loot-chest-item-desc',T(it.desc||'')));
+
+      const actions=node('div','loot-chest-actions');
+      const acceptBtn=button(L('Aceptar objeto','Accept item','接收道具'),()=>decide(true),'btn gold loot-chest-accept');
+      acceptBtn.dataset.chestAction='accept';
+      acceptBtn.disabled=true;
+      const discardBtn=button(L('Descartar','Discard','遗弃道具'),()=>decide(false),'btn loot-chest-discard');
+      discardBtn.dataset.chestAction='discard';
+      discardBtn.disabled=true;
+      actions.append(acceptBtn,discardBtn);
+
+      const hint=node('p','loot-chest-hint',L('Teclas: 1 / Enter aceptar · 2 / Retroceso descartar','Keys: 1 / Enter to accept · 2 / Backspace to discard','快捷键：1 / Enter 接收 · 2 / Backspace 遗弃'));
+      modal.append(head,stage,reveal,actions,hint);
+
+      const showReveal=()=>{
+        stage.dataset.chestState='open';
+        reveal.classList.add('is-shown');
+        revealed=true;
+        acceptBtn.disabled=false;
+        discardBtn.disabled=false;
+        acceptBtn.focus?.({preventScroll:true});
+      };
+
+      if(reducedMotion()){
+        showReveal();
+      }else{
+        G.Audio?.sfx?.('select');
+        chestTimers.push(setTimeout(()=>{
+          stage.dataset.chestState='opening';
+          G.Audio?.sfx?.('legend');
+        },360));
+        chestTimers.push(setTimeout(()=>{
+          showReveal();
+        },580));
+      }
+    }
+    renderCurrent();
+  }
+  function reset(){stopConfetti();closeChestModal();}
   function section(title,cls){const e=node('section','loot-section '+cls);e.append(node('h3','loot-section-title',title));return e;}
   function life(s){
     const d=s.squadDamage||{before:s.squadHp,after:s.squadHp,applied:0,normal:0,elite:0,boss:0,cap:0};
@@ -46,8 +276,11 @@ G.ExpeditionLootUI=(()=>{
   }
   function specials(s,actions){
     const box=section(L('Objetos especiales','Special rewards','特殊战利品'),'loot-specials'),grid=node('div','loot-items');
-    const add=(name,image,count,desc,tags=[])=>{if(!(count>0))return;const e=node('article','loot-item');e.append(icon(image,34));const info=node('div'),head=node('div','loot-item-title');head.append(node('b','',name),node('strong','','×'+fmt(count)));info.append(head);if(tags.length){const tg=node('div','item-tags');for(const k of tags)tg.append(node('span','',G.Items.tagLabel(k)));info.append(tg);}info.append(node('p','',desc));e.append(info);grid.append(e);};
-    for(const [key,n]of Object.entries(s.loot))if(key.startsWith('item:')){const id=key.slice(5),it=G.Items.BY[id];if(!it)continue;add(T(it.name),G.Items.icon(id),n,T(it?.desc||''),G.Items.tagsOf?.(id)||[]);}
+    const shouldFlash=!s._lootFlashPlayed&&!!s.unboxedItems?.length;
+    const unboxedSet=new Set(s.unboxedItems||[]);
+    let flashIdx=0;
+    const add=(name,image,count,desc,tags=[],flash=false)=>{if(!(count>0))return;const e=node('article','loot-item');if(flash){e.classList.add('loot-item-flash');e.style.setProperty('--flash-delay',(flashIdx*180)+'ms');flashIdx++;}e.append(icon(image,34));const info=node('div'),head=node('div','loot-item-title');head.append(node('b','',name),node('strong','','×'+fmt(count)));info.append(head);if(tags.length){const tg=node('div','item-tags');for(const k of tags)tg.append(node('span','',G.Items.tagLabel(k)));info.append(tg);}info.append(node('p','',desc));e.append(info);grid.append(e);};
+    for(const [key,n]of Object.entries(s.loot))if(key.startsWith('item:')){const id=key.slice(5),it=G.Items.BY[id];if(!it)continue;add(T(it.name),G.Items.icon(id),n,T(it?.desc||''),G.Items.tagsOf?.(id)||[],shouldFlash&&unboxedSet.has(id));}
     add(L('Vales','Draw tickets','抽奖券'),'ticket',s.loot.ticket,L('Para sorteos de Pokémon.','Used for Pokémon draws.','用于宝可梦抽取。'));
     add(L('Vale de diez','Ten-draw ticket','十连抽奖券'),'ticket10',s.loot.ticket10,L('Permite diez sorteos.','Used for ten draws.','用于一次十连抽取。'));
     add(L('Cofre de jefe','Boss chest','BOSS奖励箱'),'bossChest',s.loot.bossChest,L('Elige su contenido en el siguiente paso de recompensas.','Choose its contents in the following reward flow.','随后按流程选择并领取箱内奖励。'));
@@ -75,6 +308,8 @@ G.ExpeditionLootUI=(()=>{
     const footer=node('footer','loot-footer');footer.append(button(L('Ver equipo','View squad','查看小队')+' · '+(G.Squad.deployed().length+1)+'/'+G.Squad.capacity,actions.onSquad,'btn small'));
     const next=button(s.levels?L('Elegir mejoras','Choose upgrades','选择升级')+' · '+s.levels:L('Siguiente','Next','下一步'),actions.onNext,'btn gold');next.id='journey-loot-next';next.disabled=!!s.bossEmblemChoices&&!s.bossEmblemClaimed||!!s.kalosItemChoice&&!s.kalosItemChoice.claimed;footer.append(next);G.HoennMarketUI?.rewards(main);main.append(footer);
     const meter=node('section','journey-loot-damage');meter.id='journey-damage';side.append(meter);layout.append(main,side);box.append(layout);G.ExpeditionDamage?.render(meter,null,'loot');
+    if(!s._lootFlashPlayed&&s.unboxedItems?.length)s._lootFlashPlayed=true;
+    if(clear&&!s._confettiPlayed){s._confettiPlayed=true;launchConfetti();}
   }
-  return {render};
+  return {render,openChestModal,closeChestModal,launchConfetti,stopConfetti,reset,get chestBusy(){return !!chestOverlay;}};
 })();

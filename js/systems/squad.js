@@ -62,6 +62,7 @@ G.Squad = (() => {
     draw(ctx){
       if(this.dead&&G.Camera&&!G.Camera.sees(this.x,this.y,70))return;
       ctx.save();if(this.dead)ctx.globalAlpha=.55;super.draw(ctx);ctx.restore();
+      if((G.Expedition?.allyTeleportProgress?.()||0)>0)return;
       const w=28,x=this.x-w/2,y=this.y-this.bodyH-12;
       ctx.strokeStyle=G.ExpeditionQuality?.color(this)||'#7addff';ctx.lineWidth=1.5;ctx.strokeRect(x-1,y-1,w+2,5);ctx.fillStyle='#10213c';ctx.fillRect(x,y,w,3);ctx.fillStyle=this.dead?'#8792a4':'#7addff';ctx.fillRect(x,y,w*Math.max(0,this.hp/this.maxHp),3);
       let ppCur=0,ppMax=0,ppRefill=false;
