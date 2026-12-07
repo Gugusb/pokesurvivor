@@ -321,7 +321,7 @@ G.Combat = (() => {
     if (m.kind === 'dash') return m.radius + 60;
     if (m.kind === 'cone') return m.speed * m.life + 30;
     if (m.kind === 'nova') return Math.max(320, (m.radius || 80) * 4) * (m.typeReachFactor || 1);
-    if (m.kind === 'aura') return (m.radius || 240) + 20;
+    if (m.kind === 'aura') return (m.radius || 480) + 20;
     return 520;
   }
 
@@ -360,21 +360,32 @@ G.Combat = (() => {
                col, Math.cos(pl.aim), Math.sin(pl.aim), 3);
   }
 
-  function applyBloomMarkTo(pl, target, col) {
-    if (!target || target.dead) return false;
-    const maxStacks = G.SquadBonds?.bloomMaxMarks ? G.SquadBonds.bloomMaxMarks(target) : 1;
-    return target.applyBloomMark ? target.applyBloomMark(col, maxStacks, 10) : false;
+  function addBloomStacks(pl, target, count, baseDmg, col, vis, m, depth = 0) {
+    if (!target || target.dead || !(count > 0)) return 0;
+    const maxStacks = G.SquadBonds?.bloomMaxMarks ? G.SquadBonds.bloomMaxMarks(target) : (G.EconomyConfig?.classBonds?.bloom?.maxStacks || 10);
+    let detonations = 0;
+    for (let s = 0; s < count; s++) {
+      if (target.dead) break;
+      target.applyBloomMark?.(col, maxStacks, 12);
+      if ((target.bloomMarks || 0) >= maxStacks) {
+        target.consumeAllBloomMarks?.();
+        detonations++;
+        triggerBloomMark(pl, target, baseDmg, col, vis, m, depth);
+      }
+    }
+    return detonations;
   }
 
-  function triggerBloomMark(pl, e, baseDmg, col, vis, m, skipMarkIds = null) {
+  function triggerBloomMark(pl, e, baseDmg, col, vis, m, depth = 0) {
     if (!pl || !e) return 0;
-    const baseRatio = G.SquadBonds?.bloomMarkRatio ? G.SquadBonds.bloomMarkRatio(pl, m) : (G.EconomyConfig?.classBonds?.bloom?.baseMarkDamage ?? 0.5);
+    const bc = G.EconomyConfig?.classBonds?.bloom || {};
+    const baseRatio = G.SquadBonds?.bloomMarkRatio ? G.SquadBonds.bloomMarkRatio(pl, m) : (bc.baseMarkDamage ?? 2.0);
     const itemRatio = G.UniqueItems?.bloomMarkBonus ? G.UniqueItems.bloomMarkBonus(pl, m) : 0;
     const ratio = Math.max(0.1, baseRatio + itemRatio);
     const splashMul = G.UniqueItems?.bloomSplashMul ? G.UniqueItems.bloomSplashMul(pl, m) : 1;
-    const splashR = (G.EconomyConfig?.classBonds?.bloom?.splashRadius || 64) * splashMul;
+    const splashR = (bc.splashRadius || 72) * splashMul;
     const detDmg = baseDmg * ratio;
-    const detMove = { ...m, bloomDetonate: true };
+    const detMove = { ...m, bloomDetonate: true, statusKind: 'bloom' };
     const tier2 = !!(G.SquadBonds?.bloomTier2?.());
     let total = 0;
     for (const t of G.EnemyMgr.queryCircle(e.x, e.y, splashR)) {
@@ -383,16 +394,28 @@ G.Combat = (() => {
     }
     G.FX.bloomBurst?.(e.x, e.y - (e.bodyH || 24) * 0.35, splashR, col, vis, tier2);
     if (tier2) {
-      const spreadR = G.EconomyConfig?.classBonds?.bloom?.spreadRadius || 160;
-      const others = G.EnemyMgr.queryCircle(e.x, e.y, spreadR).filter(o => o !== e && !o.dead);
-      if (others.length) {
-        const open = others.filter(o => (o.bloomMarks || 0) < (G.SquadBonds?.bloomMaxMarks?.(o) || 1));
-        const pool = open.length ? open : others;
-        const chosen = pool[Math.floor(Math.random() * pool.length)];
-        if (chosen) {
-          applyBloomMarkTo(pl, chosen, col);
-          if (skipMarkIds) skipMarkIds.add(chosen.id);
-          G.FX.bloomArc?.(e.x, e.y - (e.bodyH || 24) * 0.35, chosen.x, chosen.y - (chosen.bodyH || 24) * 0.35, col);
+      if (!e.dead) {
+        const stunBase = bc.tier2StunSeconds ?? 2;
+        const stunDur = stunBase * (e.boss ? (G.EconomyConfig?.classBonds?.bossStunFactor ?? 0.5) : 1);
+        e.classStunT = Math.max(e.classStunT || 0, stunDur);
+        G.FX.ring?.(e.x, e.y, e.r, e.r + 12, col || '#ff8bc7', 0.22, 2.5);
+      }
+      if (depth < 4) {
+        const spreadR = bc.spreadRadius || 200;
+        const spreadTotal = bc.tier2SpreadStacks || 6;
+        const nearby = G.EnemyMgr.queryCircle(e.x, e.y, spreadR).filter(o => o !== e && !o.dead);
+        if (nearby.length) {
+          const arced = new Set();
+          for (let k = 0; k < spreadTotal; k++) {
+            const live = nearby.filter(o => !o.dead);
+            if (!live.length) break;
+            const chosen = live[Math.floor(Math.random() * live.length)];
+            if (!arced.has(chosen.id)) {
+              arced.add(chosen.id);
+              G.FX.bloomArc?.(e.x, e.y - (e.bodyH || 24) * 0.35, chosen.x, chosen.y - (chosen.bodyH || 24) * 0.35, col);
+            }
+            addBloomStacks(pl, chosen, 1, baseDmg, col, vis, m, depth + 1);
+          }
         }
       }
     }
@@ -505,11 +528,11 @@ G.Combat = (() => {
   function aura(pl, m) {
     const col = moveColor(m);
     const vis = G.VFX.forMove(m);
-    const maxR = Math.max(40, m.radius || 240);
-    const outerMax = Math.max(1, 3 + (m.extraAuraMarks || 0));
+    const maxR = Math.max(40, m.radius || 480);
+    const outerMax = Math.max(1, 6 + (m.extraAuraMarks || 0));
     fields.push({
       kind: 'bloomwave', sub: 'aura', owner: pl, ghost, m, col, vis,
-      x: pl.x, y: pl.y, t: 0, dur: 0.52, maxR, curR: 16,
+      x: pl.x, y: pl.y, t: 0, dur: 0.62, maxR, curR: 16,
       hitSet: new Set(), outerIds: new Set(), outerList: [], outerMax,
       dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), healed: 0, propDone: false
     });
@@ -823,14 +846,8 @@ G.Combat = (() => {
           for (const e of G.EnemyMgr.queryCircle(f.x, f.y, f.curR)) {
             if (e.dead || f.hitSet.has(e.id)) continue;
             f.hitSet.add(e.id);
-            const hadMark = (e.bloomMarks || 0) > 0 && !(f.skipMarkIds && f.skipMarkIds.has(e.id));
             hit(f.owner, e, f.dmg, f.col, e.x - f.x, e.y - f.y, f.m.knock || 0, f.m);
             if (f.m.drain) f.healed += f.m.drain;
-            if (hadMark) {
-              e.consumeBloomMark?.();
-              f.skipMarkIds ||= new Set();
-              triggerBloomMark(f.owner, e, f.dmg, f.col, f.vis, f.m, f.skipMarkIds);
-            }
             if (f.sub === 'aura' && !e.dead) {
               const d = Math.hypot(e.x - f.x, e.y - f.y);
               if (d >= f.maxR * 0.8 - e.r * 0.25 && d <= f.maxR + e.r && !f.outerIds.has(e.id)) {
@@ -848,7 +865,7 @@ G.Combat = (() => {
           if (!f.ghost) {
             if (f.healed > 0) f.owner.heal(G.LeaderSinnoh?.leech(f.owner, Math.min(f.healed, 6)) ?? Math.min(f.healed, 6));
             if (f.sub === 'nova') {
-              if (f.primary && !f.primary.dead) pendingBloomMarks.push([f.owner, f.primary, f.col]);
+              if (f.primary && !f.primary.dead) pendingBloomMarks.push([f.owner, f.primary, 1, f.dmg, f.col, f.vis, f.m]);
             } else if (f.sub === 'aura') {
               for (const e of G.EnemyMgr.queryCircle(f.x, f.y, f.maxR)) {
                 if (e.dead || f.outerIds.has(e.id)) continue;
@@ -859,16 +876,16 @@ G.Combat = (() => {
                 }
               }
               const alive = f.outerList.filter(e => !e.dead);
-              const open = alive.filter(e => (e.bloomMarks || 0) < (G.SquadBonds?.bloomMaxMarks?.(e) || 1));
-              const ordered = [...open, ...alive.filter(e => !open.includes(e))];
-              for (const e of ordered.slice(0, f.outerMax || 3)) pendingBloomMarks.push([f.owner, e, f.col]);
+              for (const e of alive.slice(0, f.outerMax || 6)) pendingBloomMarks.push([f.owner, e, 1, f.dmg, f.col, f.vis, f.m]);
             }
           }
           fields.splice(i, 1);
         }
       }
     }
-    for (const [owner, target, col] of pendingBloomMarks) applyBloomMarkTo(owner, target, col);
+    for (const [owner, target, stacks, baseDmg, col, vis, move] of pendingBloomMarks) {
+      addBloomStacks(owner, target, stacks, baseDmg, col, vis, move, 0);
+    }
   }
 
   /** Lo de los campos que va en el suelo (debajo de los Pokémon). */
@@ -876,7 +893,7 @@ G.Combat = (() => {
     const now = performance.now() / 1000, dim = G.Settings?.get?.('dimSkillFx') ? 0.36 : 1;
     for (const f of fields) {
       if(['repeat','orbitcopy','bondbeam','bondchain'].includes(f.kind))continue;
-      if (!G.Camera.sees(f.x, f.y, f.kind === 'bloomwave' ? (f.maxR || 240) + 24 : 60)) continue;
+      if (!G.Camera.sees(f.x, f.y, f.kind === 'bloomwave' ? (f.maxR || 480) + 24 : 60)) continue;
       ctx.save();
       if (f.kind === 'patch') {
         const a = Math.min(1, (f.life - f.t) * 2, f.t * 6);

@@ -460,15 +460,17 @@
         3,
         5
       ],
-      "baseMarkDamage": 0.5,
-      "markDamage": [
+      "maxStacks": 10,
+      "baseMarkDamage": 2,
+      "markDamageBonus": [
         0.8,
         1.5,
         2.5
       ],
-      "bossMaxMarks": 5,
-      "spreadRadius": 160,
-      "splashRadius": 64
+      "tier2StunSeconds": 2,
+      "tier2SpreadStacks": 6,
+      "spreadRadius": 200,
+      "splashRadius": 72
     },
     "orbit": {
       "thresholds": [

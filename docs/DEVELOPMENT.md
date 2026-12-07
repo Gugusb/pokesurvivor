@@ -59,6 +59,21 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.131 — 2026-12-07
+
+- **绽放标记 10 层花瓣叠加机制与独立伤害统计**：
+  - **10 层叠加与满层爆炸**（`js/entities/enemy.js`、`js/systems/combat.js`、`config/economy_config.json`、`js/data/unique-items.js`、`js/ui/skill-detail.js`）：
+    - 绽放标记由单层即爆改为最高叠加 **10 层**（任意敌人通用），每多 1 层在敌人头顶花冠上多绽出 1 片花瓣（1–9 瓣渐进填满，7+ 层呼吸加快预警）。
+    - 叠满 10 层时自动消耗全部 10 层并触发盛开花朵爆炸，造成基础 **200%** 的小范围溅射伤害（1 级绽放羁绊在此基础上加算 `+80% / +150% / +250%`，总计 `280% / 350% / 450%`；唯一道具 `u_nova_accel_ring` / `u_flame_domain` 仍按基础加算叠加）。
+  - **绽放伤害独立统计**（`js/systems/expedition-damage.js`、`js/systems/combat.js`）：绽放爆炸伤害标记 `statusKind: 'bloom'`，在伤害统计面板独立归入 `status:bloom`（「绽放伤害」 / `Bloom damage` / `Daño de floración`），不再混入宝可梦直伤行，总伤害保持守恒。
+- **光环类技能基础范围 +100% 与外圈标记上限提高至 6 名**：
+  - `js/data/moves.js`、`js/data/fixed-skills.js`、`js/systems/combat.js`：公有光环基础范围由 `240` 翻倍至 **`480`**，36 个生得光环基础范围同步翻倍至 `460 / 550 / 470`；光环 80%–100% 外圈标记目标上限由 3 名提升至 **6 名**（配合 `u_echo_ring` 可达 8 名）。
+- **2 级绽放羁绊重设计**：
+  - `config/economy_config.json`、`js/systems/squad-bonds.js`、`js/systems/combat.js`：5 种不同绽放宝可梦激活 2 级羁绊后，绽放印记满 10 层爆炸时眩晕主目标 **2 秒**（BOSS 按统一 `bossStunFactor = 0.5` 为 1 秒），并向附近（200px 内）其他存活敌人**随机分配 6 层绽放印记**（可触发连锁引爆，设有深度安全上限）。
+- **验证**：
+  - 单元测试：`node --test tools/test_bloom_rework.cjs tools/test_unique_items.cjs tools/test_damage_buckets.cjs tools/test_area_balance.cjs` 全部通过（29/29）。
+  - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+
 ### v0.43.0-alpha.130 — 2026-12-07
 
 - **绽放系技能全面重做（新星 `nova` / 光环 `aura` + 绽放标记系统）**：

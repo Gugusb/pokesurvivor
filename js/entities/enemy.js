@@ -270,9 +270,9 @@
       if (owner) this.poisonOwner = owner;
     }
 
-    applyBloomMark(col = '#ff8bc7', maxStacks = 1, dur = 10) {
+    applyBloomMark(col = '#ff8bc7', maxStacks = 10, dur = 12) {
       if (this.dead) return false;
-      const cap = this.boss ? Math.max(1, maxStacks | 0) : 1;
+      const cap = Math.max(1, maxStacks | 0);
       this.bloomMarks = Math.min(cap, (this.bloomMarks || 0) + 1);
       this.bloomMarkT = Math.max(this.bloomMarkT || 0, dur);
       if (col) this.bloomMarkCol = col;
@@ -283,6 +283,12 @@
       this.bloomMarks = Math.max(0, this.bloomMarks - 1);
       if (this.bloomMarks <= 0) this.bloomMarkT = 0;
       return true;
+    }
+    consumeAllBloomMarks() {
+      const n = this.bloomMarks || 0;
+      this.bloomMarks = 0;
+      this.bloomMarkT = 0;
+      return n;
     }
 
     die() {
@@ -958,50 +964,54 @@
       if(this.classStunT>0){const t=performance.now()/1000;for(let i=0;i<3;i++){const a=t*4+i*Math.PI*2/3;G.VFX.draw(ctx,'star','class:bloom',this.x+Math.cos(a)*this.r,this.y-this.bodyH-8+Math.sin(a)*3,{scale:.65,frame:(t*12)|0});}}
       if (this.bloomMarks > 0) {
         const t = performance.now() / 1000;
-        const bx = this.x, by = this.y - this.bodyH - (this.boss ? 22 : 12);
+        const marks = Math.min(10, this.bloomMarks | 0);
+        const bx = this.x, by = this.y - this.bodyH - (this.boss ? 24 : 14);
         const col = this.bloomMarkCol || '#ff8bc7';
-        const pulse = 1 + Math.sin(t * 5.2 + this.id) * 0.1;
-        const pr = (this.boss ? 7.2 : 5.4) * pulse;
+        const urgent = marks >= 7;
+        const pulse = 1 + Math.sin(t * (urgent ? 9 : 4.5) + this.id) * (urgent ? 0.14 : 0.08);
+        const pr = (this.boss ? 9.5 : 7.0) * pulse;
         ctx.save();
         ctx.translate(bx, by);
-        ctx.rotate(t * 1.15);
-        ctx.globalAlpha = 0.92;
-        ctx.fillStyle = col;
-        ctx.strokeStyle = '#fff7e6';
+        ctx.rotate(t * (urgent ? 1.8 : 0.85));
+        // Subtle 10-slot corolla guide ring so player reads progress toward 10-petal burst
+        ctx.globalAlpha = 0.32;
+        ctx.strokeStyle = '#fff3d6';
         ctx.lineWidth = 1;
-        for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, pr * 0.92, 0, Math.PI * 2);
+        ctx.stroke();
+        // Draw exactly marks petals (1 petal per stack, filling 10 slots around the flower)
+        ctx.globalAlpha = 0.94;
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#fff8e8';
+        ctx.lineWidth = 0.9;
+        for (let i = 0; i < marks; i++) {
           ctx.save();
-          ctx.rotate(i * (Math.PI * 2 / 5));
+          ctx.rotate(i * (Math.PI * 2 / 10));
           ctx.beginPath();
-          ctx.ellipse(0, -pr * 0.72, pr * 0.42, pr * 0.72, 0, 0, Math.PI * 2);
+          ctx.moveTo(0, -pr * 0.22);
+          ctx.quadraticCurveTo(pr * 0.34, -pr * 0.65, 0, -pr * 1.18);
+          ctx.quadraticCurveTo(-pr * 0.34, -pr * 0.65, 0, -pr * 0.22);
+          ctx.closePath();
           ctx.fill();
           ctx.stroke();
           ctx.restore();
         }
-        ctx.fillStyle = '#fff5b8';
+        // Golden pistil center (brightens as flower nears 10 petals)
+        ctx.fillStyle = urgent ? '#fffbe0' : '#ffe680';
         ctx.beginPath();
-        ctx.arc(0, 0, pr * 0.36, 0, Math.PI * 2);
+        ctx.arc(0, 0, pr * (0.28 + marks * 0.015), 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-        if (this.bloomMarks > 1) {
+        if (marks >= 2) {
           ctx.save();
-          for (let i = 0; i < this.bloomMarks; i++) {
-            const ox = bx + (i - (this.bloomMarks - 1) / 2) * 7;
-            const oy = by - (this.boss ? 13 : 10);
-            ctx.fillStyle = '#fff3b0';
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.arc(ox, oy, 2.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-          }
           ctx.font = '700 10px Pixelify,"Segoe UI",sans-serif';
           ctx.textAlign = 'left';
-          ctx.fillStyle = 'rgba(0,0,0,0.75)';
-          ctx.fillText('×' + this.bloomMarks, bx + 11, by + 4);
-          ctx.fillStyle = '#fff4c2';
-          ctx.fillText('×' + this.bloomMarks, bx + 10, by + 3);
+          const lx = bx + (this.boss ? 13 : 10), ly = by + 4;
+          ctx.fillStyle = 'rgba(0,0,0,0.78)';
+          ctx.fillText(String(marks), lx + 1, ly + 1);
+          ctx.fillStyle = urgent ? '#ffe680' : '#fff5d6';
+          ctx.fillText(String(marks), lx, ly);
           ctx.restore();
         }
       }

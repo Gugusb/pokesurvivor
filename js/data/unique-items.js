@@ -271,7 +271,7 @@
 
     // 4.10 Nova (S48–S52)
     ['S48','u_nova_accel_ring','星爆花冠环','Starburst Bloom Ring','Anillo Flor Estelar',
-      '新星技能触发绽放标记时，额外伤害提高40%，且溅射范围提高50%。','Nova Bloom Mark detonations deal +40% bonus damage and +50% splash radius.','Las detonaciones de Marca de Floración de onda infligen +40% daño extra y +50% radio de salpicadura.',
+      '新星技能触发绽放标记满层爆炸时，额外伤害提高40%，且溅射范围提高50%。','Nova 10-stack Bloom Mark explosions deal +40% bonus damage and +50% splash radius.','Las explosiones de Marca de Floración de onda infligen +40% daño extra y +50% radio de salpicadura.',
       ['nova','attack','range'],'star ring','pixel:1194014'],
     ['S49','u_supernova_core','超新星核心','Supernova Core','Núcleo Supernova',
       '新星技能额外造成50%伤害。','Nova skills deal +50% skill damage.','Las ondas infligen +50% de daño.',
@@ -291,7 +291,7 @@
       '光环技能的波环范围提高45%，且外圈添加绽放标记的最大目标数+2。','Aura skills wave radius +45% and outer-ring Bloom Mark target cap +2.','Radio de auras +45% y +2 objetivos máximos de Marca de Floración en el anillo exterior.',
       ['aura','range','count'],'golden ring','pixel:1005772'],
     ['S54','u_flame_domain','烈焰领域石','Blaze Domain Stone','Piedra de Dominio',
-      '光环技能额外造成50%伤害，触发绽放标记时额外伤害再提高30%。','Aura skills deal +50% skill damage and +30% bonus Bloom Mark detonation damage.','Las auras infligen +50% de daño y +30% daño extra al detonar Marcas de Floración.',
+      '光环技能额外造成50%伤害，触发绽放标记满层爆炸时额外伤害再提高30%。','Aura skills deal +50% skill damage and +30% bonus damage on 10-stack Bloom Mark explosions.','Las auras infligen +50% de daño y +30% daño extra al detonar Marcas de Floración.',
       ['aura','attack'],'ruby gem','pixel:513368'],
     ['S55','u_hf_chime','高频共振铃','High-Freq Resonance Bell','Campana Resonante',
       '光环技能的冷却速度提高40%。','Aura skills cooldown speed +40%.','Velocidad de recarga de auras +40%.',

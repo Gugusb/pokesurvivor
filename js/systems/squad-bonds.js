@@ -37,9 +37,10 @@ G.SquadBonds=(()=>{
   const applies=(p,m)=>!!p?.isSquadMember&&G.Squad?.active&&G.Squad.deployed().includes(p)&&!m?.zMove;
   function stats(p,m){return applies(p,m)?state(m?.kind):{count:0,layers:0,tier:0,scale:0};}
   const isTier2=b=>!!(b?.tier&&b.tier>=thresholds(b.kind)[1]);
-  function bloomMarkRatio(){const c=cfg().bloom||{};if(G.Squad?.active&&state('bloom').tier>=thresholds('bloom')[0])return value('bloom','markDamage');return c.baseMarkDamage??0.5;}
+  function bloomMarkBonus(){if(G.Squad?.active&&state('bloom').tier>=thresholds('bloom')[0])return value('bloom','markDamageBonus');return 0;}
+  function bloomMarkRatio(){const c=cfg().bloom||{};return (c.baseMarkDamage??2)+bloomMarkBonus();}
   function bloomTier2(){return !!(G.Squad?.active&&isTier2(state('bloom')));}
-  function bloomMaxMarks(e){if(!e?.boss)return 1;return bloomTier2()?(cfg().bloom?.bossMaxMarks||5):1;}
+  function bloomMaxMarks(){return cfg().bloom?.maxStacks||10;}
   function crowd(p){const c=cfg().melee;return Math.min(c.maxCrowd,G.EnemyMgr.queryCircle(p.x,p.y,c.crowdRadius).filter(e=>!e.dead).length);}
   function agilityPct(p,m){const b=stats(p,m),full=isTier2(b);if(!b.tier)return 0;return b.kind==='projectile'||b.kind==='area'?value(b.kind,'agility'):b.kind==='chain'&&full?.3*b.scale:b.kind==='melee'&&full?crowd(p)*cfg().melee.agilityPerEnemy:0;}
   function agility(p,m){return 1+agilityPct(p,m);}
@@ -55,7 +56,7 @@ G.SquadBonds=(()=>{
     if(b.kind==='beam'){v.radius=m.radius*(1+.35*b.scale);v.bondSustain=full;}
     if(b.kind==='chain'){v.count=(m.count||1)+Math.max(1,Math.floor(2*b.scale));v.bondChain=full;}
     if(b.kind==='area'&&full){v.bondArea=true;v.bondPlacement=cfg().area.placementMultiplier;}
-    if(b.kind==='bloom'){v.bondBloomMarkDmg=value('bloom','markDamage');if(full){v.bondBloomSpread=true;v.bondBloomBossMax=cfg().bloom?.bossMaxMarks||5;}}
+    if(b.kind==='bloom'){v.bondBloomMarkBonus=value('bloom','markDamageBonus');if(full){v.bondBloomTier2=true;}}
     if(b.kind==='orbit'){v.radius=m.radius*(1+cfg().orbit.radiusBonus);damage(v,b.kind,1+value('orbit','damage'));v.bondLaunch=full;}
     if(b.kind==='summon'){
       v.dur=(m.dur||(m.kind==='mine'?7:6))*(1+value('summon','life'));v.bondQuantity=1+value('summon','quantity');
@@ -93,7 +94,7 @@ G.SquadBonds=(()=>{
       beam:()=>L('Longitud del rayo +','Beam length +','能量柱长度+')+pct(.35*sc),
       chain:()=>L('Saltos adicionales +','Additional jumps +','连锁数量+')+Math.max(1,Math.floor(2*sc)),
       area:()=>L('Agilidad +','Agility +','结算敏捷+')+pct(val(k,'agility'))+L(', aguante +',', stamina +','，结算耐力+')+pct(val(k,'stamina')),
-      bloom:()=>L('Daño extra de Marca de Floración aumentado a ','Bloom Mark bonus splash damage increased to ','绽放标记额外伤害提高至 ')+pct(val(k,'markDamage'))+L(', ruptura de Escudo Innato +150%',', Innate Shield break +150%','，削弱生得护盾效率+150%'),
+      bloom:()=>L('Daño de explosión de Marca de Floración (10 capas) +','Bloom Mark (10-stack) explosion damage +','满层绽放标记爆炸额外伤害+')+pct(val(k,'markDamageBonus'))+L(' (total ',' (total ','（总计 ')+pct((c.bloom.baseMarkDamage??2)+val(k,'markDamageBonus'))+L('), ruptura de Escudo Innato +150%','), Innate Shield break +150%','），削弱生得护盾效率+150%'),
       orbit:()=>L('Radio +','Orbit radius +','环绕半径+')+pct(c.orbit.radiusBonus)+L(', daño +',', damage +','，伤害+')+pct(val(k,'damage')),
       summon:()=>L('Duración +','Lifetime +','持续时间+')+pct(val(k,'life'))+L(', límite +',', capacity +','，数量上限+')+pct(val(k,'quantity'))
     }[k]();
@@ -104,7 +105,7 @@ G.SquadBonds=(()=>{
       beam:()=>L('Mantén el rayo gastando PP.','Sustain the beam by spending PP.','持续消耗PP维持光柱。'),
       chain:()=>L('Agilidad +','Agility +','敏捷+')+pct(.3*sc)+L('; saltos retardados que detienen al blanco brevemente.','; delayed jumps briefly stagger targets.','；延迟连锁使目标短暂停顿，可同时释放新连锁。'),
       area:()=>L('Aviso ×','Windup ×','陨石前摇×')+c.area.windupMultiplier+L(', crecimiento hasta ×',', splash grows to ×','，溅射范围成长至×')+c.area.maxRadiusMultiplier+L(', colocación ×',', placement ×','，落点范围×')+c.area.placementMultiplier,
-      bloom:()=>L('Al consumir una Marca de Floración, añade una marca aleatoria a otro enemigo cercano; los Jefes pueden acumular hasta '+(c.bloom.bossMaxMarks||5)+' Marcas de Floración (consume 1 por detonación, sin cambiar el daño extra).','Consuming a Bloom Mark spreads a mark to 1 random nearby other enemy; Bosses can stack up to '+(c.bloom.bossMaxMarks||5)+' Bloom Marks (1 consumed per trigger, bonus damage unchanged).','绽放标记被消耗时随机给附近一名其他目标添加绽放标记；BOSS敌人至多可叠加'+(c.bloom.bossMaxMarks||5)+'层绽放标记（每次触发消耗1层，额外伤害不变）。'),
+      bloom:()=>L('Al explotar una Marca de Floración, aturde al objetivo principal '+(c.bloom.tier2StunSeconds||2)+' s (Jefes '+num((c.bloom.tier2StunSeconds||2)*c.bossStunFactor)+' s) y reparte al azar '+(c.bloom.tier2SpreadStacks||6)+' capas de Marca de Floración entre enemigos cercanos.','When a Bloom Mark explodes, stuns the main target for '+(c.bloom.tier2StunSeconds||2)+'s (Bosses '+num((c.bloom.tier2StunSeconds||2)*c.bossStunFactor)+'s) and randomly distributes '+(c.bloom.tier2SpreadStacks||6)+' Bloom Mark stacks to nearby enemies.','绽放印记爆炸时，眩晕主目标'+(c.bloom.tier2StunSeconds||2)+'秒（BOSS '+num((c.bloom.tier2StunSeconds||2)*c.bossStunFactor)+'秒），并向附近敌人随机分配'+(c.bloom.tier2SpreadStacks||6)+'层绽放印记。'),
       orbit:()=>L('Repone un anillo por recarga; busca al ','Refills a full ring each cooldown; searches within ','每次冷却补满一圈，索敌半径为环绕半径的')+pct(c.orbit.launchRangeMultiplier)+L('; vuelo curvo sin colisión con terreno, penetración +2; daño ×','; curved flight through terrain, +2 pierce; damage ×','；沿渐直弧线飞出，无视地形，穿透+2，伤害×')+c.orbit.launchDamage,
       summon:()=>L('Torreta: blancos +','Turret: targets +','炮台：目标+')+c.summon.turretTargetsBonus+L(', cadencia ×',', fire rate ×','，射速×')+c.summon.fireRateMultiplier+L(', daño +',', damage +','，伤害+')+pct(val(k,'turretDamage'))+L('; mina: radio +','; mine: radius +','；地雷：范围+')+pct(c.summon.mineRadiusBonus)+L(', daño +',', damage +','，伤害+')+pct(val(k,'mineDamage'))+L(', aturde ',', stun ','，眩晕')+c.summon.mineStunSeconds+L(' s (jefes ',' s (Bosses ','秒（BOSS ')+num(c.summon.mineStunSeconds*c.bossStunFactor)+L(' s).',' s).','秒）。')
     }[k]();
@@ -112,5 +113,5 @@ G.SquadBonds=(()=>{
   }
   function description(kind){const b=state(kind);return describeAt(b.kind,b.layers,b.tier);}
   function restore(saved){reset();for(const [k,n]of Object.entries(saved||{})){const i=k.indexOf(':');setLayer(k.slice(0,i),k.slice(i+1),n);}refresh();}
-  return {snapshot:()=>({...layers}),restore,GROUPS,KINDS,ALL_KINDS,group,label,thresholds,reset,refresh,count,layer,setLayer,addLayer,state,stats,scale,value,crowd,agility,agilityPct,stamina,sustain,move,afterHit,onPierce,bloomMarkRatio,bloomTier2,bloomMaxMarks,describeAt,description,palette:id=>cfg().visuals[id.replace('class:','')],get revision(){return revision;}};
+  return {snapshot:()=>({...layers}),restore,GROUPS,KINDS,ALL_KINDS,group,label,thresholds,reset,refresh,count,layer,setLayer,addLayer,state,stats,scale,value,crowd,agility,agilityPct,stamina,sustain,move,afterHit,onPierce,bloomMarkBonus,bloomMarkRatio,bloomTier2,bloomMaxMarks,describeAt,description,palette:id=>cfg().visuals[id.replace('class:','')],get revision(){return revision;}};
 })();
