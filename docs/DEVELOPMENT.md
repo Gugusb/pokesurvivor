@@ -59,6 +59,24 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.132 — 2026-12-07
+
+- **绽放流派后期渲染性能优化（消除掉帧与画面闪白重绘）**：
+  - `js/entities/enemy.js`：敌人头顶 1–10 瓣绽放印记改为离屏小图缓存 `bloomMarkSprite(marks, col)`（22×22 像素缓存，最多 128 项），每帧每怪仅执行 1 次 `ctx.drawImage()`，消除原本每怪每帧多瓣 `save/restore` 与贝塞尔描边导致的 GPU 命令缓冲溢出。
+  - `js/entities/fx.js`：将 `blooms` / `bloomArcs` 上限分别收紧为 `16` / `12`，`drawBloomBurst()` 将 6 外瓣与 6 内瓣各自合批为单次 `beginPath()` + `fill()`，移除循环内嵌套 `save/restore` 与逐瓣描边，飘散花屑改为轻量 `fillRect`。
+  - `js/systems/combat.js`：`drawGroundFields()` 对 `bloomwave` 限制单帧最多绘制 16 道波环，移除大椭圆 `fill('evenodd')` 与 `setLineDash` 高开销路径操作，改为轻量双线/单线椭圆描边；2 级羁绊传导最大深度收紧至 `3`。
+- **绽放爆炸伤害固定 300%（1 级羁绊 `[400% / 500% / 600%]`）与队长双攻结算**：
+  - `config/economy_config.json`、`js/systems/squad-bonds.js`、`js/systems/combat.js`：满 10 层绽放标记爆炸倍率固定为 `300%`（1 级绽放羁绊在 0/200/500 层分别提升至 `400% / 500% / 600%`，唯一道具加成仍按基础加算叠加），并统一按队长当前显示物攻 + 特攻之和（`Enemy.captainAttackSum(cap)`）及队长为施法者结算，结果独立计入 `status:bloom`（绽放伤害）。
+- **新星 / 光环数值与全范围挂标调整**：
+  - `js/data/moves.js`、`js/data/fixed-skills.js`、`js/systems/combat.js`、`js/ui/skill-detail.js`：
+    - 新星基础范围降至原 40%（公有 `32`，43 个生得按主偏好 `30–38`）、基础倍率降至原 30%（公有 `5.4`，生得 `4.8–6.0`），索敌距离保底 `320`，波环范围内所有敌人均可获得绽放印记（每波环最多 4 个，优先保留主目标）。
+    - 光环基础倍率降至原 70%（公有 `14.7`，36 个生得 `13.3–16.8`），移除 80%–100% 外圈限制，波环范围内所有敌人均可获得绽放印记（最多 6 个，配合 `u_echo_ring` 可达 8 个）。
+- **新增唯一道具「落英种荚（`u_bloom_seedpod` / S75）」**：
+  - `js/data/unique-items.js`、`js/data/unique-item-icons.js`、`js/entities/enemy.js`、`js/systems/combat.js`：新增唯一道具 `u_bloom_seedpod`（标签 `['nova','aura','attack']`，配套专属 16×16 像素图标 `pixel:bloom_seedpod`），带有绽放标记的敌人被击败时，其身上一半（向上取整）的绽放标记随机分配给周围 200px 内的存活敌人（可触发 10 层连锁爆炸）。
+- **验证**：
+  - 单元测试：`node --test tools/test_bloom_rework.cjs tools/test_unique_items.cjs tools/test_damage_buckets.cjs tools/test_area_balance.cjs` 全部通过（30/30）。
+  - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+
 ### v0.43.0-alpha.131 — 2026-12-07
 
 - **绽放标记 10 层花瓣叠加机制与独立伤害统计**：

@@ -37,8 +37,7 @@ G.SquadBonds=(()=>{
   const applies=(p,m)=>!!p?.isSquadMember&&G.Squad?.active&&G.Squad.deployed().includes(p)&&!m?.zMove;
   function stats(p,m){return applies(p,m)?state(m?.kind):{count:0,layers:0,tier:0,scale:0};}
   const isTier2=b=>!!(b?.tier&&b.tier>=thresholds(b.kind)[1]);
-  function bloomMarkBonus(){if(G.Squad?.active&&state('bloom').tier>=thresholds('bloom')[0])return value('bloom','markDamageBonus');return 0;}
-  function bloomMarkRatio(){const c=cfg().bloom||{};return (c.baseMarkDamage??2)+bloomMarkBonus();}
+  function bloomMarkRatio(){const c=cfg().bloom||{};if(G.Squad?.active&&state('bloom').tier>=thresholds('bloom')[0])return value('bloom','markDamage');return c.baseMarkDamage??3;}
   function bloomTier2(){return !!(G.Squad?.active&&isTier2(state('bloom')));}
   function bloomMaxMarks(){return cfg().bloom?.maxStacks||10;}
   function crowd(p){const c=cfg().melee;return Math.min(c.maxCrowd,G.EnemyMgr.queryCircle(p.x,p.y,c.crowdRadius).filter(e=>!e.dead).length);}
@@ -56,7 +55,7 @@ G.SquadBonds=(()=>{
     if(b.kind==='beam'){v.radius=m.radius*(1+.35*b.scale);v.bondSustain=full;}
     if(b.kind==='chain'){v.count=(m.count||1)+Math.max(1,Math.floor(2*b.scale));v.bondChain=full;}
     if(b.kind==='area'&&full){v.bondArea=true;v.bondPlacement=cfg().area.placementMultiplier;}
-    if(b.kind==='bloom'){v.bondBloomMarkBonus=value('bloom','markDamageBonus');if(full){v.bondBloomTier2=true;}}
+    if(b.kind==='bloom'){v.bondBloomMarkDmg=value('bloom','markDamage');if(full){v.bondBloomTier2=true;}}
     if(b.kind==='orbit'){v.radius=m.radius*(1+cfg().orbit.radiusBonus);damage(v,b.kind,1+value('orbit','damage'));v.bondLaunch=full;}
     if(b.kind==='summon'){
       v.dur=(m.dur||(m.kind==='mine'?7:6))*(1+value('summon','life'));v.bondQuantity=1+value('summon','quantity');
@@ -94,7 +93,7 @@ G.SquadBonds=(()=>{
       beam:()=>L('Longitud del rayo +','Beam length +','能量柱长度+')+pct(.35*sc),
       chain:()=>L('Saltos adicionales +','Additional jumps +','连锁数量+')+Math.max(1,Math.floor(2*sc)),
       area:()=>L('Agilidad +','Agility +','结算敏捷+')+pct(val(k,'agility'))+L(', aguante +',', stamina +','，结算耐力+')+pct(val(k,'stamina')),
-      bloom:()=>L('Daño de explosión de Marca de Floración (10 capas) +','Bloom Mark (10-stack) explosion damage +','满层绽放标记爆炸额外伤害+')+pct(val(k,'markDamageBonus'))+L(' (total ',' (total ','（总计 ')+pct((c.bloom.baseMarkDamage??2)+val(k,'markDamageBonus'))+L('), ruptura de Escudo Innato +150%','), Innate Shield break +150%','），削弱生得护盾效率+150%'),
+      bloom:()=>L('Multiplicador de explosión de Marca de Floración (10 capas, escala con At.+At.Esp. del capitán) aumentado a ','Bloom Mark (10-stack, scales with captain Atk+Sp.Atk) explosion multiplier raised to ','满层绽放标记爆炸倍率提高至 ')+pct(val(k,'markDamage'))+L(', ruptura de Escudo Innato +150%',', Innate Shield break +150%','（按队长物攻+特攻结算），削弱生得护盾效率+150%'),
       orbit:()=>L('Radio +','Orbit radius +','环绕半径+')+pct(c.orbit.radiusBonus)+L(', daño +',', damage +','，伤害+')+pct(val(k,'damage')),
       summon:()=>L('Duración +','Lifetime +','持续时间+')+pct(val(k,'life'))+L(', límite +',', capacity +','，数量上限+')+pct(val(k,'quantity'))
     }[k]();
@@ -113,5 +112,5 @@ G.SquadBonds=(()=>{
   }
   function description(kind){const b=state(kind);return describeAt(b.kind,b.layers,b.tier);}
   function restore(saved){reset();for(const [k,n]of Object.entries(saved||{})){const i=k.indexOf(':');setLayer(k.slice(0,i),k.slice(i+1),n);}refresh();}
-  return {snapshot:()=>({...layers}),restore,GROUPS,KINDS,ALL_KINDS,group,label,thresholds,reset,refresh,count,layer,setLayer,addLayer,state,stats,scale,value,crowd,agility,agilityPct,stamina,sustain,move,afterHit,onPierce,bloomMarkBonus,bloomMarkRatio,bloomTier2,bloomMaxMarks,describeAt,description,palette:id=>cfg().visuals[id.replace('class:','')],get revision(){return revision;}};
+  return {snapshot:()=>({...layers}),restore,GROUPS,KINDS,ALL_KINDS,group,label,thresholds,reset,refresh,count,layer,setLayer,addLayer,state,stats,scale,value,crowd,agility,agilityPct,stamina,sustain,move,afterHit,onPierce,bloomMarkRatio,bloomTier2,bloomMaxMarks,describeAt,description,palette:id=>cfg().visuals[id.replace('class:','')],get revision(){return revision;}};
 })();

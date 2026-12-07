@@ -320,7 +320,7 @@ G.Combat = (() => {
     if (m.kind === 'meteor') return 340*(m.typeReachFactor||1)*(m.bondPlacement||1);
     if (m.kind === 'dash') return m.radius + 60;
     if (m.kind === 'cone') return m.speed * m.life + 30;
-    if (m.kind === 'nova') return Math.max(320, (m.radius || 80) * 4) * (m.typeReachFactor || 1);
+    if (m.kind === 'nova') return Math.max(320, (m.radius || 32) * 8) * (m.typeReachFactor || 1);
     if (m.kind === 'aura') return (m.radius || 480) + 20;
     return 520;
   }
@@ -360,7 +360,11 @@ G.Combat = (() => {
                col, Math.cos(pl.aim), Math.sin(pl.aim), 3);
   }
 
-  function addBloomStacks(pl, target, count, baseDmg, col, vis, m, depth = 0) {
+  function bloomCaptain(fallback) {
+    return G.Game?.st?.pl || (fallback && !fallback.isSquadMember ? fallback : null) || G.Squad?.actors?.()[0] || fallback;
+  }
+
+  function addBloomStacks(pl, target, count, col, vis, m, depth = 0) {
     if (!target || target.dead || !(count > 0)) return 0;
     const maxStacks = G.SquadBonds?.bloomMaxMarks ? G.SquadBonds.bloomMaxMarks(target) : (G.EconomyConfig?.classBonds?.bloom?.maxStacks || 10);
     let detonations = 0;
@@ -370,27 +374,34 @@ G.Combat = (() => {
       if ((target.bloomMarks || 0) >= maxStacks) {
         target.consumeAllBloomMarks?.();
         detonations++;
-        triggerBloomMark(pl, target, baseDmg, col, vis, m, depth);
+        triggerBloomMark(pl, target, col, vis, m, depth);
       }
     }
     return detonations;
   }
 
-  function triggerBloomMark(pl, e, baseDmg, col, vis, m, depth = 0) {
-    if (!pl || !e) return 0;
+  function triggerBloomMark(pl, e, col, vis, m, depth = 0) {
+    if (!e) return 0;
+    const cap = bloomCaptain(pl);
+    if (!cap) return 0;
     const bc = G.EconomyConfig?.classBonds?.bloom || {};
-    const baseRatio = G.SquadBonds?.bloomMarkRatio ? G.SquadBonds.bloomMarkRatio(pl, m) : (bc.baseMarkDamage ?? 2.0);
-    const itemRatio = G.UniqueItems?.bloomMarkBonus ? G.UniqueItems.bloomMarkBonus(pl, m) : 0;
+    const baseRatio = G.SquadBonds?.bloomMarkRatio ? G.SquadBonds.bloomMarkRatio(cap, m) : (bc.baseMarkDamage ?? 3.0);
+    const itemRatio = G.UniqueItems?.bloomMarkBonus ? G.UniqueItems.bloomMarkBonus(cap, m) : 0;
     const ratio = Math.max(0.1, baseRatio + itemRatio);
-    const splashMul = G.UniqueItems?.bloomSplashMul ? G.UniqueItems.bloomSplashMul(pl, m) : 1;
+    const splashMul = G.UniqueItems?.bloomSplashMul ? G.UniqueItems.bloomSplashMul(cap, m) : 1;
     const splashR = (bc.splashRadius || 72) * splashMul;
-    const detDmg = baseDmg * ratio;
-    const detMove = { ...m, bloomDetonate: true, statusKind: 'bloom' };
+    const atkSum = G.Enemy?.captainAttackSum
+      ? G.Enemy.captainAttackSum(cap)
+      : ((cap.atk || 0) + (cap.spa ?? cap.atk ?? 0)) * 60;
+    const detDmg = atkSum * ratio;
+    const detMove = { ...(m || { id: 'bloom-burst', kind: 'nova', type: 'fairy' }), bloomDetonate: true, statusKind: 'bloom' };
     const tier2 = !!(G.SquadBonds?.bloomTier2?.());
     let total = 0;
-    for (const t of G.EnemyMgr.queryCircle(e.x, e.y, splashR)) {
-      if (t.dead) continue;
-      total += hit(pl, t, detDmg, col, t.x - e.x, t.y - e.y, 0, detMove);
+    if (detDmg > 0) {
+      for (const t of G.EnemyMgr.queryCircle(e.x, e.y, splashR)) {
+        if (t.dead) continue;
+        total += hit(cap, t, detDmg, col, t.x - e.x, t.y - e.y, 0, detMove);
+      }
     }
     G.FX.bloomBurst?.(e.x, e.y - (e.bodyH || 24) * 0.35, splashR, col, vis, tier2);
     if (tier2) {
@@ -398,9 +409,8 @@ G.Combat = (() => {
         const stunBase = bc.tier2StunSeconds ?? 2;
         const stunDur = stunBase * (e.boss ? (G.EconomyConfig?.classBonds?.bossStunFactor ?? 0.5) : 1);
         e.classStunT = Math.max(e.classStunT || 0, stunDur);
-        G.FX.ring?.(e.x, e.y, e.r, e.r + 12, col || '#ff8bc7', 0.22, 2.5);
       }
-      if (depth < 4) {
+      if (depth < 3) {
         const spreadR = bc.spreadRadius || 200;
         const spreadTotal = bc.tier2SpreadStacks || 6;
         const nearby = G.EnemyMgr.queryCircle(e.x, e.y, spreadR).filter(o => o !== e && !o.dead);
@@ -414,12 +424,38 @@ G.Combat = (() => {
               arced.add(chosen.id);
               G.FX.bloomArc?.(e.x, e.y - (e.bodyH || 24) * 0.35, chosen.x, chosen.y - (chosen.bodyH || 24) * 0.35, col);
             }
-            addBloomStacks(pl, chosen, 1, baseDmg, col, vis, m, depth + 1);
+            addBloomStacks(cap, chosen, 1, col, vis, m, depth + 1);
           }
         }
       }
     }
     return total;
+  }
+
+  function onEnemyBloomDeath(e, marks, col = '#ff8bc7') {
+    if (!e || !(marks > 0)) return 0;
+    const cap = bloomCaptain(e.lastAttacker);
+    if (!cap || !G.UniqueItems?.has?.(cap, 'u_bloom_seedpod')) return 0;
+    const transfer = Math.ceil(marks / 2);
+    if (!(transfer > 0)) return 0;
+    const spreadR = G.EconomyConfig?.classBonds?.bloom?.spreadRadius || 200;
+    const nearby = G.EnemyMgr.queryCircle(e.x, e.y, spreadR).filter(o => o !== e && !o.dead);
+    if (!nearby.length) return 0;
+    const arced = new Set();
+    let applied = 0;
+    const seedMove = { id: 'u_bloom_seedpod', kind: 'nova', type: 'fairy' };
+    for (let k = 0; k < transfer; k++) {
+      const live = nearby.filter(o => !o.dead);
+      if (!live.length) break;
+      const chosen = live[Math.floor(Math.random() * live.length)];
+      if (!arced.has(chosen.id)) {
+        arced.add(chosen.id);
+        G.FX.bloomArc?.(e.x, e.y - (e.bodyH || 24) * 0.35, chosen.x, chosen.y - (chosen.bodyH || 24) * 0.35, col);
+      }
+      addBloomStacks(cap, chosen, 1, col, null, seedMove, 0);
+      applied++;
+    }
+    return applied;
   }
 
   function nova(pl, m) {
@@ -441,7 +477,7 @@ G.Combat = (() => {
       return;
     }
     const n = Math.max(1, m.count | 0);
-    const maxR = Math.max(24, m.radius || 80);
+    const maxR = Math.max(16, m.radius || 32);
     const searchR = reach(m);
     const manual = G.Targeting?.manual(pl);
     const front = e => Math.cos(Math.atan2(e.y - pl.y, e.x - pl.x) - pl.aim) >= 0.4;
@@ -455,16 +491,16 @@ G.Combat = (() => {
       const ty = pl.y + Math.sin(pl.aim) * Math.min(120, maxR * 1.2);
       fields.push({
         kind: 'bloomwave', sub: 'nova', owner: pl, ghost, m, col, vis,
-        x: tx, y: ty, primary: null, t: 0, dur: 0.34, maxR, curR: 12,
-        hitSet: new Set(), dmg, propDone: false
+        x: tx, y: ty, primary: null, t: 0, dur: 0.34, maxR, curR: 10,
+        hitSet: new Set(), hitList: [], markCap: 4, dmg, propDone: false
       });
       return;
     }
     for (const tg of chosen) {
       fields.push({
         kind: 'bloomwave', sub: 'nova', owner: pl, ghost, m, col, vis,
-        x: tg.x, y: tg.y, primary: tg, t: 0, dur: 0.34, maxR, curR: 12,
-        hitSet: new Set(), dmg, propDone: false
+        x: tg.x, y: tg.y, primary: tg, t: 0, dur: 0.34, maxR, curR: 10,
+        hitSet: new Set(), hitList: [], markCap: 4, dmg, propDone: false
       });
     }
   }
@@ -529,11 +565,11 @@ G.Combat = (() => {
     const col = moveColor(m);
     const vis = G.VFX.forMove(m);
     const maxR = Math.max(40, m.radius || 480);
-    const outerMax = Math.max(1, 6 + (m.extraAuraMarks || 0));
+    const markCap = Math.max(1, 6 + (m.extraAuraMarks || 0));
     fields.push({
       kind: 'bloomwave', sub: 'aura', owner: pl, ghost, m, col, vis,
-      x: pl.x, y: pl.y, t: 0, dur: 0.62, maxR, curR: 16,
-      hitSet: new Set(), outerIds: new Set(), outerList: [], outerMax,
+      x: pl.x, y: pl.y, t: 0, dur: 0.56, maxR, curR: 16,
+      hitSet: new Set(), hitList: [], markCap,
       dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), healed: 0, propDone: false
     });
   }
@@ -841,20 +877,14 @@ G.Combat = (() => {
         const k = G.U.clamp(f.t / (f.dur || 0.4), 0, 1);
         f.curR = f.sub === 'aura'
           ? Math.max(16, f.maxR * (1 - Math.pow(1 - k, 2.2)))
-          : Math.max(12, f.maxR * (1 - Math.pow(1 - k, 2.6)));
+          : Math.max(10, f.maxR * (1 - Math.pow(1 - k, 2.6)));
         if (!f.ghost) {
           for (const e of G.EnemyMgr.queryCircle(f.x, f.y, f.curR)) {
             if (e.dead || f.hitSet.has(e.id)) continue;
             f.hitSet.add(e.id);
             hit(f.owner, e, f.dmg, f.col, e.x - f.x, e.y - f.y, f.m.knock || 0, f.m);
             if (f.m.drain) f.healed += f.m.drain;
-            if (f.sub === 'aura' && !e.dead) {
-              const d = Math.hypot(e.x - f.x, e.y - f.y);
-              if (d >= f.maxR * 0.8 - e.r * 0.25 && d <= f.maxR + e.r && !f.outerIds.has(e.id)) {
-                f.outerIds.add(e.id);
-                f.outerList.push(e);
-              }
-            }
+            if (!e.dead) f.hitList.push(e);
           }
           if (!f.propDone && k >= 0.7) {
             f.propDone = true;
@@ -864,33 +894,29 @@ G.Combat = (() => {
         if (f.t >= f.dur) {
           if (!f.ghost) {
             if (f.healed > 0) f.owner.heal(G.LeaderSinnoh?.leech(f.owner, Math.min(f.healed, 6)) ?? Math.min(f.healed, 6));
-            if (f.sub === 'nova') {
-              if (f.primary && !f.primary.dead) pendingBloomMarks.push([f.owner, f.primary, 1, f.dmg, f.col, f.vis, f.m]);
-            } else if (f.sub === 'aura') {
-              for (const e of G.EnemyMgr.queryCircle(f.x, f.y, f.maxR)) {
-                if (e.dead || f.outerIds.has(e.id)) continue;
-                const d = Math.hypot(e.x - f.x, e.y - f.y);
-                if (d >= f.maxR * 0.8 - e.r * 0.25 && d <= f.maxR + e.r) {
-                  f.outerIds.add(e.id);
-                  f.outerList.push(e);
-                }
-              }
-              const alive = f.outerList.filter(e => !e.dead);
-              for (const e of alive.slice(0, f.outerMax || 6)) pendingBloomMarks.push([f.owner, e, 1, f.dmg, f.col, f.vis, f.m]);
+            const alive = (f.hitList || []).filter(e => !e.dead);
+            if (f.sub === 'nova' && f.primary && !f.primary.dead) {
+              const idx = alive.indexOf(f.primary);
+              if (idx > 0) { alive.splice(idx, 1); alive.unshift(f.primary); }
+              else if (idx < 0) alive.unshift(f.primary);
+            }
+            const capN = f.markCap || (f.sub === 'aura' ? 6 : 4);
+            for (const e of alive.slice(0, capN)) {
+              pendingBloomMarks.push([f.owner, e, 1, f.col, f.vis, f.m]);
             }
           }
           fields.splice(i, 1);
         }
       }
     }
-    for (const [owner, target, stacks, baseDmg, col, vis, move] of pendingBloomMarks) {
-      addBloomStacks(owner, target, stacks, baseDmg, col, vis, move, 0);
+    for (const [owner, target, stacks, col, vis, move] of pendingBloomMarks) {
+      addBloomStacks(owner, target, stacks, col, vis, move, 0);
     }
   }
 
   /** Lo de los campos que va en el suelo (debajo de los Pokémon). */
   function drawGroundFields(ctx) {
-    const now = performance.now() / 1000, dim = G.Settings?.get?.('dimSkillFx') ? 0.36 : 1;
+    const now = performance.now() / 1000, dim = G.Settings?.get?.('dimSkillFx') ? 0.36 : 1; let bloomDrawn = 0;
     for (const f of fields) {
       if(['repeat','orbitcopy','bondbeam','bondchain'].includes(f.kind))continue;
       if (!G.Camera.sees(f.x, f.y, f.kind === 'bloomwave' ? (f.maxR || 480) + 24 : 60)) continue;
@@ -923,84 +949,28 @@ G.Combat = (() => {
         ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse(f.x, f.y, 11, 4.5, 0, 0, 6.2832); ctx.fill();
       } else if (f.kind === 'bloomwave') {
+        if (++bloomDrawn > 16) { ctx.restore(); continue; }
         const k = G.U.clamp(f.t / (f.dur || 0.4), 0, 1);
-        const fade = k < 0.15 ? (k / 0.15) : Math.pow(1 - (k - 0.15) / 0.85, 1.25);
+        const fade = k < 0.15 ? (k / 0.15) : (1 - (k - 0.15) / 0.85);
         const rx = f.curR || 16, ry = rx * 0.66;
-        const P = (f.vis?.pal && G.VFX?.PAL?.[f.vis.pal]) || null;
-        const mainCol = f.col || (P ? P[2] : '#ff8bc7');
-        const hiCol = P ? P[4] : '#fff7e8';
+        const mainCol = f.col || '#ff8bc7';
         if (f.sub === 'nova') {
-          ctx.globalAlpha = 0.15 * fade * dim;
-          ctx.fillStyle = mainCol;
-          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832); ctx.fill();
-          ctx.globalAlpha = 0.68 * fade * dim;
-          ctx.strokeStyle = hiCol;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          const segs = 28;
-          for (let j = 0; j <= segs; j++) {
-            const a = (j / segs) * 6.2832;
-            const mod = 0.86 + 0.09 * Math.sin(6 * a + k * 2.5);
-            const px = f.x + Math.cos(a) * rx * mod, py = f.y + Math.sin(a) * ry * mod;
-            if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-          ctx.closePath(); ctx.stroke();
-          ctx.globalAlpha = 0.88 * fade * dim;
-          ctx.strokeStyle = mainCol;
-          ctx.lineWidth = 2.6;
-          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832); ctx.stroke();
-          if (k < 0.45) {
-            const sk = 1 - k / 0.45, sr = 10 + 8 * (1 - sk);
-            ctx.globalAlpha = 0.85 * sk * dim;
-            ctx.strokeStyle = hiCol;
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(f.x - sr, f.y); ctx.lineTo(f.x + sr, f.y);
-            ctx.moveTo(f.x, f.y - sr * 0.66); ctx.lineTo(f.x, f.y + sr * 0.66);
-            ctx.stroke();
-          }
-        } else {
-          const maxRx = f.maxR || 240, maxRy = maxRx * 0.66;
-          if (k >= 0.35) {
-            const ok = Math.min(1, (k - 0.35) / 0.35);
-            ctx.globalAlpha = 0.14 * ok * fade * dim;
-            ctx.fillStyle = mainCol;
-            ctx.beginPath();
-            ctx.ellipse(f.x, f.y, maxRx, maxRy, 0, 0, 6.2832);
-            ctx.ellipse(f.x, f.y, maxRx * 0.8, maxRy * 0.8, 0, 0, 6.2832, true);
-            ctx.fill('evenodd');
-            ctx.globalAlpha = 0.42 * ok * fade * dim;
-            ctx.strokeStyle = hiCol;
-            ctx.lineWidth = 1.2;
-            ctx.setLineDash([6, 6]);
-            ctx.lineDashOffset = -now * 24;
-            ctx.beginPath(); ctx.ellipse(f.x, f.y, maxRx * 0.8, maxRy * 0.8, 0, 0, 6.2832); ctx.stroke();
-            ctx.setLineDash([]);
-          }
           ctx.globalAlpha = 0.16 * fade * dim;
           ctx.fillStyle = mainCol;
-          ctx.beginPath();
-          ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832);
-          ctx.ellipse(f.x, f.y, rx * 0.78, ry * 0.78, 0, 0, 6.2832, true);
-          ctx.fill('evenodd');
-          ctx.globalAlpha = 0.88 * fade * dim;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832); ctx.fill();
+          ctx.globalAlpha = 0.85 * fade * dim;
           ctx.strokeStyle = mainCol;
-          ctx.lineWidth = 3.2;
+          ctx.lineWidth = 2.2;
           ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832); ctx.stroke();
-          ctx.globalAlpha = 0.72 * fade * dim;
-          ctx.strokeStyle = hiCol;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx * 0.96, ry * 0.96, 0, 0, 6.2832); ctx.stroke();
-          if (dim >= 0.75) {
-            ctx.globalAlpha = 0.9 * fade * dim;
-            ctx.fillStyle = hiCol;
-            for (let j = 0; j < 12; j++) {
-              const a = (j / 12) * 6.2832 + k * 0.9;
-              ctx.beginPath();
-              ctx.arc(f.x + Math.cos(a) * rx, f.y + Math.sin(a) * ry, 2.4, 0, 6.2832);
-              ctx.fill();
-            }
-          }
+        } else {
+          ctx.globalAlpha = 0.78 * fade * dim;
+          ctx.strokeStyle = mainCol;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832); ctx.stroke();
+          ctx.globalAlpha = 0.42 * fade * dim;
+          ctx.strokeStyle = '#fff7e8';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx * 0.94, ry * 0.94, 0, 0, 6.2832); ctx.stroke();
         }
       }
       ctx.restore();
@@ -1281,7 +1251,7 @@ G.Combat = (() => {
     }
   }
 
-  return { METEOR_BASE_FALL, MINE_ARM_TIME, deployMines, resolveMove, reach, tick, cooldownSpeedParts, cooldownSpeed, effectiveCooldown, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
+  return { METEOR_BASE_FALL, MINE_ARM_TIME, deployMines, onEnemyBloomDeath, resolveMove, reach, tick, cooldownSpeedParts, cooldownSpeed, effectiveCooldown, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
            leaderCast(pl,m){run(pl,m,Math.max(.15,m.cd||1));},
            zHit(pl, e, dmg, m) { hit(pl,e,dmg,moveColor(m),e.x-pl.x,e.y-pl.y,m.knock||0,{...m,zMove:true}); },
            get fieldCount() { return fields.length; } };

@@ -1069,13 +1069,13 @@
   ];
 
   // 绽放类技能（nova / aura）重做基准：
-  // - 新星（公有）：倍率 18、冷却 1.2s、范围 80、索敌数量 2（目标脚下绽放波环，为主目标叠加绽放标记，满10层爆炸造成200%小范围溅射）
-  // - 光环（公有）：倍率 21、冷却 2.0s、范围 480（自身向外推进大波环，对外圈 80%-100% 最多 6 名敌人叠加绽放标记，满10层爆炸）
+  // - 新星（公有）：倍率 5.4（原18×30%）、冷却 1.2s、范围 32（原80×40%）、索敌数量 2（范围内所有敌人挂绽放标记，最多4个；满10层按队长双攻300%爆炸）
+  // - 光环（公有）：倍率 14.7（原21×70%）、冷却 2.0s、范围 480（范围内所有敌人挂绽放标记，最多6个；满10层按队长双攻300%爆炸）
   const BLOOM_KINDS = new Set(['nova', 'aura', 'bloom']);
   const BLOOM_BALANCE = Object.freeze({
     cdMult: 1, dmgMult: 1,
-    nova: Object.freeze({ dmg: 18, cd: 1.2, radius: 80, count: 2 }),
-    aura: Object.freeze({ dmg: 21, cd: 2.0, radius: 480 })
+    nova: Object.freeze({ dmg: 5.4, cd: 1.2, radius: 32, count: 2 }),
+    aura: Object.freeze({ dmg: 14.7, cd: 2.0, radius: 480 })
   });
   function applyBloomBalance(m) { return m; }
 

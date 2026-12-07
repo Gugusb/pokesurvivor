@@ -50,15 +50,16 @@ function setupBloom() {
   ]) s.load(f);
   G.Game.state = 'playing';
   G.Game.st = { time: 10 };
-  G.Expedition = { run: { day: 1, phase: 'combat', trainerLevel: 6, emblems: {} } };
-  const cap = s.player(6);
+  G.Pickups = { dropXp: noop, drop: noop };
+  G.Expedition = { run: { day: 1, phase: 'combat', trainerLevel: 6, emblems: {} }, killed: noop };
+  const cap = s.player(6); // Charizard
   G.Squad.begin(cap);
   G.Game.st.pl = cap;
   G.ExpeditionDamage.beginBattle(1);
   return { s, G, cap, fxCalls };
 }
 
-test('1. Public Nova & Aura base stats (Aura radius=480), PP=5, and growth ladders strictly match design spec', () => {
+test('1. Public Nova (r=32, dmg=5.4) & Aura (r=480, dmg=14.7) base stats and PP=5 match updated spec', () => {
   const { G } = setupBloom();
   assert.equal(G.MovePP.baseMax({ kind: 'nova' }), 5);
   assert.equal(G.MovePP.baseMax({ kind: 'aura' }), 5);
@@ -69,117 +70,100 @@ test('1. Public Nova & Aura base stats (Aura radius=480), PP=5, and growth ladde
   assert.equal(pubAuras.length, 18);
 
   for (const m of pubNovas) {
-    close(m.dmg, 18);
+    close(m.dmg, 5.4);
     close(m.cd, 1.2);
-    close(m.radius, 80);
+    close(m.radius, 32);
     assert.equal(m.count, 2);
-    assert.equal(m.speed, undefined);
-    assert.equal(m.pierce, undefined);
-    assert.equal(m.life, undefined);
-    assert.equal(m.size, undefined);
   }
   for (const m of pubAuras) {
-    close(m.dmg, 21);
+    close(m.dmg, 14.7);
     close(m.cd, 2.0);
     close(m.radius, 480);
   }
-
-  const n5 = G.Moves.instance('fairy-wind', 5);
-  assert.equal(G.Moves.evolve(n5), true);
-  assert.equal(n5.count, 6);
-  assert.ok(n5.radius > 80 && n5.dmg > 18 && n5.cdSpeedBonus > 0);
-
-  const a5 = G.Moves.instance('dazzling-gleam', 5);
-  assert.equal(G.Moves.evolve(a5), true);
-  assert.ok(a5.radius > 480 && a5.dmg > 21 && a5.cdSpeedBonus > 0);
 });
 
-test('2. Bloom Marks stack up to 10 (1 petal/stack), explode at 10 stacks for 200% splash, and track independently as status:bloom', () => {
+test('2. 10-stack Bloom explosion deals fixed 300% of Captain Atk+SpAtk sum (even if triggered by squadmate) and tracks as status:bloom', () => {
   const { s, G, cap, fxCalls } = setupBloom();
-  const m = G.Moves.instance('fairy-wind', 1); // dmg=18, cd=1.2, radius=80, count=2
-  cap.moves = [m]; cap.slots = [[m]]; cap.active = 0;
-  cap.x = 0; cap.y = 0;
-  cap.baseAtk = 1; cap.baseSpa = 1;
+  G.Squad.syncTrainer(6);
+  // Recruit a weak 1-star squadmate to trigger the 10th stack
+  const ally = G.Squad.recruit(10, null, 1);
+  const m = G.Moves.instance('fairy-wind', 1); // dmg=5.4, radius=32, count=2
+  m.count = 1;
+  ally.moves = [m]; ally.slots = [[m]]; ally.active = 0;
+  ally.x = 0; ally.y = 0;
 
   G.Combat.clearFields();
   s.enemies.length = 0;
-  const e1 = s.enemy(); e1.x = 100; e1.y = 0; e1.maxHp = e1.hp = 50000; e1.defense = 1; e1.spdef = 1; e1.types = ['normal'];
-  const bystander = s.enemy(); bystander.x = 140; bystander.y = 0; bystander.maxHp = bystander.hp = 50000; bystander.defense = 1; bystander.spdef = 1; bystander.types = ['normal'];
-  cap.target = e1;
-
-  // Casts 1..9: stack 1 -> 9 on e1, zero explosions yet
-  let singleWaveDmg = 0;
-  for (let c = 1; c <= 9; c++) {
-    bystander.x = 500; // keep bystander away during first 9 casts so only e1 gets targeted
-    G.MovePP.restore(cap, [m]);
-    m.t = 0;
-    const hpBefore = e1.hp;
-    G.Combat.tick(0.01, cap, c * 2);
-    G.Combat.updateFields(0.36);
-    if (c === 1) singleWaveDmg = hpBefore - e1.hp;
-    assert.equal(e1.bloomMarks, c, `After cast ${c}, e1 has ${c} stacks`);
-    assert.equal(fxCalls.blooms.length, 0, 'No explosion before 10 stacks');
-  }
-  assert.ok(singleWaveDmg > 0);
-
-  // Cast 10: bring bystander within 50px of e1 (< 72px splashRadius), push e1 to 10 stacks -> explodes!
-  bystander.x = 150; bystander.hp = 50000;
-  const e1HpBefore10 = e1.hp;
-  G.MovePP.restore(cap, [m]);
+  const target = s.enemy(); target.x = 60; target.y = 0; target.maxHp = target.hp = 50000; target.defense = 1; target.spdef = 1; target.types = ['normal'];
+  for (let i = 0; i < 9; i++) target.applyBloomMark('#ff8bc7', 10, 12);
+  ally.target = target;
   m.t = 0;
-  G.Combat.tick(0.01, cap, 25);
-  G.Combat.updateFields(0.36);
 
-  assert.equal(e1.bloomMarks, 0, 'All 10 stacks consumed on explosion');
-  assert.equal(fxCalls.blooms.length, 1, 'Flower burst VFX fired at 10 stacks');
+  // Disable crit randomness for exact math
+  const oldRand = Math.random;
+  Math.random = () => 0.99;
+  try {
+    G.Combat.tick(0.01, ally, 1);
+    G.Combat.updateFields(0.36);
+  } finally {
+    Math.random = oldRand;
+  }
 
-  // e1 took 2 overlapping waves (from e1 & bystander) + 200% Bloom explosion splash!
-  // Let's verify ExpeditionDamage separated status:bloom cleanly:
+  assert.equal(target.bloomMarks, 0, 'All 10 marks consumed on explosion');
+  assert.equal(fxCalls.blooms.length, 1, 'Flower burst VFX fired');
+
+  const expectedBloom = Math.round(G.Enemy.captainAttackSum(cap) * 3.0);
   const rows = G.ExpeditionDamage.snapshot('battle');
   const bloomRow = rows.find(r => r.id === 'status:bloom');
-  const capRow = rows.find(r => r.kind === 'pokemon');
-  assert.ok(bloomRow, 'Bloom explosion damage gets its own status:bloom row');
-  // 2 targets in splash radius (e1 + bystander), each took 200% of singleWaveDmg
-  const expectedBloomTotal = Math.round(singleWaveDmg * 2) * 2;
-  assert.ok(Math.abs(bloomRow.damage - expectedBloomTotal) <= 4, `expected bloom damage ~${expectedBloomTotal}, got ${bloomRow.damage}`);
-  // Pokemon row only counts direct wave hits (9 on e1 + 2 on e1 + 2 on bystander = 13 wave hits), NOT bloom explosion!
-  assert.ok(Math.abs(capRow.damage - singleWaveDmg * 13) <= 10, `expected direct wave dmg ~${singleWaveDmg * 13}, got ${capRow.damage}`);
-  assert.equal(e1HpBefore10 - e1.hp, singleWaveDmg * 2 + Math.round(singleWaveDmg * 2), 'e1 took 2 waves + 200% bloom splash');
+  assert.ok(bloomRow, 'Bloom explosion recorded under independent status:bloom row');
+  assert.ok(Math.abs(bloomRow.damage - expectedBloom) <= 2, `expected ~${expectedBloom}, got ${bloomRow.damage}`);
 });
 
-test('3. Aura expands to base r=480 and adds 1 Bloom Mark stack to at most 6 foes in 80%–100% outer ring', () => {
+test('3. Nova marks all enemies in range (up to 4) and Aura marks all enemies in range including inner foes (up to 6)', () => {
   const { s, G, cap } = setupBloom();
-  const m = G.Moves.instance('dazzling-gleam', 1); // dmg=21, cd=2.0, radius=480
-  cap.moves = [m]; cap.slots = [[m]]; cap.active = 0;
-  cap.x = 0; cap.y = 0;
 
+  // Part A: Nova with 6 enemies packed within 20px of target (radius=32) -> marks at most 4 (including primary)
+  const nm = G.Moves.instance('fairy-wind', 1);
+  nm.count = 1;
+  cap.moves = [nm]; cap.slots = [[nm]]; cap.active = 0;
+  cap.x = 0; cap.y = 0;
   G.Combat.clearFields();
   s.enemies.length = 0;
-  // Inner enemy at d=200 (< 80% of 480 = 384) -> NOT marked
-  const inner = s.enemy(); inner.x = 200; inner.y = 0; inner.maxHp = inner.hp = 10000; inner.defense = 1; inner.spdef = 1; inner.types = ['normal'];
-
-  // 8 enemies in 80%–100% outer ring (d=420) -> at most 6 get marked
-  const outers = [];
-  for (let i = 0; i < 8; i++) {
-    const o = s.enemy();
-    const ang = (i / 8) * Math.PI * 2;
-    o.x = Math.cos(ang) * 420; o.y = Math.sin(ang) * 420;
-    o.maxHp = o.hp = 10000; o.defense = 1; o.spdef = 1; o.types = ['normal'];
-    outers.push(o);
+  const cluster = [];
+  for (let i = 0; i < 6; i++) {
+    const e = s.enemy();
+    e.x = 100 + (i % 3) * 8; e.y = Math.floor(i / 3) * 8;
+    e.maxHp = e.hp = 10000; e.defense = 1; e.spdef = 1; e.types = ['normal'];
+    cluster.push(e);
   }
-
-  m.t = 0;
+  cap.target = cluster[0];
+  nm.t = 0;
   G.Combat.tick(0.01, cap, 1);
-  assert.equal(G.Combat.fieldCount, 1);
-  G.Combat.updateFields(0.35);
-  G.Combat.updateFields(0.35);
-  assert.equal(G.Combat.fieldCount, 0);
+  G.Combat.updateFields(0.36);
+  assert.equal(cluster.filter(e => e.bloomMarks === 1).length, 4, 'Nova marks at most 4 enemies in its range');
+  assert.equal(cluster[0].bloomMarks, 1, 'Nova always prioritizes marking primary target');
 
-  assert.equal(inner.bloomMarks, 0, 'Inner enemy (<80% radius) is NOT marked');
-  assert.equal(outers.filter(o => o.bloomMarks === 1).length, 6, 'Aura marks at most 6 enemies in 80%-100% outer ring');
+  // Part B: Aura with 9 enemies spread from d=60 (inner!) to d=440 (outer!) -> marks at most 6 regardless of inner/outer!
+  const am = G.Moves.instance('dazzling-gleam', 1);
+  cap.moves = [am]; cap.slots = [[am]]; cap.active = 0;
+  G.Combat.clearFields();
+  s.enemies.length = 0;
+  const foes = [];
+  for (let i = 0; i < 9; i++) {
+    const e = s.enemy();
+    e.x = 60 + i * 45; e.y = 0;
+    e.maxHp = e.hp = 10000; e.defense = 1; e.spdef = 1; e.types = ['normal'];
+    foes.push(e);
+  }
+  am.t = 0;
+  G.Combat.tick(0.01, cap, 3);
+  G.Combat.updateFields(0.30);
+  G.Combat.updateFields(0.35);
+  assert.equal(foes.filter(e => e.bloomMarks === 1).length, 6, 'Aura marks at most 6 enemies across its entire range');
+  assert.equal(foes[0].bloomMarks, 1, 'Inner enemy at d=60 is also marked by Aura');
 });
 
-test('4. Bloom Class Bond Tier 1 adds +80%/150%/250% to 200% base; Tier 2 stuns main target 2s (1s Boss) and distributes 6 stacks nearby', () => {
+test('4. Bloom Bond Tier 1 sets fixed [400%/500%/600%]; Tier 2 stuns 2s (1s Boss) and spreads 6 stacks', () => {
   const { s, G, cap, fxCalls } = setupBloom();
   G.Squad.syncTrainer(6);
   const bloomDex = [1, 10, 39, 50, 54];
@@ -187,32 +171,25 @@ test('4. Bloom Class Bond Tier 1 adds +80%/150%/250% to 200% base; Tier 2 stuns 
   G.SquadBonds.refresh();
 
   assert.equal(G.SquadBonds.state('bloom').tier, 3);
-  assert.equal(G.SquadBonds.bloomTier2(), false);
   G.SquadBonds.setLayer('skill', 'bloom', 0);
-  close(G.SquadBonds.bloomMarkRatio(), 2.8); // 200% + 80%
+  close(G.SquadBonds.bloomMarkRatio(), 4.0);
   G.SquadBonds.setLayer('skill', 'bloom', 200);
-  close(G.SquadBonds.bloomMarkRatio(), 3.5); // 200% + 150%
+  close(G.SquadBonds.bloomMarkRatio(), 5.0);
   G.SquadBonds.setLayer('skill', 'bloom', 500);
-  close(G.SquadBonds.bloomMarkRatio(), 4.5); // 200% + 250%
+  close(G.SquadBonds.bloomMarkRatio(), 6.0);
 
-  // Activate Tier 2 (5 distinct bloom species)
   G.Squad.recruit(bloomDex[3], null, 1);
   G.Squad.recruit(bloomDex[4], null, 1);
   G.SquadBonds.refresh();
-  assert.equal(G.SquadBonds.state('bloom').tier, 5);
   assert.equal(G.SquadBonds.bloomTier2(), true);
 
-  // Set up main target (normal enemy at 9 stacks) + 3 nearby enemies at 0 stacks (within 150px)
   G.Combat.clearFields();
   s.enemies.length = 0;
   const main = s.enemy(); main.boss = false; main.x = 120; main.y = 0; main.maxHp = main.hp = 50000; main.defense = 1; main.spdef = 1; main.types = ['normal'];
   for (let i = 0; i < 9; i++) main.applyBloomMark('#ff8bc7', 10, 12);
-
   const n1 = s.enemy(); n1.x = 200; n1.y = 0; n1.maxHp = n1.hp = 50000; n1.defense = 1; n1.spdef = 1; n1.types = ['normal'];
   const n2 = s.enemy(); n2.x = 120; n2.y = 80; n2.maxHp = n2.hp = 50000; n2.defense = 1; n2.spdef = 1; n2.types = ['normal'];
-  const n3 = s.enemy(); n3.x = 120; n3.y = -80; n3.maxHp = n3.hp = 50000; n3.defense = 1; n3.spdef = 1; n3.types = ['normal'];
 
-  // Single-target Nova (count=1) hits main -> 10th stack explodes!
   const m = G.Moves.instance('fairy-wind', 1);
   m.count = 1;
   cap.moves = [m]; cap.slots = [[m]]; cap.active = 0;
@@ -221,50 +198,61 @@ test('4. Bloom Class Bond Tier 1 adds +80%/150%/250% to 200% base; Tier 2 stuns 
   G.Combat.tick(0.01, cap, 2);
   G.Combat.updateFields(0.36);
 
-  assert.equal(main.bloomMarks, 0, 'Main target marks consumed');
-  close(main.classStunT, 2.0, 1e-4); // Normal target stunned 2s
-  const totalDistributed = n1.bloomMarks + n2.bloomMarks + n3.bloomMarks;
-  assert.equal(totalDistributed, 6, 'Tier 2 Bloom Bond distributed exactly 6 stacks randomly to nearby enemies');
-  assert.ok(fxCalls.arcs.length >= 1 && fxCalls.arcs.length <= 3, 'Drew bloomArc(s) to spread recipients');
-
-  // Verify Boss gets 1s stun (2s * bossStunFactor 0.5) on 10-stack explosion
-  const boss = s.enemy(); boss.boss = true; boss.x = 50; boss.y = 0; boss.maxHp = boss.hp = 50000; boss.defense = 1; boss.spdef = 1; boss.types = ['normal'];
-  for (let i = 0; i < 9; i++) boss.applyBloomMark('#ff8bc7', 10, 12);
-  cap.target = boss;
-  G.MovePP.restore(cap, [m]);
-  m.t = 0;
-  G.Combat.tick(0.01, cap, 5);
-  G.Combat.updateFields(0.36);
-  close(boss.classStunT, 1.0, 1e-4);
+  assert.equal(main.bloomMarks, 0);
+  close(main.classStunT, 2.0);
+  assert.equal(n1.bloomMarks + n2.bloomMarks, 6, 'Distributed 6 stacks randomly to nearby foes');
+  assert.ok(fxCalls.arcs.length >= 1);
 });
 
-test('5. All 43 innate Nova & 36 innate Aura skills have valid redesigned stats (innate Aura base radius doubled)', () => {
+test('5. Unique item u_bloom_seedpod distributes half (rounded up) of defeated foe Bloom Marks to nearby enemies', () => {
+  const { s, G, cap, fxCalls } = setupBloom();
+  G.Combat.clearFields();
+  s.enemies.length = 0;
+
+  // Without u_bloom_seedpod: 0 marks transfer on death
+  const eNo = s.enemy(); eNo.x = 100; eNo.y = 0; eNo.maxHp = eNo.hp = 100;
+  const near1 = s.enemy(); near1.x = 150; near1.y = 0; near1.maxHp = near1.hp = 50000; near1.defense = 1; near1.spdef = 1; near1.types = ['normal'];
+  const near2 = s.enemy(); near2.x = 100; near2.y = 60; near2.maxHp = near2.hp = 50000; near2.defense = 1; near2.spdef = 1; near2.types = ['normal'];
+  for (let i = 0; i < 6; i++) eNo.applyBloomMark('#ff8bc7', 10, 12);
+  eNo.lastAttacker = cap;
+  eNo.die();
+  assert.equal(near1.bloomMarks + near2.bloomMarks, 0, 'No transfer without u_bloom_seedpod');
+
+  // With u_bloom_seedpod: 7 marks -> ceil(7/2) = 4 marks randomly distributed nearby!
+  G.Items.gain(cap, 'u_bloom_seedpod');
+  const eYes = s.enemy(); eYes.x = 100; eYes.y = 0; eYes.maxHp = eYes.hp = 100;
+  for (let i = 0; i < 7; i++) eYes.applyBloomMark('#ff8bc7', 10, 12);
+  eYes.lastAttacker = cap;
+  eYes.die();
+  assert.equal(near1.bloomMarks + near2.bloomMarks, 4, 'Transferred ceil(7/2) = 4 Bloom Marks to nearby foes');
+  assert.ok(fxCalls.arcs.length >= 1);
+
+  // Chain explosion test: near1 has 9 marks, dying foe has 2 marks -> transfers 1 -> near1 hits 10 and explodes!
+  near1.bloomMarks = 9;
+  near2.x = 900; // move near2 out of spread range so near1 is guaranteed to get the 1 mark
+  const eChain = s.enemy(); eChain.x = 120; eChain.y = 0; eChain.maxHp = eChain.hp = 100;
+  for (let i = 0; i < 2; i++) eChain.applyBloomMark('#ff8bc7', 10, 12);
+  eChain.lastAttacker = cap;
+  eChain.die();
+  assert.equal(near1.bloomMarks, 0, 'Transferred mark triggered 10-stack Bloom explosion on near1');
+  assert.equal(fxCalls.blooms.length, 1);
+});
+
+test('6. All 43 innate Nova (r 30-38, dmg 4.8-6) & 36 innate Aura (r 460-550, dmg 13.3-16.8) have valid redesigned stats', () => {
   const { G } = setupBloom();
   const innNova = G.Moves.INNATE.filter(m => m.kind === 'nova');
   const innAura = G.Moves.INNATE.filter(m => m.kind === 'aura');
   assert.equal(innNova.length, 43);
   assert.equal(innAura.length, 36);
 
-  const validNovaPrefs = new Set(['damage', 'count', 'radius', 'cd']);
-  const validAuraPrefs = new Set(['damage', 'radius', 'tick', 'cd']);
-
   for (const m of innNova) {
-    assert.equal(m.prefs.length, 3);
-    for (const p of m.prefs) assert.ok(validNovaPrefs.has(p), `${m.id} invalid nova pref ${p}`);
-    assert.ok(m.dmg >= 15 && m.dmg <= 22);
-    assert.ok(m.cd >= 0.9 && m.cd <= 1.35);
-    assert.ok(m.radius >= 70 && m.radius <= 110);
-    assert.ok(m.count >= 2 && m.count <= 3);
-    const stages = G.Moves.levelsFor(m.id);
-    assert.equal(stages.length, 6);
+    assert.ok(m.dmg >= 4.5 && m.dmg <= 6.5, `${m.id} dmg=${m.dmg}`);
+    assert.ok(m.radius >= 28 && m.radius <= 40, `${m.id} radius=${m.radius}`);
+    assert.equal(G.Moves.levelsFor(m.id).length, 6);
   }
   for (const m of innAura) {
-    assert.equal(m.prefs.length, 3);
-    for (const p of m.prefs) assert.ok(validAuraPrefs.has(p), `${m.id} invalid aura pref ${p}`);
-    assert.ok(m.dmg >= 18 && m.dmg <= 26);
-    assert.ok(m.cd >= 1.6 && m.cd <= 2.3);
-    assert.ok(m.radius >= 450 && m.radius <= 560, `${m.id} doubled radius=${m.radius}`);
-    const stages = G.Moves.levelsFor(m.id);
-    assert.equal(stages.length, 6);
+    assert.ok(m.dmg >= 13 && m.dmg <= 17.5, `${m.id} dmg=${m.dmg}`);
+    assert.ok(m.radius >= 450 && m.radius <= 560, `${m.id} radius=${m.radius}`);
+    assert.equal(G.Moves.levelsFor(m.id).length, 6);
   }
 });

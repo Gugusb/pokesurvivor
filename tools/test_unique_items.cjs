@@ -57,9 +57,9 @@ function setup() {
   return { s, G, cap, run };
 }
 
-test('1. Catalog integrity: 98 unique items, 28 unified tags (no orphan tags), dedicated pixel icons, strict uniqueness', () => {
+test('1. Catalog integrity: 99 unique items, 28 unified tags (no orphan tags), dedicated pixel icons, strict uniqueness', () => {
   const { G, cap } = setup();
-  assert.equal(G.UNIQUE_ITEMS.length, 98);
+  assert.equal(G.UNIQUE_ITEMS.length, 99);
   assert.equal(Object.keys(G.UNIQUE_ITEM_TAGS).length, 28);
 
   const ids = new Set();
@@ -76,7 +76,7 @@ test('1. Catalog integrity: 98 unique items, 28 unified tags (no orphan tags), d
       assert.ok(t in tagCounts, 'unknown tag ' + t + ' on ' + it.id);
       tagCounts[t]++;
     }
-    assert.ok(/^pixel:\d+$/.test(it.icon), 'expected pixel icon on ' + it.id + ', got ' + it.icon);
+    assert.ok(/^pixel:[\w-]+$/.test(it.icon), 'expected pixel icon on ' + it.id + ', got ' + it.icon);
     assert.ok(!icons.has(it.icon), 'duplicate icon ' + it.icon + ' on ' + it.id);
     icons.add(it.icon);
     assert.ok(G.Icons.UI[it.icon], 'missing icon definition in G.Icons.UI for ' + it.icon);

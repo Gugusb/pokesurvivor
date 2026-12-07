@@ -288,7 +288,7 @@
 
     // 4.11 Aura (S53–S56)
     ['S53','u_echo_ring','共鸣扩音环','Resonance Amplifier Ring','Anillo Resonante',
-      '光环技能的波环范围提高45%，且外圈添加绽放标记的最大目标数+2。','Aura skills wave radius +45% and outer-ring Bloom Mark target cap +2.','Radio de auras +45% y +2 objetivos máximos de Marca de Floración en el anillo exterior.',
+      '光环技能的波环范围提高45%，且添加绽放标记的最大目标数+2。','Aura skills wave radius +45% and Bloom Mark target cap +2.','Radio de auras +45% y +2 objetivos máximos de Marca de Floración.',
       ['aura','range','count'],'golden ring','pixel:1005772'],
     ['S54','u_flame_domain','烈焰领域石','Blaze Domain Stone','Piedra de Dominio',
       '光环技能额外造成50%伤害，触发绽放标记满层爆炸时额外伤害再提高30%。','Aura skills deal +50% skill damage and +30% bonus damage on 10-stack Bloom Mark explosions.','Las auras infligen +50% de daño y +30% daño extra al detonar Marcas de Floración.',
@@ -299,6 +299,9 @@
     ['S56','u_siphon_censer','汲取香炉','Siphoning Censer','Incensario Drenador',
       '光环技能命中敌人时附带25%减速（1.5秒），且每次触发恢复2%最大生命（冷却1秒）。','Aura hits apply 25% slow (1.5s) and restore 2% max HP (1s cooldown).','Las auras ralentizan 25% (1,5 s) y curan 2% de PS máx. (1 s recarga).',
       ['aura','control','survival'],'incense burner','pixel:690376'],
+    ['S75','u_bloom_seedpod','落英种荚','Fallen Petal Pod','Vaina de Pétalos',
+      '带有绽放标记的敌人被击败时，其身上一半（向上取整）的绽放标记将随机分配给周围的敌人。','When a foe with Bloom Marks is defeated, half (rounded up) of its Bloom Marks are randomly distributed to nearby enemies.','Al derrotar a un enemigo con Marcas de Floración, la mitad (redondeado hacia arriba) de sus marcas se reparte al azar entre enemigos cercanos.',
+      ['nova','aura','attack'],'bloom seedpod','pixel:bloom_seedpod'],
 
     // 4.12 Orbit (S57–S61)
     ['S57','u_orbit_catapult','星轨弹射器','Orbital Catapult','Catapulta Orbital',

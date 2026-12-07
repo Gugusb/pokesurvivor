@@ -461,11 +461,11 @@
         5
       ],
       "maxStacks": 10,
-      "baseMarkDamage": 2,
-      "markDamageBonus": [
-        0.8,
-        1.5,
-        2.5
+      "baseMarkDamage": 3,
+      "markDamage": [
+        4,
+        5,
+        6
       ],
       "tier2StunSeconds": 2,
       "tier2SpreadStacks": 6,

@@ -35,6 +35,48 @@
     return Math.max(0, atkVal + spaVal);
   }
 
+  const bloomMarkSpriteCache = new Map();
+  function bloomMarkSprite(marks, col) {
+    const key = marks + ':' + col;
+    let c = bloomMarkSpriteCache.get(key);
+    if (c) return c;
+    if (typeof document === 'undefined') return null;
+    if (bloomMarkSpriteCache.size >= 128) bloomMarkSpriteCache.clear();
+    const sz = 22, half = 11, pr = 6.5;
+    c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const g = c.getContext('2d');
+    g.translate(half, half);
+    // Faint 10-slot guide ring
+    g.globalAlpha = 0.28;
+    g.strokeStyle = '#fff3d6';
+    g.lineWidth = 1;
+    g.beginPath(); g.arc(0, 0, pr * 0.92, 0, Math.PI * 2); g.stroke();
+    // Draw exactly `marks` crisp lightweight petals in a single batched path
+    g.globalAlpha = 0.94;
+    g.fillStyle = col;
+    g.beginPath();
+    for (let i = 0; i < marks; i++) {
+      const a = i * (Math.PI * 2 / 10) - Math.PI / 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const px = -sa * pr * 0.26, py = ca * pr * 0.26;
+      const bx = ca * pr * 0.22, by = sa * pr * 0.22;
+      const mx = ca * pr * 0.68, my = sa * pr * 0.68;
+      const tx = ca * pr * 1.24, ty = sa * pr * 1.24;
+      g.moveTo(bx, by);
+      g.lineTo(mx + px, my + py);
+      g.lineTo(tx, ty);
+      g.lineTo(mx - px, my - py);
+      g.closePath();
+    }
+    g.fill();
+    // Bright golden core
+    g.fillStyle = marks >= 7 ? '#fffbe0' : '#ffe680';
+    g.beginPath(); g.arc(0, 0, marks >= 7 ? 2.5 : 2.0, 0, Math.PI * 2); g.fill();
+    bloomMarkSpriteCache.set(key, c);
+    return c;
+  }
+
   class Enemy {
     constructor(def, x, y, sc, boss = false) {
       this.id = nextId++;
@@ -294,8 +336,11 @@
     die() {
       if (this.dead) return;
       this.dead = true;
+      const prevBloomMarks = this.bloomMarks || 0;
+      const prevBloomCol = this.bloomMarkCol || '#ff8bc7';
       this.bloomMarks = 0; this.bloomMarkT = 0;
       const inOutro = !!G.Expedition?.inOutro;
+      if (!inOutro && prevBloomMarks > 0) G.Combat?.onEnemyBloomDeath?.(this, prevBloomMarks, prevBloomCol);
       if (!inOutro) {
         G.LeaderAbilities?.killed(this);
         G.TypeBonds?.death(this);G.SquadTraits?.kill(this.lastAttacker);
@@ -963,56 +1008,14 @@
 
       if(this.classStunT>0){const t=performance.now()/1000;for(let i=0;i<3;i++){const a=t*4+i*Math.PI*2/3;G.VFX.draw(ctx,'star','class:bloom',this.x+Math.cos(a)*this.r,this.y-this.bodyH-8+Math.sin(a)*3,{scale:.65,frame:(t*12)|0});}}
       if (this.bloomMarks > 0) {
-        const t = performance.now() / 1000;
         const marks = Math.min(10, this.bloomMarks | 0);
-        const bx = this.x, by = this.y - this.bodyH - (this.boss ? 24 : 14);
         const col = this.bloomMarkCol || '#ff8bc7';
-        const urgent = marks >= 7;
-        const pulse = 1 + Math.sin(t * (urgent ? 9 : 4.5) + this.id) * (urgent ? 0.14 : 0.08);
-        const pr = (this.boss ? 9.5 : 7.0) * pulse;
-        ctx.save();
-        ctx.translate(bx, by);
-        ctx.rotate(t * (urgent ? 1.8 : 0.85));
-        // Subtle 10-slot corolla guide ring so player reads progress toward 10-petal burst
-        ctx.globalAlpha = 0.32;
-        ctx.strokeStyle = '#fff3d6';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(0, 0, pr * 0.92, 0, Math.PI * 2);
-        ctx.stroke();
-        // Draw exactly marks petals (1 petal per stack, filling 10 slots around the flower)
-        ctx.globalAlpha = 0.94;
-        ctx.fillStyle = col;
-        ctx.strokeStyle = '#fff8e8';
-        ctx.lineWidth = 0.9;
-        for (let i = 0; i < marks; i++) {
-          ctx.save();
-          ctx.rotate(i * (Math.PI * 2 / 10));
-          ctx.beginPath();
-          ctx.moveTo(0, -pr * 0.22);
-          ctx.quadraticCurveTo(pr * 0.34, -pr * 0.65, 0, -pr * 1.18);
-          ctx.quadraticCurveTo(-pr * 0.34, -pr * 0.65, 0, -pr * 0.22);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
-        }
-        // Golden pistil center (brightens as flower nears 10 petals)
-        ctx.fillStyle = urgent ? '#fffbe0' : '#ffe680';
-        ctx.beginPath();
-        ctx.arc(0, 0, pr * (0.28 + marks * 0.015), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-        if (marks >= 2) {
-          ctx.save();
-          ctx.font = '700 10px Pixelify,"Segoe UI",sans-serif';
-          ctx.textAlign = 'left';
-          const lx = bx + (this.boss ? 13 : 10), ly = by + 4;
-          ctx.fillStyle = 'rgba(0,0,0,0.78)';
-          ctx.fillText(String(marks), lx + 1, ly + 1);
-          ctx.fillStyle = urgent ? '#ffe680' : '#fff5d6';
-          ctx.fillText(String(marks), lx, ly);
-          ctx.restore();
+        const spr = bloomMarkSprite(marks, col);
+        const bx = this.x, by = this.y - this.bodyH - (this.boss ? 20 : 12);
+        if (spr) {
+          const sc = this.boss ? 1.35 : 1;
+          const sz = spr.width * sc;
+          ctx.drawImage(spr, (bx - sz * 0.5) | 0, (by - sz * 0.5) | 0, sz, sz);
         }
       }
 
