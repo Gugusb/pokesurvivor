@@ -49,6 +49,7 @@ G.Squad = (() => {
     ppIntervalFor(m){return G.MonProgression.ppInterval(this.staminaFor(m));}
     update(dt){
       this.anim.update(dt);if(this.dead)return;
+      G.UniqueItems?.tick?.(this,dt);
       this.level=captain.level;this.invuln=Math.max(0,this.invuln-dt);this.dashGuardT=Math.max(0,this.dashGuardT-dt);this.flash=Math.max(0,this.flash-dt);this.attackFace=Math.max(0,this.attackFace-dt);
       this.slowT=Math.max(0,this.slowT-dt);this.attackDebuffT=Math.max(0,this.attackDebuffT-dt);if(!this.attackDebuffT)this.attackDebuff=0;
       for(const b of Object.values(this.buffs))if(b.n>0){b.t-=dt;if(b.t<=0)b.n=0;}

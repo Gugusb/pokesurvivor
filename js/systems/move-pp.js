@@ -7,19 +7,20 @@ G.MovePP = (() => {
     projectile:24, cone:5, boomerang:12,
     beam:5, chain:12, aura:12,
     nova:3, meteor:3, trail:1,
-    orbit:16, mine:2, turret:3
+    orbit:16, mine:1, turret:3
   });
   const baseMax=m=>BASE_MAX[m?.kind]??15;
-  const max=(p,m)=>Math.max(1,Math.floor((baseMax(m)+Math.max(0,p.maxPpBonus||0))*(G.Specialization?.stats(m).maxPP||1)));
+  const max=(p,m)=>{const flat=Math.max(0,p.maxPpBonus||0)+(G.UniqueItems?.maxPpFlat?.(p,m)||0),specMul=G.Specialization?.stats(m).maxPP||1,itemMul=G.UniqueItems?.maxPpMul?.(p,m)||1,raw=(baseMax(m)+flat)*specMul*itemMul;return Math.max(1,itemMul>1?Math.ceil(raw-1e-9):Math.floor(raw));};
   const busy=(p,m)=>G.SquadAssault?.controls(p)&&!G.SquadAssault.canAttack(p)?false:G.MoveControl?G.MoveControl.releasing(p,m):(p.moves||[]).includes(m);
   const factor=(p,on)=>on?.7:1.5*(G.Abilities?.has(p,'innerfocus')?1.2:1);
   const squadRefilling=(p,s)=>!!(p?.isSquadMember&&s?.refilling);
   function triggerExhaustion(p,s,need=1){
     const empty=s.current<=1e-8;
+    const delay=RELOAD_DELAY*(G.UniqueItems?.reloadDelayFactor?.(p)??1);
     if(p?.isSquadMember){
-      if(!s.refilling){s.refilling=true;if(empty)s.reloadDelay=RELOAD_DELAY;s.exhausted=true;s.exhaustNeed=Math.max(1,need||1);}
+      if(!s.refilling){s.refilling=true;if(empty)s.reloadDelay=delay;s.exhausted=true;s.exhaustNeed=Math.max(1,need||1);}
     }else if(!s.exhausted&&empty){
-      s.exhausted=true;s.exhaustNeed=Math.max(1,need||1);s.reloadDelay=RELOAD_DELAY;
+      s.exhausted=true;s.exhaustNeed=Math.max(1,need||1);s.reloadDelay=delay;
     }
   }
   function state(p,m){
@@ -56,9 +57,11 @@ G.MovePP = (() => {
     if(!sustainActive&&available()<base)triggerExhaustion(p,s,base);
     return true;
   }
-  function recover(s,amount){
+  function recover(s,amount,p=null){
+    const wasBelow=s.current<s.max-1e-8;
     if(s.current<s.max){const normal=Math.min(amount,s.max-s.current);s.current+=normal;amount-=normal;}
     if(amount>0)s.current=Math.min(s.limit,s.current+amount*.5);
+    if(wasBelow&&s.current>=s.max-1e-8&&p)G.UniqueItems?.onPpFull?.(p);
   }
   // Maintenance costs are not fresh casts: no potion, free-cast roll or cast event.
   function spend(p,m,n=1){
@@ -79,7 +82,7 @@ G.MovePP = (() => {
         if(s.reloadDelay>0){const wait=Math.min(left,s.reloadDelay);s.reloadDelay=Math.max(0,s.reloadDelay-wait);left-=wait;if(s.reloadDelay<=1e-8)s.reloadDelay=0;}
         const interval=p.ppIntervalFor?.(m,false)||p.ppInterval||1;
         s.on=false;s.target=false;s.inertia=0;
-        if(left>0)recover(s,left*factor(p,false)/interval);
+        if(left>0)recover(s,left*factor(p,false)/interval,p);
         if(s.current>=s.max-1e-8){s.current=Math.max(s.current,s.max);s.refilling=false;s.reloadDelay=0;s.exhausted=false;}
       }
       return;
@@ -89,8 +92,8 @@ G.MovePP = (() => {
       const interval=()=>p.ppIntervalFor?.(m,s.primary)||p.ppInterval||1;
       if(next!==s.target||primary!==s.targetPrimary){s.target=next;s.targetPrimary=primary;s.inertia=next===s.on&&primary===s.primary?0:1;}
       if(s.reloadDelay>0){const wait=Math.min(left,s.reloadDelay);s.reloadDelay=Math.max(0,s.reloadDelay-wait);left-=wait;if(s.reloadDelay<=1e-8)s.reloadDelay=0;}
-      if(left>0&&s.inertia>0){const old=Math.min(left,s.inertia);recover(s,old*factor(p,s.on)/interval());s.inertia-=old;left-=old;if(s.inertia<=1e-8){s.inertia=0;s.on=s.target;s.primary=s.targetPrimary;}}
-      if(left>0)recover(s,left*factor(p,s.on)/interval());
+      if(left>0&&s.inertia>0){const old=Math.min(left,s.inertia);recover(s,old*factor(p,s.on)/interval(),p);s.inertia-=old;left-=old;if(s.inertia<=1e-8){s.inertia=0;s.on=s.target;s.primary=s.targetPrimary;}}
+      if(left>0)recover(s,left*factor(p,s.on)/interval(),p);
       if(s.exhausted&&s.current>=(s.exhaustNeed||1)-1e-8)s.exhausted=false;
     }
   }

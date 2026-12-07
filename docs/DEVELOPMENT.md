@@ -59,6 +59,17 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.125 — 2026-12-07
+
+- **日程表残留浅色滤镜修复、地雷基础 PP=1 与局外 PP 上限移除、98 件唯一构筑道具实装**：
+  - **日程表浅色滤镜修复**（`js/systems/expedition.js`、`js/ui/expedition-event-ui.js`）：修复首日点击事件触发 `route-picking` 过渡后未在 `clearEventSelect()`、`header()` 与 `ExpeditionEventUI.room()` 清理 `#journey-content` 上的 `route-picking` 样式类及 `--pick-accent` 变量，导致自第 2 天起日程表所有格子持续套用 `opacity:.28; filter:saturate(.55)` 浅色滤镜的问题。
+  - **地雷基础 PP=1 与移除局外 PP 上限加成**（`js/systems/move-pp.js`、`js/data/upgrades.js`、`js/systems/card-packs.js`）：将地雷（`mine`）基础最大 PP 调整为 `1`；退役并移除初心者卡包与局外成长中的 `skill:maxpp`（旧版最多 `+6` 固定最大 PP，曾导致队长地雷显示为 8 点 PP），`Upgrades.perks()` 固定返回 `maxPpBonus: 0`，保留 `legacyMaxPp` 以兼容旧存档平滑归一化。
+  - **98 件唯一构筑道具全量落地**（`js/data/unique-items.js`、`js/systems/unique-items.js`、`js/data/unique-item-icons.js`、`tools/unique_item_icons.cjs`、`js/entities/player.js`、`js/entities/enemy.js`、`js/systems/combat.js`、`js/systems/move-pp.js`、`js/systems/boss-combat.js`、`js/systems/squad.js`、`js/data/items.js`、`js/ui/expedition-market-ui.js`、`js/ui/backpack-ui.js`、`js/ui/expedition-loot-ui.js`、`js/ui/run-ui.js`、`css/expedition.css`、`dev.html`、`tools/export_data.js`）：
+    - 完整落地 24 件宝可梦属性/编队协同道具（`A01–A24`）与 74 件覆盖全部 15 类技能细分属性的专项道具（`S01–S74`），均为每局唯一（`infinite: false`），百分比数值提升统一归入对应基础加算乘区（双攻、最大生命、双防、移速、敏捷、耐力、冷却速度、减伤倍率、B1 技能倍率、非区域/区域范围池、C3–C7 最终增伤池）。
+    - 建立 28 个统一标签体系（2 定位 + 11 属性机制 + 15 技能形态，无孤立标签，每标签复用 ≥ 3 次），并在道具商店、背包、选卡、战利品卡片展示中文/英文/西语标签。
+    - 基于固定提交 `cfahlgren1/pixel-search` 索引编写 `tools/unique_item_icons.cjs`，为每件道具抓取 5 张 16×16 候选贴图（共 490 张）并生成交互式确认页 `new_texture/unique-items/preview.html` 与一键回写命令 `apply --selection`；默认首张互异像素贴图已内置至 `js/data/unique-item-icons.js`。
+- **验证**：新增 `tools/test_unique_items.cjs`（4/4 全量覆盖 98 件道具、28 标签、去重贴图、地雷 PP=1 与局外 `skill:maxpp` 移除）；回归 `test_damage_buckets.cjs`（12/12）、`test_squad_pp_schedule.cjs`（6/6）、`test_expedition_supplies.cjs`（9/9）、`test_battle_stats.cjs`（13/13）、`test_area_balance.cjs`（3/3）、`test_server.cjs`（18/18）合计 65/65 全部通过；完成标准构建、数据导出与 SEO 生成，并使用无头 Edge 实测 `/`、`/dev.html`（含第 1 天→第 2 天日程滤镜清除与 98 道具渲染）及 `new_texture/unique-items/preview.html`（490 张 PNG 全部解码正常，0 报错）。
+
 ### v0.43.0-alpha.124 — 2026-12-07
 
 - **最大生命乘区归并、路径削弱与地雷释放迭代**：

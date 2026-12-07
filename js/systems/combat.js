@@ -129,6 +129,7 @@ G.Combat = (() => {
     cur = step(cur, G.Abilities, 'keep', 'keep');
     cur = step(cur, G.TrainerTalents, 'keep', 'add');
     cur = step(cur, G.LeaderAbilities, 'b1', 'add');
+    cur = step(cur, G.UniqueItems, 'b1', 'add');
     return cur;
   }
 
@@ -199,7 +200,7 @@ G.Combat = (() => {
       ? G.Items.cooldownSpeedFactor(pl)
       : (G.Items?.cooldownFactor ? 1 / Math.max(0.05, G.Items.cooldownFactor(pl) || 1) : 1);
 
-    const baseMul = Math.max(0.05, 1 + baseAdd);
+    const baseMul = Math.max(0.05, 1 + baseAdd + (G.UniqueItems?.cooldownSpeedBonus?.(pl, m) || 0));
     const speed = Math.max(0.05, agilityMul * baseMul * Math.max(0.05, penaltyMul) * Math.max(0.05, otherMul));
     return { agilityMul, baseAdd, baseMul, penaltyMul, otherMul, speed };
   }
@@ -436,7 +437,7 @@ G.Combat = (() => {
         G.FX.sp(vis.buff || 'arrow',vis.pal,target.x+G.U.rand(-target.r*1.4,target.r*1.4),target.y-G.U.rand(0,target.bodyH*.8),{vy:-70,life:.6});
       }
     }
-    if(targets.length)G.Audio.sfx('hit',{kind:'buff',type:m.type});
+    if(targets.length){G.UniqueItems?.onBuffApplied?.(pl,targets);G.Audio.sfx('hit',{kind:'buff',type:m.type});}
   }
 
   // ---------------- familias nuevas (2026-10-10) ----------------
@@ -477,7 +478,7 @@ G.Combat = (() => {
         const hex = m.hex && (cur.burn > 0 || cur.poison > 0 || cur.slow > 0) ? m.hex : 1;
         hit(pl, cur, m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk) * k * hex, col, tx - fx, ty - fy, 0, m);
       }
-      k *= m.leaderChainRamp?1+m.leaderChainRamp:.85;k=Math.min(k,1.4);
+      k *= m.leaderChainRamp?1+m.leaderChainRamp:(m.noChainDecay?1:.85);k=Math.min(k,1.4);
       fx = tx; fy = ty;
       let best = null, bd = m.radius * m.radius;
       for (const e of G.EnemyMgr.queryCircle(cur.x, cur.y, m.radius)) {
@@ -498,7 +499,7 @@ G.Combat = (() => {
     const hex=m.hex&&(cur.burn>0||cur.poison>0||cur.slow>0)?m.hex:1;
     hit(pl,cur,m.dmg*(pl.attackFor?pl.attackFor(m):pl.atk)*f.k*hex,col,x-f.x,y-f.y,0,m);
     if(!G.Abilities.suppressEffects(pl)){if(cur.boss)cur.applySlow(.5,Math.min(.25,.1*m.bondScale));else cur.freezeT=Math.max(cur.freezeT||0,Math.min(.25,.1*m.bondScale));}
-    f.x=x;f.y=y;f.k*=m.leaderChainRamp?1+m.leaderChainRamp:.85;f.k=Math.min(f.k,1.4);f.left--;f.target=G.EnemyMgr.queryCircle(cur.x,cur.y,m.radius).filter(e=>!e.dead&&!f.done.has(e.id)).sort((a,b)=>G.U.dist2(cur.x,cur.y,a.x,a.y)-G.U.dist2(cur.x,cur.y,b.x,b.y))[0]||null;
+    f.x=x;f.y=y;f.k*=m.leaderChainRamp?1+m.leaderChainRamp:(m.noChainDecay?1:.85);f.k=Math.min(f.k,1.4);f.left--;f.target=G.EnemyMgr.queryCircle(cur.x,cur.y,m.radius).filter(e=>!e.dead&&!f.done.has(e.id)).sort((a,b)=>G.U.dist2(cur.x,cur.y,a.x,a.y)-G.U.dist2(cur.x,cur.y,b.x,b.y))[0]||null;
   }
 
   /** Minas: lanza un proyectil sin daño que al impactar o alcanzar su alcance máximo despliega las minas alrededor (2 s de activación). */
@@ -515,7 +516,7 @@ G.Combat = (() => {
       }
       fields.push({
         kind: 'mine', owner: pl, ghost: isGhost, m, col, vis, x: mx, y: my,
-        t: 0, arm: MINE_ARM_TIME, life: m.dur || 4, leaderUses: m.leaderMineUses || 1,
+        t: 0, arm: MINE_ARM_TIME * (G.UniqueItems?.mineArmFactor?.(pl) ?? 1), life: m.dur || 4, leaderUses: m.leaderMineUses || 1,
         r: m.radius, dmg
       });
     }
@@ -585,7 +586,7 @@ G.Combat = (() => {
     pl.x = sx + ca * len; pl.y = sy + sa * len;
     if(!m.phaseWalls||!G.LeaderSinnoh?.has(pl))G.World.collide(pl);
     if (!G.Abilities.suppressEffects(pl)) {
-      if (len > 0) pl.grantDashGuard(castCooldown);
+      if (len > 0) { pl.grantDashGuard(castCooldown); G.UniqueItems?.onDashEnd?.(pl); }
       if (G.Mega && G.Mega.active(pl)) pl.megaDashGuard = 0.6;
     }
     G.LeaderJohto?.dashed(pl,m,sx,sy,castCooldown||m.cd);
@@ -712,7 +713,7 @@ G.Combat = (() => {
           f.shotT=targets.length?(m.rate||.6):.15;
           for(const tg of targets){
             const a=Math.atan2(tg.y-f.y,tg.x-f.x);
-            G.Projectiles.spawn(Object.assign({x:f.x,y:f.y,vx:Math.cos(a)*(m.speed||300),vy:Math.sin(a)*(m.speed||300),dmg:f.dmg,r:m.size||6,life:1.4,pierce:m.pierce|0,color:f.col,hits:new Set(),vis:f.vis,ghost:f.ghost,owner:f.owner},payload(m)));f.kick=.12;
+            G.Projectiles.spawn(Object.assign({x:f.x,y:f.y,vx:Math.cos(a)*(m.speed||300),vy:Math.sin(a)*(m.speed||300),dmg:f.dmg,r:m.size||6,life:1.4,pierce:m.pierce|0,color:f.col,hits:new Set(),vis:f.vis,ghost:f.ghost,owner:f.owner},payload(m)));if(G.UniqueItems?.turretScatter?.(f.owner))for(const off of [-0.36,-0.18,0,0.18,0.36]){const sa=a+off;G.Projectiles.spawn(Object.assign({x:f.x,y:f.y,vx:Math.cos(sa)*(m.speed||300),vy:Math.sin(sa)*(m.speed||300),dmg:f.dmg,r:m.size||6,life:1.4,pierce:m.pierce|0,color:f.col,hits:new Set(),vis:f.vis,ghost:f.ghost,owner:f.owner},payload(m)));}f.kick=.12;
           }
         }
         if (f.kick > 0) f.kick -= dt;
@@ -852,8 +853,8 @@ G.Combat = (() => {
   }
 
   // Golpe crítico (Mejoras → Golpe Crítico): x1,5 de daño, número naranja y grande.
-  const isCrit = (pl,m,e) => {const chance=Math.min(1,(pl.critChance||0)+(G.LeaderAbilities?.crit(pl,m,e)||0)+(G.ExpeditionGrowth?.crit(pl)||0)+(G.SquadTraits?.crit(pl)||0)+(G.TrainerTalents?.crit(pl)||0)+(G.Items?.critBonus(pl)||0)+(G.Specialization?.stats(m).crit||0));return !ghost&&chance>0&&Math.random()<chance;};
-  const critMul=(pl,m,e)=>{const n=(G.Abilities.critMultiplier(pl)+(G.LeaderAbilities?.critMultiplier(pl,m,e)||0)+(G.ExpeditionGrowth?.critDamage(pl)||0)+(G.Items?.critDamage(pl)||0)+(G.Specialization?.stats(m).critDamage||0)+(e?G.TypeBonds?.critBonus(pl,e)||0:0))*(m?.bondCritFactor||1);return G.LeaderAlola?.finalCrit(pl,n)??n;};
+  const isCrit = (pl,m,e) => {const chance=Math.min(1,(pl.critChance||0)+(G.LeaderAbilities?.crit(pl,m,e)||0)+(G.ExpeditionGrowth?.crit(pl)||0)+(G.SquadTraits?.crit(pl)||0)+(G.TrainerTalents?.crit(pl)||0)+(G.Items?.critBonus(pl)||0)+(G.UniqueItems?.critBonus?.(pl,m,e)||0)+(G.Specialization?.stats(m).crit||0));return !ghost&&chance>0&&Math.random()<chance;};
+  const critMul=(pl,m,e)=>{const n=(G.Abilities.critMultiplier(pl)+(G.LeaderAbilities?.critMultiplier(pl,m,e)||0)+(G.ExpeditionGrowth?.critDamage(pl)||0)+(G.Items?.critDamage(pl)||0)+(G.UniqueItems?.critDamage?.(pl,m,e)||0)+(G.Specialization?.stats(m).critDamage||0)+(e?G.TypeBonds?.critBonus(pl,e)||0:0))*(m?.bondCritFactor||1);return G.LeaderAlola?.finalCrit(pl,n)??n;};
   function hit(pl, e, dmg, col, dx, dy, knock, m) {
     const k = typeK(m.type, e, pl,m);
     const crit = m.zCrit ||G.TypeBonds?.forceCrit(pl,e)|| isCrit(pl,m,e);
@@ -995,7 +996,7 @@ G.Combat = (() => {
         const crit=p.specMove?.zCrit||p.specMove?.hoennBurnCrit&&e.burn>0||p.specMove?.hoennPoisonCrit&&e.poison>0||p.specMove?.johtoCritOnStun&&e.classStunT>0||p.back&&p.specMove?.leaderReturnCrit||G.TypeBonds?.forceCrit(owner,e)||isCrit(owner,p.specMove,e);
         const k = (p.back?(p.specMove?.leaderReturn||1):1) * (p.mtype ? typeK(p.mtype, e, owner,p.specMove) : 1) * (crit ? critMul(owner,p.specMove,e) : 1);
         const dealt = e.hurt(raw * k, p.color, p.vx || (e.x - owner.x), p.vy || (e.y - owner.y), p.knock,
-               crit ? 'crit' : p.mtype ? G.Types.label(G.Abilities.outgoingType(owner, p.mtype, e.types)) : null, owner, {leaderGenerated:!!p.specMove?.leaderGenerated,leaderCrit:crit,leaderReturning:!!p.back,leaderBounced:!!p.leaderBounced, id: p.moveId, type: p.mtype, kind: p.moveKind || (p.orb ? 'orbit' : 'projectile'), damageClass:p.damageClass, evolved:!!p.evolved,typeCastId:p.typeCastId||0,johtoBaton:!!p.specMove?.johtoBaton,leaderTrue:!!p.specMove?.leaderTrue,hoennZ:!!p.specMove?.hoennZ,sinnohZ:!!p.specMove?.sinnohZ,kalosZ:!!p.specMove?.kalosZ,kalosCast:p.specMove?.kalosCast,kalosReturnStun:p.specMove?.kalosReturnStun,kalosBurnBlast:!!p.specMove?.kalosBurnBlast,kalosSecondary:!!p.specMove?.kalosSecondary,unovaSerial:p.specMove?.unovaSerial,unovaSmelt:!!p.specMove?.unovaSmelt,unovaDarkBoost:!!p.specMove?.unovaDarkBoost,unovaSecondary:!!p.specMove?.unovaSecondary,sinnohVulnerable:p.specMove?.sinnohVulnerable,sinnohSoul:!!p.specMove?.sinnohSoul,sinnohSecondary:!!p.specMove?.sinnohSecondary,sinnohCut:p.specMove?.sinnohCut,sinnohBreak:!!p.specMove?.sinnohBreak,sinnohExecute:p.specMove?.sinnohExecute,hoennExecute:p.specMove?.hoennExecute,hoennShieldCut:p.specMove?.hoennShieldCut,hoennSoften:p.specMove?.hoennSoften,hoennSpdefZero:p.specMove?.hoennSpdefZero,hoennTeamAttack:p.specMove?.hoennTeamAttack,hoennPen:p.specMove?.hoennPen,typeBondSecondary:!!p.typeBondSecondary,noDragonCount:!!p.noDragonCount,typeBondCritApplied:true,bondDamageContributions:p.bondDamageContributions,bondDamageKind:p.bondDamageKind }) || 0;
+               crit ? 'crit' : p.mtype ? G.Types.label(G.Abilities.outgoingType(owner, p.mtype, e.types)) : null, owner, {leaderGenerated:!!p.specMove?.leaderGenerated,leaderCrit:crit,leaderReturning:!!p.back,leaderBounced:!!p.leaderBounced,bondOrbitShot:!!p.bondOrbitShot, id: p.moveId, type: p.mtype, kind: p.moveKind || (p.orb ? 'orbit' : 'projectile'), damageClass:p.damageClass, evolved:!!p.evolved,typeCastId:p.typeCastId||0,johtoBaton:!!p.specMove?.johtoBaton,leaderTrue:!!p.specMove?.leaderTrue,hoennZ:!!p.specMove?.hoennZ,sinnohZ:!!p.specMove?.sinnohZ,kalosZ:!!p.specMove?.kalosZ,kalosCast:p.specMove?.kalosCast,kalosReturnStun:p.specMove?.kalosReturnStun,kalosBurnBlast:!!p.specMove?.kalosBurnBlast,kalosSecondary:!!p.specMove?.kalosSecondary,unovaSerial:p.specMove?.unovaSerial,unovaSmelt:!!p.specMove?.unovaSmelt,unovaDarkBoost:!!p.specMove?.unovaDarkBoost,unovaSecondary:!!p.specMove?.unovaSecondary,sinnohVulnerable:p.specMove?.sinnohVulnerable,sinnohSoul:!!p.specMove?.sinnohSoul,sinnohSecondary:!!p.specMove?.sinnohSecondary,sinnohCut:p.specMove?.sinnohCut,sinnohBreak:!!p.specMove?.sinnohBreak,sinnohExecute:p.specMove?.sinnohExecute,hoennExecute:p.specMove?.hoennExecute,hoennShieldCut:p.specMove?.hoennShieldCut,hoennSoften:p.specMove?.hoennSoften,hoennSpdefZero:p.specMove?.hoennSpdefZero,hoennTeamAttack:p.specMove?.hoennTeamAttack,hoennPen:p.specMove?.hoennPen,typeBondSecondary:!!p.typeBondSecondary,noDragonCount:!!p.noDragonCount,typeBondCritApplied:true,bondDamageContributions:p.bondDamageContributions,bondDamageKind:p.bondDamageKind }) || 0;
         if (Math.random() < 0.5) G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
         owner.dmgDealt += dealt;
         owner.onDealt(dealt);G.LeaderGalarZ?.projectileHit(owner,e,p.specMove);G.LeaderPaldeaZ?.projectileHit(owner,e,p.specMove);

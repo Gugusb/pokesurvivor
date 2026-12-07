@@ -7,7 +7,7 @@ G.BackpackUI=(()=>{
     $('backpack-open').innerHTML=G.Icons.html('bag',26)+'<kbd>E</kbd>';
     $('backpack-open').onclick=()=>G.Game.toggleBackpack();$('backpack-close').onclick=()=>G.Game.toggleBackpack();
   }
-  function item(parent,id,n=1){const it=G.Items.BY[id];if(!it)return;const row=node('div','bag-item');row.innerHTML=G.Icons.html(G.Items.icon(id),26);row.append(node('strong','',T(it.name)+(n>1?' ×'+n:'')),node('small','',T(it.desc)));parent.append(row);}
+  function item(parent,id,n=1){const it=G.Items.BY[id];if(!it)return;const row=node('div','bag-item');row.innerHTML=G.Icons.html(G.Items.icon(id),26);row.append(node('strong','',T(it.name)+(n>1?' ×'+n:'')));const tags=G.Items.tagsOf?.(id)||[];if(tags.length){const tg=node('span','item-tags');for(const k of tags)tg.append(node('span','',G.Items.tagLabel(k)));row.append(tg);}row.append(node('small','',T(it.desc)));parent.append(row);}
   function refresh(p){
     if(!p)return;
     $('backpack-mode').textContent=T(G.Coop.active?'El combate continúa':'Partida en pausa');

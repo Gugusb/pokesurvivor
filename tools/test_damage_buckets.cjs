@@ -348,10 +348,10 @@ test('Max HP merges all percentage bonuses (growth, talents, squad traits, leade
   close(member.maxHp, mBase * (1 + 0.20 + 0.30 + 0.20) * qHp);
 });
 
-test('Trail skills are nerfed to base PP 1 and -50% base duration; Mine skills have base PP 2, count+1, dur=4s, cd x2', () => {
+test('Trail skills are nerfed to base PP 1 and -50% base duration; Mine skills have base PP 1, count+1, dur=4s, cd x2', () => {
   const { G } = setupDamage();
   assert.equal(G.MovePP.baseMax({ kind: 'trail' }), 1);
-  assert.equal(G.MovePP.baseMax({ kind: 'mine' }), 2);
+  assert.equal(G.MovePP.baseMax({ kind: 'mine' }), 1);
 
   // Public trail: toxic had dur=3 -> now 1.5; flame-wheel had dur=2.6 -> now 1.3
   close(G.Moves.BY_ID['toxic'].dur, 1.5);
@@ -410,6 +410,7 @@ test('Mine skill fires a zero-damage carrier projectile that deploys count mines
   G.Combat.clearFields();
   cap.target = null;
   s.enemies.length = 0;
+  G.MovePP.restore(cap, [mineMove]);
   mineMove.t = 0;
   G.Combat.tick(0.01, cap, 10);
   assert.equal(G.Projectiles.all().length, 1);

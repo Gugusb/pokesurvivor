@@ -30,7 +30,7 @@ G.Items = (() => {
     if(id==='masterytm')p.specTokens=(p.specTokens||0)+1;
     else if(id==='linker')p.bonds=(p.bonds||0)+1;
     else p.specialItems[id]=count(p,id)+1;
-    G.ExpeditionSupplies?.gained(p,id);return true;
+    G.ExpeditionSupplies?.gained(p,id);G.UniqueItems?.onItemGained?.(p,id);return true;
   }
   function remove(p,id){if(!count(p,id))return false;if(--p.specialItems[id]===0)delete p.specialItems[id];return true;}
   const ownerOf=()=>G.Expedition?.active?G.Expedition.run?.captain:G.Game?.player;
@@ -63,6 +63,7 @@ G.Items = (() => {
   const ranged=m=>['projectile','beam','boomerang','chain','meteor','nova','cone','turret'].includes(m?.kind);
   function onCast(p,m){
     G.BreakItems?.onCast(p,m);
+    G.UniqueItems?.onCast?.(p,m);
     const n=count(p,'couragemedal');
     if(m.kind==='melee'&&n&&Math.random()<Math.min(1,.05*n)){
       const group=p.slots.find(g=>g.includes(m));if(group&&G.MovePP)G.MovePP.add(p,group,1);

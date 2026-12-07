@@ -42,7 +42,7 @@ G.Upgrades = (() => {
     const L = id => Math.max(0, Math.min(BY[id].max, Math.floor(+levels[id] || 0)));
     const skill=id=>Math.max(0,Math.min(6,Math.floor(+levels[id]||0)));
     return {
-      maxPpBonus:skill('maxpp'),ppRetention:skill('retention')*.03,
+      maxPpBonus:0,ppRetention:skill('retention')*.03,
       statGrowth:{hp:L('hp')*.03,atk:L('atk')*.04,spa:L('atk')*.04,spd:L('spd')*.03,agility:skill('agility')*.05,stamina:skill('stamina')*.05,defense:L('def')*.05,spdef:L('def')*.05},
       regenBase:L('regen')*.002,
       magnetMul: 1 + L('magnet') * 0.12,

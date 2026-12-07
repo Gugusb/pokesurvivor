@@ -64,7 +64,8 @@ G.BossCombat = (() => {
         const src = attacker || (attack?.burnDot ? e.burnOwner : null) || e.lastAttacker;
         const burnMult = attack?.burnDot ? (G.LeaderHoenn?.burnShieldMultiplier?.(src) || 1) : 1;
         const megaMult = (src && !src.isSquadMember && G.Mega?.shieldShredFactor) ? G.Mega.shieldShredFactor(src) : 1;
-        is.hp = Math.max(0, is.hp - typeMult * bloomMult * burnMult * megaMult);
+        const itemMult = G.UniqueItems?.shieldShredFactor?.(src) || 1;
+        is.hp = Math.max(0, is.hp - typeMult * bloomMult * burnMult * megaMult * itemMult);
         if (is.hp <= 0) {
           is.hp = 0; is.state = 'stunned'; is.stunT = 8; is.charge = 0;
           e.classStunT = Math.max(e.classStunT || 0, 8);

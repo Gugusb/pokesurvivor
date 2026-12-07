@@ -119,11 +119,13 @@ G.Player = class Player {
     const isSpa = key === 'spa';
     const base = (isSpa ? this.baseSpa : this.baseAtk)
       + (G.TypeBonds?.baseBonus(this, key) || 0)
-      + (G.SquadTraits?.flat(this, key) || 0);
+      + (G.SquadTraits?.flat(this, key) || 0)
+      + (G.UniqueItems?.attackFlat?.(this, key) || 0);
     let add = (this.statGrowth[key] || 0)
       + (G.TrainerTalents?.attackPct(this) || 0)
       + (G.Squad?.growth(this, 'atk') || 0)
-      + this.buffFraction('atk');
+      + this.buffFraction('atk')
+      + (G.UniqueItems?.attackBonus?.(this) || 0);
     let penalty = 1;
     const merge = f => {
       if (!Number.isFinite(f)) return;
@@ -155,7 +157,8 @@ G.Player = class Player {
       + ((G.SquadTraits?.factor(this, 'agility') || 1) - 1)
       + ((G.LeaderAbilities?.factor(this, 'agility') || 1) - 1)
       + (m ? ((G.LeaderAbilities?.agility(this, m) || 1) - 1) : 0)
-      + (m && this.isSquadMember ? (G.SquadBonds?.agilityPct ? G.SquadBonds.agilityPct(this, m) : ((G.SquadBonds?.agility(this, m) || 1) - 1)) : 0);
+      + (m && this.isSquadMember ? (G.SquadBonds?.agilityPct ? G.SquadBonds.agilityPct(this, m) : ((G.SquadBonds?.agility(this, m) || 1) - 1)) : 0)
+      + (G.UniqueItems?.agilityBonus?.(this) || 0);
     const extra = (G.Items?.agilityBonus?.(this) || 0)
       + (G.SquadTraits?.flat(this, 'agility') || 0)
       + (G.SquadTraits?.agilityExtra?.(this) || 0)
@@ -171,7 +174,8 @@ G.Player = class Player {
       + (G.TypeBonds?.baseBonus(this, 'stamina') || 0)
       + (G.SquadTraits?.flat(this, 'stamina') || 0);
     let add = (this.statGrowth.stamina || 0)
-      + (G.Squad?.growth(this, 'stamina') || 0);
+      + (G.Squad?.growth(this, 'stamina') || 0)
+      + (G.UniqueItems?.staminaBonus?.(this) || 0);
     let penalty = 1;
     const merge = f => {
       if (!Number.isFinite(f)) return;
@@ -199,7 +203,8 @@ G.Player = class Player {
       + (G.SquadTraits?.flat(this, 'hp') || 0);
     let add = (this.statGrowth.hp || 0)
       + (G.Squad?.growth(this, 'hp') || 0)
-      + (G.TrainerTalents?.hpBonusPct?.(this) || 0);
+      + (G.TrainerTalents?.hpBonusPct?.(this) || 0)
+      + (G.UniqueItems?.maxHpBonus?.(this) || 0);
     let penalty = 1;
     const merge = f => {
       if (!Number.isFinite(f)) return;
@@ -252,7 +257,8 @@ G.Player = class Player {
     const base = (isSpDef ? this.baseSpDef : this.baseDefense)
       + (G.TypeBonds?.baseBonus(this, key) || 0)
       + (G.SquadTraits?.flat(this, key) || 0);
-    let add = (this.statGrowth[key] || 0) + this.buffFraction('def');
+    let add = (this.statGrowth[key] || 0) + this.buffFraction('def')
+      + (G.UniqueItems?.defenseBonus?.(this, key) || 0);
     let penalty = 1;
     const merge = f => {
       if (!Number.isFinite(f)) return;
@@ -282,7 +288,8 @@ G.Player = class Player {
       + (G.SquadTraits?.flat(this, 'spd') || 0);
     let add = (this.statGrowth.spd || 0)
       + this.buffFraction('spd')
-      + (G.TrainerTalents?.speedPct(this) || 0);
+      + (G.TrainerTalents?.speedPct(this) || 0)
+      + (G.UniqueItems?.speedBonus?.(this) || 0);
     let penalty = 1;
     const merge = f => {
       if (!Number.isFinite(f)) return;
@@ -300,8 +307,9 @@ G.Player = class Player {
     merge(G.LeaderAbilities?.factor(this, 'spd') || 1);
     const typeBond = G.TypeBonds?.speed(this) || 1;
     const mega = G.Mega?.statFactor?.(this, 'spd') || 1;
-    const w = G.LeaderKalos?.terrainImmune(this) ? 1 : G.Weather.speedFor(this.mon.types);
-    const slow = G.LeaderKalos?.terrainImmune(this) ? 1 : this.inLiquid ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
+    const envImmune = G.LeaderKalos?.terrainImmune(this) || G.UniqueItems?.terrainSlowImmune?.(this);
+    const w = envImmune ? 1 : G.Weather.speedFor(this.mon.types);
+    const slow = envImmune ? 1 : this.inLiquid ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
     const env = (G.Abilities.slowImmune(this) ? 1 : ((G.LeaderJohto?.floating(this) || G.LeaderHoenn?.floating(this) || G.LeaderSinnoh?.floating(this)) ? 1 : slow) * w * (this.slowT > 0 ? 0.5 : 1))
       * G.Abilities.movementFactor(this)
       * (G.ZMoves && G.ZMoves.busy(this) ? 0.001 : 1);
@@ -310,7 +318,7 @@ G.Player = class Player {
   }
   get spd() { return this.speedParts().total; }
   get reduction() { return Math.max(0, this.dmgReduce + 0.04 * (G.Items?.count(this, 'assaultvest') || 0)); }
-  get flatRegen() { return this.regenFlat + this.baseHp*this.regenBase + this.maxHp*.003*(G.Items?.count(this,'leftovers')||0)+this.baseHp*(G.Squad?.growth(this,'regen')||0)+(G.TypeBonds?.regen(this)||0); }
+  get flatRegen() { return this.regenFlat + this.baseHp*this.regenBase + this.maxHp*.003*(G.Items?.count(this,'leftovers')||0)+this.baseHp*(G.Squad?.growth(this,'regen')||0)+(G.TypeBonds?.regen(this)||0)+(G.UniqueItems?.flatRegenBonus?.(this)||0); }
   get missingHpRegen() { return this.buffFraction('regen'); }
   get regen() { return this.flatRegen + Math.max(0,this.maxHp-this.hp)*this.missingHpRegen; }
   regenerate(dt) {
@@ -318,7 +326,7 @@ G.Player = class Player {
     const missing = this.maxHp-this.hp, rate = this.missingHpRegen, flat = this.flatRegen;
     // Integrate missing-HP healing continuously so frame rate cannot change its yield.
     const leaderRegen=G.LeaderAbilities?.regen(this)??1;const healed = leaderRegen*(rate > 0 ? (missing+flat/rate)*-Math.expm1(-rate*dt) : flat*dt);
-    if (healed > 0) {this.hp = Math.min(this.maxHp,this.hp+healed);G.LeaderAbilities?.healEvent(this,healed);}
+    if (healed > 0) {this.hp = Math.min(this.maxHp,this.hp+healed);G.LeaderAbilities?.healEvent(this,healed);G.UniqueItems?.onHealed?.(this,healed);}
   }
   get effectiveXpMul() { return (G.ExpeditionSupplies?.xpFactor(this)||1)*this.xpMul * (G.LeaderAbilities?.xp(this)||1) * G.Abilities.xpFactor(this) * (1+.06*(G.Items?.count(this,'luckyegg')||0)) * (G.FailureProtection?.xpFactor(this)||1); }
 
@@ -439,7 +447,7 @@ G.Player = class Player {
   // Post-hit immunity has its own timer and is never extended by a dash.
   grantDashGuard(cooldown) {
     if (this.dead || !(cooldown > 0) || !Number.isFinite(cooldown)) return false;
-    const duration = cooldown < 0.3 ? cooldown * 0.9 : 0.3;
+    const duration = (cooldown < 0.3 ? cooldown * 0.9 : 0.3) + (G.UniqueItems?.dashGuardBonus?.(this) || 0);
     this.dashGuardT = Math.max(this.dashGuardT, duration);
     return true;
   }
@@ -484,6 +492,7 @@ G.Player = class Player {
     drBonus += G.TypeBonds?.defenseBonus ? G.TypeBonds.defenseBonus(this) : Math.max(0, 1 - (G.TypeBonds?.defense(this) || 1));
     drBonus += G.TrainerTalents?.incomingReduction ? G.TrainerTalents.incomingReduction(this, source) : Math.max(0, 1 - (G.TrainerTalents?.incoming(this, source) || 1));
     drBonus += G.SquadSupport?.reductionBonus ? G.SquadSupport.reductionBonus(this) : Math.max(0, 1 - (G.SquadSupport?.reduction(this) || 1));
+    drBonus += G.UniqueItems?.drBonus?.(this) || 0;
 
     const drCtx = { dr: drBonus, vuln: 1, zero: false };
     const leaderSplit = typeof G.LeaderAbilities?.incomingMod === 'function';
@@ -496,6 +505,7 @@ G.Player = class Player {
     let finalDamage = G.TrainerTalents?.absorb(this, effectiveDamage) ?? effectiveDamage;
     finalDamage = G.LeaderAbilities?.incoming(this, finalDamage, type, leaderSplit ? Object.assign({}, source, { _leaderDrApplied: true }) : source) ?? finalDamage;
     finalDamage = G.SquadTraits?.absorb(this, finalDamage) ?? finalDamage;
+    finalDamage = G.UniqueItems?.absorb?.(this, finalDamage) ?? finalDamage;
     if (!(finalDamage > 0)) { this.invuln = .45; return false; }
     if (G.FailureProtection?.avoidLethal(this,finalDamage)) return false;
     const hpLost=Math.min(this.hp,finalDamage);
@@ -506,6 +516,7 @@ G.Player = class Player {
     if(d>0&&G.Difficulty)G.Difficulty.onHurt(this);
     if(source.kind!=='status')this.invuln = 0.45*(source.kind==='contact'?(G.LeaderAbilities?.profile()?.contactIFrames||1):1);
     G.BreakItems?.afterHurt(this,source);
+    G.UniqueItems?.afterHurt?.(this,hpLost);
     this.flash = 0.14;
     G.Audio.sfx('hurt');
     if(this===G.Game?.player){
@@ -538,6 +549,7 @@ G.Player = class Player {
     G.BreakItems?.healed(this,Math.max(0,this.hp+amount-this.maxHp));
     this.hp = Math.min(this.maxHp, this.hp + amount);
     G.LeaderAbilities?.healEvent(this,Math.max(0,this.hp-before));const got = Math.round(this.hp - before);
+    if (this.hp - before > 0) G.UniqueItems?.onHealed?.(this, this.hp - before);
     if (got >= 1) G.FX.dmgText(this.x, this.y - this.bodyH - 6, '+' + got, '#5fe08a');
   }
 
@@ -608,6 +620,7 @@ G.Player = class Player {
     this.anim.update(dt);
     if (this.dead) return;
     G.BreakItems?.tick(this);
+    G.UniqueItems?.tick?.(this, dt);
     this.activeItemCd=Math.max(0,this.activeItemCd-dt);
     G.Abilities.playerTick(this, dt);
     this.attackDebuffT = Math.max(0, this.attackDebuffT - dt);

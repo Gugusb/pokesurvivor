@@ -18,7 +18,10 @@ G.ExpeditionMarketUI=(()=>{
   if(supplies){
    S().prepareItems(s);for(const [index,o]of s.itemShopOffers.entries()){
     const it=G.Items.BY[o.id],card=n('article','market-card market-item'),once=!S().unlimited(o.id);card.dataset.marketItem=o.id;card.dataset.sold=!!o.sold;
-    card.append(n('small','market-eyebrow',once?L('Una vez por expedición','Once per run','本局限购一次'):L('Suministro acumulable','Stackable supply','常备 · 可叠加')),U().icon(G.Items.icon(o.id),64),n('h3','',G.T(it.name)),n('p','market-description',G.T(it.desc)));
+    const itemTags=G.Items.tagsOf?.(o.id)||[];
+    card.append(n('small','market-eyebrow',once?L('Una vez por expedición','Once per run','本局限购一次'):L('Suministro acumulable','Stackable supply','常备 · 可叠加')),U().icon(G.Items.icon(o.id),64),n('h3','',G.T(it.name)));
+    if(itemTags.length){const tg=n('div','item-tags');for(const k of itemTags)tg.append(n('span','',G.Items.tagLabel(k)));card.append(tg);}
+    card.append(n('p','market-description',G.T(it.desc)));
     const price=S().itemPrice(s,o.id),buy=button(o.sold?L('Vendido','Sold','已售出'):price+' G',()=>{if(S().buyItem(s,index)){G.Audio.sfx('buy');open(s,onLeave);}else fail();},'btn gold');buy.dataset.marketBuy=index;buy.disabled=o.sold||s.gold<price||!G.Items.permitted(it);card.append(buy);grid.append(card);
    }
    if(!grid.childElementCount)grid.append(n('p','',L('No hay suministros disponibles.','No supplies available.','暂无可出售的道具。')));

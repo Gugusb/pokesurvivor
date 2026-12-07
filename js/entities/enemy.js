@@ -168,12 +168,12 @@
       if(!this.remote&&attacker&&!attack.typeBondFraction&&!attack.talentPulse&&!settledKalos){
         mergeOut(G.Abilities.outgoingDamage(attacker,attack,bypass));
         mergeOut(G.TrainerTalents?.outgoing(attacker)??1);
-        mergeOut(G.ExpeditionGrowth?.damageFactor(attacker,attack)??1);
+        mergeOut(G.ExpeditionGrowth?.damageFactor(attacker,attack)??1);outBonus+=G.UniqueItems?.outgoingBonus?.(attacker,this,attack)||0;
       }
       amount*=Math.max(0,1+outBonus)*outPenalty;
       if (!this.remote && attack.damageClass&&!attack.leaderTrue) {
         const rawDefense=attack.damageClass==='special'?this.spdef:this.defense,defense=G.LeaderUnova?.enemyDefense(attacker,this,attack,rawDefense)??rawDefense;
-        amount /= (defense || 1)*(1-(G.LeaderAbilities?.penetration(attacker,this,attack)||0));
+        amount /= (defense || 1)*(1-Math.min(0.8,(G.LeaderAbilities?.penetration(attacker,this,attack)||0)+(G.UniqueItems?.penetration?.(attacker,this,attack)||0)));
       }
       if (!this.remote && this.mega&&!attack.typeBondFraction&&!(G.LeaderUnova?.has(attacker)&&G.LeaderUnova.f().moldBreaker)) amount /= 1.3;
       if(bond?.execute||terminal?.execute)amount=Math.max(amount,this.hp+(this.shield||0)+1);
@@ -213,7 +213,7 @@
       if (attacker) this.lastAttacker = attacker;
       this.lastTypeBondAttack=attack;
       if(bond)G.TypeBonds.afterHit(attacker,this,attack,hpDamage+shieldDamage,bond);
-      if (attacker) {G.Abilities.onHit(attacker, this, attack);G.Items?.onHit(attacker,this,attack);G.Specialization?.onHit(attacker,this,attack,hpDamage);}
+      if (attacker) {G.Abilities.onHit(attacker, this, attack);G.Items?.onHit(attacker,this,attack);G.UniqueItems?.onHit?.(attacker,this,attack,actualDealt,eff==='crit');G.Specialization?.onHit(attacker,this,attack,hpDamage);}
       G.TrainerTalents?.pulse(attacker,this,attack,actualDealt);G.Judgment.noteDmg(hpDamage, this);
       this.showHurt(hpDamage, color, dirX, dirY, eff, attack);
       if (knock > 0 && !this.boss) {

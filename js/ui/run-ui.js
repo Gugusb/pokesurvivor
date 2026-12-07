@@ -225,7 +225,7 @@ G.RunUI = (() => {
     const box=$('item-cards');box.innerHTML='';
     options.forEach((id,i)=>{
       const it=G.Items.BY[id],el=document.createElement('div');el.className='card'+(it.boss?' evo':'');el.dataset.item=id;
-      el.innerHTML=`<div class="ico">${G.Icons.html(G.Items.icon(id),36)}</div><div class="txt"><div class="nm">${it.name}</div><div class="ds">${it.desc}</div></div><div class="key">${i+1}</div>`;
+      const tags=(G.Items.tagsOf?.(id)||[]).map(k=>`<span>${G.Items.tagLabel(k)}</span>`).join('');el.innerHTML=`<div class="ico">${G.Icons.html(G.Items.icon(id),36)}</div><div class="txt"><div class="nm">${G.T(it.name)}</div>${tags?`<div class="item-tags">${tags}</div>`:''}<div class="ds">${G.T(it.desc)}</div></div><div class="key">${i+1}</div>`;
       el.onclick=()=>{G.UI.hide('scr-item');cb(id);};box.appendChild(el);
     });G.UI.show('scr-item');
   }
