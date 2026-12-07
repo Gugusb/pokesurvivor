@@ -100,7 +100,7 @@ G.LeaderAbilities=(()=>{
  function move(p,m){
   if(!team(p)||m.leaderApplied||m.leaderGenerated)return m;
   const f=profile(),s=own(p),mods=f.moves?.[m.kind]||{},a={...m,leaderApplied:true};
-  const map={damage:'dmg',range:['cone','projectile','nova'].includes(m.kind)?'life':'radius',radius:'radius',width:'width',life:['buff','mine','turret','trail'].includes(m.kind)?'dur':'life',speed:'speed',knock:'knock',amount:'amount',windup:'delay'};
+  const map={damage:'dmg',range:['cone','projectile'].includes(m.kind)?'life':'radius',radius:'radius',width:'width',life:['buff','mine','turret','trail'].includes(m.kind)?'dur':'life',speed:'speed',knock:'knock',amount:'amount',windup:'delay'};
   for(const[k,v]of Object.entries(mods)){
    if(map[k])a[map[k]]=(a[map[k]]||(['knock'].includes(k)?0:1))*v;
    if(['count','poison','burn'].includes(k))a[k]=(a[k]||0)+v;

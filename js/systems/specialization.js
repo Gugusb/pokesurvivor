@@ -4,7 +4,7 @@ G.Specialization=(()=>{
   function def(id,rare,unique,es,en,zh,descEs,descEn,descZh,allowed=()=>true){
     defs.push({id,rare,unique,name:es,desc:descEs,allowed});Object.assign(english,{[es]:en,[descEs]:descEn});Object.assign(chinese,{[es]:zh,[descEs]:descZh});
   }
-  const damage=m=>m.kind!=='buff',projectile=m=>['projectile','nova','boomerang','cone','orbit'].includes(m.kind);
+  const damage=m=>m.kind!=='buff',projectile=m=>['projectile','boomerang','cone','orbit'].includes(m.kind);
   def('t1',true,true,'Onda de llegada','Landing shockwave','落点震荡','Tras una embestida, inflige un 20% de potencia en un área cercana.','After a dash, deal 20% move power in a nearby area.','位移释放后，以自身为圆心造成一次范围伤害，倍率为该技能的20%。',m=>m.kind==='dash');
   def('t2',true,true,'Drenaje experto','Expert drain','吸血专精','Los golpes cuerpo a cuerpo roban un 5% de vida.','Melee hits gain 5% life steal.','近战技能获得5%吸血。',m=>m.kind==='melee');
   def('t3',true,true,'Retorno de PP','PP return','PP反馈','Cada impacto tiene un 2% de recuperar 1 PP de este movimiento.','Each damaging hit has a 2% chance to restore 1 PP to this move.','技能造成伤害时，有2%概率恢复该技能1点PP。',damage);

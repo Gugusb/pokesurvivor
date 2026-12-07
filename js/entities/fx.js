@@ -11,9 +11,9 @@ G.FX = (() => {
   // Topes según la calidad (Ajustes → Gráficos): bajo, medio, alto.
   const CAP_PARTS = [350, 800, 1400], CAP_SPRITES = [110, 210, 320], CAP_TEXTS = [25, 45, 70], DENS = [0.35, 0.65, 1];
   const q = () => G.Settings.fx;
-  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [],lastKOImpact=-Infinity;
+  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [], blooms = [], bloomArcs = [], lastKOImpact=-Infinity;
 
-  function clear() { lastKOImpact=-Infinity;parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; }
+  function clear() { lastKOImpact=-Infinity;parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; blooms = []; bloomArcs = []; }
 
   const snap = v => Math.round(v / PX) * PX;
 
@@ -100,6 +100,23 @@ G.FX = (() => {
     rings.push({ x, y, r0, r1, color, life, realAt:realTime?performance.now():null,t: 0, width });
   }
 
+  /** 绽放标记引爆：花朵盛开特效（低开销纯路径重瓣花冠 + 金蕊星芒 + 漂浮花屑）。 */
+  function bloomBurst(x, y, radius = 64, color = '#ff8bc7', vis = null, tier2 = false) {
+    if (blooms.length >= 36) blooms.shift();
+    blooms.push({
+      x, y, r: Math.max(28, radius || 64), color: color || '#ff8bc7',
+      pal: vis?.pal || null, tier2: !!tier2,
+      t: 0, life: 0.58, rot: Math.random() * 6.2832
+    });
+  }
+
+  /** 二级绽放羁绊传导：轻盈飞花弧线。 */
+  function bloomArc(x1, y1, x2, y2, color = '#ff8bc7') {
+    if (bloomArcs.length >= 24) bloomArcs.shift();
+    const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5 - 24;
+    bloomArcs.push({ x1, y1, x2, y2, mx, my, color: color || '#ff8bc7', t: 0, life: 0.28 });
+  }
+
   /** Golpe cuerpo a cuerpo. fx: { pal, melee } (ver G.VFX.forMove). */
   function slash(x, y, angle, radius, arc, color, fx = {}) {
     const pal = fx.pal || 'normal';
@@ -158,7 +175,7 @@ G.FX = (() => {
       if (t.t >= t.life) { texts.splice(i, 1); continue; }
       t.y += t.vy * dt; t.vy *= 0.94;
     }
-    for (const arr of [rings, slashes, beams]) {
+    for (const arr of [rings, slashes, beams, blooms, bloomArcs]) {
       for (let i = arr.length - 1; i >= 0; i--) {
         const fx=arr[i],step=fx.realAt==null?dt:Math.max(0,(now-fx.realAt)/1000);if(fx.realAt!=null)fx.realAt=now;
         fx.t += step;
@@ -279,10 +296,145 @@ G.FX = (() => {
     G.VFX.draw(ctx, f.vis.proj, f.vis.pal, px, py, {scale: sc, angle: ang, alpha: dim, frame: fr});
   }
 
+  function drawBloomBurst(ctx, b) {
+    const k = G.U.clamp(b.t / b.life, 0, 1);
+    const dim = skillDim();
+    const fade = k < 0.2 ? (k / 0.2) : Math.pow(1 - (k - 0.2) / 0.8, 1.35);
+    if (fade <= 0.01) return;
+    const open = k < 0.45 ? (1 + 1.35 * Math.pow(k / 0.45 - 1, 3) + 0.35 * Math.pow(k / 0.45 - 1, 2)) : 1 + (k - 0.45) * 0.14;
+    const rad = b.r * Math.max(0.12, open);
+    const P = (b.pal && G.VFX.PAL[b.pal]) || null;
+    const outerCol = b.tier2 ? '#ff8bc7' : (P ? P[2] : b.color);
+    const innerCol = b.tier2 ? '#fff4c8' : (P ? P[3] : '#ffe4f2');
+    const coreCol = '#fffbe0';
+
+    ctx.save();
+    ctx.translate(b.x, b.y);
+
+    // 1. Soft radial bloom halo & delicate expanding splash boundary ring
+    ctx.globalAlpha = 0.22 * fade * dim;
+    ctx.fillStyle = outerCol;
+    ctx.beginPath();
+    ctx.arc(0, 0, rad * 0.88, 0, 6.2832);
+    ctx.fill();
+
+    ctx.globalAlpha = 0.65 * fade * dim;
+    ctx.strokeStyle = b.tier2 ? '#68fff5' : innerCol;
+    ctx.lineWidth = b.tier2 ? 2.4 : 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r * (0.28 + 0.78 * (1 - Math.pow(1 - k, 2.4))), 0, 6.2832);
+    ctx.stroke();
+
+    // 2. Outer corolla: 6 lush rounded petals blooming outward with gentle spin
+    const petalLen = rad * 0.92;
+    const petalW = rad * 0.38;
+    ctx.save();
+    ctx.rotate(b.rot + k * 0.38);
+    ctx.globalAlpha = 0.82 * fade * dim;
+    ctx.fillStyle = outerCol;
+    ctx.strokeStyle = coreCol;
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate(i * (Math.PI / 3));
+      ctx.beginPath();
+      ctx.moveTo(0, -rad * 0.08);
+      ctx.quadraticCurveTo(petalW, -petalLen * 0.48, 0, -petalLen);
+      ctx.quadraticCurveTo(-petalW, -petalLen * 0.48, 0, -rad * 0.08);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 3. Inner corolla: 6 staggered lighter petals counter-rotating for rich double-bloom depth
+    const inLen = rad * 0.62;
+    const inW = rad * 0.27;
+    ctx.save();
+    ctx.rotate(b.rot + Math.PI / 6 - k * 0.26);
+    ctx.globalAlpha = 0.88 * fade * dim;
+    ctx.fillStyle = innerCol;
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate(i * (Math.PI / 3));
+      ctx.beginPath();
+      ctx.moveTo(0, -rad * 0.04);
+      ctx.quadraticCurveTo(inW, -inLen * 0.46, 0, -inLen);
+      ctx.quadraticCurveTo(-inW, -inLen * 0.46, 0, -rad * 0.04);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 4. Golden stamen sunburst & luminous pistil core
+    const coreFlash = Math.max(0, 1 - k * 1.4);
+    ctx.globalAlpha = (0.55 + 0.45 * coreFlash) * fade * dim;
+    ctx.strokeStyle = '#ffd966';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 8; i++) {
+      const a = b.rot + i * (Math.PI / 4) + k * 0.2;
+      const r0 = rad * 0.08, r1 = rad * (0.34 + 0.12 * coreFlash);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      ctx.stroke();
+    }
+    ctx.fillStyle = coreCol;
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(3, rad * 0.16 * (0.7 + 0.5 * coreFlash)), 0, 6.2832);
+    ctx.fill();
+
+    // 5. 6 drifting micro-petal / pollen motes (deterministic, zero extra particle objects)
+    if (dim >= 0.8) {
+      ctx.globalAlpha = 0.85 * fade * dim;
+      for (let i = 0; i < 6; i++) {
+        const a = b.rot + i * (Math.PI / 3) + 0.45 + k * 0.5;
+        const dist = b.r * (0.45 + 0.72 * k);
+        const mx = Math.cos(a) * dist, my = Math.sin(a) * dist - k * 14;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(a + k * 2.4);
+        ctx.fillStyle = i % 2 === 0 ? innerCol : '#ffe885';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 3.2 * (1 - k * 0.4), 1.7 * (1 - k * 0.4), 0, 0, 6.2832);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawBloomArc(ctx, a) {
+    const k = G.U.clamp(a.t / a.life, 0, 1);
+    const dim = skillDim();
+    const fade = 1 - k * k;
+    ctx.save();
+    ctx.globalAlpha = 0.75 * fade * dim;
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(a.x1, a.y1);
+    ctx.quadraticCurveTo(a.mx, a.my, a.x2, a.y2);
+    ctx.stroke();
+    const u = 1 - k;
+    const px = u * u * a.x1 + 2 * u * k * a.mx + k * k * a.x2;
+    const py = u * u * a.y1 + 2 * u * k * a.my + k * k * a.y2;
+    ctx.globalAlpha = 0.95 * fade * dim;
+    ctx.fillStyle = '#fff5c8';
+    ctx.beginPath();
+    ctx.arc(px, py, 4.2, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function draw(ctx) {
     for (const b of beams) drawBeam(ctx, b);
     for (const s of slashes) drawSlash(ctx, s);
     for (const r of rings) drawRing(ctx, r);
+    for (const b of blooms) drawBloomBurst(ctx, b);
+    for (const a of bloomArcs) drawBloomArc(ctx, a);
 
     for (const p of parts) {
       ctx.globalAlpha = step(1 - p.t / p.life);
@@ -321,7 +473,7 @@ G.FX = (() => {
     }
   }
 
-  return { clear, px, burst, koSplash, spark, sp, twinkle, trail, dmgText, ring, slash, beam, update, draw,
+  return { clear, px, burst, koSplash, spark, sp, twinkle, trail, dmgText, ring, bloomBurst, bloomArc, slash, beam, update, draw,
            drawBeam, drawSlash, drawMeteorShadow, drawMeteor,
            get count() { return parts.length + sprites.length + texts.length; } };
 })();

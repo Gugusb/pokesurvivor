@@ -5,8 +5,8 @@ G.MovePP = (() => {
   const BASE_MAX=Object.freeze({
     melee:15, dash:10, buff:10,
     projectile:24, cone:5, boomerang:12,
-    beam:5, chain:12, aura:12,
-    nova:3, meteor:3, trail:2,
+    beam:5, chain:12, aura:5,
+    nova:5, meteor:3, trail:2,
     orbit:16, mine:2, turret:3
   });
   const baseMax=m=>BASE_MAX[m?.kind]??15;

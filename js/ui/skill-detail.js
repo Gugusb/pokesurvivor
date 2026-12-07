@@ -72,8 +72,8 @@ G.SkillDetail = (() => {
       melee: L('Corte o golpe en arco frontal.', 'Strikes in an arc around the user.', '以自身为圆心挥出扇形近战斩击/重击。'),
       beam: L('Rayo penetrante en línea recta.', 'Fires a piercing beam.', '沿方向射出贯穿直线的能量柱。'),
       orbit: L('Orbes defensivos que giran alrededor.', 'Orbiting projectiles circle the user.', '召唤环绕自身旋转的护体弹体。'),
-      nova: L('Explosión radial de disparos en todas direcciones.', 'Radial burst of projectiles.', '向四周爆发环形弹幕。'),
-      aura: L('Zona de daño continuo alrededor del usuario.', 'Continuous damaging aura.', '围绕自身产生持续伤害光环。'),
+      nova: L('Libera una onda ligera bajo varios enemigos cercanos que detona Marcas de Floración (+50% daño en área) y luego marca al objetivo principal.', 'Blooms a medium wave under nearby foes, detonating Bloom Marks (+50% splash damage) before marking the primary target.', '选择周围若干名敌人，在其脚下绽放中范围轻量波环（引爆绽放标记并额外造成50%小范围溅射伤害），随后对主目标添加绽放标记。'),
+      aura: L('Expande una gran onda desde el usuario que detona Marcas de Floración (+50% daño en área) y marca hasta 3 enemigos en el anillo exterior (80%–100%).', 'Expands a large wave outward from the caster, detonating Bloom Marks (+50% splash damage) then marking up to 3 foes in the 80%–100% outer ring.', '以自身为中心向外推进大范围波环（引爆绽放标记并额外造成50%小范围溅射伤害），随后对80%–100%外圈内最多3名敌人添加绽放标记。'),
       buff: L('Mejora temporal acumulable de combate.', 'Stacking temporary combat buff.', '周期性为自身叠加持续战斗增益（辅助效果）。'),
       boomerang: L('Proyectil que va y regresa golpeando ambos trayectos.', 'Throws and returns, hitting twice.', '投出并折返，去程与回程均可命中。'),
       chain: L('Salta entre enemigos cercanos.', 'Chains between nearby enemies.', '命中后在附近敌人之间连续弹跳。'),
@@ -97,7 +97,7 @@ G.SkillDetail = (() => {
       return items;
     }
     if (p.dmg != null) items.push([L('Multiplicador', 'Multiplier', '伤害倍率'), '×' + fmt(p.dmg)]);
-    if (p.count != null) items.push([L('Cantidad', 'Count', '数量'), String(Math.round(p.count))]);
+    if (p.count != null) items.push([kind === 'nova' ? L('Objetivos', 'Targets', '索敌数量') : L('Cantidad', 'Count', '数量'), String(Math.round(p.count))]);
     if (p.pierce != null && p.pierce > 0) items.push([L('Perforación', 'Pierce', '穿透'), String(Math.round(p.pierce))]);
     if (p.radius != null) items.push([kind === 'beam' || kind === 'dash' || kind === 'boomerang' ? L('Alcance', 'Reach', '射程/冲程') : L('Radio', 'Radius', '范围/半径'), fmt(p.radius, 1)]);
     if (p.arc != null) items.push([L('Ángulo', 'Arc', '扇角'), Math.min(360, Math.round(p.arc * 180 / Math.PI)) + '°']);

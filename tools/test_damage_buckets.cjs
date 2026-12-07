@@ -88,14 +88,14 @@ test('B1 merges upgrades, super evo, A7 overclock, and B4 leader move gains addi
   close(emb5.baseDmgBonus, 1.25);
   close(emb5.dmg, embDef.dmg * 2.25);
 
-  // Innate move with primary damage pref: innate_gen1_10 (Caterpie nova, +40% per step)
+  // Innate move with primary damage pref: innate_gen1_10 (Caterpie nova, +35% per step)
   const catDef = G.Moves.BY_ID['innate_gen1_10'];
   const cat5 = G.Moves.instance('innate_gen1_10', 5);
-  close(cat5.baseDmgBonus, 1.6); // 4 * +40% = +160% (2.6x, NOT 1.4^4 = 3.8416x)
-  close(cat5.dmg, catDef.dmg * 2.6);
+  close(cat5.baseDmgBonus, 1.4); // 4 * +35% = +140% (2.4x, NOT 1.35^4 = 3.3215x)
+  close(cat5.dmg, catDef.dmg * 2.4);
   assert.equal(G.Moves.evolve(cat5), true);
-  close(cat5.baseDmgBonus, 2.4); // +2 * 40% = +240% (3.4x, NOT 1.4^6 = 7.5295x)
-  close(cat5.dmg, catDef.dmg * 3.4);
+  close(cat5.baseDmgBonus, 2.1); // +2 * 35% = +210% (3.1x, NOT 1.35^6 = 6.0534x)
+  close(cat5.dmg, catDef.dmg * 3.1);
 
   // A7 overclock is NOT applied in player.attackFor; it merges into B1 in Combat.resolveMove
   const m = G.Moves.instance('ember', 5); // baseDmgBonus = +0.45

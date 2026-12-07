@@ -54,16 +54,16 @@
       { t: '+1 orbe y +55% daño',           m: { count: 1, dmg: 1.55 } }
     ],
     nova: [
-      { t: '+4 proyectiles',                m: { count: 4 } },
-      { t: '+40% daño',                     m: { dmg: 1.40 } },
-      { t: '+25% velocidad de recarga',     m: { cd: 0.75 } },
-      { t: '+4 proyectiles y +1 perforación', m: { count: 4, pierce: 1 } }
+      { t: { zh: '+1索敌数量', en: '+1 target', es: '+1 objetivo' }, m: { count: 1 } },
+      { t: { zh: '伤害+35%', en: '+35% damage', es: '+35% daño' }, m: { dmg: 1.35 } },
+      { t: { zh: '冷却速度+25% · 范围+20%', en: '+25% cooldown speed · +20% radius', es: '+25% velocidad de recarga · +20% radio' }, m: { cd: 0.75, radius: 1.20 } },
+      { t: { zh: '+1索敌数量 · 伤害+40%', en: '+1 target · +40% damage', es: '+1 objetivo · +40% daño' }, m: { count: 1, dmg: 1.40 } }
     ],
     aura: [
-      { t: '+30% radio',                    m: { radius: 1.30 } },
-      { t: '+45% daño',                     m: { dmg: 1.45 } },
-      { t: '+30% velocidad de recarga',     m: { cd: 0.70 } },
-      { t: '+30% radio y +50% daño',        m: { radius: 1.30, dmg: 1.50 } }
+      { t: { zh: '范围+25%', en: '+25% radius', es: '+25% radio' }, m: { radius: 1.25 } },
+      { t: { zh: '伤害+40%', en: '+40% damage', es: '+40% daño' }, m: { dmg: 1.40 } },
+      { t: { zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' }, m: { cd: 0.75 } },
+      { t: { zh: '范围+25% · 伤害+45%', en: '+25% radius · +45% damage', es: '+25% radio · +45% daño' }, m: { radius: 1.25, dmg: 1.45 } }
     ],
     boomerang: [
       { t: '+1 bumerán',                    m: { count: 1 } },
@@ -1068,15 +1068,16 @@
       cd: 0.85, stat: 'atk', amount: 0.12, dur: 7, stacks: 5 }
   ];
 
-  // 绽放类技能（nova / aura / bloom）基础平衡：基础冷却延长 80%（×1.8），基础伤害提高 110%（×2.1）
+  // 绽放类技能（nova / aura）重做基准：
+  // - 新星（公有）：倍率 18、冷却 1.2s、范围 80、索敌数量 2（目标脚下绽放波环，引爆后对主目标挂绽放标记）
+  // - 光环（公有）：倍率 21、冷却 2.0s、范围 240（自身向外推进大波环，引爆后对外圈 80%-100% 最多 3 名敌人挂绽放标记）
   const BLOOM_KINDS = new Set(['nova', 'aura', 'bloom']);
-  const BLOOM_BALANCE = Object.freeze({ cdMult: 1.8, dmgMult: 2.1 });
-  function applyBloomBalance(m) {
-    if (!m || !BLOOM_KINDS.has(m.kind)) return m;
-    if (Number.isFinite(m.cd)) m.cd = +(m.cd * BLOOM_BALANCE.cdMult).toFixed(3);
-    if (Number.isFinite(m.dmg)) m.dmg = +(m.dmg * BLOOM_BALANCE.dmgMult).toFixed(3);
-    return m;
-  }
+  const BLOOM_BALANCE = Object.freeze({
+    cdMult: 1, dmgMult: 1,
+    nova: Object.freeze({ dmg: 18, cd: 1.2, radius: 80, count: 2 }),
+    aura: Object.freeze({ dmg: 21, cd: 2.0, radius: 240 })
+  });
+  function applyBloomBalance(m) { return m; }
 
   // 路径与地雷基础平衡：
   // - 路径（trail）：基础持续时间减少 50%（基础 PP 在 move-pp.js 降至 1）
@@ -1107,9 +1108,15 @@
       m.dur = +(m.dur || 3).toFixed(2);
       m.radius = Math.round((m.radius || 26) * 1.5);
     } else if (m.kind === 'aura') {
-      m.dmg = Math.round(m.dmg * 1.25);
+      m.dmg = BLOOM_BALANCE.aura.dmg;
+      m.cd = BLOOM_BALANCE.aura.cd;
+      m.radius = BLOOM_BALANCE.aura.radius;
     } else if (m.kind === 'nova') {
-      m.dmg = Math.round(m.dmg * 1.2);
+      m.dmg = BLOOM_BALANCE.nova.dmg;
+      m.cd = BLOOM_BALANCE.nova.cd;
+      m.radius = BLOOM_BALANCE.nova.radius;
+      m.count = BLOOM_BALANCE.nova.count;
+      delete m.speed; delete m.pierce; delete m.life; delete m.size; delete m.homing;
     }
     if (BLOOM_KINDS.has(m.kind)) applyBloomBalance(m);
     applyTrailMineBalance(m);
@@ -1369,8 +1376,8 @@
     melee:      { t: '×1,9 daño, más alcance y golpea en 360°', m: { dmg: 1.9, radius: 1.3, arc: 9 } },
     beam:       { t: '×1,8 daño, rayo un 50% más grueso y más largo', m: { dmg: 1.8, width: 1.5, radius: 1.2, cd: 0.85 } },
     orbit:      { t: '+2 orbes, ×1,7 daño y más radio', m: { count: 2, dmg: 1.7, radius: 1.15 } },
-    nova:       { t: '+6 proyectiles, ×1,6 daño y +1 perforación', m: { count: 6, dmg: 1.6, pierce: 1 } },
-    aura:       { t: '×1,8 daño y un 35% más de radio', m: { dmg: 1.8, radius: 1.35 } },
+    nova:       { t: { zh: '+2索敌数量 · 伤害+60% · 范围+30%', en: '+2 targets · +60% damage · +30% radius', es: '+2 objetivos · +60% daño · +30% radio' }, m: { count: 2, dmg: 1.6, radius: 1.3 } },
+    aura:       { t: { zh: '伤害+70% · 范围+35% · 冷却速度+20%', en: '+70% damage · +35% radius · +20% cooldown speed', es: '+70% daño · +35% radio · +20% velocidad de recarga' }, m: { dmg: 1.7, radius: 1.35, cd: 0.8 } },
     boomerang:  { t: '×1,8 daño, +1 bumerán y más alcance', m: { dmg: 1.8, count: 1, radius: 1.2, size: 1.2 } },
     chain:      { t: '×1,7 daño y +3 saltos', m: { dmg: 1.7, count: 3, radius: 1.2 } },
     mine:       { t: '×1,8 daño, +2 minas y explosión más grande', m: { dmg: 1.8, count: 2, radius: 1.25 } },
@@ -1541,16 +1548,17 @@
       dur:      { m: { dur: 1.4 }, zh: '持续+40%', en: '+40% duration', es: '+40% duración' }
     },
     nova: {
-      damage: { m: { dmg: 1.4 }, zh: '伤害+40%', en: '+40% damage', es: '+40% daño' },
-      count:  { m: { count: 4 }, zh: '+4弹体', en: '+4 projectiles', es: '+4 proyectiles' },
-      pierce: { m: { pierce: 1 }, zh: '+1穿透', en: '+1 pierce', es: '+1 perforación' },
+      damage: { m: { dmg: 1.35 }, zh: '伤害+35%', en: '+35% damage', es: '+35% daño' },
+      count:  { m: { count: 1 }, zh: '+1索敌数量', en: '+1 target', es: '+1 objetivo' },
+      radius: { m: { radius: 1.25 }, zh: '范围+25%', en: '+25% radius', es: '+25% radio' },
+      reach:  { m: { radius: 1.25 }, zh: '范围+25%', en: '+25% radius', es: '+25% radio' },
       cd:     { m: { cd: 0.75 }, zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' }
     },
     aura: {
-      damage: { m: { dmg: 1.45 }, zh: '伤害+45%', en: '+45% damage', es: '+45% daño' },
-      radius: { m: { radius: 1.3 }, zh: '范围+30%', en: '+30% radius', es: '+30% radio' },
-      tick:   { m: { cd: 0.7 }, zh: '冷却速度+30%', en: '+30% cooldown speed', es: '+30% velocidad de recarga' },
-      cd:     { m: { cd: 0.7 }, zh: '冷却速度+30%', en: '+30% cooldown speed', es: '+30% velocidad de recarga' }
+      damage: { m: { dmg: 1.4 }, zh: '伤害+40%', en: '+40% damage', es: '+40% daño' },
+      radius: { m: { radius: 1.25 }, zh: '范围+25%', en: '+25% radius', es: '+25% radio' },
+      tick:   { m: { cd: 0.75 }, zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' },
+      cd:     { m: { cd: 0.75 }, zh: '冷却速度+25%', en: '+25% cooldown speed', es: '+25% velocidad de recarga' }
     },
     orbit: {
       damage: { m: { dmg: 1.4 }, zh: '伤害+40%', en: '+40% damage', es: '+40% daño' },

@@ -59,6 +59,29 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.130 — 2026-12-07
+
+- **绽放系技能全面重做（新星 `nova` / 光环 `aura` + 绽放标记系统）**：
+  - **新星（公有与战斗机制）**（`js/data/moves.js`、`js/systems/combat.js`、`js/systems/move-pp.js`、`js/ui/skill-detail.js`）：
+    - 基础数值统一为倍率 `18×`、冷却 `1.2s`、范围 `80`、索敌数量 `2`、基础 PP `5`；成长元素调整为技能倍率、冷却时间、范围与索敌数量（移除旧的弹速/穿透/弹道寿命/子弹尺寸及旧版 `applyBloomBalance` 二次乘算）。
+    - 释放时选择周围最多 `count` 名敌人，在主目标脚下释放向外展开的轻量波环；命中带有绽放标记的敌人时额外触发 `50%` 小范围溅射伤害并消耗 1 层标记，波环结束后对主目标添加绽放标记（同帧/同波防自引爆与防乒乓重复触发）。
+  - **光环（公有与战斗机制）**（`js/data/moves.js`、`js/systems/combat.js`、`js/systems/move-pp.js`）：
+    - 基础数值统一为倍率 `21×`、冷却 `2.0s`、范围 `240`、基础 PP `5`；成长元素为技能倍率、冷却时间与范围。
+    - 以自身为中心向外推进大范围波环，命中带有绽放标记的敌人时触发额外小范围溅射伤害并消耗 1 层标记，随后对 `80%–100%` 外圈内的最多 `3` 名敌人添加绽放标记。
+  - **绽放类职业羁绊重做**（`config/economy_config.json`、`js/systems/squad-bonds.js`）：
+    - 1 级（3 种不同宝可梦）：绽放标记额外溅射伤害提高至 `[80% / 150% / 250%]`（按羁绊层数节点插值），保留削弱生得护盾效率 `+150%`。
+    - 2 级（5 种不同宝可梦）：绽放标记被消耗时随机向附近（160px 内）一名其他存活目标传导添加 1 层绽放标记；BOSS 敌人至多可叠加 `5` 层绽放标记（每次触发消耗 1 层，额外伤害不变）。
+  - **视觉特效美化**（`js/entities/fx.js`、`js/systems/combat.js`、`js/entities/enemy.js`）：
+    - 新星波环采用 6 瓣轻盈花冠波纹 + 落点星芒闪光；光环波环采用通透推进波面 + 80%–100% 外圈旋转虚线提示带 + 12 枚波峰光珠；敌人头顶显示缓慢旋转的 5 瓣绽放标记花印（BOSS 多层附带光点与 `×N` 徽标）。
+    - 绽放标记引爆新增 `G.FX.bloomBurst`（6 外瓣 + 6 错位浅亮内瓣反旋重瓣花朵盛开 + 金色花蕊星芒 + 6 枚飘散花屑，单对象纯路径低开销绘制）及 2 级羁绊传导弧线 `G.FX.bloomArc`，全部遵循 `dimSkillFx` 开关。
+  - **唯一道具、专精、队长适配与 79 个生得技能重设计**（`js/data/unique-items.js`、`js/systems/unique-items.js`、`js/data/fixed-skills.js`、`js/systems/specialization.js`、`js/systems/leader-abilities.js`、`js/systems/leader-hoenn.js`、`js/systems/leader-z-moves.js`）：
+    - 重调新星 S48–S52（`u_nova_accel_ring` 绽放标记额外伤+40%/溅射范围+50%、`u_supernova_core` +50%伤、`u_starburst_core` 索敌+2、`u_pulse_pacer` 冷却速度+35%、`u_nebula_sphere` 范围+50%/基础PP+2）与光环 S53–S56（`u_echo_ring` 范围+45%/外圈标记上限+2、`u_flame_domain` +50%伤/光环触发标记伤+30%、`u_hf_chime` 冷却速度+40%、`u_siphon_censer` 减速与回复）。
+    - 全部 43 个新星生得技能与 36 个光环生得技能按新基准与主偏好（伤害/索敌数/范围/冷却）重新设计参数、成长偏好与描述，并同步修正 `specialization.js` 与队长技能的范围映射。
+- **验证**：
+  - 单元测试：`node --test tools/test_bloom_rework.cjs tools/test_unique_items.cjs tools/test_damage_buckets.cjs tools/test_area_balance.cjs` 全部通过（29/29）。
+  - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 隔离无头 Edge 验证：分别加载正式构建页 `/` 与调试源码页 `/dev.html`，核对新星/光环基础参数与 PP=5、绽放羁绊三语说明、43 个新星与 36 个光环生得技能注册完整，并在真实 Canvas 2D 渲染 `bloomBurst` / `bloomArc` 帧循环无页面/脚本异常。
+
 ### v0.43.0-alpha.129 — 2026-12-07
 
 - **异常状态 DoT 标记、伤害统计独立归栏与单跳上限**：
@@ -76,6 +99,7 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：
   - 单元测试：`node --test tools/test_damage_buckets.cjs tools/test_unique_items.cjs tools/test_area_balance.cjs` 全部通过（24/24），覆盖中毒 200% 上限、梦魇对 BOSS 200% 上限、伤害统计异常状态独立归栏、`dur` 基础加算与固定秒数兼容、路径取消首跳双计及路径/地雷基础 PP=2。
   - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 隔离无头 Edge 验证：分别加载正式构建页 `/` 与调试源码页 `/dev.html`，核对新星/光环基础参数与 PP=5、绽放羁绊三语说明、43 个新星与 36 个光环生得技能注册完整，并在真实 Canvas 2D 渲染 `bloomBurst` / `bloomArc` 帧循环无页面/脚本异常。
 
 ### v0.43.0-alpha.128 — 2026-12-07
 
@@ -87,6 +111,7 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：
   - 单元测试：`node --test tools/test_vfx_settings.cjs tools/test_pool_and_shop.cjs tools/test_battle_presentation.cjs` 全部通过（8/8）。
   - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 隔离无头 Edge 验证：分别加载正式构建页 `/` 与调试源码页 `/dev.html`，核对新星/光环基础参数与 PP=5、绽放羁绊三语说明、43 个新星与 36 个光环生得技能注册完整，并在真实 Canvas 2D 渲染 `bloomBurst` / `bloomArc` 帧循环无页面/脚本异常。
   - 隔离无头 Edge 验证：打开「设置 → 画面」核对三项特效开关的简体中文标题、默认状态（`koFx=true`、`dimSkillFx=false`、`reduceEnvFx=false`）、点击切换后的即时状态与刷新持久化，以及正式构建页 `/` 无控制台/页面报错。
 
 ### v0.43.0-alpha.127 — 2026-12-07
@@ -99,6 +124,7 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：
   - 单元测试：`node --test tools/test_pool_and_shop.cjs tools/test_battle_presentation.cjs`（4/4 通过）。
   - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 隔离无头 Edge 验证：分别加载正式构建页 `/` 与调试源码页 `/dev.html`，核对新星/光环基础参数与 PP=5、绽放羁绊三语说明、43 个新星与 36 个光环生得技能注册完整，并在真实 Canvas 2D 渲染 `bloomBurst` / `bloomArc` 帧循环无页面/脚本异常。
   - 隔离无头 Edge 端到端验证：实测开局生成世代后打开「本局宝可梦」弹窗并执行属性/标签/稀有度组合筛选、编队页面打开「本局宝可梦」弹窗、宝可梦商店 5 张卡片（含「队伍已有 / 可合成升星」及不同标签行数）`getBoundingClientRect().height` 完全一致、点击商店卡片弹出 `#squad-preview-dialog` 完整详情、与队伍已有标签匹配的 `.journey-tag-match` 徽章正确触发 `shopTagPulse` 闪烁且非匹配标签不闪烁，页面与脚本错误为 0。
 
 ### v0.43.0-alpha.126 — 2026-12-07
@@ -111,6 +137,7 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：
   - 单元测试：`node --test tools/test_battle_presentation.cjs`（2/2 通过）、`node --test tools/test_damage_buckets.cjs tools/test_unique_items.cjs tools/test_expedition_supplies.cjs tools/test_server.cjs` 全部通过；`tools/test_battle_result.cjs` 适配新 `battle-outro` 流程后 9/10 通过（仅余既有 `restChoice` 基础训练家经验断言基线差异）。
   - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 隔离无头 Edge 验证：分别加载正式构建页 `/` 与调试源码页 `/dev.html`，核对新星/光环基础参数与 PP=5、绽放羁绊三语说明、43 个新星与 36 个光环生得技能注册完整，并在真实 Canvas 2D 渲染 `bloomBurst` / `bloomArc` 帧循环无页面/脚本异常。
   - 隔离无头 Edge 端到端验证（`http://127.0.0.1:8000/dev.html` 与 `http://127.0.0.1:8000/`）：实测潜能入场与点击选择动画状态、3× 倍速下战后 1.5s 固定 0.5× 慢放免伤/零收益与 1.0s 离场进度、开宝箱界面逐一接收与遗弃、结算页特殊战利品 `.loot-item-flash` 依次闪光及全歼彩纸 `<canvas id="expedition-confetti">` 渲染，页面与控制台错误为 0。
 
 ### v0.43.0-alpha.125 — 2026-12-07

@@ -460,14 +460,15 @@
         3,
         5
       ],
-      "damage": [
-        0.2,
-        1,
-        1.5
+      "baseMarkDamage": 0.5,
+      "markDamage": [
+        0.8,
+        1.5,
+        2.5
       ],
-      "rangeBonus": 2,
-      "stunChance": 0.25,
-      "stunSeconds": 1
+      "bossMaxMarks": 5,
+      "spreadRadius": 160,
+      "splashRadius": 64
     },
     "orbit": {
       "thresholds": [

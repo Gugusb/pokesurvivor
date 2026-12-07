@@ -90,7 +90,7 @@ G.LeaderHoenn=(()=>{
   if(a.desolate&&p===captain()&&['aura','nova','bloom'].includes(m.kind)){
    if(n.radius!=null)n.radius*=2;
    if(n.size!=null)n.size*=2;
-   if(n.kind==='nova'){if(n.speed!=null)n.speed*=2;n.visualScale=(n.visualScale||n.bondVisualScale||(m.size>=8?1.5:1))*2;}
+   if(n.kind==='nova'){if(n.speed!=null)n.speed*=2;if(n.radius!=null)n.radius*=1.5;n.visualScale=(n.visualScale||n.bondVisualScale||(m.size>=8?1.5:1))*2;}
   }
   if(a.rangedSpeed&&['projectile','cone','beam'].includes(m.kind))n.speed=(n.speed||300)*a.rangedSpeed;
   if(a.heavyRange&&['melee','dash'].includes(m.kind))n.radius*=a.heavyRange;

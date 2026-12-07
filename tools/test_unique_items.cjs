@@ -353,15 +353,20 @@ test('4. All 15 skill kinds unique items S01–S74 modify resolveMove, cooldowns
 
   // Nova S48–S52
   for (const id of ['u_nova_accel_ring','u_supernova_core','u_starburst_core','u_pulse_pacer','u_nebula_sphere']) G.Items.gain(cap, id);
-  m = G.Combat.resolveMove(cap, sampleMove('nova', { count: 8 }));
-  close(m.speed, 300); assert.equal(m.pierce, 1); close(m.dmg, 30); assert.equal(m.count, 14);
-  close(m.size, 12); close(m.life, 1.4);
+  const novaM = sampleMove('nova', { count: 2, radius: 80 });
+  m = G.Combat.resolveMove(cap, novaM);
+  close(m.dmg, 30); assert.equal(m.count, 4); close(m.radius, 120);
   close(G.UniqueItems.cooldownSpeedBonus(cap, m), 0.35);
+  close(G.UniqueItems.bloomMarkBonus(cap, m), 0.40);
+  close(G.UniqueItems.bloomSplashMul(cap, m), 1.5);
+  assert.equal(G.MovePP.max(cap, novaM), 7); // 5 base + 2 S52
 
   // Aura S53–S56
   for (const id of ['u_echo_ring','u_flame_domain','u_hf_chime','u_siphon_censer']) G.Items.gain(cap, id);
-  m = G.Combat.resolveMove(cap, sampleMove('aura'));
-  close(m.radius, 200); close(m.dmg, 30); close(G.UniqueItems.cooldownSpeedBonus(cap, m), 0.40);
+  m = G.Combat.resolveMove(cap, sampleMove('aura', { radius: 240 }));
+  close(m.radius, 348); assert.equal(m.extraAuraMarks, 2); close(m.dmg, 30);
+  close(G.UniqueItems.cooldownSpeedBonus(cap, m), 0.40);
+  close(G.UniqueItems.bloomMarkBonus(cap, m), 0.30);
   cap.hp = cap.maxHp * 0.5;
   foe = s.enemy(); G.UniqueItems.onHit(cap, foe, { kind: 'aura' }, 30, false);
   close(foe.slow, 0.25); close(cap.hp, cap.maxHp * 0.52);

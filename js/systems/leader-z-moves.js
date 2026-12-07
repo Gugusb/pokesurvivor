@@ -114,7 +114,7 @@
   let zRange=0;
   switch(profileKey){
    case 'aura':{
-    const r=Math.max(240,(m.radius||76)*3)*zRM;zRange=r;
+    const r=Math.max(240,Math.min(420,(m.radius||240)*1.5))*zRM;zRange=r;
     addFx({kind:'domain',follow:c,r,life:dur,type,pal:st.pal,dir:1});
     for(let i=0;i<8;i++){
      schedule(i*.5,()=>{

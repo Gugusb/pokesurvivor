@@ -185,7 +185,10 @@ G.UniqueItems = (() => {
   }
 
   function maxPpFlat(p, m) {
-    return m?.kind === 'trail' && has(p, 'u_spill_bucket') ? 1 : 0; // S47
+    let flat = 0;
+    if (m?.kind === 'trail' && has(p, 'u_spill_bucket')) flat += 1; // S47
+    if (m?.kind === 'nova' && has(p, 'u_nebula_sphere')) flat += 2; // S52
+    return flat;
   }
 
   function reloadDelayFactor(p) {
@@ -335,18 +338,14 @@ G.UniqueItems = (() => {
       if (has(p, 'u_slow_gel')) patch({ dur: (out?.dur ?? m.dur ?? 3) * 1.75 }); // S46
       if (has(p, 'u_spill_bucket') && (out?.radius ?? m.radius) > 0) patch({ radius: (out?.radius ?? m.radius) * 1.5 }); // S47
     } else if (k === 'nova') {
-      if (has(p, 'u_nova_accel_ring')) {
-        if ((out?.speed ?? m.speed) > 0) patch({ speed: (out?.speed ?? m.speed) * 1.5 });
-        patch({ pierce: (out?.pierce ?? m.pierce | 0) + 1 }); // S48
-      }
       if (has(p, 'u_supernova_core') && (out?.dmg ?? m.dmg) > 0) patch({ dmg: (out?.dmg ?? m.dmg) * 1.5 }); // S49
-      if (has(p, 'u_starburst_core')) patch({ count: Math.max(3, (out?.count ?? m.count) | 0) + 6 }); // S50
-      if (has(p, 'u_nebula_sphere')) {
-        if ((out?.size ?? m.size) > 0) patch({ size: (out?.size ?? m.size) * 1.5 });
-        if ((out?.life ?? m.life) > 0) patch({ life: (out?.life ?? m.life) * 1.4 }); // S52
-      }
+      if (has(p, 'u_starburst_core')) patch({ count: Math.max(1, (out?.count ?? m.count) | 0) + 2 }); // S50
+      if (has(p, 'u_nebula_sphere') && (out?.radius ?? m.radius) > 0) patch({ radius: (out?.radius ?? m.radius) * 1.5 }); // S52
     } else if (k === 'aura') {
-      if (has(p, 'u_echo_ring') && (out?.radius ?? m.radius) > 0) patch({ radius: (out?.radius ?? m.radius) * 2.0 }); // S53
+      if (has(p, 'u_echo_ring')) {
+        if ((out?.radius ?? m.radius) > 0) patch({ radius: (out?.radius ?? m.radius) * 1.45 });
+        patch({ extraAuraMarks: (out?.extraAuraMarks ?? m.extraAuraMarks ?? 0) + 2 }); // S53
+      }
       if (has(p, 'u_flame_domain') && (out?.dmg ?? m.dmg) > 0) patch({ dmg: (out?.dmg ?? m.dmg) * 1.5 }); // S54
     } else if (k === 'orbit') {
       if (has(p, 'u_satellite_core') && (out?.dmg ?? m.dmg) > 0) patch({ dmg: (out?.dmg ?? m.dmg) * 1.5 }); // S58
@@ -516,9 +515,20 @@ G.UniqueItems = (() => {
     if (id === 'u_king_mirror' || id === 'u_behemoth_fruit') {
       for (const a of teamOf(p)) a?.syncMaxHp?.(true);
     }
-    if (id === 'u_pp_tank' || id === 'u_spill_bucket') {
+    if (id === 'u_pp_tank' || id === 'u_spill_bucket' || id === 'u_nebula_sphere') {
       if (G.MovePP) for (const a of teamOf(p)) for (const m of a?.moves || []) G.MovePP.state(a, m);
     }
+  }
+
+  function bloomMarkBonus(p, m) {
+    let add = 0;
+    if (m?.kind === 'nova' && has(p, 'u_nova_accel_ring')) add += 0.40; // S48
+    if (m?.kind === 'aura' && has(p, 'u_flame_domain')) add += 0.30; // S54
+    return add;
+  }
+
+  function bloomSplashMul(p, m) {
+    return m?.kind === 'nova' && has(p, 'u_nova_accel_ring') ? 1.5 : 1; // S48
   }
 
   function turretScatter(p) {
@@ -533,6 +543,7 @@ G.UniqueItems = (() => {
     maxPpMul, maxPpFlat, reloadDelayFactor, onPpFull,
     critBonus, critDamage, penetration, outgoingBonus, shieldShredFactor,
     cooldownSpeedBonus, move, dashGuardBonus, onDashEnd, mineArmFactor,
+    bloomMarkBonus, bloomSplashMul,
     onCast, onBuffApplied, onHit, afterHurt, onHealed, onItemGained, turretScatter,
     displayedDefSum
   };

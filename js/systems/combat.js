@@ -310,7 +310,7 @@ G.Combat = (() => {
     }
   }
 
-  const TARGETED = ['melee', 'beam', 'projectile', 'boomerang', 'chain', 'meteor', 'dash', 'cone'];
+  const TARGETED = ['melee', 'beam', 'projectile', 'boomerang', 'chain', 'meteor', 'dash', 'cone', 'nova'];
   function needsTarget(m) { return TARGETED.includes(m.kind); }
   function reach(m) {
     if (m.kind === 'melee') return m.radius + 30;
@@ -320,6 +320,8 @@ G.Combat = (() => {
     if (m.kind === 'meteor') return 340*(m.typeReachFactor||1)*(m.bondPlacement||1);
     if (m.kind === 'dash') return m.radius + 60;
     if (m.kind === 'cone') return m.speed * m.life + 30;
+    if (m.kind === 'nova') return Math.max(320, (m.radius || 80) * 4) * (m.typeReachFactor || 1);
+    if (m.kind === 'aura') return (m.radius || 240) + 20;
     return 520;
   }
 
@@ -358,21 +360,90 @@ G.Combat = (() => {
                col, Math.cos(pl.aim), Math.sin(pl.aim), 3);
   }
 
+  function applyBloomMarkTo(pl, target, col) {
+    if (!target || target.dead) return false;
+    const maxStacks = G.SquadBonds?.bloomMaxMarks ? G.SquadBonds.bloomMaxMarks(target) : 1;
+    return target.applyBloomMark ? target.applyBloomMark(col, maxStacks, 10) : false;
+  }
+
+  function triggerBloomMark(pl, e, baseDmg, col, vis, m, skipMarkIds = null) {
+    if (!pl || !e) return 0;
+    const baseRatio = G.SquadBonds?.bloomMarkRatio ? G.SquadBonds.bloomMarkRatio(pl, m) : (G.EconomyConfig?.classBonds?.bloom?.baseMarkDamage ?? 0.5);
+    const itemRatio = G.UniqueItems?.bloomMarkBonus ? G.UniqueItems.bloomMarkBonus(pl, m) : 0;
+    const ratio = Math.max(0.1, baseRatio + itemRatio);
+    const splashMul = G.UniqueItems?.bloomSplashMul ? G.UniqueItems.bloomSplashMul(pl, m) : 1;
+    const splashR = (G.EconomyConfig?.classBonds?.bloom?.splashRadius || 64) * splashMul;
+    const detDmg = baseDmg * ratio;
+    const detMove = { ...m, bloomDetonate: true };
+    const tier2 = !!(G.SquadBonds?.bloomTier2?.());
+    let total = 0;
+    for (const t of G.EnemyMgr.queryCircle(e.x, e.y, splashR)) {
+      if (t.dead) continue;
+      total += hit(pl, t, detDmg, col, t.x - e.x, t.y - e.y, 0, detMove);
+    }
+    G.FX.bloomBurst?.(e.x, e.y - (e.bodyH || 24) * 0.35, splashR, col, vis, tier2);
+    if (tier2) {
+      const spreadR = G.EconomyConfig?.classBonds?.bloom?.spreadRadius || 160;
+      const others = G.EnemyMgr.queryCircle(e.x, e.y, spreadR).filter(o => o !== e && !o.dead);
+      if (others.length) {
+        const open = others.filter(o => (o.bloomMarks || 0) < (G.SquadBonds?.bloomMaxMarks?.(o) || 1));
+        const pool = open.length ? open : others;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        if (chosen) {
+          applyBloomMarkTo(pl, chosen, col);
+          if (skipMarkIds) skipMarkIds.add(chosen.id);
+          G.FX.bloomArc?.(e.x, e.y - (e.bodyH || 24) * 0.35, chosen.x, chosen.y - (chosen.bodyH || 24) * 0.35, col);
+        }
+      }
+    }
+    return total;
+  }
+
   function nova(pl, m) {
     const col = moveColor(m);
     const vis = G.VFX.forMove(m);
-    const n = Math.max(3, m.count | 0);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * 6.2832 + G.U.rand(-0.06, 0.06);
-      G.Projectiles.spawn(Object.assign({
-        x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
-        vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed,
-        dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), r: m.size, life: m.life,
-        pierce: m.pierce | 0, color: col, homing: m.homing || 0,
-        hits: new Set(), vis, ghost, owner: pl
-      }, payload(m)));
+    if (m.zMove && m.speed > 0 && m.life > 0) {
+      const n = Math.max(3, m.count | 0);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.2832 + G.U.rand(-0.06, 0.06);
+        G.Projectiles.spawn(Object.assign({
+          x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
+          vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed,
+          dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), r: m.size, life: m.life,
+          pierce: m.pierce | 0, color: col, homing: m.homing || 0,
+          hits: new Set(), vis, ghost, owner: pl
+        }, payload(m)));
+      }
+      G.FX.ring(pl.x, pl.y, pl.r, pl.r * 4, col, 0.3, 3);
+      return;
     }
-    G.FX.ring(pl.x, pl.y, pl.r, pl.r * 4, col, 0.3, 3);
+    const n = Math.max(1, m.count | 0);
+    const maxR = Math.max(24, m.radius || 80);
+    const searchR = reach(m);
+    const manual = G.Targeting?.manual(pl);
+    const front = e => Math.cos(Math.atan2(e.y - pl.y, e.x - pl.x) - pl.aim) >= 0.4;
+    let pool = G.EnemyMgr.queryCircle(pl.x, pl.y, searchR).filter(e => !e.dead && (!manual || front(e)));
+    if (!pool.length && manual) pool = G.EnemyMgr.queryCircle(pl.x, pl.y, searchR).filter(e => !e.dead);
+    pool.sort((a, b) => G.U.dist2(pl.x, pl.y, a.x, a.y) - G.U.dist2(pl.x, pl.y, b.x, b.y));
+    const chosen = pool.slice(0, n);
+    const dmg = m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk);
+    if (!chosen.length) {
+      const tx = pl.x + Math.cos(pl.aim) * Math.min(120, maxR * 1.2);
+      const ty = pl.y + Math.sin(pl.aim) * Math.min(120, maxR * 1.2);
+      fields.push({
+        kind: 'bloomwave', sub: 'nova', owner: pl, ghost, m, col, vis,
+        x: tx, y: ty, primary: null, t: 0, dur: 0.34, maxR, curR: 12,
+        hitSet: new Set(), dmg, propDone: false
+      });
+      return;
+    }
+    for (const tg of chosen) {
+      fields.push({
+        kind: 'bloomwave', sub: 'nova', owner: pl, ghost, m, col, vis,
+        x: tg.x, y: tg.y, primary: tg, t: 0, dur: 0.34, maxR, curR: 12,
+        hitSet: new Set(), dmg, propDone: false
+      });
+    }
   }
 
   function inArc(px, py, x, y, aim, half) {
@@ -433,28 +504,15 @@ G.Combat = (() => {
 
   function aura(pl, m) {
     const col = moveColor(m);
-    G.FX.ring(pl.x, pl.y, m.radius * 0.5, m.radius, col, 0.28, 2);
     const vis = G.VFX.forMove(m);
-    if (vis.aura) {
-      for (let i = 0; i < 5; i++) {
-        const a = Math.random() * 6.2832, r = m.radius * G.U.rand(0.45, 1);
-        const x = pl.x + Math.cos(a) * r, y = pl.y + Math.sin(a) * r * 0.8 - G.LIFT * 0.5;
-        // Hierba Lazo tira hacia ti; veneno y sombras suben; el resto gira.
-        const v = vis.inward ? [-Math.cos(a) * r * 2.2, -Math.sin(a) * r * 1.8]
-                : vis.rise ? [G.U.rand(-10, 10), -55]
-                : [-Math.sin(a) * 70, Math.cos(a) * 55];
-        G.FX.sp(vis.aura, vis.pal, x, y, { vx: v[0], vy: v[1], life: 0.42,
-          spin: G.VFX.spins(vis.aura) ? G.U.rand(-6, 6) : 0 });
-      }
-    }
-    if (ghost) return;
-    let healed = 0;
-    for (const e of G.EnemyMgr.queryCircle(pl.x, pl.y, m.radius)) {
-      hit(pl, e, m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col, e.x - pl.x, e.y - pl.y, 0, m);
-      if (m.drain) healed += m.drain;
-    }
-    for (const p of G.World.propsInCircle(pl.x, pl.y, m.radius)) G.World.damageProp(p, m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col);
-    if (healed > 0) pl.heal(G.LeaderSinnoh?.leech(pl,Math.min(healed,6))??Math.min(healed,6));
+    const maxR = Math.max(40, m.radius || 240);
+    const outerMax = Math.max(1, 3 + (m.extraAuraMarks || 0));
+    fields.push({
+      kind: 'bloomwave', sub: 'aura', owner: pl, ghost, m, col, vis,
+      x: pl.x, y: pl.y, t: 0, dur: 0.52, maxR, curR: 16,
+      hitSet: new Set(), outerIds: new Set(), outerList: [], outerMax,
+      dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), healed: 0, propDone: false
+    });
   }
 
   function buff(pl, m) {
@@ -684,6 +742,7 @@ G.Combat = (() => {
   }
 
   function updateFields(dt) {
+    const pendingBloomMarks = [];
     for (let i = fields.length - 1; i >= 0; i--) {
       const f = fields[i];
       if(f.kind==='bondbeam'){
@@ -755,8 +814,61 @@ G.Combat = (() => {
         if (f.vis.aura && Math.random() < dt * 3 && G.Camera.sees(f.x, f.y, 20)) {
           G.FX.sp(f.vis.aura, f.vis.pal, f.x + G.U.rand(-f.r, f.r) * 0.6, f.y - 4, { vy: -40, life: 0.4 });
         }
+      } else if (f.kind === 'bloomwave') {
+        const k = G.U.clamp(f.t / (f.dur || 0.4), 0, 1);
+        f.curR = f.sub === 'aura'
+          ? Math.max(16, f.maxR * (1 - Math.pow(1 - k, 2.2)))
+          : Math.max(12, f.maxR * (1 - Math.pow(1 - k, 2.6)));
+        if (!f.ghost) {
+          for (const e of G.EnemyMgr.queryCircle(f.x, f.y, f.curR)) {
+            if (e.dead || f.hitSet.has(e.id)) continue;
+            f.hitSet.add(e.id);
+            const hadMark = (e.bloomMarks || 0) > 0 && !(f.skipMarkIds && f.skipMarkIds.has(e.id));
+            hit(f.owner, e, f.dmg, f.col, e.x - f.x, e.y - f.y, f.m.knock || 0, f.m);
+            if (f.m.drain) f.healed += f.m.drain;
+            if (hadMark) {
+              e.consumeBloomMark?.();
+              f.skipMarkIds ||= new Set();
+              triggerBloomMark(f.owner, e, f.dmg, f.col, f.vis, f.m, f.skipMarkIds);
+            }
+            if (f.sub === 'aura' && !e.dead) {
+              const d = Math.hypot(e.x - f.x, e.y - f.y);
+              if (d >= f.maxR * 0.8 - e.r * 0.25 && d <= f.maxR + e.r && !f.outerIds.has(e.id)) {
+                f.outerIds.add(e.id);
+                f.outerList.push(e);
+              }
+            }
+          }
+          if (!f.propDone && k >= 0.7) {
+            f.propDone = true;
+            for (const p of G.World.propsInCircle(f.x, f.y, f.maxR)) G.World.damageProp(p, f.dmg, f.col);
+          }
+        }
+        if (f.t >= f.dur) {
+          if (!f.ghost) {
+            if (f.healed > 0) f.owner.heal(G.LeaderSinnoh?.leech(f.owner, Math.min(f.healed, 6)) ?? Math.min(f.healed, 6));
+            if (f.sub === 'nova') {
+              if (f.primary && !f.primary.dead) pendingBloomMarks.push([f.owner, f.primary, f.col]);
+            } else if (f.sub === 'aura') {
+              for (const e of G.EnemyMgr.queryCircle(f.x, f.y, f.maxR)) {
+                if (e.dead || f.outerIds.has(e.id)) continue;
+                const d = Math.hypot(e.x - f.x, e.y - f.y);
+                if (d >= f.maxR * 0.8 - e.r * 0.25 && d <= f.maxR + e.r) {
+                  f.outerIds.add(e.id);
+                  f.outerList.push(e);
+                }
+              }
+              const alive = f.outerList.filter(e => !e.dead);
+              const open = alive.filter(e => (e.bloomMarks || 0) < (G.SquadBonds?.bloomMaxMarks?.(e) || 1));
+              const ordered = [...open, ...alive.filter(e => !open.includes(e))];
+              for (const e of ordered.slice(0, f.outerMax || 3)) pendingBloomMarks.push([f.owner, e, f.col]);
+            }
+          }
+          fields.splice(i, 1);
+        }
       }
     }
+    for (const [owner, target, col] of pendingBloomMarks) applyBloomMarkTo(owner, target, col);
   }
 
   /** Lo de los campos que va en el suelo (debajo de los Pokémon). */
@@ -764,7 +876,7 @@ G.Combat = (() => {
     const now = performance.now() / 1000, dim = G.Settings?.get?.('dimSkillFx') ? 0.36 : 1;
     for (const f of fields) {
       if(['repeat','orbitcopy','bondbeam','bondchain'].includes(f.kind))continue;
-      if (!G.Camera.sees(f.x, f.y, 60)) continue;
+      if (!G.Camera.sees(f.x, f.y, f.kind === 'bloomwave' ? (f.maxR || 240) + 24 : 60)) continue;
       ctx.save();
       if (f.kind === 'patch') {
         const a = Math.min(1, (f.life - f.t) * 2, f.t * 6);
@@ -793,6 +905,86 @@ G.Combat = (() => {
         ctx.globalAlpha = 0.3 * dim;
         ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse(f.x, f.y, 11, 4.5, 0, 0, 6.2832); ctx.fill();
+      } else if (f.kind === 'bloomwave') {
+        const k = G.U.clamp(f.t / (f.dur || 0.4), 0, 1);
+        const fade = k < 0.15 ? (k / 0.15) : Math.pow(1 - (k - 0.15) / 0.85, 1.25);
+        const rx = f.curR || 16, ry = rx * 0.66;
+        const P = (f.vis?.pal && G.VFX?.PAL?.[f.vis.pal]) || null;
+        const mainCol = f.col || (P ? P[2] : '#ff8bc7');
+        const hiCol = P ? P[4] : '#fff7e8';
+        if (f.sub === 'nova') {
+          ctx.globalAlpha = 0.15 * fade * dim;
+          ctx.fillStyle = mainCol;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832); ctx.fill();
+          ctx.globalAlpha = 0.68 * fade * dim;
+          ctx.strokeStyle = hiCol;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          const segs = 28;
+          for (let j = 0; j <= segs; j++) {
+            const a = (j / segs) * 6.2832;
+            const mod = 0.86 + 0.09 * Math.sin(6 * a + k * 2.5);
+            const px = f.x + Math.cos(a) * rx * mod, py = f.y + Math.sin(a) * ry * mod;
+            if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath(); ctx.stroke();
+          ctx.globalAlpha = 0.88 * fade * dim;
+          ctx.strokeStyle = mainCol;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832); ctx.stroke();
+          if (k < 0.45) {
+            const sk = 1 - k / 0.45, sr = 10 + 8 * (1 - sk);
+            ctx.globalAlpha = 0.85 * sk * dim;
+            ctx.strokeStyle = hiCol;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(f.x - sr, f.y); ctx.lineTo(f.x + sr, f.y);
+            ctx.moveTo(f.x, f.y - sr * 0.66); ctx.lineTo(f.x, f.y + sr * 0.66);
+            ctx.stroke();
+          }
+        } else {
+          const maxRx = f.maxR || 240, maxRy = maxRx * 0.66;
+          if (k >= 0.35) {
+            const ok = Math.min(1, (k - 0.35) / 0.35);
+            ctx.globalAlpha = 0.14 * ok * fade * dim;
+            ctx.fillStyle = mainCol;
+            ctx.beginPath();
+            ctx.ellipse(f.x, f.y, maxRx, maxRy, 0, 0, 6.2832);
+            ctx.ellipse(f.x, f.y, maxRx * 0.8, maxRy * 0.8, 0, 0, 6.2832, true);
+            ctx.fill('evenodd');
+            ctx.globalAlpha = 0.42 * ok * fade * dim;
+            ctx.strokeStyle = hiCol;
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([6, 6]);
+            ctx.lineDashOffset = -now * 24;
+            ctx.beginPath(); ctx.ellipse(f.x, f.y, maxRx * 0.8, maxRy * 0.8, 0, 0, 6.2832); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.globalAlpha = 0.16 * fade * dim;
+          ctx.fillStyle = mainCol;
+          ctx.beginPath();
+          ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832);
+          ctx.ellipse(f.x, f.y, rx * 0.78, ry * 0.78, 0, 0, 6.2832, true);
+          ctx.fill('evenodd');
+          ctx.globalAlpha = 0.88 * fade * dim;
+          ctx.strokeStyle = mainCol;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832); ctx.stroke();
+          ctx.globalAlpha = 0.72 * fade * dim;
+          ctx.strokeStyle = hiCol;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx * 0.96, ry * 0.96, 0, 0, 6.2832); ctx.stroke();
+          if (dim >= 0.75) {
+            ctx.globalAlpha = 0.9 * fade * dim;
+            ctx.fillStyle = hiCol;
+            for (let j = 0; j < 12; j++) {
+              const a = (j / 12) * 6.2832 + k * 0.9;
+              ctx.beginPath();
+              ctx.arc(f.x + Math.cos(a) * rx, f.y + Math.sin(a) * ry, 2.4, 0, 6.2832);
+              ctx.fill();
+            }
+          }
+        }
       }
       ctx.restore();
     }

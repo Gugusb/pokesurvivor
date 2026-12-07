@@ -73,6 +73,7 @@
       this.slow = 0; this.slowT = 0;
       this.burn = 0; this.burnT = 0; this.burnTick = 0;
       this.poison = 0; this.poisonT = 0; this.poisonTick = 0;
+      this.bloomMarks = 0; this.bloomMarkT = 0; this.bloomMarkCol = null;
       this.lavaTick = 0;
       this.kx = 0; this.ky = 0;
       this.touchCd = 0;
@@ -112,7 +113,8 @@
       this.dead = false; this.fade = 0; this.flash = 0;
       this.slow = 0; this.slowT = 0;
       this.burn = 0; this.burnT = 0; this.burnTick = 0; this.burnOwner = null;
-      this.poison = 0; this.poisonT = 0; this.poisonTick = 0; this.poisonOwner = null;
+      this.poison = 0; this.poisonT = 0; this.poisonTick = 0;
+      this.bloomMarks = 0; this.bloomMarkT = 0; this.bloomMarkCol = null; this.poisonOwner = null;
       this.lavaTick = 0; this.kx = 0; this.ky = 0; this.touchCd = 0;
       this.staticT = 0; this.unnerveT = 0; this.fearT = 0; this.repelT = 0;
       this.abilityBurn = null; this.nightmareTick = 1;
@@ -268,9 +270,25 @@
       if (owner) this.poisonOwner = owner;
     }
 
+    applyBloomMark(col = '#ff8bc7', maxStacks = 1, dur = 10) {
+      if (this.dead) return false;
+      const cap = this.boss ? Math.max(1, maxStacks | 0) : 1;
+      this.bloomMarks = Math.min(cap, (this.bloomMarks || 0) + 1);
+      this.bloomMarkT = Math.max(this.bloomMarkT || 0, dur);
+      if (col) this.bloomMarkCol = col;
+      return true;
+    }
+    consumeBloomMark() {
+      if (!(this.bloomMarks > 0)) return false;
+      this.bloomMarks = Math.max(0, this.bloomMarks - 1);
+      if (this.bloomMarks <= 0) this.bloomMarkT = 0;
+      return true;
+    }
+
     die() {
       if (this.dead) return;
       this.dead = true;
+      this.bloomMarks = 0; this.bloomMarkT = 0;
       const inOutro = !!G.Expedition?.inOutro;
       if (!inOutro) {
         G.LeaderAbilities?.killed(this);
@@ -398,6 +416,7 @@
 
       // --- estados ---
       if (this.slowT > 0) { this.slowT -= dt; if (this.slowT <= 0) this.slow = 0; }
+      if (this.bloomMarkT > 0) { this.bloomMarkT -= dt; if (this.bloomMarkT <= 0) { this.bloomMarks = 0; this.bloomMarkT = 0; } }
       if (this.burn > 0) {
         this.burnT -= dt; this.burnTick -= dt;
         if (this.burnTick <= 0) { this.burnTick = 0.5; this.hurt(1.6 * this.burn * (1 + pl.level * 0.06), '#ff9a4d', 0, 0, 0, null, this.burnOwner,{typeBondSecondary:true,typeBondDot:true,burnDot:true,statusKind:'burn',...(G.LeaderUnova?.has(this.burnOwner)?{unovaBurnDot:true,type:'fire'}:{})}); }
@@ -937,6 +956,55 @@
       }
 
       if(this.classStunT>0){const t=performance.now()/1000;for(let i=0;i<3;i++){const a=t*4+i*Math.PI*2/3;G.VFX.draw(ctx,'star','class:bloom',this.x+Math.cos(a)*this.r,this.y-this.bodyH-8+Math.sin(a)*3,{scale:.65,frame:(t*12)|0});}}
+      if (this.bloomMarks > 0) {
+        const t = performance.now() / 1000;
+        const bx = this.x, by = this.y - this.bodyH - (this.boss ? 22 : 12);
+        const col = this.bloomMarkCol || '#ff8bc7';
+        const pulse = 1 + Math.sin(t * 5.2 + this.id) * 0.1;
+        const pr = (this.boss ? 7.2 : 5.4) * pulse;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(t * 1.15);
+        ctx.globalAlpha = 0.92;
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#fff7e6';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i++) {
+          ctx.save();
+          ctx.rotate(i * (Math.PI * 2 / 5));
+          ctx.beginPath();
+          ctx.ellipse(0, -pr * 0.72, pr * 0.42, pr * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#fff5b8';
+        ctx.beginPath();
+        ctx.arc(0, 0, pr * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        if (this.bloomMarks > 1) {
+          ctx.save();
+          for (let i = 0; i < this.bloomMarks; i++) {
+            const ox = bx + (i - (this.bloomMarks - 1) / 2) * 7;
+            const oy = by - (this.boss ? 13 : 10);
+            ctx.fillStyle = '#fff3b0';
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(ox, oy, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.font = '700 10px Pixelify,"Segoe UI",sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillStyle = 'rgba(0,0,0,0.75)';
+          ctx.fillText('×' + this.bloomMarks, bx + 11, by + 4);
+          ctx.fillStyle = '#fff4c2';
+          ctx.fillText('×' + this.bloomMarks, bx + 10, by + 3);
+          ctx.restore();
+        }
+      }
 
       // Escudo: burbuja azul.
       if (this.shield > 0 || (this.net && this.net.st & 4)) {
