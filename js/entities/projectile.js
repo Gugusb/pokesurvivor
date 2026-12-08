@@ -12,6 +12,18 @@ G.Projectiles = (() => {
   let list = [];
   let nextId = 1;
 
+  function canRecall(p) {
+    return !!(p.bondRecall && !p.zMove && !p.boom && !p.orb && p.friendly && !p.mineCarrier && !p.trailBurst);
+  }
+  function beginRecall(p, owner) {
+    p.recalling = true;
+    p.hits = new Set();
+    const sp = p.recallSpd || Math.hypot(p.vx, p.vy) || 260;
+    const distBack = owner ? Math.hypot(owner.x - p.x, owner.y - p.y) : (Number.isFinite(p.recallDist) ? p.recallDist : 400);
+    const returnLife = Math.max(2.5, distBack / Math.max(80, sp) * 2.2 + 1.0);
+    p.life = Math.max(p.life, p.t + returnLife);
+  }
+
   function clear() { list = []; }
   function all() { return list; }
 
@@ -35,10 +47,10 @@ G.Projectiles = (() => {
       const c=G.EconomyConfig.classBonds.projectile;
       p.r=Math.min(c.maxRadius,p.r);p.bondBaseR=p.r;p.bondBaseScale=p.visualScale||(p.r>=8?1.5:1);p.bondSizeGrowth=1;
     }
-    if(p.bondRecall&&!p.zMove&&!p.boom&&!p.orb&&p.friendly){
+    if(canRecall(p)){
       const sp=Math.hypot(p.vx,p.vy)||260;
       p.recallStartX=p.x;p.recallStartY=p.y;p.recallSpd=sp;
-      p.recallDist=Math.max(150,Math.min(320,sp*(p.life||1.2)*0.55));
+      p.recallDist=p.maxDist>0?p.maxDist:(Number.isFinite(p.life)&&p.life>0?sp*p.life:Infinity);
     }
     list.push(p);
     return p;
@@ -69,10 +81,18 @@ G.Projectiles = (() => {
         continue;
       }
 
+      const o = p.owner || player;
+      const recallReady = canRecall(p);
+      if (recallReady && !p.recalling && p.pierce > 0) {
+        const atMaxLife = p.t >= p.life;
+        const atMaxDist = Number.isFinite(p.recallDist) && G.U.dist2(p.x, p.y, p.recallStartX, p.recallStartY) >= p.recallDist * p.recallDist;
+        if (atMaxLife || atMaxDist) beginRecall(p, o);
+      }
+
       if (p.t >= p.life) {
         if (p.mineCarrier && !p._minesDeployed) {
           p._minesDeployed = true;
-          G.Combat?.deployMines?.(p.owner || player, p.mineMove || p.specMove, p.x, p.y, !!p.mineGhost);
+          G.Combat?.deployMines?.(o, p.mineMove || p.specMove, p.x, p.y, !!p.mineGhost);
         }
         remove(p); continue;
       }
@@ -90,26 +110,18 @@ G.Projectiles = (() => {
         }
       }
 
-      // 投射物二级羁绊：飞行至一定距离后若仍有穿透次数，则召回至发射者身边。
-      if (p.bondRecall && !p.zMove && !p.boom && p.friendly) {
-        const o = p.owner || player;
-        if (!p.recalling && p.pierce > 0 && G.U.dist2(p.x, p.y, p.recallStartX, p.recallStartY) >= p.recallDist * p.recallDist) {
-          p.recalling = true;
-          p.hits = new Set();
-          p.life = Math.max(p.life, p.t + 2.5);
-        }
-        if (p.recalling) {
-          if (p.pierce <= 0) { list.splice(i, 1); continue; }
-          const [dx, dy] = G.U.norm(o.x - p.x, o.y - p.y);
-          const sp = p.recallSpd || Math.hypot(p.vx, p.vy) || 260;
-          p.vx = G.U.damp(p.vx, dx * sp, 9, dt);
-          p.vy = G.U.damp(p.vy, dy * sp, 9, dt);
-          if (G.U.dist2(p.x, p.y, o.x, o.y) < (o.r + 12) ** 2) { list.splice(i, 1); continue; }
-        }
+      // 投射物二级羁绊：飞行至极限距离或极限寿命后若仍有穿透次数，则折返召回至发射者身边。
+      if (recallReady && p.recalling) {
+        if (p.pierce <= 0) { list.splice(i, 1); continue; }
+        const [dx, dy] = G.U.norm(o.x - p.x, o.y - p.y);
+        const sp = p.recallSpd || Math.hypot(p.vx, p.vy) || 260;
+        p.vx = G.U.damp(p.vx, dx * sp, 9, dt);
+        p.vy = G.U.damp(p.vy, dy * sp, 9, dt);
+        if (G.U.dist2(p.x, p.y, o.x, o.y) < (o.r + 12) ** 2) { list.splice(i, 1); continue; }
       }
 
       // Teledirigido: curva la velocidad hacia el enemigo más cercano.
-      if (p.homing > 0 && p.friendly) {
+      if (p.homing > 0 && p.friendly && !p.recalling) {
         const tg = (p.zMove||p.sinnohSoul) && p.homingTarget && !p.homingTarget.dead ? p.homingTarget : nearest(enemies, p.x, p.y, 340);
         if (tg) {
           const [dx, dy] = G.U.norm(tg.x - p.x, tg.cy() - p.y);
@@ -131,9 +143,13 @@ G.Projectiles = (() => {
 
       // Fuera de la vista con margen generoso -> se descarta.
       if (!p.bondOrbitShot && !p.recalling && !G.Camera.sees(p.x, p.y, 260)) {
+        if (recallReady && p.pierce > 0) {
+          beginRecall(p, o);
+          continue;
+        }
         if (p.mineCarrier && !p._minesDeployed) {
           p._minesDeployed = true;
-          G.Combat?.deployMines?.(p.owner || player, p.mineMove || p.specMove, p.x, p.y, !!p.mineGhost);
+          G.Combat?.deployMines?.(o, p.mineMove || p.specMove, p.x, p.y, !!p.mineGhost);
         }
         remove(p); continue;
       }
@@ -176,7 +192,8 @@ G.Projectiles = (() => {
       const v = p.vis || G.VFX.forType('normal');
       const shape = v.proj;
       const dimAlly = p.friendly !== false && !!G.Settings?.get?.('dimSkillFx');
-      const a = (p.orb ? 1 : Math.min(1, (p.life - p.t) * 4)) * (dimAlly ? 0.36 : 1);
+      const fadeLife = (canRecall(p) && !p.recalling && p.pierce > 0) ? 1 : Math.min(1, (p.life - p.t) * 4);
+      const a = (p.orb ? 1 : fadeLife) * (dimAlly ? 0.36 : 1);
       let angle = 0;
       if (G.VFX.isDir(shape)) angle = p.orb ? p.oa + Math.PI / 2 : Math.atan2(p.vy, p.vx);
       else if (G.VFX.spins(shape)) angle = p.t * 9;

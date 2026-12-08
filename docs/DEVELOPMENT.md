@@ -59,6 +59,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.133 — 2026-12-08
+
+- **投射物 2 级羁绊折返时机调整（极限距离或极限寿命触发）**：
+  - `js/entities/projectile.js`：移除原先 `recallDist = Math.max(150, Math.min(320, sp * life * 0.55))` 的短距离硬上限与提前折返逻辑；改为按 `maxDist`（若显式指定）或完整飞行距离 `sp * life` 结算极限距离，并将 `bondRecall` 触发检查前置到 `p.t >= p.life` 移除判定之前，使投射物完整飞至极限距离、极限寿命（`p.t >= p.life`）或屏幕外裁剪边界且仍有穿透次数（`p.pierce > 0`）时才进入折返召回状态（`recalling = true`）。
+  - 折返细节修正：返程寿命按实际返程距离动态延长（`Math.max(2.5, distBack / Math.max(80, sp) * 2.2 + 1.0)`），确保长射程投射物能完整飞回发射者；返程期间暂停 `homing` 索敌以避免拉扯；未折返且具备穿透次数的 `bondRecall` 投射物在接近极限寿命时保持不透明以消除折返闪烁；短射程扇形（`cone`）投射物不再受旧 `150px` 下限阻碍，可正常在极限寿命时折返。
+  - `js/systems/squad-bonds.js`：同步更新投射物 2 级羁绊的中/英/西三语文案（说明投射物飞行至极限距离或极限寿命后若仍有穿透次数则折返召回）。
+- **验证**：
+  - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 单元测试：`node --test tools/test_projectile_tier7_bond.cjs`（3/3 通过，覆盖中段不提前折返、极限寿命折返并返程消失、0 穿透直接消散、短射程扇形折返、显式 `maxDist` 折返、出屏边界折返）；同步更新 `tools/test_alpha67_mechanics.cjs` 的投射物折返断言；回归运行 `tools/test_bloom_rework.cjs`、`tools/test_unique_items.cjs`、`tools/test_damage_buckets.cjs` 全部通过。
+  - `git diff --check` 通过。
+- **已知限制**：`tools/test_alpha67_mechanics.cjs` 其余两项与 `tools/test_class_bond_thresholds.cjs` 一项属于早期版本遗留基线差异，与本次投射物折返改动无关。
+
 ### v0.43.0-alpha.132 — 2026-12-07
 
 - **绽放流派后期渲染性能优化（消除掉帧与画面闪白重绘）**：

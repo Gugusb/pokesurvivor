@@ -59,7 +59,8 @@ test('2 & 3. Projectile tier-7 recalls with remaining pierce; Bloom tier-7 appli
   });
   G.Projectiles.update(0.6, p, []);
   G.Projectiles.update(0.6, p, []);
-  G.Projectiles.update(0.1, p, []);
+  assert.equal(!!proj.recalling, false);
+  G.Projectiles.update(0.85, p, []);
   assert.equal(proj.recalling, true);
   assert.ok(proj.vx < 300);
 

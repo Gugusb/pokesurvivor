@@ -63,7 +63,7 @@ test('tier-2 (6 species) projectile bond adds +3 pierce, 1.5x crit damage, and u
   const { s, g, p, cap, m } = ctx6;
   assert.equal(g.SquadBonds.state('projectile').count, 6);
   assert.equal(g.SquadBonds.state('projectile').tier, 6);
-  assert.match(g.SquadBonds.description('projectile'), /穿透\+3.*1\.5倍的暴击伤害/);
+  assert.match(g.SquadBonds.description('projectile'), /穿透\+3.*1\.5倍的暴击伤害.*极限距离或极限寿命/);
 
   m.count = 1; m.pierce = 0; m.t = 0;
   const v7 = g.SquadBonds.move(p, m);
@@ -124,4 +124,82 @@ test('tier-2 projectile bond applies +3 pierce to cone moves and 1.5x crit damag
   shot.x = shot.px = e.x; shot.y = shot.py = e.y;
   boomCtx.g.Combat.resolve(0, boomCtx.cap, 1);
   close(e.calls[0].n, boomCtx.m.dmg * boomCtx.p.attackFor(boomCtx.m) * 1.5 * 1.5);
+});
+
+test('tier-2 projectile bond only recalls at max distance or max lifetime (not early)', () => {
+  const { g, p } = setup(5, 'ember');
+  p.x = 0; p.y = 0;
+  g.Projectiles.clear();
+
+  // 1. Standard long-range projectile (vx=300, life=2.0 -> maxDist=600): must NOT recall at 360px or 540px
+  const proj = g.Projectiles.spawn({
+    x: 0, y: 0, vx: 300, vy: 0, dmg: 10, r: 5, life: 2.0, pierce: 2, friendly: true, owner: p, bondRecall: true, hits: new Set([99])
+  });
+  assert.equal(proj.recallDist, 600);
+  g.Projectiles.update(0.6, p, []);
+  assert.equal(!!proj.recalling, false);
+  g.Projectiles.update(0.6, p, []); // t=1.2s, x=360 (> old 320px cap)
+  assert.equal(!!proj.recalling, false);
+  assert.equal(proj.vx, 300);
+  g.Projectiles.update(0.6, p, []); // t=1.8s, x=540
+  assert.equal(!!proj.recalling, false);
+  assert.equal(proj.vx, 300);
+
+  // Reaching max lifetime (t=2.0s) triggers recall, clears hits, and extends return life
+  g.Projectiles.update(0.25, p, []);
+  assert.equal(proj.recalling, true);
+  assert.equal(proj.hits.size, 0);
+  assert.ok(proj.life > 4.0, 'return lifetime should be extended for long-range recall');
+  assert.ok(proj.vx < 300, 'returning projectile should steer back toward owner');
+
+  // Keep updating until projectile returns to owner and disappears
+  for (let step = 0; step < 300 && g.Projectiles.all().includes(proj); step++) {
+    g.Projectiles.update(0.05, p, []);
+  }
+  assert.equal(g.Projectiles.all().includes(proj), false, 'recalled projectile should vanish upon reaching caster');
+
+  // 2. Zero-pierce projectile expires at max lifetime without recalling
+  const noPierce = g.Projectiles.spawn({
+    x: 0, y: 0, vx: 300, vy: 0, dmg: 10, r: 5, life: 1.0, pierce: 0, friendly: true, owner: p, bondRecall: true, hits: new Set()
+  });
+  g.Projectiles.update(0.5, p, []);
+  g.Projectiles.update(0.55, p, []);
+  assert.equal(!!noPierce.recalling, false);
+  assert.equal(g.Projectiles.all().includes(noPierce), false);
+
+  // 3. Short-range cone projectile (sp=300, life=0.4 -> 120px < old 150px floor) recalls cleanly at max life
+  const coneShot = g.Projectiles.spawn({
+    x: 0, y: 0, vx: 300, vy: 0, dmg: 10, r: 5, life: 0.4, pierce: 3, friendly: true, owner: p, bondRecall: true, hits: new Set()
+  });
+  g.Projectiles.update(0.2, p, []);
+  assert.equal(!!coneShot.recalling, false);
+  g.Projectiles.update(0.22, p, []);
+  assert.equal(coneShot.recalling, true);
+  assert.equal(g.Projectiles.all().includes(coneShot), true);
+  g.Projectiles.clear();
+
+  // 4. Explicit maxDist triggers recall at maxDist even when life is still remaining
+  const capped = g.Projectiles.spawn({
+    x: 0, y: 0, vx: 300, vy: 0, dmg: 10, r: 5, life: 3.0, maxDist: 450, pierce: 2, friendly: true, owner: p, bondRecall: true, hits: new Set()
+  });
+  g.Projectiles.update(1.0, p, []); // x=300
+  assert.equal(!!capped.recalling, false);
+  g.Projectiles.update(0.55, p, []); // x=465 > 450
+  g.Projectiles.update(0.05, p, []); // checks dist >= 450
+  assert.equal(capped.recalling, true);
+  assert.ok(capped.t < 2.0);
+  g.Projectiles.clear();
+
+  // 5. Offscreen camera boundary triggers recall instead of silently deleting when pierce > 0
+  const oldSees = g.Camera.sees;
+  g.Camera.sees = x => Math.abs(x) <= 500;
+  const offscreen = g.Projectiles.spawn({
+    x: 0, y: 0, vx: 300, vy: 0, dmg: 10, r: 5, life: 3.0, pierce: 2, friendly: true, owner: p, bondRecall: true, hits: new Set()
+  });
+  g.Projectiles.update(1.0, p, []); // x=300, inside view
+  assert.equal(!!offscreen.recalling, false);
+  g.Projectiles.update(0.8, p, []); // x=540, outside view -> should recall, not vanish
+  assert.equal(offscreen.recalling, true);
+  assert.equal(g.Projectiles.all().includes(offscreen), true);
+  g.Camera.sees = oldSees;
 });
