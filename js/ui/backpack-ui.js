@@ -26,9 +26,11 @@ G.BackpackUI=(()=>{
     const moves=$('backpack-moves'),existing=new Map([...moves.children].map(el=>[el.dataset.move,el]));
     p.slots.forEach((group,i)=>group.forEach(m=>{
       const info=G.PlayerStats.move(p,m),old=existing.get(m.id);if(old){old.querySelector('.bag-pp').textContent=fmt(info.pp.current)+' / '+info.pp.max+' PP';if(old.matches(':hover')||old.open)return;}const row=node('details','bag-move'),title=node('summary','');row.dataset.move=m.id;
-      title.append(node('span','bag-slot',String(i+1)),node('strong','',T(m.name)),node('span','bag-pp',fmt(info.pp.current)+' / '+info.pp.max+' PP'));
+      const kindLbl=G.Moves?.kindLabel?G.Moves.kindLabel(m):m.kind,bondLbl=G.SquadBonds?.label?.(m.kind);
+      title.append(node('span','bag-slot',String(i+1)),node('strong','',T(m.name)+' · '+kindLbl),node('span','bag-pp',fmt(info.pp.current)+' / '+info.pp.max+' PP'));
       row.append(title);
-      const lines=[T(p.isPrimaryMove(m)?'Principal':'Secundario')+' · '+T('Agilidad efectiva')+': '+fmt(p.agilityFor(m))+' · '+T('Aguante efectivo')+': '+fmt(p.staminaFor(m)),T(m.def.desc),T('Recarga')+': '+fmt(info.cd)+' s'+(m.kind==='buff'?'':' · '+T('Multiplicador del movimiento')+': ×'+fmt(info.power)),T(m.damageClass==='special'?'Ataque especial':m.kind==='buff'?'Efecto de apoyo':'Ataque físico')];
+      const typeLine=(G.I18n?.lang==='zh'?'技能类型：':G.I18n?.lang==='en'?'Skill type: ':'Tipo: ')+kindLbl+(bondLbl&&G.SquadBonds?.group?.(m.kind)!==m.kind?' ('+bondLbl+')':'')+' · '+T(m.damageClass==='special'?'Ataque especial':m.kind==='buff'?'Efecto de apoyo':'Ataque físico');
+      const lines=[T(p.isPrimaryMove(m)?'Principal':'Secundario')+' · '+T('Agilidad efectiva')+': '+fmt(p.agilityFor(m))+' · '+T('Aguante efectivo')+': '+fmt(p.staminaFor(m)),typeLine,T(m.def.desc),T('Recarga')+': '+fmt(info.cd)+' s'+(m.kind==='buff'?'':' · '+T('Multiplicador del movimiento')+': ×'+fmt(info.power))];
       if(info.view.amount)lines.push(T(m.stat==='regen'?'Vida perdida recuperada por segundo':'Aumento del valor natural')+': '+fmt(info.view.amount*100)+'%'+(info.view.stacks?' ×'+info.view.stacks:''));
       if(info.view.dur)lines.push(T('Duración')+': '+fmt(info.view.dur)+' s');
       if(info.view.radius)lines.push(T('Alcance')+': '+fmt(info.view.radius));

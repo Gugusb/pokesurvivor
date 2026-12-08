@@ -173,11 +173,17 @@ G.SkillDetail = (() => {
     card.append(hero);
 
     const tags = node('div', 'journey-tags skill-detail-tags');
+    const kindName = G.Moves?.kindLabel ? G.Moves.kindLabel(def) : def.kind;
+    const bondGroup = G.SquadBonds?.group ? G.SquadBonds.group(def.kind) : def.kind;
+    const bondName = G.SquadBonds?.label ? G.SquadBonds.label(def.kind) : def.kind;
     tags.append(
       node('span', '', T(G.U?.TYPE_NAME?.[def.type] || def.type)),
-      node('span', '', (G.SquadBonds?.label?.(def.kind) || def.kind) + ' (' + def.kind + ')'),
-      node('span', '', G.Moves.classLabel(def))
+      node('span', 'skill-kind-tag', L('Tipo: ', 'Skill type: ', '技能类型：') + kindName)
     );
+    if (bondName) {
+      tags.append(node('span', 'skill-bond-tag', L('Vínculo: ', 'Class bond: ', '职业羁绊：') + bondName));
+    }
+    tags.append(node('span', '', G.Moves.classLabel(def)));
     if (Array.isArray(def.tags)) {
       for (const tg of def.tags) {
         const lbl = MECH_LABEL[tg] ? L(...MECH_LABEL[tg]) : tg;

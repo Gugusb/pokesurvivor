@@ -41,5 +41,6 @@ G.ExpeditionCards=(()=>{
   return {TYPES,SKILLS,FRUITS,PERKS,RESERVES,ITEMS,EVENTS};
 })();
 if(G.Items){
-  for(const d of G.ExpeditionCards.ITEMS){const it={id:d.id,name:d.name.es,desc:d.desc.es,unlock:true,icon:d.icon,infinite:d.infinite,boss:!!d.boss,expeditionOnly:true};G.Items.LIST.push(it);G.Items.BY[it.id]=it;G.I18n.add({[d.name.es]:d.name.en,[d.desc.es]:d.desc.en});G.I18n.addChinese({[d.name.es]:d.name.zh,[d.desc.es]:d.desc.zh});}
+  const expTags={campkit:['captain','survival'],talentseal:['growth','utility'],studycharm:['growth'],jarpump:['growth'],shopstamp:['economy'],trailguide:['growth'],elitescout:['utility'],interestbond:['economy']};
+  for(const d of G.ExpeditionCards.ITEMS){const it={id:d.id,name:d.name.es,desc:d.desc.es,unlock:true,icon:d.icon,infinite:d.infinite,boss:!!d.boss,expeditionOnly:true,tags:expTags[d.id]||['utility']};G.Items.LIST.push(it);G.Items.BY[it.id]=it;G.I18n.add({[d.name.es]:d.name.en,[d.desc.es]:d.desc.en});G.I18n.addChinese({[d.name.es]:d.name.zh,[d.desc.es]:d.desc.zh});}
 }

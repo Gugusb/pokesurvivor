@@ -1717,8 +1717,32 @@
     return changed;
   }
 
+  const KIND_LABELS = Object.freeze({
+    projectile: { zh: '投射物', en: 'Projectile', es: 'Proyectil' },
+    boomerang:  { zh: '回旋镖', en: 'Boomerang',  es: 'Bumerán' },
+    cone:       { zh: '扇形',   en: 'Cone',       es: 'Abanico' },
+    melee:      { zh: '近战',   en: 'Melee',      es: 'Cuerpo a cuerpo' },
+    dash:       { zh: '冲刺',   en: 'Dash',       es: 'Embestida' },
+    beam:       { zh: '能量柱', en: 'Beam',       es: 'Rayo' },
+    chain:      { zh: '连锁',   en: 'Chain',      es: 'Cadena' },
+    meteor:     { zh: '陨石',   en: 'Meteor',     es: 'Meteoro' },
+    trail:      { zh: '路径',   en: 'Trail',      es: 'Rastro' },
+    nova:       { zh: '新星',   en: 'Nova',       es: 'Onda' },
+    aura:       { zh: '光环',   en: 'Aura',       es: 'Aura' },
+    orbit:      { zh: '环绕',   en: 'Orbit',      es: 'Órbita' },
+    mine:       { zh: '地雷',   en: 'Mine',       es: 'Mina' },
+    turret:     { zh: '炮台',   en: 'Turret',     es: 'Torreta' },
+    buff:       { zh: '增益',   en: 'Buff',       es: 'Mejora' }
+  });
+  const kindLabel = mOrKind => {
+    const k = typeof mOrKind === 'string' ? mOrKind : mOrKind?.kind;
+    const row = KIND_LABELS[k];
+    if (!row) return k || '';
+    const lang = G.I18n?.lang || 'es';
+    return row[lang] || row.en || k;
+  };
   const classLabel=m=>{const text=m.damageClass==='physical'?'Físico':m.damageClass==='special'?'Especial':'Estado';return G.T?G.T(text):text;};
   G.Moves = { ALL: RAW, PUBLIC: RAW, INNATE, INNATE_BY_ID, INNATE_DELTAS, BY_ID, POOL, poolFor,
-              instance, levelUp, nextUpText, startFor, classLabel, EVO, NEED_NAME, evoInfo, evolve,
+              instance, levelUp, nextUpText, startFor, KIND_LABELS, kindLabel, classLabel, EVO, NEED_NAME, evoInfo, evolve,
               registerInnate, levelsFor, syncInnateForm, BLOOM_BALANCE, TRAIL_MINE_BALANCE };
 })();

@@ -122,6 +122,7 @@ function sanitize(input, old, name, options={}) {
     masterball: Math.max(0, Math.min(9999, Math.floor(+s.pokeballs.masterball || 0))),
   };
   s.pokeballFails = Math.max(0, Math.min(9999, Math.floor(+s.pokeballFails || 0)));
+  s.expeditionLossStreak = Math.max(0, Math.min(9999, Math.floor(+s.expeditionLossStreak || 0)));
   G.Homestead.normalize(s);
   s.nobility = G.Nobility.normalize(s);
   G.Mailbox.normalize(s);

@@ -35,7 +35,7 @@ G.HoennMarket=(()=>{
  }
  function applyHp(){if(!H.active())return;const a=m();for(const p of [R().captain,...G.Squad.roster]){if((p.hoennPaidHp||0)!==a.flatHp){p.hoennPaidHp=a.flatHp;p.syncMaxHp?.(true);}}}
  function captureBattle(data){if(!enabled())return;const a=m();a.pending={day:R().day,...data};}
- function giveItem(){const pool=G.Items.LIST.filter(it=>!it.boss&&G.Items.permitted(it)&&G.ExpeditionSupplies.canGain(R().captain,it.id));if(pool.length){const it=G.U.pick(pool);if(G.Items.gain(R().captain,it.id)){R().hoennRewardItems||=[];R().hoennRewardItems.push(it.id);if(R().loot)R().loot['item:'+it.id]=(R().loot['item:'+it.id]||0)+1;return it.id;}}return null;}
+ function giveItem(){const pool=G.Items.LIST.filter(it=>!it.boss&&G.Items.permitted(it)&&G.ExpeditionSupplies.canGain(R().captain,it.id));if(pool.length){const it=G.RunLuck?.pickItem?.(pool,R())||G.U.pick(pool);if(G.Items.gain(R().captain,it.id)){R().hoennRewardItems||=[];R().hoennRewardItems.push(it.id);if(R().loot)R().loot['item:'+it.id]=(R().loot['item:'+it.id]||0)+1;return it.id;}}return null;}
  function settle(run,input,report){if(!enabled()||!input.victory||run.squadHp<=0||!['battle','elite','boss','NORMAL_BATTLE','ELITE_BATTLE','BOSS_BATTLE'].includes(input.eventType))return;const a=m();if(a.settled.includes(run.day))return;a.settled.push(run.day);a.wins=(a.wins||0)+1;run.hoennRewardItems=[];const b=a.pending?.day===run.day?a.pending:{kills:0,elite:0,armored:0,duration:0,weatherKinds:[],gems:0},root=H.root(),f=H.f();let bonus=0,heal=0;const add=(n)=>{bonus+=Math.max(0,n);};
   if(root===263){if(b.kills>=30)heal=.05;add(1+Math.min(1,Math.floor(b.kills/30)));if(a.wins%3===0)giveItem();}
   if(root===287)add(Math.min(2,Math.floor(Math.max(0,input.lockedGoldAtBattleStart)/50)));

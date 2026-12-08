@@ -385,11 +385,12 @@
     G.I18n?.add?.(en);
     G.I18n?.addChinese?.(zh);
     G.Items.TAGS = TAGS;
-    G.Items.tagLabel = tag => {
-      const t = TAGS[tag];
-      if (!t) return tag;
-      return t[G.I18n?.lang] || t.zh || t.en;
+    if (!G.Items.tagLabel) G.Items.tagLabel = tag => {
+      const t = TAGS[tag] || G.Items.EXTRA_TAGS?.[tag];
+      if (t) return t[G.I18n?.lang] || t.zh || t.en;
+      if (G.U?.TYPE_NAME?.[tag]) return G.T ? G.T(G.U.TYPE_NAME[tag]) : G.U.TYPE_NAME[tag];
+      return tag;
     };
-    G.Items.tagsOf = id => G.Items.BY[id]?.tags || [];
+    if (!G.Items.tagsOf) G.Items.tagsOf = id => G.Items.BY[id]?.tags || [];
   }
 })();

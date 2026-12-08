@@ -216,7 +216,9 @@ G.Game = (() => {
   function expeditionVictory(){
     if(!pl||!challenge)return;
     challenge.expedition=G.Expedition.summary();challenge.survived=true;
-    G.Difficulty.record(G.DB.save,challenge,time,true,clean());G.DB.commit(true);
+    G.Difficulty.record(G.DB.save,challenge,time,true,clean());
+    G.RunLuck?.recordOutcome?.(G.DB.save,true);
+    G.DB.commit(true);
     victoryChoice();
   }
 
@@ -462,7 +464,7 @@ G.Game = (() => {
     // survived twenty minutes, even if the checkpoint was missed that frame.
     // In co-op, team time may continue while this player is already down.
     const completed=G.Expedition?.active ? !!G.Expedition.summary()?.arceus : !!(G.Difficulty&&challenge&&time>G.Difficulty.WIN&&(challenge.survived||challenge.victory||!coop));
-    if(G.Expedition?.active)challenge.expedition=G.Expedition.summary();
+    if(G.Expedition?.active){challenge.expedition=G.Expedition.summary();G.RunLuck?.recordOutcome?.(save,completed);}
     if (G.Difficulty && G.Difficulty.record(save, challenge, time, completed||!pl.dead, ok) && !G.Expedition?.active && pl?.dex) G.Research?.recordDifficultyWin?.(pl.dex, challenge?.stars);
     G.Research?.flush?.();
     const expedition=G.Expedition?.active?G.Expedition.summary():null,leagueOptions={id:protectionRunId,clean:ok&&!!challenge?.eligible&&!coop,alive:!dead&&!pl.dead,stars:challenge?.stars};

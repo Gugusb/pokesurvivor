@@ -61,7 +61,7 @@ G.LevelUp = (() => {
         out.push({
           w: 1, category: family(d), type: 'new', key: 'new:' + id,
           icon: 'move:' + id, color: G.U.TYPE_COLOR[d.type],
-          tag: [G.U.TYPE_NAME[d.type], G.SquadBonds?.label?.(d.kind), G.Moves.classLabel(d)].filter(Boolean).join(' · '),
+          tag: [G.U.TYPE_NAME[d.type], G.Moves.kindLabel(d), G.SquadBonds?.group?.(d.kind) !== d.kind ? G.SquadBonds?.label?.(d.kind) : null, G.Moves.classLabel(d)].filter(Boolean).join(' · '),
           title: d.name, desc: d.desc,
           apply: p => p.addMove(id)
         });
@@ -76,7 +76,7 @@ G.LevelUp = (() => {
       if (!ev.ready) { waiting[ev.needs]=m;if(ev.needs==='atk')waiting.spa=m;if(ev.needs==='def')waiting.spdef=m;continue; }
       out.push({
         w: 0.75, category: family(m), type: 'evo', key: 'evo:' + m.id,
-        icon: 'move:' + m.id, color: '#ffd23f', tag: (G.T ? G.T('EVOLUCIÓN') : 'EVOLUCIÓN') + ' · ' + G.Moves.classLabel(ev),
+        icon: 'move:' + m.id, color: '#ffd23f', tag: [(G.T ? G.T('EVOLUCIÓN') : 'EVOLUCIÓN'), G.Moves.kindLabel(m), G.Moves.classLabel(ev)].filter(Boolean).join(' · '),
         title: m.name + ' → ' + ev.name, desc: ev.text,
         apply: p => {
           G.Moves.evolve(m);
@@ -95,7 +95,7 @@ G.LevelUp = (() => {
       out.push({
         w: 2 + 0.75 * (m.lvl - 1), category: family(m), type: 'up', key: 'up:' + m.id,
         icon: 'move:' + m.id, color: G.U.TYPE_COLOR[m.type],
-        tag: 'Nv.' + m.lvl + ' > ' + (m.lvl + 1) + ' · ' + G.Moves.classLabel(m),
+        tag: 'Nv.' + m.lvl + ' > ' + (m.lvl + 1) + ' · ' + G.Moves.kindLabel(m) + ' · ' + G.Moves.classLabel(m),
         title: m.name, desc: txt,
         apply: () => G.Moves.levelUp(m)
       });

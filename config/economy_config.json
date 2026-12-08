@@ -212,7 +212,7 @@
     }
   },
   "shop": {
-    "unitSlotCount": 5,
+    "unitSlotCount": 3,
     "itemSlotCount": 3,
     "baseRefreshCost": 1,
     "endlessCycle5PlusRefreshCost": 2,

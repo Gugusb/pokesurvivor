@@ -30,7 +30,7 @@ G.ExpeditionMarketUI=(()=>{
   }else{
    scene.nav.append(n('b','market-service-selected',services.find(d=>d[0]===s.merchantMode)[2]()));for(const [index,o]of s.merchantOffers.entries()){
     const mon=G.DEX_BY[o.dex],m=G.Moves.instance(o.moveId,[1,3,5][o.rank-1]),candidate={dex:o.dex,mon,rank:o.rank,moves:[m]},card=n('article','market-card market-mon');card.dataset.quality=G.ExpeditionQuality.quality(mon);card.dataset.sold=!!o.sold;card.style.setProperty('--market-quality',G.ExpeditionQuality.color(mon));
-    card.append(n('strong','market-stars','★'.repeat(o.rank)),G.UI.spriteCanvas(o.dex,116,104,{scale:2,hero:true,lively:true}),n('h3','',G.T(mon.name)),n('small','',G.ExpeditionQuality.label(mon)),G.Expedition.tags(candidate),n('b','market-skill',G.T(m.def.name)+' · Lv.'+m.lvl));
+    card.append(n('strong','market-stars','★'.repeat(o.rank)),G.UI.spriteCanvas(o.dex,116,104,{scale:2,hero:true,lively:true}),n('h3','',G.T(mon.name)),n('small','',G.ExpeditionQuality.label(mon)),G.Expedition.tags(candidate),n('b','market-skill',G.T(m.def.name)+' · '+G.Moves.kindLabel(m)+' · Lv.'+m.lvl));
     if(G.LeagueRank?.allows('traits')??true)card.append(n('p','market-description',G.Expedition.talentText(candidate)));
     const buy=button(o.sold?L('Reclutado','Recruited','已招募'):o.cost+' G',()=>{if(S().buyMon(s,index)){G.Audio.sfx('buy');open(s,onLeave);}else fail();},'btn gold');buy.dataset.merchantBuy=index;buy.disabled=o.sold||s.gold<o.cost;card.append(buy);grid.append(card);
    }

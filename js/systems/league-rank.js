@@ -95,13 +95,9 @@ G.LeagueRank=(()=>{
     const rw=syncRewards(s);
     return {...r,leagueCoinsGranted:rw.granted,leagueRewardItems:rw.items,leagueTitlesGranted:rw.titles,leagueFramesGranted:rw.frames};
   }
-  function rules(input=G.Expedition?.run){const tier=typeof input==='number'?input:input?.leagueTier??view(G.DB?.save).tier;return {tier,skill:true,types:tier>=2,traits:tier>=3,'pokemon-training':tier>=3,training:true,eggs:tier>=4,eggTags:tier>=3,talents:true,advancedFruits:tier>=4,pityEvery:tier===1?4:tier===2?8:0,companionChance:tier===1?.6:tier===2?.4:null};}
+  function rules(input=G.Expedition?.run){const tier=typeof input==='number'?input:input?.leagueTier??view(G.DB?.save).tier;return {tier,skill:true,types:tier>=2,traits:tier>=3,'pokemon-training':tier>=3,training:true,eggs:tier>=4,eggTags:tier>=3,talents:true,advancedFruits:tier>=4,pityEvery:0,companionChance:tier===1?.6:tier===2?.4:null};}
   const allows=(key,input)=>rules(input)[key]!==false;
   function filterMap(run){for(const row of run.map||[])for(const c of row)if(!allows(c.kind,run))c.kind='rest';}
-  function pityShop(run,pool,offers,members=G.Squad.roster,rng=Math.random){
-    const n=rules(run).pityEvery;if(!n||!run.rankRefreshCount||run.rankRefreshCount%n)return false;
-    const roots=new Set(members.map(p=>G.MonProgression.rootFor(p.dex)));if(offers.some(o=>o&&!o.sold&&roots.has(G.MonProgression.rootFor(o.dex))))return true;
-    const card=pool.drawOwned(members,rng);if(!card)return false;pool.putBack(offers[0]);offers[0]=card;return true;
-  }
+  function pityShop(){return false;}
   return {rules,allows,filterMap,pityShop,TIERS,TIER_REWARDS,TIER_MILESTONES,milestone,unlockedTitles,unlockedFrames,syncRewards,local,normalize,view,merge,preview,settle};
 })();

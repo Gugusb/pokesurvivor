@@ -309,4 +309,4 @@ G.STARTER_ITEMS=[
     "unlock": true
   }
 ];
-for(const item of G.STARTER_ITEMS){G.Items.LIST.push(item);G.Items.BY[item.id]=item;G.I18n.add({[item.name]:item.en,[item.desc]:item.descEn});G.I18n.addChinese({[item.name]:item.zh,[item.desc]:item.descZh});}
+{const effTags={crit:['crit'],critDamage:['crit'],special:['attack'],physical:['attack'],environment:['survival'],cooldown:['cooldown'],duration:['buff']};for(const item of G.STARTER_ITEMS){if(!item.tags)item.tags=item.type?[item.type,'attack']:(effTags[item.effect]||['utility']);G.Items.LIST.push(item);G.Items.BY[item.id]=item;G.I18n.add({[item.name]:item.en,[item.desc]:item.descEn});G.I18n.addChinese({[item.name]:item.zh,[item.desc]:item.descZh});}}

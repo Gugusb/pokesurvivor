@@ -61,6 +61,7 @@ G.DexUI = (() => {
     return row ? L(row[0], row[1], row[2]) : `Gen ${g}`;
   };
   const kindText = kind => {
+    if (G.Moves?.kindLabel) return G.Moves.kindLabel(kind);
     if (G.LeaderAbilitiesUI?.kindLabel) return G.LeaderAbilitiesUI.kindLabel(kind);
     const k = KIND_FALLBACK[kind];
     return k ? L(k[0], k[1], k[2]) : kind;

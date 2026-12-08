@@ -59,6 +59,26 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.134 — 2026-12-08
+
+- **隐藏「幸运系数」与流派倾向刷新系统（不对外公布）**：
+  - 新增 `js/systems/run-luck.js` 并接入 `dev.html`、`js/core/db.js`、`server/domain.cjs`、`js/game.js`、`js/systems/expedition.js`、`js/data/items.js`、`js/systems/expedition-supplies.js`、`js/systems/hoenn-market.js`、`js/systems/unova-market.js`、`js/systems/leader-kalos.js`。
+  - 每局远征开局随机基础幸运值 `0–100`；账户持久化字段 `expeditionLossStreak` 记录远征连败次数，每连败 1 局 `+10` 点（上限 `+30` 点），远征通关后清零；R1–R4 段位幸运系数再分别乘以 `1.6 / 1.4 / 1.2 / 1.1`（R5+ 为 `1.0`），并随本局存档保存与恢复。该机制为内部隐藏设定，不向游戏 UI 或公告暴露。
+  - 道具抽取（战斗掉落、宝箱补位、Boss 三选一、道具商店、丰缘/合众/卡洛斯相关道具获取）与宝可梦商店每个槽位初始化/刷新时，均独立按幸运系数触发流派倾向刷新：分段线性概率 `0 → 10%`、`150 → 30%`、`300 → 35%`（超 300 封顶 35%）。触发后仅按当前出战小队（不含候补仓库与背包）已累积的职业与属性标签线性加权抽取目标标签，并在原有全部合法性约束（品质概率、库存、3★ 封锁、卡包启用、唯一性等）下抽取匹配对象；若无合法匹配对象则该次幸运刷新失效并平滑回退普通合法随机。
+- **移除低段位商店已有宝可梦保底 & 商店初始槽位改为 3**：
+  - `js/systems/league-rank.js`、`js/systems/expedition.js`：移除 R1/R2 手动刷新第 4/8 次必定出队伍已有宝可梦的 `pityEvery` / `pityShop` 机制。
+  - `config/economy_config.json`、`js/systems/expedition.js`、`css/expedition.css`：将 `shop.unitSlotCount` 由 `5` 调整为 `3`，更新商店底部说明与桌面/移动端 3 格网格排版。
+- **全量旧道具补充标签**：
+  - `js/data/items.js`、`js/data/starter-items.js`、`js/data/breakthrough-items.js`、`js/data/expedition-cards.js`、`js/data/unique-items.js`：为全部 59 个旧道具（16 基础道具、18 属性增伤道具 + 7 进阶常规道具、10 BOSS 突破道具、8 远征补给道具）补齐标签；扩展 `G.Items.tagLabel()` 支持 `economy`（经济）、`growth`（成长）、`utility`（功能）及 18 种属性标签，同时保持 `G.UNIQUE_ITEM_TAGS` 原有 28 核心标签结构不变。
+- **全界面明确标注 15 种具体技能类型**：
+  - `js/data/moves.js`：新增 `G.Moves.KIND_LABELS` 与 `G.Moves.kindLabel()` 统一输出 15 种技能具体分类（投射物、回旋镖、扇形、近战、冲刺、能量柱、连锁、陨石、路径、新星、光环、环绕、地雷、炮台、增益）。
+  - 同步更新 `js/ui/skill-detail.js`、`js/ui/squad-ui.js`、`js/systems/expedition.js`、`js/ui/expedition-market-ui.js`、`js/ui/expedition-training-ui.js`、`js/ui/trainer-talents-ui.js`、`js/ui/backpack-ui.js`、`js/systems/levelup.js`、`js/ui/dex-ui.js` 与 `css/expedition.css`，清晰区分具体技能类型（如「扇形」）与职业羁绊大类（如「投射物」）。
+- **验证**：
+  - 构建与产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 单元测试：`tools/test_run_luck_and_shop.cjs`（5/5 通过）、`tools/test_server.cjs`（18/18 通过）、`tools/test_unique_items.cjs`（4/4 通过）、`tools/test_bloom_rework.cjs`（6/6 通过）、`tools/test_projectile_tier7_bond.cjs`（3/3 通过）、`tools/test_damage_buckets.cjs`（17/17 通过）；`tools/test_league_rank.cjs` 中更新后的低段位保底移除及服务器段位结算等核心用例通过。
+  - 本地无头 Edge 验证：启动页面并核对 3 格商店渲染、旧道具标签、技能类型标签（扇形/回旋镖等）与控制台零报错。
+  - `git diff --check` 通过。
+
 ### v0.43.0-alpha.133 — 2026-12-08
 
 - **投射物 2 级羁绊折返时机调整（极限距离或极限寿命触发）**：

@@ -121,4 +121,4 @@ G.BREAKTHROUGH_ITEMS=[
     "icon": "pixel:76898"
   }
 ];
-{const en={},zh={};for(const i of G.BREAKTHROUGH_ITEMS){G.Items.LIST.push(i);G.Items.BY[i.id]=i;en[i.name]=i.en;en[i.desc]=i.descEn;zh[i.name]=i.zh;zh[i.desc]=i.descZh;}G.I18n.add(en);G.I18n.addChinese(zh);}
+{const en={},zh={},btTags={ejectbutton:['survival','pp'],redcard:['survival','control','cooldown'],roomservice:['pp'],throatspray:['buff','pp'],blunderpolicy:['pp'],bigroot:['survival','pp'],bindingband:['control','pp'],terrainextender:['pp','utility'],whiteherb:['survival','control','pp'],cellbattery:['pp','survival']};for(const i of G.BREAKTHROUGH_ITEMS){if(!i.tags)i.tags=btTags[i.id]||['pp'];G.Items.LIST.push(i);G.Items.BY[i.id]=i;en[i.name]=i.en;en[i.desc]=i.descEn;zh[i.name]=i.zh;zh[i.desc]=i.descZh;}G.I18n.add(en);G.I18n.addChinese(zh);}

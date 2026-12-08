@@ -80,6 +80,7 @@ G.DB = (() => {
       inviteIVs: {},          // dex -> 8-stat max IV array recorded from invitations before permanent ownership
       pokeballs: { pokeball: 5, masterball: 0 },
       pokeballFails: 0,
+      expeditionLossStreak: 0,
       homestead: [],
       nobility: { level: 1, xp: 0, totalMedals: 0 },
       mailbox: [],
@@ -179,6 +180,7 @@ G.DB = (() => {
     s.tickets.t1 = n(s.tickets.t1);
     s.tickets.t10 = n(s.tickets.t10);
     s.abilityGems = n(s.abilityGems);
+    s.expeditionLossStreak = Math.min(9999, n(s.expeditionLossStreak));
     if (!s.abilityVouchers || typeof s.abilityVouchers !== 'object' || Array.isArray(s.abilityVouchers)) s.abilityVouchers = {};
     for (const id of Object.keys(s.abilityVouchers)) {
       const cnt = Math.min(9999, n(s.abilityVouchers[id]));
@@ -333,6 +335,7 @@ G.DB = (() => {
       };
     }
     if (r.pokeballFails == null) r.pokeballFails = older.pokeballFails || 0;
+    if (r.expeditionLossStreak == null) r.expeditionLossStreak = older.expeditionLossStreak || 0;
     if (Array.isArray(older.homestead) || Array.isArray(r.homestead)) {
       const mergedHs = [...(r.homestead || []), ...(older.homestead || [])];
       r.homestead = mergedHs;
