@@ -108,7 +108,8 @@ G.Dev = (() => {
     if(!canUse())return false;const r=G.Expedition?.run;if(!r||!requireRun()){G.UI.toast('请先进入远征');return false;}
     const leader=G.LeaderAbilities;
     if(['leader-charge','leader-cast','leader-reset'].includes(id)&&!leader?.active()){G.UI.toast('当前队长没有已实装的家族特性');return false;}
-    if(id==='trainer-level'&&(!Number.isSafeInteger(value)||value<1||value>G.Economy.maxLevel(r)))return false;
+    const maxLv=Number.isFinite(G.Economy.maxLevel(r))?G.Economy.maxLevel(r):99;
+    if(id==='trainer-level'&&(!Number.isSafeInteger(value)||value<1||value>maxLv))return false;
     if(id==='squad-health'&&(!Number.isFinite(value)||value<1||value>G.TrainerTalents.maxHp(r)))return false;
     if(['wave-end','test-enemies','leader-cast','actor-status'].includes(id)&&r.phase!=='combat'){G.UI.toast('此项目需在战斗中测试');return false;}
     G.Game.debugMark();
@@ -132,7 +133,7 @@ G.Dev = (() => {
     const d=G.LeaderAbilities?.definition(r.captain.dex),hp=G.TrainerTalents.maxHp(r);
     return '<h4>近期远征测试</h4><label>我方异常测试 <select id="dev-actor-status"><option value="poison">中毒</option><option value="burn">灼伤</option><option value="freeze">冻结</option><option value="stun">定身</option><option value="slow">减速</option><option value="attack">减攻</option></select></label><div class="row wrap"><button class="btn small" data-dev="actor-status">施加4秒异常</button><button class="btn small" data-dev="clear-status">清除我方异常</button></div><p class="note">第'+r.day+'天 · '+r.phase+' · 训练家Lv.'+r.trainerLevel+' · 小队生命 '+Math.ceil(r.squadHp)+'/'+hp+'</p>'+
       (d?'<p>队长特性：'+(d.name.zh||d.name.en)+' · 主动Z充能 '+Math.floor(G.LeaderAbilities.state().charge*100)+'%</p><div class="row wrap"><button class="btn small" data-dev="leader-charge">解锁家族勋章并充满主动Z</button><button class="btn small" data-dev="leader-cast">施放队长主动Z</button><button class="btn small" data-dev="leader-reset">清空主动Z充能</button></div>':'')+
-      '<label>训练家等级 <input id="dev-trainer-level" type="number" min="1" max="'+G.Economy.maxLevel(r)+'" value="'+r.trainerLevel+'"></label><button class="btn small" data-dev="trainer-level">设置等级（5／8级测试进阶）</button>'+
+      '<label>训练家等级 <input id="dev-trainer-level" type="number" min="1" max="'+(Number.isFinite(G.Economy.maxLevel(r))?G.Economy.maxLevel(r):99)+'" value="'+r.trainerLevel+'"></label><button class="btn small" data-dev="trainer-level">设置等级（5／8级测试进阶）</button>'+
       '<label>小队生命 <input id="dev-squad-health" type="number" min="1" max="'+hp+'" value="'+Math.ceil(r.squadHp)+'"></label><div class="row wrap"><button class="btn small" data-dev="squad-health">设置小队生命</button><button class="btn small" data-dev="jar-fill">填满经验罐</button><button class="btn small" data-dev="test-enemies">生成8只无伤害测试靶</button><button class="btn small" data-dev="wave-end">本场时间到（保留存活敌人扣血）</button></div><p class="note">等级调整可能进化队长，降低等级不回退形态。测试靶也计入存活敌人扣血。</p>';
   }
 

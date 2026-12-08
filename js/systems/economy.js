@@ -4,8 +4,14 @@ G.Economy=(()=>{
   // Display whole spendable gold without changing fractional accounting.
   const formatGold=value=>Math.floor(Number(value)||0).toLocaleString(G.I18n?.lang==='zh'?'zh-CN':G.I18n?.lang||'en');
   const events={battle:'NORMAL_BATTLE',elite:'ELITE_BATTLE',boss:'BOSS_BATTLE',shop:'SHOP','item-shop':'SHOP',peddler:'SHOP',training:'SKILL_TRAINING','pokemon-training':'POKEMON_TRAINING',wild:'WILD_EXPEDITION',rest:'REST'};
-  const levelRow=level=>config().levels.find(row=>row.level===level)||config().levels.at(-1);
-  const maxLevel=()=>config().levels.at(-1).level;
+  const levelRow=level=>{
+    const levels=config().levels,last=levels.at(-1),lv=Math.max(1,Math.floor(Number(level)||1));
+    const found=levels.find(row=>row.level===lv);
+    if(found)return found;
+    const over=lv-last.level,baseXp=Number.isFinite(last.xpToNext)?last.xpToNext:30,step=config().postMaxLevelXpStep??2;
+    return {level:lv,squadCap:last.squadCap+over,xpToNext:baseXp+over*step,odds:last.odds};
+  };
+  const maxLevel=()=>Infinity;
   const hasInterest=(s=G.Expedition?.run)=>!!(s?.captain&&G.Items?.count(s.captain,'interestbond')>0);
   const interest=(gold,s=G.Expedition?.run)=>{if(!hasInterest(s))return 0;const terms=G.LeaderKalos?.interest(s);return Math.max(0,Math.min(terms?.cap??G.TrainerTalents?.maxInterest(s)??config().interest.maxInterest,Math.floor(gold/(terms?.divisor||G.TrainerTalents?.interestDivisor(s)||config().interest.divisor))));};
   const capacity=s=>levelRow(s.trainerLevel).squadCap+(s.extraPopPurchases||0)+(s.hasPopCapItem?1:0)+(s.arceusSquadSlots||0);
@@ -17,14 +23,13 @@ G.Economy=(()=>{
     const gain=Math.max(0,amount);
     const old=s.trainerLevel;s.trainerXp+=gain;
     while(s.trainerLevel<maxLevel(s)&&s.trainerXp>=levelRow(s.trainerLevel).xpToNext){s.trainerXp-=levelRow(s.trainerLevel).xpToNext;s.trainerLevel++;G.TrainerTalents?.onLevelUp(s,s.trainerLevel);}
-    if(s.trainerLevel===config().levels.at(-1).level)s.trainerXp=0;
-    else if(s.trainerLevel===maxLevel(s))s.trainerXp=Math.min(s.trainerXp,levelRow(s.trainerLevel).xpToNext);
+    if(Number.isFinite(maxLevel(s))&&s.trainerLevel>=maxLevel(s))s.trainerXp=0;
     if(gain>0&&s===G.Expedition?.run)G.SquadTraits?.trainerXpGained?.(gain);
     return s.trainerLevel!==old?s.trainerLevel:null;
   }
   function buyXp(){return false;}
-  function buyLicense(s){if(s.phase!=='shop'||s.cycle<config().endless.unlockCycle||s.trainerLevel!==config().levels.at(-1).level||s.gold<licenseCost(s))return false;s.gold-=licenseCost(s);s.extraPopPurchases++;return true;}
-  function buyPopCap(s){const tier=config().itemTiers.POP_CAP;if(s.phase!=='shop'||s.trainerLevel<tier.unlockLevel||s.hasPopCapItem||s.gold<tier.price)return false;s.gold-=tier.price;s.hasPopCapItem=true;return true;}
+  function buyLicense(){return false;}
+  function buyPopCap(){return false;}
   function overclock(s){if(s.phase!=='training'||s.trainingUsed||s.cycle<config().endless.unlockCycle)return false;s.skillOverclockCount++;s.trainingUsed=true;return true;}
   function settle(s,input){
     const eventType=events[input.eventType]||input.eventType;

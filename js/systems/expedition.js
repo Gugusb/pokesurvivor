@@ -26,7 +26,7 @@ G.Expedition = (() => {
     const collapsed=isHudCollapsed();
     const toggle=button(collapsed?L('Entrenador Lv.','Trainer Lv.','训练家 Lv.')+run.trainerLevel+' ▸':L('Ocultar panel ▾','Collapse ▾','收起 ▾'),()=>{hudCollapsed=!isHudCollapsed();const xp=$('expedition-progress-hud');if(xp){xp.classList.toggle('collapsed',isHudCollapsed());xp.dataset.state='';hud();}},'expedition-hud-toggle');
     toggle.type='button';panel.append(toggle);
-    const p=run.captain,row=G.Economy.levelRow(run.trainerLevel),cap=run.trainerLevel>=G.Economy.maxLevel(run),fmt=n=>Number(Math.max(0,n||0).toFixed(1)).toLocaleString();
+    const p=run.captain,row=G.Economy.levelRow(run.trainerLevel),maxLv=G.Economy.maxLevel(run),cap=Number.isFinite(maxLv)&&run.trainerLevel>=maxLv,fmt=n=>Number(Math.max(0,n||0).toFixed(1)).toLocaleString();
     for(const [key,label,level,current,max,color] of [
       ['trainer',L('Entrenador','Trainer','训练家经验'),run.trainerLevel,run.trainerXp,row.xpToNext,'#ffd166'],
       ['pokemon',L('Pokémon','Pokémon','宝可梦经验'),p.level,p.xp,p.xpNext,'#78d9ff']]){
@@ -634,8 +634,6 @@ G.Expedition = (() => {
     const free=(run.shopFreeRefreshes||0)+(run.traitFreeRefresh||0)+(run.talentFreeRefreshes||0),refresh=button(L('Renovar','Refresh','刷新商品')+' · '+(free?L('Gratis','Free','免费')+' ('+free+')':G.Economy.refreshCost(run)+' G'),refreshShop);refresh.id='journey-refresh';refresh.disabled=!free&&run.gold<G.Economy.refreshCost(run);
     const lock=button(run.shopLocked?L('Desbloquear tienda','Unlock shop','解锁整店'):L('Bloquear tienda','Lock shop','锁定整店'),toggleShopLock,'btn');lock.id='journey-shop-lock';lock.setAttribute('aria-pressed',String(run.shopLocked));
     controls.append(refresh,button(L('Seguir la ruta','Continue route','离开商店'),()=>{if(run.postBossShop){run.postBossShop=false;showRoute();}else finishStage();},'btn gold'),lock);
-    if(lv>=G.EconomyConfig.itemTiers.POP_CAP.unlockLevel&&!run.hasPopCapItem){const expand=button(L('Ampliar formación','Expand formation','编队扩容')+' · '+G.EconomyConfig.itemTiers.POP_CAP.price+' G',()=>{if(G.Economy.buyPopCap(run)){G.Squad.syncTrainer();renderShop();}});expand.id='journey-expand';expand.disabled=run.gold<G.EconomyConfig.itemTiers.POP_CAP.price;controls.append(expand);}
-    if(run.cycle>=G.EconomyConfig.endless.unlockCycle&&lv===G.EconomyConfig.levels.at(-1).level){const license=button(L('Licencia de entrenador','Trainer license','训练家执照')+' · '+G.Economy.licenseCost(run)+' G',()=>{if(G.Economy.buyLicense(run)){G.Squad.syncTrainer();renderShop();}});license.id='journey-license';license.disabled=run.gold<G.Economy.licenseCost(run);controls.append(license);}
     const toolbar=node('section','journey-shop-toolbar'),progress=progressPanel();progress.id='journey-shop-progress';progress.setAttribute('aria-live','polite');toolbar.append(progress,controls);box.append(toolbar);
     const slotCount=G.EconomyConfig.shop.unitSlotCount||3;goods.append(node('p','note',L(slotCount+' invitaciones, sin objetos. Bloquear conserva todo al volver; renovar desbloquea la tienda.',slotCount+' invitations, no item sales. Lock to preserve all slots on your next visit; refreshing unlocks the shop.','固定'+slotCount+'格宝可梦邀请，不出售道具。锁定保留整店至下次访问，手动刷新会解除锁定。')));layout.append(goods);box.append(layout);G.HoennMarketUI?.renderShop(box,run);G.UI.show('scr-journey');if(run.pendingTalentPicks?.length)G.TrainerTalentsUI?.showPickModal(renderShop);
   }

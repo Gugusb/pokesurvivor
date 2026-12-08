@@ -30,14 +30,17 @@ G.TrainerTalents=(()=>{
  function healSquad(n,s=run(),source='talent'){if(!s||!(n>0))return 0;const before=s.squadHp;s.squadHp=Math.min(maxHp(s),Math.round((s.squadHp+n)*1e6)/1e6);const restored=s.squadHp-before;if(restored>0){s.squadHealing||={};s.squadHealing[source]=(s.squadHealing[source]||0)+restored;}return restored;}
  const TIER_RANK={silver:1,great:2,ultra:3,master:4};
  function rollTier(odds,rng=Math.random){let roll=rng()*100,tier='silver';for(const [k,v]of Object.entries(odds)){roll-=v;if(roll<0){tier=k;break;}}return tier;}
+ function dropOddsFor(level){const map=cfg()?.levelDropOdds;if(!map||!level)return null;return map[level]||(level>6?map[6]:null);}
  function onLevelUp(s,level,rng=Math.random){
   ensure(s);if(!cfg()||s.pendingTalentPicks.some(p=>p.targetLevel===level)||s.trainerTalents.some(p=>p.acquiredAtLevel===level))return;
-  const odds=cfg().levelDropOdds[level];if(!odds)return;
-  s.pendingTalentPicks.push({targetLevel:level,tier:rollTier(odds,rng),mixedTiers:true,serial:++s.talentSequence,seen:[],offers:null});
+  const odds=dropOddsFor(level);if(!odds)return;
+  const p={targetLevel:level,tier:rollTier(odds,rng),mixedTiers:true,serial:++s.talentSequence,seen:[],offers:null};
+  if(eligible(s,p).length<3)return;
+  s.pendingTalentPicks.push(p);
  }
  function begin(s){ensure(s);shields=new WeakMap();linkBuffs=new WeakMap();s.talentGifts=[];s.talentRecentSeen=[];}
  function allowedTiers(p){
-  const odds=p.mixedTiers&&p.targetLevel?cfg()?.levelDropOdds?.[p.targetLevel]:null;
+  const odds=p.mixedTiers&&p.targetLevel?dropOddsFor(p.targetLevel):null;
   if(odds)return Object.entries(odds).filter(([,v])=>v>0).map(([k])=>k);
   return p.tier?[p.tier]:['silver','great','ultra','master'];
  }
@@ -65,7 +68,7 @@ G.TrainerTalents=(()=>{
  }
  function deal(s,p,rng=Math.random){
   const allEligible=eligible(s,p);if(allEligible.length<3)return null;
-  const odds=p.mixedTiers&&p.targetLevel?cfg()?.levelDropOdds?.[p.targetLevel]:null;
+  const odds=p.mixedTiers&&p.targetLevel?dropOddsFor(p.targetLevel):null;
   const out=[];
   const star3Lv=G.EconomyConfig?.captainEvolutionLevels?.[2]||5;
   if(!p.megaGuaranteedDone&&!s.megaTalentOffered&&p.targetLevel===star3Lv&&G.Mega?.canGrantTalent?.(s.captain)&&!has('mega_access',s)){
@@ -88,9 +91,9 @@ G.TrainerTalents=(()=>{
   s.talentRecentSeen=[...(s.talentRecentSeen||[]),...p.offers.filter(id=>id!=='mega_access')].slice(-9);
   return p.offers.map(by);
  }
- function current(s=run()){ensure(s);const p=s?.pendingTalentPicks[0];if(!p)return null;if(p.offers?.some(id=>!permitted(by(id),s)||has(id,s))){p.seen=p.seen.filter(id=>!p.offers.includes(id));p.offers=null;}if(!p.offers)deal(s,p);return p;}
+ function current(s=run()){ensure(s);while(s?.pendingTalentPicks.length){const p=s.pendingTalentPicks[0];if(p.offers?.some(id=>!permitted(by(id),s)||has(id,s))){p.seen=p.seen.filter(id=>!p.offers.includes(id));p.offers=null;}if(!p.offers&&!deal(s,p)){s.pendingTalentPicks.shift();continue;}return p;}return null;}
  function canReroll(s=run(),index=0){const p=current(s);return !!p&&s.talentRerolls>0&&eligible(s,p).length>=1&&(index==null||Number.isInteger(index)&&index>=0&&index<(p.offers?.length||0));}
- function reroll(s=run(),serial,index=0,rng=Math.random){if(typeof index==='function'){rng=index;index=0;}const p=current(s);if(!p||p.serial!==serial||!canReroll(s,index))return false;let pool=eligible(s,p);if(!pool.length)return false;const odds=p.mixedTiers&&p.targetLevel?cfg()?.levelDropOdds?.[p.targetLevel]:null;if(odds){const slotTier=rollTier(odds,rng),tierPool=pool.filter(d=>d.tier===slotTier);if(tierPool.length)pool=tierPool;}const others=p.offers.filter((_,i)=>i!==index).map(by).filter(Boolean),card=weighted(pool,s,rng,others);if(!card)return false;p.offers[index]=card.id;p.seen.push(card.id);if(p.mixedTiers){p.tier=p.offers.map(by).filter(Boolean).reduce((best,d)=>(TIER_RANK[d.tier]||0)>(TIER_RANK[best]||0)?d.tier:best,card.tier);}s.talentRecentSeen=[...(s.talentRecentSeen||[]),card.id].slice(-9);s.talentRerolls--;return true;}
+ function reroll(s=run(),serial,index=0,rng=Math.random){if(typeof index==='function'){rng=index;index=0;}const p=current(s);if(!p||p.serial!==serial||!canReroll(s,index))return false;let pool=eligible(s,p);if(!pool.length)return false;const odds=p.mixedTiers&&p.targetLevel?dropOddsFor(p.targetLevel):null;if(odds){const slotTier=rollTier(odds,rng),tierPool=pool.filter(d=>d.tier===slotTier);if(tierPool.length)pool=tierPool;}const others=p.offers.filter((_,i)=>i!==index).map(by).filter(Boolean),card=weighted(pool,s,rng,others);if(!card)return false;p.offers[index]=card.id;p.seen.push(card.id);if(p.mixedTiers){p.tier=p.offers.map(by).filter(Boolean).reduce((best,d)=>(TIER_RANK[d.tier]||0)>(TIER_RANK[best]||0)?d.tier:best,card.tier);}s.talentRecentSeen=[...(s.talentRecentSeen||[]),card.id].slice(-9);s.talentRerolls--;return true;}
  function moveChoices(s=run()){const p=s.captain;return G.Moves.poolFor(p.mon).filter(id=>!p.hasMove(id)&&!p.banned?.has(id));}
  function applyMove(s,id,slot,level=3){const p=s.captain;if(!moveChoices(s).includes(id))return false;if(p.slots.length>=p.maxMoves){if(!Number.isInteger(slot)||!p.slots[slot])return false;const removed=p.slots[slot];for(const m of removed)G.Projectiles.clearOrbs(p,m.id);p.moves=p.moves.filter(m=>!removed.includes(m));p.slots.splice(slot,1);}p.addMove(id);const m=p.moves.find(m=>m.id===id);while(m.lvl<Math.min(level,m.def.maxLvl))G.Moves.levelUp(m);p.active=Math.min(p.active,p.slots.length-1);G.Squad.refresh();return true;}
  function grantType(s,type){
@@ -196,5 +199,5 @@ G.TrainerTalents=(()=>{
  function rescueCaptain(p){return represented(p)&&!p.isSquadMember&&p.hp<=0&&rescue(run(),p);}
  function draw(ctx){for(const p of G.Squad?.actors?.()||[]){const s=shields.get(p);if(!s||s.hp<=0||run().elapsed>=s.until)continue;ctx.save();ctx.strokeStyle='#b6e9ff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y-p.bodyH*.4,p.r+9,p.bodyH*.6+8,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
  function tick(){const s=run();if(s)sync(s);}
- return {definition,choiceDefinition,permitted,catalogue,by,local,ensure,begin,onLevelUp,current,deal,eligible,canReroll,reroll,choose,entries,sum,has,maxHp,hpBonusPct,healSquad,receiveGifts,moveChoices,sync,attackPct,speedPct,cooldownSpeedBonus,cooldownFactor,rate,agilityExtra,hasLinkBuff,crit,outgoing,incoming,incomingReduction,gatherDelay,noPP,staminaBasePct,defFactor,visualScale,move,interestDivisor,maxInterest,refreshDiscount,price,shop,wage,investments,repayInvestments,battleReward,beginBattle,battleEnd,absorb,onCast,onKill,pulse,rescue,rescueCaptain,draw,tick};
+ return {definition,choiceDefinition,permitted,catalogue,by,local,ensure,begin,dropOddsFor,onLevelUp,current,deal,eligible,canReroll,reroll,choose,entries,sum,has,maxHp,hpBonusPct,healSquad,receiveGifts,moveChoices,sync,attackPct,speedPct,cooldownSpeedBonus,cooldownFactor,rate,agilityExtra,hasLinkBuff,crit,outgoing,incoming,incomingReduction,gatherDelay,noPP,staminaBasePct,defFactor,visualScale,move,interestDivisor,maxInterest,refreshDiscount,price,shop,wage,investments,repayInvestments,battleReward,beginBattle,battleEnd,absorb,onCast,onKill,pulse,rescue,rescueCaptain,draw,tick};
 })();

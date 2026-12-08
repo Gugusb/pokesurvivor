@@ -1082,6 +1082,153 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
 
 .pack-batch-progress{text-align:center;color:#ffe4a1;font-size:18px;font-weight:bold;margin:6px 0 14px}.pack-multi-actions{margin-top:10px;gap:8px}.pack-multi-actions .btn{flex:1 1 200px}
 
+/* ================= Level-up & Fruit 3-pick UI (aligned with in-run glass overlays) ================= */
+#scr-levelup.levelup-overlay {
+  background: radial-gradient(circle at 50% 22%, rgba(44, 86, 158, .3), rgba(4, 8, 18, .82) 72%);
+  backdrop-filter: blur(6px);
+}
+#scr-levelup .levelup-panel {
+  width: min(920px, 95vw); max-height: 92dvh; overflow-y: auto;
+  padding: 22px 24px 18px; border-radius: 18px;
+  border: 1px solid #4d709f;
+  background: linear-gradient(180deg, rgba(16, 26, 52, .96), rgba(9, 15, 31, .98));
+  box-shadow: 0 24px 64px #030712c8, inset 0 1px 0 rgba(190, 224, 255, .14);
+}
+#scr-levelup .levelup-head {
+  display: flex; flex-direction: column; align-items: center; gap: 5px; margin-bottom: 16px;
+}
+#scr-levelup .levelup-eyebrow {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px;
+  background: rgba(94, 178, 255, .13); border: 1px solid rgba(135, 206, 255, .36);
+  color: #9cd6ff; font-size: 11px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase;
+}
+#scr-levelup.levelup-evo .levelup-eyebrow {
+  background: rgba(255, 210, 63, .14); border-color: rgba(255, 216, 102, .45); color: #ffe388;
+}
+#scr-levelup .levelup-title {
+  margin: 2px 0 0; font-size: clamp(22px, 3vw, 28px); line-height: 1.18;
+  color: #fff4cf; text-shadow: 0 2px 12px rgba(255, 212, 108, .22);
+}
+#scr-levelup .levelup-sub {
+  margin: 0; font-size: 13px; color: #b7cae8; line-height: 1.45;
+}
+#scr-levelup .levelup-meta {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px;
+}
+#scr-levelup .levelup-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+  background: rgba(17, 31, 60, .86); border: 1px solid rgba(138, 172, 224, .32);
+  color: #b8ccf0; font-size: 12px;
+}
+#scr-levelup .levelup-pill b { color: #ffe7a3; font-weight: 700; }
+
+#scr-levelup #cards.cards {
+  display: grid; grid-template-columns: repeat(var(--lvl-cols, 3), minmax(0, 1fr));
+  gap: 14px; width: min(860px, 100%); margin: 0 auto; align-items: stretch;
+}
+#scr-levelup .card {
+  --card-accent: #67cfff;
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 11px;
+  min-height: 224px; padding: 15px 14px 13px; text-align: left; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 44%, #3c5480);
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--card-accent) 16%, transparent), transparent 62%),
+              linear-gradient(180deg, rgba(22, 36, 68, .92), rgba(11, 19, 40, .97));
+  box-shadow: 0 10px 26px rgba(3, 8, 22, .45), inset 0 1px 0 rgba(255, 255, 255, .07);
+  transition: transform .14s ease, border-color .14s ease, box-shadow .16s ease, background .16s ease;
+  animation: levelupCardIn .24s ease-out both;
+}
+#scr-levelup .card::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--card-accent), transparent); opacity: .88;
+}
+#scr-levelup .card:nth-child(2) { animation-delay: .04s; }
+#scr-levelup .card:nth-child(3) { animation-delay: .08s; }
+#scr-levelup .card:hover {
+  transform: translateY(-4px);
+  border-color: var(--card-accent);
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--card-accent) 24%, transparent), transparent 65%),
+              linear-gradient(180deg, rgba(28, 45, 84, .95), rgba(13, 23, 48, .98));
+  box-shadow: 0 14px 32px rgba(3, 8, 22, .68), 0 0 24px color-mix(in srgb, var(--card-accent) 28%, transparent), inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+#scr-levelup .card-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 24px;
+}
+#scr-levelup .tag-chip {
+  font-size: 11px; line-height: 1.25; padding: 3px 8px; border-radius: 999px; font-weight: 700;
+  color: color-mix(in srgb, var(--card-accent) 82%, #ffffff);
+  background: color-mix(in srgb, var(--card-accent) 18%, #0d1a33);
+  border: 1px solid color-mix(in srgb, var(--card-accent) 46%, transparent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 34px);
+}
+#scr-levelup .card .key {
+  flex: 0 0 auto; min-width: 24px; height: 22px; display: grid; place-items: center; padding: 0 6px;
+  font-size: 11px; font-weight: 700; color: #b9cef2;
+  background: rgba(9, 17, 36, .8); border: 1px solid rgba(154, 186, 238, .35); border-radius: 6px;
+}
+#scr-levelup .card .ico {
+  flex: 0 0 auto; width: 62px; height: 62px; margin: 2px auto 0; border-radius: 14px;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--card-accent) 26%, rgba(25, 44, 82, .9)), rgba(10, 19, 40, .92));
+  border: 1px solid color-mix(in srgb, var(--card-accent) 52%, rgba(130, 170, 230, .28));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 6px 18px color-mix(in srgb, var(--card-accent) 18%, transparent);
+}
+#scr-levelup .card .ico img, #scr-levelup .card .ico svg {
+  image-rendering: pixelated; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5));
+}
+#scr-levelup .card .txt {
+  display: flex; flex-direction: column; gap: 6px; text-align: center; flex: 1; justify-content: flex-start;
+}
+#scr-levelup .card .nm {
+  justify-content: center; font-size: 17px; font-weight: 800; line-height: 1.28; color: #f3f7ff;
+}
+#scr-levelup .card .ds {
+  font-size: 13px; line-height: 1.5; color: #b7c9e6;
+}
+#scr-levelup .card-cta {
+  margin-top: auto; padding-top: 9px; border-top: 1px solid rgba(138, 172, 224, .16);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; font-weight: 700; color: color-mix(in srgb, var(--card-accent) 76%, #ffffff); opacity: .88;
+}
+#scr-levelup .card:hover .card-cta { opacity: 1; }
+#scr-levelup .card-cta-key {
+  padding: 1px 6px; border-radius: 5px; font-size: 11px;
+  background: rgba(11, 22, 46, .85); border: 1px solid color-mix(in srgb, var(--card-accent) 44%, transparent);
+}
+#scr-levelup .card.evo { --card-accent: #ffd23f; }
+#scr-levelup .card.corrupted { --card-accent: #bd62e5; }
+#scr-levelup .evolution-target { justify-content: center; padding-bottom: 2px; }
+#scr-levelup .levelup-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin-top: 16px;
+}
+#scr-levelup #lvl-reroll {
+  margin: 0; padding: 7px 14px; border-radius: 10px;
+  border-color: rgba(141, 182, 240, .42); background: rgba(19, 34, 66, .75);
+}
+#scr-levelup .levelup-hint { font-size: 12px; color: #90a8ce; }
+#scr-levelup.levelup-calm .card { animation: none !important; transition: none !important; }
+@keyframes levelupCardIn {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #scr-levelup .card { animation: none !important; transition: none !important; }
+}
+@media (max-width: 760px) and (min-height: 521px) {
+  #scr-levelup .levelup-panel { padding: 16px 14px; }
+  #scr-levelup #cards.cards { grid-template-columns: 1fr; gap: 10px; }
+  #scr-levelup .card {
+    min-height: 0; display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto;
+    column-gap: 12px; row-gap: 6px; align-items: center; padding: 11px 12px;
+  }
+  #scr-levelup .card-top { grid-column: 1 / -1; min-height: 0; }
+  #scr-levelup .card .ico { grid-column: 1; grid-row: 2; width: 52px; height: 52px; margin: 0; }
+  #scr-levelup .card .txt { grid-column: 2; grid-row: 2; text-align: left; }
+  #scr-levelup .card .nm { justify-content: flex-start; font-size: 15px; }
+  #scr-levelup .card .ds { font-size: 12px; }
+  #scr-levelup .card-cta { display: none; }
+}
+
 /* ================= Mobile landscape optimization (short wide screens) ================= */
 @media (max-height: 520px) and (min-width: 520px) {
   /* Slim in-battle side tabs so they never block battlefield vision. */
@@ -1091,18 +1238,38 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
   .toast { bottom: 10px; padding: 5px 12px; font-size: 12px; }
 
   /* Level-up & item selection: horizontal card row, zero vertical scrolling. */
-  #scr-levelup > .box, #scr-item > .box { width: min(860px, 96vw); max-height: 95dvh; padding: 8px 10px; }
-  #scr-levelup h2, #scr-item h2 { font-size: 16px; margin: 0 0 2px; }
-  #scr-levelup .sub, #scr-item .sub { font-size: 11px; margin-bottom: 6px; }
-  #scr-levelup .cards, #scr-item .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 7px; width: 100%; }
-  #scr-levelup .card, #scr-item .card { flex-direction: column; align-items: center; text-align: center; padding: 7px 6px; gap: 4px; border-radius: 10px; }
-  #scr-levelup .card:hover, #scr-item .card:hover { transform: translateY(-2px); }
-  #scr-levelup .card .ico, #scr-item .card .ico { flex: 0 0 34px; width: 34px; height: 34px; font-size: 18px; border-radius: 8px; }
-  #scr-levelup .card .ico img, #scr-item .card .ico img { width: 28px; height: 28px; }
-  #scr-levelup .card .nm, #scr-item .card .nm { font-size: 12px; justify-content: center; gap: 4px; line-height: 1.25; }
-  #scr-levelup .card .ds, #scr-item .card .ds { font-size: 10px; line-height: 1.35; }
-  #scr-levelup .card .key, #scr-item .card .key { display: none; }
-  #scr-levelup .tag-chip, #scr-item .tag-chip { font-size: 9px; padding: 1px 4px; }
+  #scr-item > .box { width: min(860px, 96vw); max-height: 95dvh; padding: 8px 10px; }
+  #scr-item h2 { font-size: 16px; margin: 0 0 2px; }
+  #scr-item .sub { font-size: 11px; margin-bottom: 6px; }
+  #scr-item .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 7px; width: 100%; }
+  #scr-item .card { flex-direction: column; align-items: center; text-align: center; padding: 7px 6px; gap: 4px; border-radius: 10px; }
+  #scr-item .card:hover { transform: translateY(-2px); }
+  #scr-item .card .ico { flex: 0 0 34px; width: 34px; height: 34px; font-size: 18px; border-radius: 8px; }
+  #scr-item .card .ico img { width: 28px; height: 28px; }
+  #scr-item .card .nm { font-size: 12px; justify-content: center; gap: 4px; line-height: 1.25; }
+  #scr-item .card .ds { font-size: 10px; line-height: 1.35; }
+  #scr-item .card .key { display: none; }
+  #scr-item .tag-chip { font-size: 9px; padding: 1px 4px; }
+
+  #scr-levelup .levelup-panel { width: min(880px, 96vw); max-height: 95dvh; padding: 10px 14px; }
+  #scr-levelup .levelup-head { gap: 2px; margin-bottom: 8px; }
+  #scr-levelup .levelup-eyebrow { padding: 1px 8px; font-size: 10px; }
+  #scr-levelup .levelup-title { font-size: 17px; margin: 0; }
+  #scr-levelup .levelup-sub { font-size: 11px; }
+  #scr-levelup .levelup-meta { display: none; }
+  #scr-levelup #cards.cards { display: grid; grid-template-columns: repeat(var(--lvl-cols, 3), minmax(0, 1fr)); gap: 8px; width: 100%; }
+  #scr-levelup .card { min-height: 0; padding: 9px 9px 8px; gap: 6px; border-radius: 11px; }
+  #scr-levelup .card:hover { transform: translateY(-2px); }
+  #scr-levelup .card-top { min-height: 18px; gap: 4px; }
+  #scr-levelup .tag-chip { font-size: 10px; padding: 2px 6px; max-width: 100%; }
+  #scr-levelup .card .key { display: none; }
+  #scr-levelup .card .ico { width: 42px; height: 42px; margin: 0 auto; border-radius: 10px; }
+  #scr-levelup .card .ico img, #scr-levelup .card .ico svg { width: 30px; height: 30px; }
+  #scr-levelup .card .nm { font-size: 13px; }
+  #scr-levelup .card .ds { font-size: 11px; line-height: 1.35; }
+  #scr-levelup .card-cta { display: none; }
+  #scr-levelup .levelup-foot { margin-top: 8px; gap: 8px; }
+  #scr-levelup .levelup-hint { font-size: 11px; }
 
   /* Pause & game-over boxes fit cleanly in one screen. */
   #scr-pause .box { width: min(560px, 94vw); padding: 10px 14px; }

@@ -32,7 +32,9 @@ G.ExpeditionGrowth=(()=>{
   function beginBattle(){endBattle();const f=fruits(),n=f?.nextPP||0;if(!n)return;for(const p of G.Squad.actors()){p.tempPP=(p.tempPP||0)+n;p.hormonePP=n;}f.nextPP=0;}
   function levelCards(){
     if(!fruits())fruits(true);
-    const card=(kind,title,desc,tag=L('Todo el equipo','Whole squad','全队'))=>({w:1,category:'stat',type:'stat',key:'fruit:'+kind,icon:kind==='slot'?'cards':'berry',color:'#d7acdc',title,desc,tag,apply:()=>fruitReward(kind)});
+    const fruitIcon=(id,fallback='berry')=>G.ExpeditionCards?.FRUITS?.find(f=>f.id==='fruit:'+id)?.icon||fallback;
+    const fruitColors={crit:'#ffd166',critDamage:'#ff8da1',skill:'#67cfff',slot:'#6de6a8',hormone:'#d79bff'};
+    const card=(kind,title,desc,tag=L('Todo el equipo','Whole squad','全队'))=>({w:1,category:'stat',type:'stat',key:'fruit:'+kind,icon:fruitIcon(kind,kind==='slot'?'cards':'berry'),color:fruitColors[kind]||'#d7acdc',title,desc,tag,apply:()=>fruitReward(kind)});
     const taken=G.DB?.save?G.CardPacks.normalize(G.DB.save).taken:{};
     const cards=[card('crit',L('Baya Crítica','Crit Fruit','暴击果实'),L('Equipo: crítico +1%.','Team crit chance +1%.','全队暴击率+1%')),card('critDamage',L('Baya Potente','Crit Damage Fruit','爆伤果实'),L('Equipo: daño crítico +2%.','Team crit damage +2%.','全队暴击伤害+2%'))].filter(c=>taken[c.key]);
     const targets=kind=>kind==='type'?Object.keys(G.U.TYPE_NAME).filter(k=>taken['fruit:type:'+k]||taken['fruit:type']):kind==='skill'?G.SquadBonds.KINDS.filter(k=>taken['fruit:skill:'+k]||taken['fruit:skill']):Array.from({length:Math.max(0,G.Squad.capacity-1)},(_,i)=>i+2).filter(k=>taken['fruit:slot:'+k]||taken['fruit:slot']);
@@ -48,7 +50,7 @@ G.ExpeditionGrowth=(()=>{
           const label=kind==='type'?G.T(G.U.TYPE_NAME[target]):kind==='skill'?G.SquadBonds.label(target):String(target);
           const title=kind==='type'?L('Baya de Tipo','Type Fruit','属性果实'):kind==='skill'?L('Baya Técnica','Skill Fruit','技能果实'):L('Mejora de Puesto','Slot Upgrade','槽位改造');
           const desc=kind==='type'?L(label+': daño +1%.',label+' Pokémon damage +1%.',label+'属性宝可梦伤害+1%'):kind==='skill'?target==='buff'?L('Apoyo: efecto +1%.','Support skill effect +1%.','辅助技能效果+1%'):L(label+': daño +1%.',label+' skill damage +1%.',label+'技能伤害+1%'):L('Puesto '+label+': atributos +1%.','Slot '+label+': all stats +1%.',label+'号位全属性+1%');
-          return {...c,materialize:null,key:'fruit:'+kind+':'+target,title,desc,target,tag:kind==='slot'?L('Puesto '+label,'Slot '+label,label+'号位'):kind==='type'?L('Tipo '+label,label+' type',label+'属性'):label,color:kind==='type'?G.U.TYPE_COLOR[target]:c.color,apply:()=>fruitReward(kind,target)};
+          return {...c,materialize:null,key:'fruit:'+kind+':'+target,icon:fruitIcon(kind+':'+target,c.icon),title,desc,target,tag:kind==='slot'?L('Puesto '+label,'Slot '+label,label+'号位'):kind==='type'?L('Tipo '+label,label+' type',label+'属性'):label,color:kind==='type'?(G.U.TYPE_COLOR[target]||'#d7acdc'):c.color,apply:()=>fruitReward(kind,target)};
         };
         if(kind!=='slot'||G.Squad.capacity>1)cards.push(c);
       }

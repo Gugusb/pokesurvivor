@@ -719,12 +719,20 @@
 </div>
 
 <!-- ====== Durante la run ====== -->
-<section id="scr-levelup" class="scr dim hidden">
-  <div class="box center">
-    <h2>¡Nivel <span id="lvl-num">2</span>!</h2>
-    <p class="sub">Elige una recompensa</p>
+<section id="scr-levelup" class="scr dim hidden levelup-overlay">
+  <div class="box center levelup-panel">
+    <div class="levelup-head">
+      <div id="lvl-eyebrow" class="levelup-eyebrow">队长升级</div>
+      <h2 class="levelup-title">¡Nivel <span id="lvl-num">2</span>!</h2>
+      <h2 id="lvl-evolution-title" class="levelup-title hidden"></h2>
+      <p id="lvl-sub" class="sub levelup-sub">Elige una recompensa</p>
+      <div id="lvl-meta" class="levelup-meta hidden"></div>
+    </div>
     <div id="cards" class="cards"></div>
-    <button id="lvl-reroll" class="btn small ghost hidden" data-sfx="none" style="margin-top:10px">Cambiar opciones (<span id="lvl-rr-n">1</span>) · <kbd>R</kbd></button>
+    <div class="levelup-foot">
+      <button id="lvl-reroll" class="btn small ghost hidden" data-sfx="none">Cambiar opciones (<span id="lvl-rr-n">1</span>) · <kbd>R</kbd></button>
+      <div id="lvl-hint" class="levelup-hint">按 1–3 快捷选择 · 点击卡片领取</div>
+    </div>
     <p id="lvl-wait" class="note hidden"></p>
   </div>
 </section>

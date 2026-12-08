@@ -129,7 +129,7 @@
     {
       "level": 6,
       "squadCap": 7,
-      "xpToNext": null,
+      "xpToNext": 30,
       "odds": [
         8,
         14,
@@ -139,6 +139,7 @@
       ]
     }
   ],
+  "postMaxLevelXpStep": 2,
   "unitTiers": {
     "1": {
       "cost": 3,

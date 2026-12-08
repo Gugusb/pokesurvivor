@@ -3,15 +3,61 @@ G.RunUI = (() => {
   const $ = G.UI.$;
   let offers = null, offerCb = null, coopMode = false, evolutionMode=false;
 
+    const byId = id => typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById(id) : null;
+  const tr = (es, en, zh) => {
+    const lang = G.I18n?.lang;
+    return lang === 'zh' ? zh : lang === 'en' ? en : es;
+  };
+  const cardAccent = c => {
+    if (c.corrupted) return '#ff5f7e';
+    if (c.type === 'evo' || c.type === 'evolution') return '#ffd23f';
+    if (c.color) return c.color;
+    return '#67cfff';
+  };
+
   /** @param coop  en grupo: tras elegir, se queda esperando a los demás */
   function showLevelUp(level, list, cb, coop = false, evolution=false) {
     offerCb = cb; coopMode = coop;evolutionMode=evolution;
     const heading=$('lvl-num').parentElement;
-    let evolutionHeading=document.getElementById('lvl-evolution-title');
+    let evolutionHeading=byId('lvl-evolution-title');
     if(!evolutionHeading){evolutionHeading=document.createElement('h2');evolutionHeading.id='lvl-evolution-title';heading.insertAdjacentElement('afterend',evolutionHeading);}
     heading.classList.toggle('hidden',evolution);evolutionHeading.classList.toggle('hidden',!evolution);
     evolutionHeading.textContent=G.T('Dirección evolutiva');
     $('lvl-num').textContent = level;
+    const scr = byId('scr-levelup');
+    if (scr?.classList) {
+      scr.classList.toggle('levelup-calm', !!G.Save?.reducedMotion?.());
+      scr.classList.toggle('levelup-squad', !!G.Squad?.active && !evolution);
+      scr.classList.toggle('levelup-evo', !!evolution);
+    }
+    const eyebrow = byId('lvl-eyebrow');
+    if (eyebrow) eyebrow.textContent = evolution
+      ? tr('RUTA EVOLUTIVA', 'EVOLUTION PATH', '进化路线 · 抉择')
+      : G.Squad?.active
+        ? tr(`SUBIDA DE CAPITÁN · NV.${level}`, `CAPTAIN LEVEL UP · LV.${level}`, `队长升级 · LV.${level}`)
+        : tr(`SUBIDA DE NIVEL · NV.${level}`, `LEVEL UP · LV.${level}`, `等级提升 · LV.${level}`);
+    const sub = byId('lvl-sub');
+    if (sub) sub.textContent = evolution
+      ? tr('Elige la rama evolutiva de tu Pokémon', 'Choose an evolution branch for your Pokémon', '为当前宝可梦选择进化方向')
+      : G.Squad?.active
+        ? tr('Elige una fruta de mejora para tu capitán y escuadrón', 'Pick one growth fruit to empower your captain and squad', '在三枚成长果实中选择一枚，强化队长或全队战力')
+        : tr('Elige una recompensa', 'Choose one reward', '选择一项升级奖励');
+    const meta = byId('lvl-meta');
+    if (meta) {
+      const capMon = G.Game?.player?.mon || (G.Game?.player?.dex ? G.DEX_BY?.[G.Game.player.dex] : null);
+      if (G.Squad?.active && !evolution && capMon) {
+        const capName = G.T(capMon.name);
+        meta.innerHTML =
+          `<span class="levelup-pill">${tr('Capitán', 'Captain', '队长')} · <b>${capName}</b></span>` +
+          `<span class="levelup-pill">${tr('Escuadrón', 'Squad Cap', '编队上限')} · <b>${G.Squad.capacity}</b></span>`;
+        meta.classList.remove('hidden');
+      } else {
+        meta.innerHTML = '';
+        meta.classList.add('hidden');
+      }
+    }
+    const hint = byId('lvl-hint');
+    if (hint) hint.textContent = tr('Pulsa 1–3 o haz clic en una carta', 'Press 1–3 or click a card to claim', '按 1–3 快捷选择 · 点击卡片领取');
     $('lvl-wait').textContent = '';
     $('lvl-wait').classList.toggle('hidden', !coop);
     $('cards').classList.remove('done');
@@ -45,20 +91,26 @@ G.RunUI = (() => {
     $('lvl-reroll').classList.toggle('hidden', left <= 0);
     const box = $('cards');
     box.innerHTML = '';
+    if (box.style && typeof box.style.setProperty === 'function') {
+      box.style.setProperty('--lvl-cols', String(Math.min(Math.max(list.length, 1), 3)));
+    }
     list.forEach((c, i) => {
       const el = document.createElement('div');
+      const accent = cardAccent(c);
       el.className = 'card';
+      if (el.style && typeof el.style.setProperty === 'function') el.style.setProperty('--card-accent', accent);
       if(c.corrupted)el.classList.add('corrupted');
-      const tag = c.type === 'new'
-        ? `<span class="tag-chip" style="background:${c.color}">Nuevo · ${c.tag}</span>`
-        : c.type === 'up' || c.type === 'evo'
-          ? `<span class="tag-chip" style="background:${c.color}">${c.tag}</span>`
-          : `<span class="tag-chip" style="background:${c.color === '#ffd23f' ? '#ffd23f' : '#9fb1c9'}">${c.tag}</span>`;
+      const chipText = c.type === 'new'
+        ? tr(`Nuevo · ${c.tag}`, `New · ${c.tag}`, `新招式 · ${c.tag}`)
+        : (c.tag || '');
+      const tag = chipText ? `<span class="tag-chip">${chipText}</span>` : '';
       if (c.type === 'evo'||c.type==='evolution') el.classList.add('evo');
+      const pickLabel = tr('Elegir', 'Select', '点击选择');
       el.innerHTML =
-        `<div class="ico" style="background:${c.color}33">${G.Icons.html(c.icon, 32)}</div>
-         <div class="txt"><div class="nm">${c.corrupted?G.T('CONTAMINADA')+' · ':''}${c.title} ${tag}</div><div class="ds">${c.desc}</div></div>
-         <div class="key">${i + 1}</div>`;
+        `<div class="card-top">${tag}<div class="key">${i + 1}</div></div>` +
+        `<div class="ico">${G.Icons.html(c.icon, 40)}</div>` +
+        `<div class="txt"><div class="nm">${c.corrupted?G.T('CONTAMINADA')+' · ':''}${c.title}</div><div class="ds">${c.desc}</div></div>` +
+        `<div class="card-cta"><span>${pickLabel}</span><span class="card-cta-key">${i + 1}</span></div>`;
       if(c.type==='evolution'){
         el.dataset.evolutionDex=c.evolutionDex;el.dataset.statId=c.statId;
         const direction=document.createElement('div');direction.className='evolution-target';

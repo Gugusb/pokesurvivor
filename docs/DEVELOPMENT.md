@@ -59,6 +59,19 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 - **验证**：工具单元测试 5/5 通过；隔离无头 Edge 检查 146 项/584 张 PNG 可解码、默认图不重复、中文筛选、候选改选、选择导出及桌面/手机布局，无页面异常；离线导出 146 项 `icon-pack.json` 通过；`git diff --check` 通过。没有游戏源码或页面变更，未运行游戏构建。
 - **已知限制**：搜索结果是待审阅素材，描述和画面不一定一致；属性果实、槽位数字等抽象概念需要按外观选择或调整关键词。`node --test tools/test_abilities.cjs` 在未修改的现有游戏源码/测试基线上为 63/76 通过、13 项失败（勋章/抽取/旧存档/联机特性断言），本轮未修改这些系统；工具新增的 5 项测试独立通过。
 
+### v0.43.0-alpha.135 — 2026-12-08
+
+- **训练家 6 级后持续升级 & 移除商店购买编队位置**：
+  - `config/economy_config.json`、`js/systems/economy.js`、`js/systems/expedition-rules.js`、`js/systems/trainer-talents.js`、`js/systems/expedition.js`、`js/ui/developer.js`：将 6 级 `xpToNext` 设为 `30` 并新增 `postMaxLevelXpStep: 2`（7 级起按 `32, 34, ...` 线性递增所需经验），移除 `maxLevel()` 6 级封顶，7 级及以上每升 1 级继续提供 `+1` 编队上限并触发对应等级的天赋抽取（`dropOddsFor(level)` 在 6 级以上沿用 6 级掉落权重表）。
+  - 禁用 `G.Economy.buyPopCap()` 与 `G.Economy.buyLicense()`，并从宝可梦商店渲染中移除 `#journey-expand` 与 `#journey-license` 编队扩编购买按钮（保留旧存档中已持有的扩展字段兼容逻辑）。
+- **队长升级奖励 / 果子三选一 UI 现代风格重构**：
+  - `dev.html`、`css/style.css`、`js/ui/run-ui.js`、`js/systems/expedition-growth.js`、`js/systems/levelup.js`：将 `#scr-levelup` 重构为与当前局内天赋/宝箱界面一致的深蓝毛玻璃弹窗与 3 列横向卡片网格，为 `TEAM_STATS` 与远征各类果实接入专属像素图标与分类主题色（保留 `levelCards()` 中文标题长度 `<= 4` 约束），并完善桌面端（`1280×800`）、移动横屏（`844×390`）与移动竖屏（`390×844`）响应式排版。
+  - 更新 `tools/test_economy.cjs`、`tools/test_trainer_talents.cjs` 与 `js/data/changelog.js`。
+- **验证**：
+  - 构建与产物：`node tools/build.js`（`app.min.js?v=8a12aa6776`）、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 单元测试：`tools/test_economy.cjs`（13/13）、`tools/test_levelup.cjs`（10/10）、`tools/test_pool_and_shop.cjs`（2/2）、`tools/test_run_luck_and_shop.cjs`（5/5）合计 30/30 全部通过；`tools/test_trainer_talents.cjs` 中 Lv.2–7+ 持续升级及天赋权重用例通过（原有 `frontline shields` 用例为前置基线差异）。
+  - 本地无头 Edge 验证：`index.html` 与 `dev.html` 启动及布局检查通过，验证 Lv.6→Lv.7→Lv.8 经验阈值（30→32→34）与编队上限（7→8→9）、商店扩编按钮移除、桌面/横屏/竖屏三端果子三选一面板零溢出，且无页面异常。
+
 ### v0.43.0-alpha.134 — 2026-12-08
 
 - **隐藏「幸运系数」与流派倾向刷新系统（不对外公布）**：

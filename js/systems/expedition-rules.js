@@ -15,7 +15,11 @@ G.ExpeditionRules = (() => {
   }
   const reachable=(row,col,r,c)=>r===row+1&&c>=0&&c<COLS&&Math.abs(c-col)<=1;
   const cycleOf=day=>Math.floor(Math.max(0,day-1)/days())+1;
-  const capacity=level=>G.EconomyConfig?G.EconomyConfig.levels.find(row=>row.level===level).squadCap:3+Math.max(1,Math.min(MAX_SHOP,level));
+  const capacity=level=>{
+    if(G.Economy?.levelRow)return G.Economy.levelRow(level).squadCap;
+    if(G.EconomyConfig?.levels?.length){const levels=G.EconomyConfig.levels,last=levels.at(-1),lv=Math.max(1,Math.floor(Number(level)||1));const found=levels.find(row=>row.level===lv);return found?found.squadCap:last.squadCap+Math.max(0,lv-last.level);}
+    return 3+Math.max(1,level);
+  };
   const upgradeCost=level=>60+level*45;
   const DIFF_HP=[0,.65,.82,1,1.15,1.35,1.65,2.05,2.6];
   const difficultyHp=diff=>{const d=diff==null?(G.Difficulty?.current??3):diff,i=Math.max(1,Math.min(8,Math.floor(d)||3));return DIFF_HP[i];};

@@ -38,6 +38,7 @@ G.LevelUp = (() => {
   ];
 
   const TEAM_STATS=[berry('hp','Baya Vital','Refuerza la vida natural.','hp',.12),berry('atk','Baya Ofensiva','Refuerza ambos ataques naturales.','attacks',.10,40),berry('def','Baya Protectora','Refuerza ambas defensas naturales.','defenses',.08,30)];
+  const TEAM_STAT_COLORS={hp:'#5fe08a',atk:'#ff926b',def:'#67cfff'};
 
   function teamBerryDesc(s,n=1){
     const names={attacks:['ambos ataques base','both base attacks','基础双攻'],defenses:['ambas defensas base','both base defenses','基础双防'],hp:['vida base','base HP','基础生命'],atk:['ataque físico base','base Attack','基础物攻'],spa:['ataque especial base','base Sp. Atk','基础特攻'],defense:['defensa base','base Defense','基础物防'],spdef:['defensa especial base','base Sp. Def','基础特防'],spd:['velocidad base','base movement speed','基础移速'],agility:['agilidad base','base agility','基础敏捷'],stamina:['aguante base','base stamina','基础耐力'],maxpp:['PP máximos','maximum PP','最大PP'],temppp:['PP de reserva','reserve PP','备用PP']};
@@ -47,7 +48,7 @@ G.LevelUp = (() => {
   /** Construye el conjunto de cartas candidatas, con pesos. */
   function candidates(pl) {
     const out = [];
-    if(G.Squad?.active)return [...TEAM_STATS.filter(s=>s.stat&&(!s.max||(pl.statsTaken[s.id]||0)<s.max)).map(s=>({w:1,category:'stat',type:'stat',key:'stat:'+s.id,icon:s.icon,color:'#8fa3c4',tag:({zh:'全体队员 · 半效果子',en:'All companions · half strength',es:'Compañeros · media potencia'})[G.I18n.lang],title:s.title,desc:teamBerryDesc(s),apply:p=>{G.ExpeditionGrowth.reward(s.stat,s.amount);p.statsTaken[s.id]=(p.statsTaken[s.id]||0)+1;}})),...(G.ExpeditionGrowth?.levelCards()||[])];
+    if(G.Squad?.active)return [...TEAM_STATS.filter(s=>s.stat&&(!s.max||(pl.statsTaken[s.id]||0)<s.max)).map(s=>({w:1,category:'stat',type:'stat',key:'stat:'+s.id,icon:s.icon,color:TEAM_STAT_COLORS[s.id]||'#8fa3c4',tag:({zh:'全体队员 · 半效成长',en:'All companions · half strength',es:'Compañeros · media potencia'})[G.I18n.lang],title:s.title,desc:teamBerryDesc(s),apply:p=>{G.ExpeditionGrowth.reward(s.stat,s.amount);p.statsTaken[s.id]=(p.statsTaken[s.id]||0)+1;}})),...(G.ExpeditionGrowth?.levelCards()||[])];
 
     // --- movimientos nuevos ---
     if (pl.slots.length < pl.maxMoves) {
