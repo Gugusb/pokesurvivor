@@ -6,12 +6,13 @@ G.ExpeditionSupplies=(()=>{
   const unlimited=id=>G.Items.BY[id]?.infinite!==false;
   function snapshot(save){const p=G.CardPacks.normalize(save),v={};for(const d of defs().PERKS)v[d.key]=p.taken[d.id]||0;v.reserveSlots=(defs().RESERVES||[]).reduce((n,d)=>n+(p.taken[d.id]?1:0),0);v.events=Object.fromEntries(defs().EVENTS.map(d=>[d.key,!!p.taken[d.id]]));return v;}
   const reserveLimit=(s=run())=>{const save=G.DB?.save;const unlocked=perks(s).reserveSlots!=null?perks(s).reserveSlots:(save&&G.CardPacks?(defs().RESERVES||[]).reduce((n,d)=>n+(G.CardPacks.normalize(save).taken[d.id]?1:0),0):0);return 4+Math.max(0,Math.min(4,unlocked));};
-  const maxHp=s=>(G.EconomyConfig.initial.squadHp||100)+2*(perks(s).maxHp||0);
+  const round2=n=>Math.round((Number(n)||0)*100)/100;
+  const maxHp=s=>round2((G.EconomyConfig.initial.squadHp||4)+0.2*(perks(s).maxHp||0));
   const jarMax=s=>Math.round(5000*(1+.1*(perks(s).jarCapacity||0)));
   const extraction=s=>1+.05*(perks(s).jarExtraction||0);
   function deposit(s,n){if(!s||!(n>0))return 0;const before=Math.max(0,Math.min(jarMax(s),s.xpJar||0)),added=Math.min(n,jarMax(s)-before);s.xpJar=before+added;return added;}
   function begin(s){
-    s.permanentPerks=snapshot(G.DB.save);s.gold+=s.permanentPerks.startGold;s.squadHp=maxHp(s);s.squadShield=2*s.permanentPerks.startShield;
+    s.permanentPerks=snapshot(G.DB.save);s.gold+=s.permanentPerks.startGold;s.squadHp=maxHp(s);s.squadShield=round2(0.2*(s.permanentPerks.startShield||0));
     const p=s.captain;for(let i=0;i<s.permanentPerks.startLevel;i++){p.level++;G.Abilities.onLevel(p);}p.xp=0;p.xpNext=G.Player.xpFor(p.level);s.supplyClaims=new Set();s.supplyPurchases={};
   }
   function recruitQualityOne(s){
@@ -47,9 +48,9 @@ G.ExpeditionSupplies=(()=>{
   function gained(p,id){if(p!==run()?.captain)return;restore(run());if(!unlimited(id))run().supplyClaims.add(id);}
   function battleEnd(s,cleared){
     s.xpJarItemFill=0;s.campHealed=0;if(count('campkit',s)&&!s.captain.dead){const before=s.captain.hp;s.captain.heal(Math.max(0,s.captain.maxHp-s.captain.hp)*.25);s.campHealed=s.captain.hp-before;}
-    if(cleared){if(perks(s).clearHeal)G.TrainerTalents.healSquad(perks(s).clearHeal,s,'clear');if(count('jarpump',s)){const n=deposit(s,jarMax(s)*.1);s.xpJarStored=(s.xpJarStored||0)+n;s.xpJarItemFill=(s.xpJarItemFill||0)+n;}}
+    if(cleared){if(perks(s).clearHeal)G.TrainerTalents.healSquad(round2(0.25*perks(s).clearHeal),s,'clear');if(count('jarpump',s)){const n=deposit(s,jarMax(s)*.1);s.xpJarStored=(s.xpJarStored||0)+n;s.xpJarItemFill=(s.xpJarItemFill||0)+n;}}
   }
-  function absorb(s,damage){const used=Math.min(Math.max(0,s.squadShield||0),damage.applied);damage.shieldBefore=s.squadShield||0;s.squadShield=Math.max(0,(s.squadShield||0)-used);damage.shieldAbsorbed=used;damage.shieldAfter=s.squadShield;damage.beforeShield=damage.applied;damage.applied-=used;}
+  function absorb(s,damage){const used=round2(Math.min(Math.max(0,s.squadShield||0),damage.applied));damage.shieldBefore=round2(s.squadShield||0);s.squadShield=round2(Math.max(0,(s.squadShield||0)-used));damage.shieldAbsorbed=used;damage.shieldAfter=s.squadShield;damage.beforeShield=damage.applied;damage.applied=round2(Math.max(0,damage.applied-used));}
   function refreshed(s){if(!count('shopstamp',s))return;s.supplyRefreshes=(s.supplyRefreshes||0)+1;if(s.supplyRefreshes%5===0)s.gold+=1;}
   function eventEnd(s){s.supplySettledDays||=new Set();if(s.supplySettledDays.has(s.day))return;s.supplySettledDays.add(s.day);if(s.eventKind==='wild'&&count('trailguide',s)){G.Economy.addXp(s,1);G.Squad.syncTrainer();}}
   const inviteBonus=s=>.01*(perks(s).inviteChance||0);

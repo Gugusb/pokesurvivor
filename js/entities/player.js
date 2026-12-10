@@ -125,7 +125,8 @@ G.Player = class Player {
       + (G.TrainerTalents?.attackPct(this) || 0)
       + (G.Squad?.growth(this, 'atk') || 0)
       + this.buffFraction('atk')
-      + (G.UniqueItems?.attackBonus?.(this) || 0);
+      + (G.UniqueItems?.attackBonus?.(this) || 0)
+      + (G.SpecialBonds?.attackBonus?.(this) || 0);
     let penalty = 1;
     const merge = f => {
       if (!Number.isFinite(f)) return;
@@ -158,7 +159,8 @@ G.Player = class Player {
       + ((G.LeaderAbilities?.factor(this, 'agility') || 1) - 1)
       + (m ? ((G.LeaderAbilities?.agility(this, m) || 1) - 1) : 0)
       + (m && this.isSquadMember ? (G.SquadBonds?.agilityPct ? G.SquadBonds.agilityPct(this, m) : ((G.SquadBonds?.agility(this, m) || 1) - 1)) : 0)
-      + (G.UniqueItems?.agilityBonus?.(this) || 0);
+      + (G.UniqueItems?.agilityBonus?.(this) || 0)
+      + (G.SpecialBonds?.agilityBonus?.(this) || 0);
     const extra = (G.Items?.agilityBonus?.(this) || 0)
       + (G.SquadTraits?.flat(this, 'agility') || 0)
       + (G.SquadTraits?.agilityExtra?.(this) || 0)
@@ -204,7 +206,8 @@ G.Player = class Player {
     let add = (this.statGrowth.hp || 0)
       + (G.Squad?.growth(this, 'hp') || 0)
       + (G.TrainerTalents?.hpBonusPct?.(this) || 0)
-      + (G.UniqueItems?.maxHpBonus?.(this) || 0);
+      + (G.UniqueItems?.maxHpBonus?.(this) || 0)
+      + (G.SpecialBonds?.maxHpBonus?.(this) || 0);
     let penalty = 1;
     const merge = f => {
       if (!Number.isFinite(f)) return;
@@ -258,7 +261,8 @@ G.Player = class Player {
       + (G.TypeBonds?.baseBonus(this, key) || 0)
       + (G.SquadTraits?.flat(this, key) || 0);
     let add = (this.statGrowth[key] || 0) + this.buffFraction('def')
-      + (G.UniqueItems?.defenseBonus?.(this, key) || 0);
+      + (G.UniqueItems?.defenseBonus?.(this, key) || 0)
+      + (G.SpecialBonds?.defenseBonus?.(this, key) || 0);
     let penalty = 1;
     const merge = f => {
       if (!Number.isFinite(f)) return;
@@ -644,6 +648,7 @@ G.Player = class Player {
     // (En cooperativo la pausa no para el juego: sólo te quedas quieto.)
     const zDash = G.ZMoves && G.ZMoves.dashing(this);
     let [ax, ay] = this.frozen || zDash ? [0, 0] : G.Input.axis();
+    if (!this.frozen && !zDash && G.AutoMode) [ax, ay] = G.AutoMode.steer(this, ax, ay, dt);
     if(G.LeaderUnova)[ax,ay]=G.LeaderUnova.steer(this,ax,ay,dt);
     this.walking = ax !== 0 || ay !== 0;
     const s = this.spd;

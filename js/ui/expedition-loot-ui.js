@@ -238,20 +238,22 @@ G.ExpeditionLootUI=(()=>{
   function section(title,cls){const e=node('section','loot-section '+cls);e.append(node('h3','loot-section-title',title));return e;}
   function life(s){
     const d=s.squadDamage||{before:s.squadHp,after:s.squadHp,applied:0,normal:0,elite:0,boss:0,cap:0};
-    const max=G.TrainerTalents?.maxHp(s)||G.EconomyConfig.initial.squadHp,before=d.before,loss=Math.min(before,d.applied),after=Math.max(0,before-loss);
+    const max=G.TrainerTalents?.maxHp(s)||G.EconomyConfig.initial.squadHp||4,before=d.before,loss=Math.min(before,d.applied),after=Math.max(0,before-loss);
     const e=node('section','loot-section loot-life');e.dataset.squadDamage=d.applied;
-    const top=node('div','loot-life-top'),value=node('div','loot-life-value');value.append(icon('heart',24),node('span','loot-life-label',L('Vida del equipo','Squad health','小队生命')),node('b','',fmt(s.squadHp)),node('small','','/ '+fmt(max)));
-    const change=node('div','loot-life-change');change.append(node('span','',fmt(before)+' → '+fmt(after)),node('strong',loss?'loot-loss':'loot-no-loss',loss?'−'+fmt(loss):L('Sin daño','No damage','无损过关')));top.append(value,change);e.append(top);
-    const track=node('div','loot-hp-track');track.setAttribute('role','img');track.setAttribute('aria-label',L('Vida antes/después','HP before/after','战前／战后生命')+' '+fmt(before)+' / '+fmt(after)+' · −'+fmt(loss));
-    const remain=node('span','loot-hp-remain'),lost=node('span','loot-hp-lost');remain.style.width=after/max*100+'%';lost.style.left=after/max*100+'%';lost.style.width=loss/max*100+'%';track.append(remain,lost);e.append(track);
+    const top=node('div','loot-life-top'),value=node('div','loot-life-value');value.append(icon('heart',24),node('span','loot-life-label',L('Corazones','Trainer hearts','训练家心数')),node('b','',fmt(s.squadHp)),node('small','','/ '+fmt(max)));
+    const change=node('div','loot-life-change');
+    const heartsCount=Math.max(1,Math.ceil(max));
+    let heartsStr='';for(let i=0;i<heartsCount;i++)heartsStr+=(i+1<=s.squadHp+1e-6?'♥':i+0.5<=s.squadHp+1e-6?'❥':'♡')+' ';
+    change.append(node('span','loot-hearts-pips',heartsStr.trim()+' · '+fmt(before)+' → '+fmt(after)),node('strong',loss?'loot-loss':s.battleCleared?'loot-no-loss':'loot-loss',s.battleCleared?L('Victoria limpia','All cleared','全歼胜利'):loss?L('Expedición fallida −','Failed −','出征失败 −')+fmt(loss)+' ♥':L('Escudo protegió','Shielded','护盾抵消失心')));top.append(value,change);e.append(top);
+    const track=node('div','loot-hp-track');track.setAttribute('role','img');track.setAttribute('aria-label',L('Corazones antes/después','Hearts before/after','战前／战后心数')+' '+fmt(before)+' / '+fmt(after)+' · −'+fmt(loss));
+    const remain=node('span','loot-hp-remain'),lost=node('span','loot-hp-lost');remain.style.width=Math.min(100,after/max*100)+'%';lost.style.left=Math.min(100,after/max*100)+'%';lost.style.width=Math.min(100,loss/max*100)+'%';track.append(remain,lost);e.append(track);
     const detail=node('div','loot-health-detail'),counts=node('span','loot-enemy-counts');
-    const rules=G.EconomyConfig.squadHealth;
-    for(const [key,label,mult] of [['normal',L('Normal','Normal','普通'),rules.normalDamage],['elite',L('Élite','Elite','精英'),rules.eliteDamage],['boss','BOSS',rules.bossDamage]]){const c=node('span',key,label+' '+d[key]+' ×'+mult);counts.append(c);}
-    detail.append(counts,node('small','',L('Límite ','Cap ','扣血上限 ')+fmt(d.cap)));
+    for(const [key,label] of [['normal',L('Normal','Normal','普通')],['elite',L('Élite','Elite','精英')],['boss','BOSS']]){const c=node('span',key,label+' '+d[key]);counts.append(c);}
+    detail.append(counts,node('small','',s.battleCleared?L('Campo limpio','Arena cleared','全歼免扣心'):L('Sin limpiar: −1 corazón','Not cleared: −1 heart','未清场判定：−1 颗心')));
     e.append(detail);const foot=node('div','loot-health-foot');const capStatus=node('span','loot-captain-health'),capTrack=node('span','loot-captain-track'),capFill=node('i');capFill.style.width=Math.max(0,Math.min(1,s.remainingHpRatio??1))*100+'%';capTrack.append(capFill);capTrack.setAttribute('aria-hidden','true');capStatus.append(node('small','',L('Capitán al terminar','Captain at battle end','队长战后生命')+' '+fmt((s.remainingHpRatio??1)*100)+'%'),capTrack);foot.append(capStatus);
-    if(s.squadHp>after)foot.append(node('small','loot-recovery','+'+fmt(s.squadHp-after)+' '+L('recuperada','restored','恢复')+(d.rescued?' · '+L('Ceniza Sagrada','Sacred Ash','圣灰'):'')));
-    if(d.raw>d.cap)foot.append(node('small','',L('Daño bruto ','Raw damage ','原始伤害 ')+fmt(d.raw)+' → '+fmt(d.applied)));
-    const blaze=s.squadHealing?.blaze||0;if(blaze)foot.append(node('small','loot-recovery',G.TrainerTalents.local(G.TrainerTalents.by('gold_blaze_instinct').name)+L(': +',': +','：战后恢复小队生命 +')+fmt(blaze)));if(d.shieldAbsorbed)foot.append(node('small','squad-shield',L('Escudo absorbió ','Shield absorbed ','护盾抵消 ')+fmt(d.shieldAbsorbed)+' · ◈ '+fmt(d.shieldAfter)));if(s.campHealed)foot.append(node('small','loot-recovery',L('Botiquín: capitán +','Camp Kit: captain +','急救背包：队长 +')+fmt(s.campHealed)+' HP'));e.append(foot);return e;
+    if(s.divineGraceChoice)foot.append(node('small','loot-recovery',L('Gracia Divina activada (+1 ♥)','Divine Grace triggered (+1 ♥)','已触发神眷时刻 (+1 ♥)')));
+    if(s.squadHp>after)foot.append(node('small','loot-recovery','+'+fmt(s.squadHp-after)+' '+L('recuperado','restored','恢复')+(d.rescued?' · '+L('Ceniza Sagrada','Sacred Ash','圣灰'):'')));
+    const blaze=s.squadHealing?.blaze||0;if(blaze)foot.append(node('small','loot-recovery',G.TrainerTalents.local(G.TrainerTalents.by('gold_blaze_instinct').name)+L(': +',': +','：战后恢复心数 +')+fmt(blaze)));if(d.shieldAbsorbed)foot.append(node('small','squad-shield',L('Escudo absorbió ','Shield absorbed ','护盾抵消 ')+fmt(d.shieldAbsorbed)+' · ◈ '+fmt(d.shieldAfter)));if(s.campHealed)foot.append(node('small','loot-recovery',L('Botiquín: capitán +','Camp Kit: captain +','急救背包：队长 +')+fmt(s.campHealed)+' HP'));e.append(foot);return e;
   }
   function xpProgress(card,label,level,current,next,color){const text=node('small','loot-xp-caption',label+' Lv.'+level+' · '+fmt(current)+' / '+(next?fmt(next):'MAX'));const track=node('div','loot-xp-track'),fill=node('span');fill.style.width=(next?Math.min(1,current/next):1)*100+'%';fill.style.background=color;track.append(fill);card.append(text,track);}
   function earnings(s){
@@ -260,7 +262,7 @@ G.ExpeditionLootUI=(()=>{
     const gold=card('gold',L('Oro','Gold','金币'),'coin',report.totalGoldGained||0),formula=node('p','loot-gold-formula');
     const investment=report.investmentReturn||0;
     const hasInterest=!!G.Economy.hasInterest?.(s)||(report.interest||0)>0;
-    const terms=[[L('Salario','Wage','工资'),(report.baseWage||0)],[L('Inversión','Investment','投资'),investment],[L('Interés','Interest','利息'),report.interest||0],[L('Racha','Streak','连胜'),report.streakBonus],[L('Revancha','Comeback','逆境'),report.comebackBounty],[L('Élite','Elite bonus','精英奖励'),report.eliteFlawlessBonus],[L('Monedas','Drops','掉落'),report.inWaveDrops],[L('Rasgos','Traits','特性'),report.traitGold],[L('Capitán','Captain','队长特性'),report.hoennGold]];
+    const terms=[[L('Salario','Wage','工资'),(report.baseWage||0)],[L('Inversión','Investment','投资'),investment],[L('Interés','Interest','利息'),report.interest||0],[L('Racha','Streak','连胜'),report.streakBonus],[L('Revancha','Comeback','逆境'),report.comebackBounty],[L('Élite','Elite bonus','精英奖励'),report.eliteFlawlessBonus],[L('Monedas','Drops','掉落'),report.inWaveDrops],[L('Rasgos','Traits','特性'),report.traitGold],[L('Vínculo especial','Special bond','特殊羁绊'),report.specialBondGold],[L('Capitán','Captain','队长特性'),report.hoennGold]];
     formula.textContent=terms.filter(([,n],i)=>n||i===0||(i===2&&hasInterest)).map(([name,n])=>name+' '+G.Economy.formatGold(n)).join(' + ')+' = '+G.Economy.formatGold(report.totalGoldGained||0)+' G';gold.append(formula);
     if(hasInterest){
       const interestTerms=G.LeaderKalos?.interest(s),divisor=interestTerms?.divisor||G.TrainerTalents?.interestDivisor(s)||G.EconomyConfig.interest.divisor,cap=interestTerms?.cap??G.TrainerTalents?.maxInterest(s)??G.EconomyConfig.interest.maxInterest;

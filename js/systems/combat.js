@@ -161,6 +161,7 @@ G.Combat = (() => {
     cur = step(cur, G.TrainerTalents, 'keep', 'add');
     cur = step(cur, G.LeaderAbilities, 'b1', 'add');
     cur = step(cur, G.UniqueItems, 'b1', 'add');
+    cur = step(cur, G.SpecialBonds, 'b1', 'add');
     return cur;
   }
 
@@ -231,7 +232,7 @@ G.Combat = (() => {
       ? G.Items.cooldownSpeedFactor(pl)
       : (G.Items?.cooldownFactor ? 1 / Math.max(0.05, G.Items.cooldownFactor(pl) || 1) : 1);
 
-    const baseMul = Math.max(0.05, 1 + baseAdd + (G.UniqueItems?.cooldownSpeedBonus?.(pl, m) || 0));
+    const baseMul = Math.max(0.05, 1 + baseAdd + (G.UniqueItems?.cooldownSpeedBonus?.(pl, m) || 0) + (G.SpecialBonds?.cooldownSpeedBonus?.(pl, m) || 0));
     const speed = Math.max(0.05, agilityMul * baseMul * Math.max(0.05, penaltyMul) * Math.max(0.05, otherMul));
     return { agilityMul, baseAdd, baseMul, penaltyMul, otherMul, speed };
   }
@@ -1064,7 +1065,7 @@ G.Combat = (() => {
 
   // Golpe crítico (Mejoras → Golpe Crítico): x1,5 de daño, número naranja y grande.
   const isCrit = (pl,m,e) => {const chance=Math.min(1,(pl.critChance||0)+(G.LeaderAbilities?.crit(pl,m,e)||0)+(G.ExpeditionGrowth?.crit(pl)||0)+(G.SquadTraits?.crit(pl)||0)+(G.TrainerTalents?.crit(pl)||0)+(G.Items?.critBonus(pl)||0)+(G.UniqueItems?.critBonus?.(pl,m,e)||0)+(G.Specialization?.stats(m).crit||0));return !ghost&&chance>0&&Math.random()<chance;};
-  const critMul=(pl,m,e)=>{const n=(G.Abilities.critMultiplier(pl)+(G.LeaderAbilities?.critMultiplier(pl,m,e)||0)+(G.ExpeditionGrowth?.critDamage(pl)||0)+(G.Items?.critDamage(pl)||0)+(G.UniqueItems?.critDamage?.(pl,m,e)||0)+(G.Specialization?.stats(m).critDamage||0)+(e?G.TypeBonds?.critBonus(pl,e)||0:0))*(m?.bondCritFactor||1);return G.LeaderAlola?.finalCrit(pl,n)??n;};
+  const critMul=(pl,m,e)=>{const n=(G.Abilities.critMultiplier(pl)+(G.LeaderAbilities?.critMultiplier(pl,m,e)||0)+(G.ExpeditionGrowth?.critDamage(pl)||0)+(G.Items?.critDamage(pl)||0)+(G.UniqueItems?.critDamage?.(pl,m,e)||0)+(G.SpecialBonds?.critDamageBonus?.(pl,m,e)||0)+(G.Specialization?.stats(m).critDamage||0)+(e?G.TypeBonds?.critBonus(pl,e)||0:0))*(m?.bondCritFactor||1);return G.LeaderAlola?.finalCrit(pl,n)??n;};
   function hit(pl, e, dmg, col, dx, dy, knock, m) {
     const k = typeK(m.type, e, pl,m);
     const crit = m.zCrit ||G.TypeBonds?.forceCrit(pl,e)|| isCrit(pl,m,e);

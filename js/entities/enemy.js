@@ -226,7 +226,7 @@
       if(!this.remote&&attacker&&!attack.typeBondFraction&&!attack.talentPulse&&!settledKalos){
         mergeOut(G.Abilities.outgoingDamage(attacker,attack,bypass));
         mergeOut(G.TrainerTalents?.outgoing(attacker)??1);
-        mergeOut(G.ExpeditionGrowth?.damageFactor(attacker,attack)??1);outBonus+=G.UniqueItems?.outgoingBonus?.(attacker,this,attack)||0;
+        mergeOut(G.ExpeditionGrowth?.damageFactor(attacker,attack)??1);outBonus+=(G.UniqueItems?.outgoingBonus?.(attacker,this,attack)||0)+(G.SpecialBonds?.outgoingBonus?.(attacker,this,attack)||0);
       }
       amount*=Math.max(0,1+outBonus)*outPenalty;
       if (!this.remote && attack.damageClass&&!attack.leaderTrue) {
@@ -272,7 +272,7 @@
       if (attacker) this.lastAttacker = attacker;
       this.lastTypeBondAttack=attack;
       if(bond)G.TypeBonds.afterHit(attacker,this,attack,hpDamage+shieldDamage,bond);
-      if (attacker) {G.Abilities.onHit(attacker, this, attack);G.Items?.onHit(attacker,this,attack);G.UniqueItems?.onHit?.(attacker,this,attack,actualDealt,eff==='crit');G.Specialization?.onHit(attacker,this,attack,hpDamage);}
+      if (attacker) {G.Abilities.onHit(attacker, this, attack);G.Items?.onHit(attacker,this,attack);G.UniqueItems?.onHit?.(attacker,this,attack,actualDealt,eff==='crit');G.SpecialBonds?.onHit?.(attacker,this,attack);G.Specialization?.onHit(attacker,this,attack,hpDamage);}
       G.TrainerTalents?.pulse(attacker,this,attack,actualDealt);G.Judgment.noteDmg(hpDamage, this);
       this.showHurt(hpDamage, color, dirX, dirY, eff, attack);
       if (knock > 0 && !this.boss) {

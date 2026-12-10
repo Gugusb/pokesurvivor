@@ -2,19 +2,19 @@ const test=require('node:test'),assert=require('node:assert/strict'),{once}=requ
 const {G,fresh}=require('../server/domain.cjs'),{createApp}=require('../server/server.cjs');
 const R=G.LeagueRank,opts=id=>({id,clean:true,alive:true}),run=hp=>({day:60,arceus:true,squadHp:hp,leagueTier:1});
 test('exact final squad HP thresholds award 3/2/1 stars without rounding',()=>{
- for(const [hp,n]of [[100,3],[70,3],[69.999,2],[40,2],[39.999,1],[.1,1]]){const s=fresh('Boundary'),r=R.settle(s,run(hp),opts('boundary-'+String(hp).replace('.','_')));assert.equal(r.award,n);assert.equal(R.view(s).points,n);}
+ for(const [hp,n]of [[4,3],[3,3],[2.999,2],[2,2],[1.999,1],[.1,1]]){const s=fresh('Boundary'),r=R.settle(s,run(hp),opts('boundary-'+String(hp).replace('.','_')));assert.equal(r.award,n);assert.equal(R.view(s).points,n);}
 });
 test('only clean living final clears qualify; early exit, captain defeat and squad wipe never remove progress',()=>{
- const s=fresh('Protection');R.settle(s,run(80),opts('qualified-first'));const before=JSON.stringify(s.leagueRank);
- for(const [r,o]of [[{...run(100),day:59},opts('early-exit')],[run(0),opts('squad-wipe')],[run(90),{...opts('captain-death'),alive:false}],[run(100),{...opts('debug-excluded'),clean:false}],[{...run(100),arceus:false},opts('no-completion')]]){assert.equal(R.settle(s,r,o).award,0);assert.equal(JSON.stringify(s.leagueRank),before);}
- assert.equal(R.settle(s,run(80),opts('bad')).reason,'invalid');
+ const s=fresh('Protection');R.settle(s,run(4),opts('qualified-first'));const before=JSON.stringify(s.leagueRank);
+ for(const [r,o]of [[{...run(4),day:59},opts('early-exit')],[run(0),opts('squad-wipe')],[run(3.5),{...opts('captain-death'),alive:false}],[run(4),{...opts('debug-excluded'),clean:false}],[{...run(4),arceus:false},opts('no-completion')]]){assert.equal(R.settle(s,r,o).award,0);assert.equal(JSON.stringify(s.leagueRank),before);}
+ assert.equal(R.settle(s,run(3.5),opts('bad')).reason,'invalid');
 });
 test('three stars promote one tier, overflowing stars carry and R8 graduation cannot skip Champion Road',()=>{
- const s=fresh('Ascent');for(let i=0;i<6;i++)R.settle(s,run(70),opts('regular-clear-'+i));assert.equal(R.view(s).tier,7);R.settle(s,run(50),opts('regular-two-stars'));assert.equal(R.view(s).stars,2);const r=R.settle(s,run(70),opts('regular-graduation'));assert.equal(r.award,3);assert.equal(r.applied,1);assert.equal(R.view(s).tier,8);assert.equal(R.view(s).protocol,0);
- for(let i=0;i<25;i++)R.settle(s,{...run(i%2?99:1),leagueTier:8},opts('protocol-clear-'+i));assert.equal(R.view(s).protocol,20);assert.equal(R.view(s).maxed,true);assert.ok(Object.keys(s.leagueRank.results).length<=41);
+ const s=fresh('Ascent');for(let i=0;i<6;i++)R.settle(s,run(3),opts('regular-clear-'+i));assert.equal(R.view(s).tier,7);R.settle(s,run(2.5),opts('regular-two-stars'));assert.equal(R.view(s).stars,2);const r=R.settle(s,run(3),opts('regular-graduation'));assert.equal(r.award,3);assert.equal(r.applied,1);assert.equal(R.view(s).tier,8);assert.equal(R.view(s).protocol,0);
+ for(let i=0;i<25;i++)R.settle(s,{...run(i%2?4:1),leagueTier:8},opts('protocol-clear-'+i));assert.equal(R.view(s).protocol,20);assert.equal(R.view(s).maxed,true);assert.ok(Object.keys(s.leagueRank.results).length<=41);
 });
 test('run receipts are idempotent and local save merges union independent clears without counting duplicates',()=>{
- const a=fresh('Merge'),b=fresh('Merge');R.settle(a,run(70),opts('same-run-identifier'));R.settle(b,run(70),opts('same-run-identifier'));const before=JSON.stringify(a.leagueRank);assert.equal(R.settle(a,run(70),opts('same-run-identifier')).applied,0);assert.equal(JSON.stringify(a.leagueRank),before);R.settle(b,run(50),opts('different-run-id'));const merged=R.merge(a,b);assert.equal(R.view(merged).points,5);assert.equal(R.view(R.merge(merged,b)).points,5);const normalized=G.DB.normalize(JSON.parse(JSON.stringify(merged)),'Merge');assert.equal(R.view(normalized).points,5);
+ const a=fresh('Merge'),b=fresh('Merge');R.settle(a,run(3),opts('same-run-identifier'));R.settle(b,run(3),opts('same-run-identifier'));const before=JSON.stringify(a.leagueRank);assert.equal(R.settle(a,run(3),opts('same-run-identifier')).applied,0);assert.equal(JSON.stringify(a.leagueRank),before);R.settle(b,run(2.5),opts('different-run-id'));const merged=R.merge(a,b);assert.equal(R.view(merged).points,5);assert.equal(R.view(R.merge(merged,b)).points,5);const normalized=G.DB.normalize(JSON.parse(JSON.stringify(merged)),'Merge');assert.equal(R.view(normalized).points,5);
 });
 test('rank feature tiers filter generated and restored events without introducing lock placeholders',()=>{
  for(const tier of [1,2,3,4]){const r=R.rules(tier);assert.equal(r.types,tier>=2);assert.equal(r.traits,tier>=3);assert.equal(r.training,true);assert.equal(r['pokemon-training'],tier>=3);assert.equal(r.eggs,tier>=4);assert.equal(r.companionChance,tier===1?.6:tier===2?.4:null);const matrix=G.ExpeditionRules.matrix(1,Math.random,tier);for(const row of matrix)for(const c of row)assert.equal(R.allows(c.kind,tier),true);const old={leagueTier:tier,map:[[{kind:'training'},{kind:'pokemon-training'},{kind:'boss'}]]};R.filterMap(old);assert.equal(old.map[0][0].kind,'training');assert.equal(old.map[0][1].kind,tier<3?'rest':'pokemon-training');assert.equal(old.map[0][2].kind,'boss');}
@@ -52,5 +52,5 @@ test('R4+ requires difficulty >= rank tier; clearing above rank tier grants +1 b
  const high5=R.settle(s,run(80),{...opts('diff-r5-n6'),stars:6});assert.equal(high5.reason,'cleared');assert.equal(high5.bonus,1);assert.equal(high5.award,4);assert.equal(R.view(s).points,16);
  const norm=G.DB.normalize(JSON.parse(JSON.stringify(s)),'DiffRules');assert.equal(R.view(norm).points,16);
  // R1 with N3 (tier < diff) -> A (1) + 1 bonus = 2 stars
- const s2=fresh('BonusLow');const lowRankHighDiff=R.settle(s2,run(10),{...opts('diff-r1-n3'),stars:3});assert.equal(lowRankHighDiff.bonus,1);assert.equal(lowRankHighDiff.award,2);
+ const s2=fresh('BonusLow');const lowRankHighDiff=R.settle(s2,run(1.5),{...opts('diff-r1-n3'),stars:3});assert.equal(lowRankHighDiff.bonus,1);assert.equal(lowRankHighDiff.award,2);
 });

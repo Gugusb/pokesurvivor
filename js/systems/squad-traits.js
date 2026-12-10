@@ -62,17 +62,22 @@ G.SquadTraits=(()=>{
   return best;
  }
  function apply(p,d){
-  const n=value(p),near=adjacent(p);if(!(n>0))return;
+  let n=value(p),near=adjacent(p);if(!(n>0))return;
   if(d.effect==='bond_self'||d.effect==='bond_adjacent'){
+   if(d.effect==='bond_adjacent')n=Math.ceil(n*(G.SpecialBonds?.traitBondAdjacentMul?.(p)||1));
    const tags=new Map();for(const q of d.effect==='bond_self'?[p]:near)for(const pair of activeTags(q))tags.set(pair.join(':'),pair);
    for(const [category,id]of tags.values())G.SquadBonds.addLayer(category,id,n);
   }else if(d.effect==='bond_max_type'){
+   n=Math.ceil(n*(G.SpecialBonds?.traitBondMaxTypeMul?.(p)||1));
    const best=topActiveType();if(best)G.SquadBonds.addLayer('types',best,n);
   }else if(d.effect==='heal_captain')heal(run()?.captain,run()?.captain.maxHp*n/100);
   else if(['stat_atk_spa','stat_agi_sta','stat_crit'].includes(d.effect)){
    const keys=d.effect==='stat_atk_spa'?['atk','spa']:d.effect==='stat_agi_sta'?['agility','stamina']:['crit'];
    for(const q of near){q.traitPermanent||={};for(const key of keys)q.traitPermanent[key]=(q.traitPermanent[key]||0)+n/(key==='crit'?100:1);}
-  }else resource(d.effect,n);
+  }else{
+   if(d.effect==='gold')n+=(G.SpecialBonds?.traitGoldBonus?.(p)||0);
+   resource(d.effect,n);
+  }
  }
  function trigger(p,event){if(!team().includes(p))return false;const d=assign(p);if(d?.category!=='conditional'||d.event!==event)return false;apply(p,d);return true;}
  function emit(event){for(const p of [...team()])trigger(p,event);for(const p of G.Squad.roster)sync(p);}

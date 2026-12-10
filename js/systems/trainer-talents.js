@@ -26,7 +26,7 @@ G.TrainerTalents=(()=>{
  const sum=(key,s=run())=>aggregate(s).sums[key]||0;
  const has=(id,s=run())=>aggregate(s).ids.has(id);
  const represented=p=>!!p&&G.Squad?.active&&G.Squad.actors().includes(p);
- const maxHp=(s=run())=>(G.ExpeditionSupplies?.maxHp(s)||G.EconomyConfig.initial.squadHp||100)+sum('maxSquadHpBonus',s);
+ const maxHp=(s=run())=>Math.round(((G.ExpeditionSupplies?.maxHp(s)||G.EconomyConfig.initial.squadHp||4)+sum('maxSquadHpBonus',s))*100)/100;
  function healSquad(n,s=run(),source='talent'){if(!s||!(n>0))return 0;const before=s.squadHp;s.squadHp=Math.min(maxHp(s),Math.round((s.squadHp+n)*1e6)/1e6);const restored=s.squadHp-before;if(restored>0){s.squadHealing||={};s.squadHealing[source]=(s.squadHealing[source]||0)+restored;}return restored;}
  const TIER_RANK={silver:1,great:2,ultra:3,master:4};
  function rollTier(odds,rng=Math.random){let roll=rng()*100,tier='silver';for(const [k,v]of Object.entries(odds)){roll-=v;if(roll<0){tier=k;break;}}return tier;}

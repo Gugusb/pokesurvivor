@@ -751,6 +751,7 @@ G.Game = (() => {
     if (G.Input.tap('escape') || G.Input.tap('keyp')) { togglePause(); return; }
     if (state !== 'playing' || !pl) return;
     if (G.Input.tap('keyv') && !document.activeElement?.closest('input,textarea,select,[contenteditable]')) cycleSpeed();
+    if (G.Input.tap('keyh') && !document.activeElement?.closest('input,textarea,select,[contenteditable]')) G.AutoMode?.toggle?.();
     if ((G.Input.tap('keyz') || G.Input.tap('keyf')) && !document.activeElement?.closest('input, textarea, select, [contenteditable]')) {
       if (G.Input.tap('keyz')&&G.LeaderAbilities?.active())G.LeaderAbilities.activate(pl);else if (G.ZMoves && G.ZMoves.hasStone(pl)) G.ZMoves.arm(pl); else if (G.Input.tap('keyf') && G.Mega) G.Mega.activate(pl);
     }
@@ -943,7 +944,7 @@ G.Game = (() => {
       G.EnemyMgr.update(dt * 0.3, pl);
       G.FX.update(dt);
       G.Camera.follow(pl.x, pl.y, dt);
-      if (deathT > 1.3) { deathT = 0; endRun(true); }
+      if (deathT > 1.3) { deathT = 0; if (!G.Expedition?.active || !G.Expedition.onCaptainDown?.()) endRun(true); }
       return;
     }
     if (G.CaptureUI?.isOpen()) return;

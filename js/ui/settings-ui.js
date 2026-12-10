@@ -8,8 +8,8 @@ G.SettingsUI = (() => {
   G.I18n.addChinese({'Guardar expedición':'远征存档','Velocidad preferida':'偏好游戏速度','Desbloquea velocidades en los paquetes.':'从卡包解锁更多游戏速度。','Unificar ataques enemigos':'统一敌方攻击颜色','Muestra los proyectiles y avisos enemigos en rojo.':'将敌方弹幕和攻击预警统一显示为红色。','Botín de la aventura':'本局战利品','Sin botín adicional':'本局没有额外战利品','Incubación acelerada':'孵蛋加速','Tirar ×100 ·':'抽取 ×100 ·','Speed not unlocked':'尚未解锁此游戏速度'});
   G.I18n.add({'Arrastra para moverte, toca un ataque para cambiarlo y usa el botón superior derecho para pausar. Puedes jugar en vertical u horizontal.':'Drag to move, tap an attack to switch, and use the top-right button to pause. Portrait and landscape are supported.'});
   G.I18n.addChinese({'Arrastra para moverte, toca un ataque para cambiarlo y usa el botón superior derecho para pausar. Puedes jugar en vertical u horizontal.':'拖动屏幕移动，点击技能切换攻击，右上角按钮暂停；支持竖屏与横屏游玩。'});
-  G.I18n.add({'Apuntado manual':'Manual aiming','Controla la dirección con las flechas o la palanca derecha. Al soltar, conserva la última dirección.':'Aim with arrow keys or the right stick. Release to keep your last direction.','apuntar':'aim','Apuntar':'Aim','Izquierda: moverse · derecha: apuntar':'Left: move · right: aim','Arrastra para moverte · habilidades a la derecha':'Drag to move · skills on the right'});
-  G.I18n.addChinese({'Apuntado manual':'手动索敌','Controla la dirección con las flechas o la palanca derecha. Al soltar, conserva la última dirección.':'用方向键或右侧轮盘控制攻击方向，松开后保持最后朝向。','apuntar':'控制攻击方向','Apuntar':'瞄准','Izquierda: moverse · derecha: apuntar':'左侧移动 · 右侧瞄准','Arrastra para moverte · habilidades a la derecha':'拖动移动 · 右侧切换技能'});
+  G.I18n.add({'Apuntado manual':'Manual aiming','Controla la dirección con las flechas o la palanca derecha. Al soltar, conserva la última dirección.':'Aim with arrow keys or the right stick. Release to keep your last direction.','apuntar':'aim','Apuntar':'Aim','Izquierda: moverse · derecha: apuntar':'Left: move · right: aim','Arrastra para moverte · habilidades a la derecha':'Drag to move · skills on the right','Modo automático':'Auto mode','El capitán lanza automáticamente la habilidad seleccionada y esquiva peligros cada segundo. Sigue permitiendo Mega, Z y objetos manuales.':'Captain auto-casts the selected skill and steers to evade hazards every 1s. Mega, Z-Move, active items, and manual movement still work.','alternar modo automático':'toggle auto mode'});
+  G.I18n.addChinese({'Apuntado manual':'手动索敌','Controla la dirección con las flechas o la palanca derecha. Al soltar, conserva la última dirección.':'用方向键或右侧轮盘控制攻击方向，松开后保持最后朝向。','apuntar':'控制攻击方向','Apuntar':'瞄准','Izquierda: moverse · derecha: apuntar':'左侧移动 · 右侧瞄准','Arrastra para moverte · habilidades a la derecha':'拖动移动 · 右侧切换技能','Modo automático':'自动模式','El capitán lanza automáticamente la habilidad seleccionada y esquiva peligros cada segundo. Sigue permitiendo Mega, Z y objetos manuales.':'开启后队长会自动释放选中的技能，并每秒决策一次避伤走位（75%最优/15%保持/10%随机）；仍可手动 Mega、Z 招式与主动道具。','alternar modo automático':'开关自动模式'});
   G.I18n.add({'Todos los huecos pueden actuar a la vez. El seleccionado es principal; los demás usan la mitad de agilidad y aguante.':'All slots can act together. The selected slot is primary; others use half agility and stamina.','Principal':'Primary','Secundario':'Secondary','Agilidad efectiva':'Effective agility','Aguante efectivo':'Effective stamina'});
   G.I18n.addChinese({'Todos los huecos pueden actuar a la vez. El seleccionado es principal; los demás usan la mitad de agilidad y aguante.':'所有技能槽可同时释放。选中槽为主要技能，其余技能按一半敏捷与耐力结算。','Principal':'主','Secundario':'副','Agilidad efectiva':'结算敏捷','Aguante efectivo':'结算耐力'});
   G.I18n.add({
@@ -130,6 +130,7 @@ G.SettingsUI = (() => {
         + section('Velocidad preferida','Desbloquea velocidades en los paquetes.')
         + choice('runSpeed',[[1,'1×'],[1.5,'1.5×'],[2,'2×'],[3,'3×']])
         + toggle('manualAim','Apuntado manual','Controla la dirección con las flechas o la palanca derecha. Al soltar, conserva la última dirección.')
+        + toggle('autoMode','Modo automático','El capitán lanza automáticamente la habilidad seleccionada y esquiva peligros cada segundo. Sigue permitiendo Mega, Z y objetos manuales.')
         + section('En móvil o tablet')
         + `<p class="sub">Arrastra para moverte, toca un ataque para cambiarlo y usa el botón superior derecho para pausar. Puedes jugar en vertical u horizontal.</p>`
         + `<div class="set-row"><div class="grow"><b>Tamaño del joystick</b><small>Cuánto hay que arrastrar el dedo.</small></div></div>`
@@ -140,6 +141,7 @@ G.SettingsUI = (() => {
              ${G.Settings.get('manualAim')?'<div>↑ ↓ ← →</div><span>'+G.T('apuntar')+'</span>':''}
              <div><kbd>1</kbd>–<kbd>4</kbd> o clic en el icono</div><span>elegir ataque</span>
              <div><kbd>0</kbd></div><span>usar objeto activo</span>
+             <div><kbd>H</kbd></div><span>${G.T('alternar modo automático')}</span>
              <div><kbd>Q</kbd> / <kbd>Tab</kbd></div><span>ataque anterior / siguiente</span><div><kbd>E</kbd></div><span>Mochila de combate</span>
              <div><kbd>Esc</kbd> o <kbd>P</kbd></div><span>pausa</span>
              <div><kbd>1</kbd>–<kbd>9</kbd></div><span>elegir carta al subir de nivel</span>

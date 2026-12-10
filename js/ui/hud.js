@@ -437,6 +437,29 @@ G.HUD = (() => {
       }
     }
 
+    // ---------- botón de modo automático ----------
+    if (G.AutoMode) {
+      const autoOn = G.AutoMode.isOn();
+      const autoLbl = G.I18n.lang === 'zh'
+        ? ('自动: ' + (autoOn ? '开' : '关') + (touch ? '' : ' · H'))
+        : ('AUTO: ' + (autoOn ? 'ON' : 'OFF') + (touch ? '' : ' · H'));
+      ctx.font = F(800, compact ? 9 : 11);
+      const aw = Math.ceil(ctx.measureText(autoLbl).width + (compact ? 14 : 18));
+      const ah = compact ? 22 : 26;
+      const ax = touch ? hpBarX + hpBarW + 8 : px;
+      const ay = touch ? py + (compact ? 10 : 12) : h - ah - (compact ? 14 : 18);
+      roundRect(ctx, ax, ay, aw, ah, 8);
+      ctx.fillStyle = autoOn ? 'rgba(22,74,48,.9)' : 'rgba(12,18,34,.78)';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = autoOn ? '#6df2a6' : 'rgba(140,170,210,.45)';
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = autoOn ? '#c8ffe0' : '#c6d6ee';
+      ctx.fillText(autoLbl, ax + aw / 2, ay + (compact ? 14 : 17));
+      G.Touch.addButton(ax, ay, aw, ah, () => G.AutoMode.toggle(), 6);
+    }
+
     // ---------- botón de pausa (táctil) ----------
     if (touch) {
       const sa = G.Touch.safeArea();

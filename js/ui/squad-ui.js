@@ -156,10 +156,33 @@ G.SquadUI=(()=>{
     const finish=node('div','squad-finish');finish.append(button(canEdit()?L('Formación lista','Formation ready','完成编队'):L('Volver al combate','Return to battle','返回战斗'),close,'btn gold'));list.append(finish);
   }
   function renderBonds(){
-    G.SquadBonds?.refresh();bondRevision=G.SquadBonds?.revision??-1;
-    if(!(G.LeagueRank?.allows(bondMode)??true))bondMode='skill';
+    G.SquadBonds?.refresh();G.SpecialBonds?.refresh?.();bondRevision=G.SquadBonds?.revision??-1;
+    if(bondMode!=='special'&&bondMode!=='talents'&&!(G.LeagueRank?.allows(bondMode)??true))bondMode='skill';
     const box=$('squad-bonds'),previous=box.dataset.mode===bondMode?(box.querySelector('.squad-bond-rows')?.scrollTop||0):0;box.dataset.mode=bondMode;box.replaceChildren();box.append(node('h3','',L('Etiquetas del equipo','Squad tags','小队标签')));
-    const tabs=node('div','squad-bond-tabs');for(const [key,name]of [['types',L('Tipo','Type','属性')],['eggs',L('Especie','Species','蛋组')],['skill',L('Oficio','Class','职业')],['talents',L('Potenciales','Talents','潜能')]].filter(([key])=>G.LeagueRank?.allows(key)??true)){const b=button(name,()=>{bondMode=key;renderBonds();},'squad-bond-tab'+(bondMode===key?' on':''));tabs.append(b);}box.append(tabs);if(bondMode==='talents'){box.append(G.TrainerTalentsUI.ownedPanel(G.Expedition.run));return;}
+    const tabs=node('div','squad-bond-tabs');for(const [key,name]of [['types',L('Tipo','Type','属性')],['eggs',L('Especie','Species','蛋组')],['skill',L('Oficio','Class','职业')],['special',L('Especiales','Special','特殊羁绊')],['talents',L('Potenciales','Talents','潜能')]].filter(([key])=>key==='special'||key==='talents'||(G.LeagueRank?.allows(key)??true))){const b=button(name,()=>{bondMode=key;renderBonds();},'squad-bond-tab'+(bondMode===key?' on':''));tabs.append(b);}box.append(tabs);
+    if(bondMode==='talents'){box.append(G.TrainerTalentsUI.ownedPanel(G.Expedition.run));return;}
+    if(bondMode==='special'){
+      const gens=G.Expedition.run?.gens||[];
+      const pool=G.SpecialBonds?.forGen?.(gens)||[];
+      const rows=node('div','squad-bond-rows');
+      const items=pool.map(b=>G.SpecialBonds.statusFor(b)).sort((a,b)=>Number(b.active)-Number(a.active)||b.count-a.count||a.need-b.need);
+      for(const st of items){
+        const b=st.bond,title=b.name[G.I18n.lang]||b.name.en||b.id,desc=b.desc[G.I18n.lang]||b.desc.en||'';
+        const row=node('div','squad-bond-row squad-special-row'+(st.active?' active':''));row.dataset.specialBond=b.id;
+        row.append(node('b','',title),node('span','',st.count+' / '+st.need));
+        const memRow=node('div','squad-special-members');
+        for(const r of b.families){
+          const has=st.present.includes(r),mon=G.DEX_BY?.[r];
+          const chip=node('span','squad-special-member'+(has?' owned':''),(has?'✓ ':'')+T(mon?.name||String(r)));
+          memRow.append(chip);
+        }
+        row.append(memRow,node('p','squad-bond-effect',desc));
+        rows.append(row);
+      }
+      box.append(rows,node('p','note',L('Se activa al desplegar todas las familias del vínculo (misma generación).','Activates once all listed families are deployed together.','需同世代上阵全部指定家族后生效，不设层数与二级。')));
+      rows.scrollTop=previous;
+      return;
+    }
     G.SquadBonds?.refresh();const labels=new Map();
     for(const p of G.Squad.actors()){const t=G.Squad.tags(p),values=bondMode==='types'?t.types.map(id=>[id,T(G.U.TYPE_NAME[id])]):bondMode==='eggs'?t.eggs.map(id=>[id,G.ExpeditionTerms.egg(id)]):p.moves.map(m=>[G.SquadBonds.group(m.kind),G.Expedition.skillLabel(m.kind)]);for(const [id,name]of values)labels.set(id,name);}
 

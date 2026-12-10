@@ -34,6 +34,13 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.136 — 2026-12-10
+
+- **72 项同世代家族特殊羁绊**：新增 `js/data/special-bonds.js` 与 `js/systems/special-bonds.js`，覆盖 Gen 1–9 共 72 项家族特殊羁绊（每世代 8 项，每项由 2–4 个同世代家族组成）。不设层数与二级羁绊，上阵凑齐全部指定家族后生效；按 `AGENTS.md` 固化乘区接入 `player.js`、`combat.js`、`enemy.js`、`actor-status.js`、`squad-traits.js` 与 `economy.js`，并在小队面板新增「特殊羁绊」标签页（`squad-ui.js`）与商店提示徽章（`expedition.js`）。
+- **训练家 4 心生命体系、出征失败与神眷时刻**：将 `config/economy_config.json` `initial.squadHp` 从 100 调整为 4 颗心，同步重构 `expedition-cards.js`、`expedition-supplies.js`、`trainer_talents.json` / `trainer-talents.js`、`league-rank.js`、`leader-unova.js`、`expedition-loot-ui.js` 与 `developer.js` 的生命/护盾/恢复/结算阈值。单场未能清理全部敌人（`!cleared`）或队长倒下记为「出征失败」并扣除 1 颗心（保留正常局内收益结算）。当训练家心数首次归零（在「圣灰奇迹」之后）触发每局仅一次的「神眷时刻」（`js/systems/divine-grace.js`）：恢复 1 颗心并弹出三选一「神眷潜能」（改头换面：全部持有伙伴变为受品质上限约束的 +1 星随机宝可梦；重振旗鼓：5 个带阵容偏好的合法特殊道具 +30 金币 +10 训练家经验；强劲增援：随机 3★ 神兽宝可梦，满额时支持待领取横幅）。
+- **队长自动模式**：新增 `js/systems/auto-mode.js`，接入 `settings.js`、`move-control.js`、`player.js`、`hud.js`、`settings-ui.js` 与 `game.js`。开启后（快捷键 `H`、HUD 按钮或设置开关）队长自动释放当前选中槽位技能，并每 1.0 秒进行一次移动方向决策（75% 最优避伤、15% 保持原向、10% 随机方向），手动移动、Mega、Z 招式、队长主动与主动道具均保留手动操作。
+- **构建与验证**：`node --test tools/test_special_bonds.cjs tools/test_hearts_divine_grace.cjs tools/test_auto_mode.cjs`（9/9 通过），回归测试 `test_economy.cjs`、`test_expedition_supplies.cjs`、`test_battle_presentation.cjs`、`test_levelup.cjs`、`test_pool_and_shop.cjs`、`test_run_luck_and_shop.cjs`、`test_server.cjs`、`test_damage_buckets.cjs`（合计 85/85 通过，其中 `test_league_rank.cjs` 与 `test_trainer_talents.cjs` 已同步 4 心数值，两处更早版本遗留的旧版 v4 金币特质/旧减伤公式断言除外）。`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 构建生成通过；无头 Edge Playwright 对打包产物 `/` 与源码 `/dev.html` 实机验证 72 项羁绊、特殊羁绊页签、4 心 HUD、商店、自动模式走位与神眷时刻弹窗通过，页面错误为 0。
+
 ### v0.51.3 — 2026-11-30
 
 - **资源归档与双向索引**：新增 `tools/organize_icon_resources.cjs`，读取确认后的合组选择并整理到 `new_texture/selected/`。146 个已确认条目与 33 个原生图标条目合计 179 项，对应 153 份资源（120 PNG、33 SVG）；按 RGBA 去重，保存资源→条目、条目→资源、含义、源码绑定、文件/像素哈希与像素绘制定义。

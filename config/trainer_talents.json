@@ -172,23 +172,23 @@
         "es": "Field Medic Kit"
       },
       "desc": {
-        "zh": "立即恢复 20 点小队生命，并提升 10 点小队生命上限。",
-        "en": "Raise maximum squad HP by 10 and restore 20 squad HP.",
-        "es": "Aumenta la vida máxima del equipo en 10 y recupera 20 de vida de equipo."
+        "zh": "立即恢复 1 颗心，并提升 1 颗心上限。",
+        "en": "Raise maximum trainer hearts by 1 and restore 1 heart.",
+        "es": "Aumenta el límite de corazones en 1 y recupera 1 corazón."
       },
       "effects": {
-        "healSquadHp": 20,
-        "maxSquadHpBonus": 10
+        "healSquadHp": 1,
+        "maxSquadHpBonus": 1
       },
       "enhanced": {
         "effects": {
-          "healSquadHp": 40,
-          "maxSquadHpBonus": 20
+          "healSquadHp": 2,
+          "maxSquadHpBonus": 2
         },
         "desc": {
-          "zh": "小队生命上限+20，立即恢复40点。",
-          "en": "Squad maximum HP +20; restore 40 HP immediately.",
-          "es": "PS máximos del equipo +20; recupera 40 PS."
+          "zh": "心上限+2，立即恢复2颗心。",
+          "en": "Max trainer hearts +2; restore 2 hearts immediately.",
+          "es": "Corazones máximos +2; recupera 2 corazones."
         }
       }
     },
@@ -998,16 +998,16 @@
         "es": "Pinch Instinct"
       },
       "desc": {
-        "zh": "小队生命低于50%时，全队攻速+30%，暴击率+30个百分点；战后小队生命低于30%时恢复5点。",
-        "en": "Below 50% squad HP: cast rate +30%, crit chance +30 percentage points. After battle, restore 5 squad HP if below 30%.",
-        "es": "Con menos del 50% de PS: frecuencia de ataques +30%, crítico +30 puntos. Tras el combate, recupera 5 PS del equipo si está por debajo del 30%."
+        "zh": "训练家心数低于50%时，全队攻速+30%，暴击率+30个百分点；战后心数低于30%时恢复0.25颗心。",
+        "en": "Below 50% hearts: cast rate +30%, crit chance +30 percentage points. After battle, restore 0.25 heart if below 30%.",
+        "es": "Con menos del 50% de corazones: frecuencia +30%, crítico +30 puntos. Tras el combate, recupera 0,25 corazones si está bajo el 30%."
       },
       "effects": {
         "lowHpThreshold": 0.5,
         "atkSpdPct": 0.3,
         "critPct": 0.3,
         "battleHealThreshold": 0.3,
-        "battleEndHealSquadHp": 5
+        "battleEndHealSquadHp": 0.25
       },
       "enhanced": {
         "effects": {
@@ -1015,12 +1015,12 @@
           "atkSpdPct": 0.6,
           "critPct": 0.6,
           "battleHealThreshold": 0.3,
-          "battleEndHealSquadHp": 10
+          "battleEndHealSquadHp": 0.5
         },
         "desc": {
-          "zh": "小队生命低于50%时，全队攻速+60%，暴击率+60个百分点；战后小队生命低于30%时恢复10点。",
-          "en": "Below 50% squad HP: cast rate +60%, crit chance +60 percentage points. After battle, restore 10 squad HP if below 30%.",
-          "es": "Con menos del 50% de PS: frecuencia de ataques +60%, crítico +60 puntos. Tras el combate, recupera 10 PS del equipo si está por debajo del 30%."
+          "zh": "训练家心数低于50%时，全队攻速+60%，暴击率+60个百分点；战后心数低于30%时恢复0.5颗心。",
+          "en": "Below 50% hearts: cast rate +60%, crit chance +60 percentage points. After battle, restore 0.5 heart if below 30%.",
+          "es": "Con menos del 50% de corazones: frecuencia +60%, crítico +60 puntos. Tras el combate, recupera 0,5 corazones si está bajo el 30%."
         }
       }
     },
@@ -1988,28 +1988,28 @@
         "es": "Sacred Ash"
       },
       "desc": {
-        "zh": "致命保护：当小队生命或队长生命归零时，免死并爆发全场净化闪光消灭所有非BOSS敌人，恢复 40 小队生命（整局限 1 次）。",
-        "en": "Once per expedition: survive lethal captain or squad damage, restore 40 squad HP and clear non-Boss foes.",
-        "es": "Una vez por expedición: evita una derrota mortal del capitán o del equipo, recupera 40 de vida de equipo y elimina enemigos que no sean jefes."
+        "zh": "致命保护：当训练家心数或队长生命归零时，免死并爆发全场净化闪光消灭所有非BOSS敌人，恢复 2 颗心（整局限 1 次）。",
+        "en": "Once per expedition: survive lethal captain or heart loss, restore 2 trainer hearts and clear non-Boss foes.",
+        "es": "Una vez por expedición: evita una derrota mortal, recupera 2 corazones y elimina enemigos que no sean jefes."
       },
       "effects": {
-        "cheatDeathSquadHp": 40,
+        "cheatDeathSquadHp": 2,
         "wipeMinions": true,
         "charges": 1
       },
       "unique": true,
       "enhanced": {
         "effects": {
-          "cheatDeathSquadHp": 80,
+          "cheatDeathSquadHp": 4,
           "wipeMinions": true,
           "charges": 1,
           "captainRevivePct": 0.8,
           "rescueInvuln": 4
         },
         "desc": {
-          "zh": "本局首次致命伤时，小队恢复80生命，队长恢复80%生命并无敌4秒，清除非BOSS敌人。",
-          "en": "Once per run on lethal damage: restore 80 squad HP, revive captain at 80% HP with 4s invulnerability, remove non-Boss foes.",
-          "es": "Una vez por expedición ante daño letal: cura 80 PS de equipo, revive al capitán al 80% con 4 s de invulnerabilidad y elimina enemigos no jefes."
+          "zh": "本局首次致命伤时，恢复 4 颗心，队长恢复80%生命并无敌4秒，清除非BOSS敌人。",
+          "en": "Once per run on lethal damage: restore 4 hearts, revive captain at 80% HP with 4s invulnerability, remove non-Boss foes.",
+          "es": "Una vez por expedición ante daño letal: cura 4 corazones, revive al capitán al 80% con 4 s de invulnerabilidad y elimina enemigos no jefes."
         }
       }
     },

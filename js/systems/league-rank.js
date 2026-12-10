@@ -31,8 +31,8 @@ G.LeagueRank=(()=>{
     const diff=Number.isInteger(options.stars)?options.stars:Number.isInteger(run?.stars)?run.stars:before.tier;
     const lowDiff=before.tier>=4&&diff<before.tier;
     const reason=!options.clean?'excluded':options.alive!==true||!(hp>0)?'defeat':!run?.arceus||run.day<60?'incomplete':hp>10000||protocolRun&&before.tier<8?'invalid':before.maxed?'maxed':duplicate?'duplicate':lowDiff?'difficulty':'cleared';
-    const grade=hp>=70?'SSS':hp>=40?'S':'A',kind=protocolRun?'protocol':'stars';
-    const baseAward=reason==='cleared'?(kind==='protocol'?1:hp>=70?3:hp>=40?2:1):0;
+    const grade=hp>=3?'SSS':hp>=2?'S':'A',kind=protocolRun?'protocol':'stars';
+    const baseAward=reason==='cleared'?(kind==='protocol'?1:hp>=3?3:hp>=2?2:1):0;
     const bonus=reason==='cleared'&&kind==='stars'&&before.tier<diff?1:0,award=baseAward+bonus;
     const points=Math.min(21,before.points+(kind==='stars'?award:0)),protocol=kind==='protocol'?Math.min(20,before.protocol+award):before.protocol;
     const after={...before,points,tier:Math.min(8,1+Math.floor(points/3)),protocol};after.stars=after.tier===8?3:points%3;after.name=local(TIERS[after.tier-1].name);after.color=protocol?'#ff007f':TIERS[after.tier-1].color;after.maxed=protocol===20;
