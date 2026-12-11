@@ -61,7 +61,7 @@ G.DivineGrace = (() => {
       run.captain.hp = Math.max(1, run.captain.maxHp * 0.5);
     }
     G.Audio?.sfx?.('legend');
-    G.UI?.toast?.(L('神眷时刻降临！恢复 1 颗心', 'Divine Grace activated! Restored 1 heart', '¡Gracia Divina! +1 corazón recuperado'), 3500);
+    G.UI?.toast?.(L('神眷时刻降临！恢复 1 点训练家生命', 'Divine Grace activated! Restored 1 Trainer HP', '¡Gracia Divina! +1 PS de entrenador'), 3500);
     return true;
   }
 
@@ -206,8 +206,8 @@ G.DivineGrace = (() => {
     head.className = 'talent-hero divine-grace-hero';
     head.innerHTML =
       `<small class="talent-eyebrow">${L('神眷时刻 · 绝境逢生', 'DIVINE GRACE · SECOND CHANCE', 'GRACIA DIVINA · SEGUNDA OPORTUNIDAD')}</small>` +
-      `<h2>${L('命运垂青 · 恢复 1 颗心', 'Restored 1 Trainer Heart', '神眷降临 · 已恢复 1 颗心')}</h2>` +
-      `<p>${L('全部心数耗尽时每局可触发一次神眷时刻，请从三项神眷潜能中选择一项助你绝境翻盘', 'Once per expedition when all hearts fall to zero, claim one Divine Grace potential to turn the tide.', '当所有心数归零时触发（每局限 1 次），请选择一项神眷潜能继续远征：')}</p>`;
+      `<h2>${L('命运垂青 · 恢复 1 点训练家生命', 'Restored 1 Trainer HP', 'Gracia Divina · +1 PS de entrenador')}</h2>` +
+      `<p>${L('全部训练家生命耗尽时每局可触发一次神眷时刻，请从三项神眷潜能中选择一项助你绝境翻盘', 'Once per expedition when Trainer HP falls to zero, claim one Divine Grace potential to turn the tide.', 'Una vez por expedición al caer a 0 PS de entrenador, elige un potencial de Gracia Divina para cambiar las tornas.')}</p>`;
 
     const grid = document.createElement('div');
     grid.className = 'talent-grid divine-grace-grid';

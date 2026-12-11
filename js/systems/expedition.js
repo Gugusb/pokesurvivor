@@ -39,7 +39,7 @@ G.Expedition = (() => {
     }
     const maxH=G.TrainerTalents?.maxHp(run)||G.EconomyConfig.initial.squadHp||4,fmtH=n=>Number(Math.max(0,n||0).toFixed(2));
     const pips=Array.from({length:Math.max(1,Math.ceil(maxH))},(_,i)=>i+1<=run.squadHp+1e-6?'♥':i+0.5<=run.squadHp+1e-6?'❥':'♡').join('');
-    const hp=node('div','expedition-squad-hp');hp.dataset.squadHp=run.squadHp;hp.textContent=L('Corazones','Hearts','训练家心数')+' '+pips+' ('+fmtH(run.squadHp)+' / '+fmtH(maxH)+')';if(run.squadShield>0)hp.append(node('span','squad-shield',' ◈ '+fmtH(run.squadShield)));panel.append(hp);if(run.phase!=='combat'){const capHp=node('div','expedition-captain-hp'),track=node('span'),fill=node('i');fill.style.width=Math.max(0,p.hp/p.maxHp)*100+'%';track.append(fill);capHp.append(node('b','',L('Capitán','Captain','队长生命')+' '+Math.ceil(p.hp)+' / '+Math.ceil(p.maxHp)),track);panel.append(capHp);}if(G.TrainerTalentsUI)panel.append(G.TrainerTalentsUI.hud(run));return panel;
+    const hp=node('div','expedition-squad-hp');hp.dataset.squadHp=run.squadHp;hp.textContent=L('Vida ent.','Trainer HP','训练家生命')+' '+pips+' ('+fmtH(run.squadHp)+' / '+fmtH(maxH)+')';if(run.squadShield>0)hp.append(node('span','squad-shield',' ◈ '+fmtH(run.squadShield)));panel.append(hp);if(run.phase!=='combat'){const capHp=node('div','expedition-captain-hp'),track=node('span'),fill=node('i');fill.style.width=Math.max(0,p.hp/p.maxHp)*100+'%';track.append(fill);capHp.append(node('b','',L('Capitán','Captain','队长生命')+' '+Math.ceil(p.hp)+' / '+Math.ceil(p.maxHp)),track);panel.append(capHp);}if(G.TrainerTalentsUI)panel.append(G.TrainerTalentsUI.hud(run));return panel;
   }
   function button(text,fn,cls='btn'){const b=node('button',cls,text);b.type='button';b.onclick=fn;return b;}
   function portrait(p,size=72){return G.UI.spriteCanvas(p.spriteDex||p.dex,size,size,{scale:2,shiny:!!p.shiny,hero:true,lively:true});}
@@ -445,7 +445,7 @@ G.Expedition = (() => {
     const wallet=node('section','route-wallet'),walletTitle=node('span','',L('Oro disponible','Available gold','可用金币'));wallet.append(G.ExpeditionEventUI.icon('coin',30),walletTitle,node('b','journey-gold',G.Economy.formatGold(run.gold)),node('small','','G'));left.append(wallet,squadShortcut(),box.querySelector('.expedition-progress'),xpJarPanel());
     const info=node('section','route-overview'),day=node('div','route-day-number');day.append(node('small','',L('Día','Day','远征天数')),node('b','',String(run.day)),node('span','',L('Ciclo ','Cycle ','第 ')+run.cycle+(G.I18n.lang==='zh'?' 周期':'')));info.append(day,node('div','route-boss-countdown',L('BOSS en ','BOSS in ','距BOSS ')+(G.EconomyConfig.cycleLengthDays-run.row)+L(' días',' days',' 天')),node('small','route-generations',run.gens.map(g=>T(genNames[g-1])).join(' · ')));const scout=G.ExpeditionSupplies?.scoutPanel(run);if(scout)info.append(scout);right.append(info);
     const report=node('section','route-recent');report.append(node('h3','',L('Último combate','Last battle','上场战况')));
-    if(run.battlesCompleted){report.append(node('b',run.battleCleared?'route-clear':'route-hp-loss',run.battleCleared?L('Todos derrotados','All enemies defeated','全歼敌人'):L('Expedición fallida','Expedition failed','出征失败')));const stats=node('div','route-battle-stats');stats.append(node('span','',L('Bajas ','Defeated ','击败 ')+(run.kills||0)),node('span','',Math.ceil(run.elapsed||0)+'s'),node('span',(run.squadDamage?.applied||0)?'route-hp-loss':'',L('Corazones perdidos ','Hearts lost ','失心 ')+Number((run.squadDamage?.applied||0).toFixed(2))));report.append(stats);}else report.append(node('p','route-empty',L('La aventura acaba de empezar.','Your adventure has just begun.','旅途刚刚开始，伙伴们准备就绪。')));
+    if(run.battlesCompleted){report.append(node('b',run.battleCleared?'route-clear':'route-hp-loss',run.battleCleared?L('Todos derrotados','All enemies defeated','全歼敌人'):L('Expedición fallida','Expedition failed','出征失败')));const stats=node('div','route-battle-stats');stats.append(node('span','',L('Bajas ','Defeated ','击败 ')+(run.kills||0)),node('span','',Math.ceil(run.elapsed||0)+'s'),node('span',(run.squadDamage?.applied||0)?'route-hp-loss':'',L('Vida ent. perdida ','Trainer HP lost ','损失生命 ')+Number((run.squadDamage?.applied||0).toFixed(2))));report.append(stats);}else report.append(node('p','route-empty',L('La aventura acaba de empezar.','Your adventure has just begun.','旅途刚刚开始，伙伴们准备就绪。')));
     if(note)report.append(node('p','journey-notice',note));
     const divineBanner=G.DivineGrace?.pendingBanner?.(run,renderRoute);if(divineBanner)report.append(divineBanner);
     right.append(report);
@@ -825,7 +825,6 @@ G.Expedition = (() => {
     G.LeaderAbilities?.finishBattle();G.ExpeditionGrowth?.endBattle();
     const damage=precomputedDamage||(run.kind==='rift'&&!cleared?{normal:0,elite:0,boss:0,raw:0,cap:0,applied:0}:R.squadDamage([...G.EnemyMgr.all(),...(run.pendingSpawns||[]).map(w=>w.enemy)],R.cycleOf(run.day),!!cleared));
     G.ExpeditionSupplies?.absorb(run,damage);damage.before=run.squadHp;run.squadHp=Math.max(0,Math.round((run.squadHp-damage.applied)*100)/100);damage.after=run.squadHp;run.squadDamage=damage;
-    if(run.squadHp<=0&&G.TrainerTalents?.rescue(run)){damage.after=run.squadHp;damage.rescued=true;}
     if(run.squadHp<=0&&G.DivineGrace?.trigger?.(run)){damage.after=run.squadHp;damage.divineGrace=true;}
     if(run.squadHp<=0){G.ExpeditionRecorder?.finish('defeat');run.phase='squad-defeat';run.pendingSpawns=[];G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Game.expeditionDefeat();return;}
     if(run.captain?.dead){run.captain.dead=false;run.captain.hp=Math.max(1,run.captain.maxHp*0.5);}
@@ -837,7 +836,7 @@ G.Expedition = (() => {
     G.SquadTraits?.finishBattle(cleared);if(isArceusBoss){run.arceus=true;if(run.day===G.EconomyConfig.cycleLengthDays*G.EconomyConfig.clearCycleThreshold)run.cashout=true;run.arceusDefeats=(run.arceusDefeats||0)+1;run.arceusSquadSlots=(run.arceusSquadSlots||0)+1;G.Squad.syncTrainer();run.loot.arceusSlot=(run.loot.arceusSlot||0)+1;}run.phase='battle-result';run.pendingSpawns=[];
     G.EnemyMgr.update(0,G.Squad.actors());
     bankGroundXp();G.TrainerTalents?.battleEnd(run);G.ExpeditionSupplies?.battleEnd(run,cleared);
-    note=(cleared?L('¡Todos derrotados!','All foes defeated!','全歼奖励！'):L('Expedición fallida (−1 corazón)','Expedition failed (-1 heart)','出征失败（未能清理全部敌人，失去 1 颗心）'))+(isArceusBoss?L(' ¡Arceus derrotado: +1 plaza de equipo!',' Arceus defeated: +1 squad slot!',' 击败阿尔宙斯：额外获得 +1 队伍位置！'):'');
+    note=(cleared?L('¡Todos derrotados!','All foes defeated!','全歼奖励！'):L('Expedición fallida (−1 PS ent.)','Expedition failed (-1 Trainer HP)','出征失败（未能清理全部敌人，失去 1 点训练家生命）'))+(isArceusBoss?L(' ¡Arceus derrotado: +1 plaza de equipo!',' Arceus defeated: +1 squad slot!',' 击败阿尔宙斯：额外获得 +1 队伍位置！'):'');
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();
     if(G.Sprites?.sheetCount>140)G.Sprites.trim([run.captain.spriteDex||run.captain.dex,...(G.Squad?.roster||[]).map(p=>p.spriteDex||p.dex)],90);
     const rewards=G.EconomyConfig.compatibility,itemCount=run.kind==='elite'?rewards.eliteVictoryItems+(G.LeaderAbilities?.extraEliteItems()||0):cleared&&run.kind==='battle'?rewards.normalClearItems:0;
@@ -855,7 +854,7 @@ G.Expedition = (() => {
     const strip=node('div','expedition-battle-result-strip');
     strip.append(node('small','',L('Día ','Day ','第')+run.day+(G.I18n.lang==='zh'?'天':'')+' · '+L('Combate terminado','Battle complete','战斗结束')),
       node('strong','expedition-battle-result-title',cleared?L('¡Todos los enemigos derrotados!','ALL ENEMIES DEFEATED','全灭敌人'):L('EXPEDICIÓN FALLIDA','EXPEDITION FAILED','出征失败')),
-      node('span','',cleared?L('Preparando el botín','Preparing battle loot','准备结算战利品'):L('No limpiaste a todos · −1 corazón','Failed to clear all foes · -1 heart','未能清理所有敌人 · 失去 1 颗心')));
+      node('span','',cleared?L('Preparando el botín','Preparing battle loot','准备结算战利品'):L('No limpiaste a todos · −1 PS ent.','Failed to clear all foes · -1 Trainer HP','未能清理所有敌人 · 失去 1 点训练家生命')));
     banner.append(strip);document.body.append(banner);
     battleResult={run,element:banner,until:performance.now()+BATTLE_RESULT_MS};
   }

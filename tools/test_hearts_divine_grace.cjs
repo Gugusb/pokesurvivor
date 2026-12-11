@@ -193,3 +193,35 @@ test('Divine Grace Potential 3 (强劲增援) grants 3-star legendary immediatel
   assert.equal(g.Squad.roster.at(-1).rank, 3);
   assert.equal(g.DEX_BY[g.Squad.roster.at(-1).dex].leg, true);
 });
+
+test('Sacred Ash triggers on captain death (full HP, clears non-Bosses, continues fight) and never restores trainer HP', () => {
+  const s = setup();
+  const { g, cap, E } = s;
+  const r = E.run;
+  const T = g.TrainerTalents;
+  const serial = ++r.talentSequence;
+  r.pendingTalentPicks = [{ targetLevel: 2, tier: 'master', serial, offers: ['master_sacred_ash'], seen: ['master_sacred_ash'] }];
+  assert.ok(T.choose(r, serial, 'master_sacred_ash'));
+
+  r.map[1][3].kind = 'battle';
+  E.choose(1, 3);
+  r.phase = 'combat';
+  r.squadHp = 1;
+  const minion = s.enemy(); minion.boss = false; minion.dead = false;
+  const boss = s.enemy(); boss.boss = true; boss.dead = false;
+
+  cap.hp = 0;
+  assert.equal(T.rescueCaptain(cap), true);
+  assert.equal(cap.hp, cap.maxHp);
+  assert.equal(cap.dead, false);
+  assert.equal(minion.dead, true);
+  assert.equal(boss.dead, false);
+  assert.equal(r.squadHp, 1, 'Sacred Ash never changes trainer HP');
+  assert.equal(E.phase, 'combat', 'battle continues');
+
+  // When trainer HP falls to 0 after battle, Sacred Ash does NOT prevent Divine Grace / defeat
+  r.captain.dead = true; r.captain.hp = 0;
+  assert.equal(E.onCaptainDown(), true);
+  assert.equal(r.divineGraceUsed, true);
+  assert.equal(r.squadHp, 1);
+});

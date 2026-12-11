@@ -212,7 +212,7 @@ G.Game = (() => {
   function expeditionResume(){if(!pl)return;state='playing';if(!G.Coop.active||G.Coop.isHost){const want=G.Settings.get('runSpeed');runSpeed=G.CardPacks?.speedAllowed(G.DB.save,want)?want:1;}}
   function expeditionGainXp(amount){if(!pl||pl.dead||!G.Expedition?.active||!Number.isFinite(amount)||amount<=0)return false;pendingLevels+=pl.gainXp(amount);return true;}
   function expeditionEnd(){endRun(false);}
-  function expeditionDefeat(){if(!pl||!G.Expedition.active)return;pl.hp=0;pl.dead=true;G.UI.toast(G.I18n.lang==='zh'?'小队生命耗尽，远征结束':G.I18n.lang==='en'?'Squad HP exhausted. Expedition ended.':'Vida del equipo agotada. Fin de expedición.',4000);endRun(true);}
+  function expeditionDefeat(){if(!pl||!G.Expedition.active)return;pl.hp=0;pl.dead=true;G.UI.toast(G.I18n.lang==='zh'?'训练家生命耗尽，远征结束':G.I18n.lang==='en'?'Trainer HP exhausted. Expedition ended.':'PS de entrenador agotados. Fin de expedición.',4000);endRun(true);}
   function expeditionVictory(){
     if(!pl||!challenge)return;
     challenge.expedition=G.Expedition.summary();challenge.survived=true;

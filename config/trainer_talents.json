@@ -164,7 +164,7 @@
     },
     {
       "id": "silver_potion_kit",
-      "tier": "silver",
+      "tier": "ultra",
       "category": "COMBAT",
       "name": {
         "zh": "应急伤药箱",
@@ -172,24 +172,13 @@
         "es": "Field Medic Kit"
       },
       "desc": {
-        "zh": "立即恢复 1 颗心，并提升 1 颗心上限。",
-        "en": "Raise maximum trainer hearts by 1 and restore 1 heart.",
-        "es": "Aumenta el límite de corazones en 1 y recupera 1 corazón."
+        "zh": "立即恢复 1 点训练家生命，并提升 1 点训练家生命上限。",
+        "en": "Restore 1 Trainer HP immediately and raise maximum Trainer HP by 1.",
+        "es": "Recupera 1 PS de entrenador al instante y aumenta el máximo en 1."
       },
       "effects": {
         "healSquadHp": 1,
         "maxSquadHpBonus": 1
-      },
-      "enhanced": {
-        "effects": {
-          "healSquadHp": 2,
-          "maxSquadHpBonus": 2
-        },
-        "desc": {
-          "zh": "心上限+2，立即恢复2颗心。",
-          "en": "Max trainer hearts +2; restore 2 hearts immediately.",
-          "es": "Corazones máximos +2; recupera 2 corazones."
-        }
       }
     },
     {
@@ -990,6 +979,7 @@
     },
     {
       "id": "gold_blaze_instinct",
+      "enabled": false,
       "tier": "great",
       "category": "COMBAT",
       "name": {
@@ -1988,28 +1978,28 @@
         "es": "Sacred Ash"
       },
       "desc": {
-        "zh": "致命保护：当训练家心数或队长生命归零时，免死并爆发全场净化闪光消灭所有非BOSS敌人，恢复 2 颗心（整局限 1 次）。",
-        "en": "Once per expedition: survive lethal captain or heart loss, restore 2 trainer hearts and clear non-Boss foes.",
-        "es": "Una vez por expedición: evita una derrota mortal, recupera 2 corazones y elimina enemigos que no sean jefes."
+        "zh": "队长阵亡时，清除所有非 BOSS 敌人并恢复全部生命值继续战斗（整局限 1 次）。",
+        "en": "Once per expedition: when the captain falls, clear all non-Boss foes, restore full captain HP and keep fighting.",
+        "es": "Una vez por expedición: al caer el capitán, elimina a los enemigos no jefes, recupera todos sus PS y sigue combatiendo."
       },
       "effects": {
-        "cheatDeathSquadHp": 2,
         "wipeMinions": true,
-        "charges": 1
+        "charges": 1,
+        "captainRevivePct": 1,
+        "rescueInvuln": 2
       },
       "unique": true,
       "enhanced": {
         "effects": {
-          "cheatDeathSquadHp": 4,
           "wipeMinions": true,
           "charges": 1,
-          "captainRevivePct": 0.8,
-          "rescueInvuln": 4
+          "captainRevivePct": 1,
+          "rescueInvuln": 5
         },
         "desc": {
-          "zh": "本局首次致命伤时，恢复 4 颗心，队长恢复80%生命并无敌4秒，清除非BOSS敌人。",
-          "en": "Once per run on lethal damage: restore 4 hearts, revive captain at 80% HP with 4s invulnerability, remove non-Boss foes.",
-          "es": "Una vez por expedición ante daño letal: cura 4 corazones, revive al capitán al 80% con 4 s de invulnerabilidad y elimina enemigos no jefes."
+          "zh": "队长阵亡时，清除所有非 BOSS 敌人，恢复全部生命值并无敌 5 秒继续战斗（整局限 1 次）。",
+          "en": "Once per expedition: when the captain falls, clear all non-Boss foes, restore full captain HP with 5s invulnerability and keep fighting.",
+          "es": "Una vez por expedición: al caer el capitán, elimina enemigos no jefes, recupera todos sus PS con 5 s de invulnerabilidad y sigue combatiendo."
         }
       }
     },

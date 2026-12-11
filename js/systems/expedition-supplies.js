@@ -12,7 +12,7 @@ G.ExpeditionSupplies=(()=>{
   const extraction=s=>1+.05*(perks(s).jarExtraction||0);
   function deposit(s,n){if(!s||!(n>0))return 0;const before=Math.max(0,Math.min(jarMax(s),s.xpJar||0)),added=Math.min(n,jarMax(s)-before);s.xpJar=before+added;return added;}
   function begin(s){
-    s.permanentPerks=snapshot(G.DB.save);s.gold+=s.permanentPerks.startGold;s.squadHp=maxHp(s);s.squadShield=round2(0.2*(s.permanentPerks.startShield||0));
+    s.permanentPerks=snapshot(G.DB.save);s.gold+=s.permanentPerks.startGold;s.squadHp=maxHp(s);s.squadShield=0;
     const p=s.captain;for(let i=0;i<s.permanentPerks.startLevel;i++){p.level++;G.Abilities.onLevel(p);}p.xp=0;p.xpNext=G.Player.xpFor(p.level);s.supplyClaims=new Set();s.supplyPurchases={};
   }
   function recruitQualityOne(s){
@@ -50,7 +50,7 @@ G.ExpeditionSupplies=(()=>{
     s.xpJarItemFill=0;s.campHealed=0;if(count('campkit',s)&&!s.captain.dead){const before=s.captain.hp;s.captain.heal(Math.max(0,s.captain.maxHp-s.captain.hp)*.25);s.campHealed=s.captain.hp-before;}
     if(cleared){if(perks(s).clearHeal)G.TrainerTalents.healSquad(round2(0.25*perks(s).clearHeal),s,'clear');if(count('jarpump',s)){const n=deposit(s,jarMax(s)*.1);s.xpJarStored=(s.xpJarStored||0)+n;s.xpJarItemFill=(s.xpJarItemFill||0)+n;}}
   }
-  function absorb(s,damage){const used=round2(Math.min(Math.max(0,s.squadShield||0),damage.applied));damage.shieldBefore=round2(s.squadShield||0);s.squadShield=round2(Math.max(0,(s.squadShield||0)-used));damage.shieldAbsorbed=used;damage.shieldAfter=s.squadShield;damage.beforeShield=damage.applied;damage.applied=round2(Math.max(0,damage.applied-used));}
+  function absorb(s,damage){const had=(s.squadShield||0)>0;damage.shieldBefore=round2(s.squadShield||0);const blocked=had?round2(Math.min(1,Math.max(0,damage.applied))):0;s.squadShield=0;damage.shieldAbsorbed=blocked;damage.shieldAfter=0;damage.beforeShield=damage.applied;damage.applied=round2(Math.max(0,damage.applied-blocked));}
   function refreshed(s){if(!count('shopstamp',s))return;s.supplyRefreshes=(s.supplyRefreshes||0)+1;if(s.supplyRefreshes%5===0)s.gold+=1;}
   function eventEnd(s){s.supplySettledDays||=new Set();if(s.supplySettledDays.has(s.day))return;s.supplySettledDays.add(s.day);if(s.eventKind==='wild'&&count('trailguide',s)){G.Economy.addXp(s,1);G.Squad.syncTrainer();}}
   const inviteBonus=s=>.01*(perks(s).inviteChance||0);
