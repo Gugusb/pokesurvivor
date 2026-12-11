@@ -220,13 +220,13 @@ G.UI = (() => {
       if (s.cv.offsetParent === null) continue;            // pantalla oculta
       if (io && seen.get(s.cv) === false) continue;         // fuera de la vista
       if (dragActive && s.drawKey) continue;
-      s.a.update(dt);
+      if (!s.opts.static) s.a.update(dt);
 
-      if (s.opts.lively) {
+      if (!s.opts.static && s.opts.lively) {
         s.t -= dt;
         if (s.t <= 0) { s.t = G.U.rand(2.5, 4.5); s.a.play(G.U.pick(['Attack', 'Shoot', 'Charge'])); }
       }
-      if (s.opts.spin) {
+      if (!s.opts.static && s.opts.spin) {
         s.spinT += dt;
         if (s.spinT > 1.4) { s.spinT = 0; s.a.dir = (s.a.dir + 7) % 8; }
       }
@@ -235,7 +235,8 @@ G.UI = (() => {
       const anim = s.opts.portrait ? 'Idle' : s.a.cur;
       const sheet = G.Sprites.sheet(s.dex, anim, !!s.opts.shiny);
       const ready = !!(sheet && sheet.ready);
-      const nextKey = (s.opts.portrait ? 'P:' : 'S:') + s.a.cur + ':' + s.a.frame + ':' + s.a.dir + ':' + (s.opts.silhouette ? 1 : 0) + ':' + (s.opts.shadow !== false ? 1 : 0) + ':' + (ready ? 1 : 0) + ':' + cv.width + ':' + cv.height;
+      const frameIdx = s.opts.static ? 0 : s.a.frame;
+      const nextKey = (s.opts.portrait ? 'P:' : 'S:') + s.a.cur + ':' + frameIdx + ':' + s.a.dir + ':' + (s.opts.silhouette ? 1 : 0) + ':' + (s.opts.shadow !== false ? 1 : 0) + ':' + (ready ? 1 : 0) + ':' + cv.width + ':' + cv.height;
       // Non-shiny canvases only repaint when animation frame, direction, sheet readiness, or size actually changes.
       if ((!s.opts.shiny || s.opts.silhouette) && s.drawKey === nextKey) continue;
       s.drawKey = nextKey;
@@ -257,7 +258,7 @@ G.UI = (() => {
             if(x1>=x0)s.portraitBox={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
           }
           const b=s.portraitBox;
-          if(b){const h=Math.min(b.h,b.w*1.1),k=.92*Math.min(cv.width/b.w,cv.height/h),frame=Math.min(s.a.frame,m.n-1);ctx.drawImage(sheet.img,frame*m.w+b.x,row*m.h+b.y,b.w,h,(cv.width-b.w*k)/2,(cv.height-h*k)/2,b.w*k,h*k);continue;}
+          if(b){const h=Math.min(b.h,b.w*1.1),k=.92*Math.min(cv.width/b.w,cv.height/h),frame=s.opts.static?0:Math.min(s.a.frame,m.n-1);ctx.drawImage(sheet.img,frame*m.w+b.x,row*m.h+b.y,b.w,h,(cv.width-b.w*k)/2,(cv.height-h*k)/2,b.w*k,h*k);continue;}
         }
       }
 

@@ -34,6 +34,16 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.137 — 2026-12-11
+
+- **羁绊栏 UI 布局与多级条目拆分**：
+  - 属性羁绊（[type-bonds.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/type-bonds.js)）与职业羁绊（[squad-bonds.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/squad-bonds.js) `tiersFor`）的多级效果在 [squad-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/squad-ui.js) 中拆分为独立层级条目，已生效等级高亮显示，未生效等级以灰色弱化呈现。
+  - 为属性、职业、蛋组及不同世代/类别的特殊羁绊赋予差异化色调渐变与左侧色条背景，移除统一纯色背景；调整右栏宽度至 `312px`，限制标题与标签页单行不换行（`white-space: nowrap`），解决「特殊羁绊」标签及部分较长特殊羁绊标题换行问题。
+- **特殊羁绊静态图标与描述精简**：
+  - [ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/ui.js) `sprite` 新增 `static: true` 静态绘制模式，[squad-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/squad-ui.js) 特殊羁绊改为以 34×34 静态宝可梦头像显示需求成员（已上阵亮色打勾、未上阵灰阶半透，悬停提示名称）。
+  - 精简全部 72 项 [special-bonds.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/special-bonds.js) 与属性/职业羁绊描述文案为更短自然表达（如「超梦的最终伤害 +80%」、「鳃鱼龙与鳃鱼海兽的技能冷却速度 +65%」）。
+- **验证**：`node --test tools/test_special_bonds.cjs tools/test_hearts_divine_grace.cjs tools/test_auto_mode.cjs tools/test_economy.cjs tools/test_damage_buckets.cjs tools/test_run_luck_and_shop.cjs`（44/44 通过）；无头 Edge Playwright 验收 R4 全羁绊标签页（属性/职业多级灰暗区分、特殊羁绊 60 个静态图标、0 文本成员、0 换行标题、差异化渐变背景、页面 0 报错）；`build.js`、`export_data.js`、`make_seo_pages.py` 与 `git diff --check` 通过。
+
 ### v0.43.0-alpha.136 — 2026-12-10
 
 - **72 项同世代家族特殊羁绊**：新增 `js/data/special-bonds.js` 与 `js/systems/special-bonds.js`，覆盖 Gen 1–9 共 72 项家族特殊羁绊（每世代 8 项，每项由 2–4 个同世代家族组成）。不设层数与二级羁绊，上阵凑齐全部指定家族后生效；按 `AGENTS.md` 固化乘区接入 `player.js`、`combat.js`、`enemy.js`、`actor-status.js`、`squad-traits.js` 与 `economy.js`，并在小队面板新增「特殊羁绊」标签页（`squad-ui.js`）与商店提示徽章（`expedition.js`）。

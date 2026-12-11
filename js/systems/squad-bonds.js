@@ -110,7 +110,36 @@ G.SquadBonds=(()=>{
     }[k]();
     return base+'。'+extra;
   }
+  function tiersFor(kind){
+    const k=group(kind),n=layer('skill',k),cnt=count('skill',k),[t1,t2]=thresholds(k),c=cfg(),pct=v=>Number((v*100).toFixed(2))+'%',num=v=>Number(v.toFixed(2)),val=(id,stat)=>value(id,stat,n),sc=scale(n);
+    if(k==='buff')return [
+      {threshold:t1,active:cnt>=t1,text:L('Reducción de daño del equipo +','Team DR multiplier +','全队减伤倍率 +')+pct(val('buff','reduction'))},
+      {threshold:t2,active:cnt>=t2,text:L('Venda cada 5s: cura al aliado <50% PS un 10% del PS máx. de apoyos','Bandage every 5s heals <50% HP ally for 10% support max HP','每5秒获绷带，半血以下队友回血 10% 辅助总上限')}
+    ];
+    if(!KINDS.includes(k))return [];
+    const tier1={
+      projectile:()=>L('Agilidad +','Agility +','敏捷 +')+pct(val(k,'agility'))+L(' · Aguante +',' · Stamina +',' · 耐力 +')+pct(val(k,'stamina')),
+      melee:()=>L('Alcance +','Splash range +','溅射范围 +')+pct(val(k,'range')),
+      beam:()=>L('Longitud +','Beam length +','能量柱长度 +')+pct(.35*sc),
+      chain:()=>L('Saltos +','Chain jumps +','连锁目标 +')+Math.max(1,Math.floor(2*sc)),
+      area:()=>L('Agilidad +','Agility +','敏捷 +')+pct(val(k,'agility'))+L(' · Aguante +',' · Stamina +',' · 耐力 +')+pct(val(k,'stamina')),
+      bloom:()=>L('Explosión 10 capas → ','10-stack burst → ','满层爆炸倍率 → ')+pct(val(k,'markDamage'))+L(' · Ruptura escudo +150%',' · Shield break +150%',' · 破盾 +150%'),
+      orbit:()=>L('Radio +','Radius +','半径 +')+pct(c.orbit.radiusBonus)+L(' · Daño +',' · Damage +',' · 伤害 +')+pct(val(k,'damage')),
+      summon:()=>L('Duración +','Duration +','持续 +')+pct(val(k,'life'))+L(' · Límite +',' · Cap +',' · 上限 +')+pct(val(k,'quantity'))
+    }[k]();
+    const tier2={
+      projectile:()=>L('Penetración +'+c.projectile.pierceBonus+' · Crít. ×'+c.projectile.critDamageMultiplier+' · Regresa al límite con penetración','Pierce +'+c.projectile.pierceBonus+' · Crit ×'+c.projectile.critDamageMultiplier+' · Recall at max dist/life','穿透 +'+c.projectile.pierceBonus+' · 暴伤 ×'+c.projectile.critDamageMultiplier+' · 极限距离或寿命后折返'),
+      melee:()=>L('Por enemigo cerca: Agi +'+pct(c.melee.agilityPerEnemy)+' · Robo +'+pct(c.melee.lifestealPerEnemy)+' (máx. '+c.melee.maxCrowd+')','Per nearby foe: Agi +'+pct(c.melee.agilityPerEnemy)+', Lifesteal +'+pct(c.melee.lifestealPerEnemy)+' (max '+c.melee.maxCrowd+')','周围每敌：敏捷 +'+pct(c.melee.agilityPerEnemy)+' · 吸血 +'+pct(c.melee.lifestealPerEnemy)+'（上限'+c.melee.maxCrowd+'）'),
+      beam:()=>L('Mantiene el rayo gastando PP','Spend PP to sustain beam continuously','消耗 PP 持续维持光柱'),
+      chain:()=>L('Agilidad +'+pct(.3*sc)+' · Cadenas retardadas aturden brevemente','Agility +'+pct(.3*sc)+' · Delayed chains stagger targets','敏捷 +'+pct(.3*sc)+' · 延迟连锁并短暂停顿'),
+      area:()=>L('Aviso ×'+c.area.windupMultiplier+' · Crece ×'+c.area.maxRadiusMultiplier+' · Zona ×'+c.area.placementMultiplier,'Windup ×'+c.area.windupMultiplier+' · Splash ×'+c.area.maxRadiusMultiplier+' · Spread ×'+c.area.placementMultiplier,'前摇 ×'+c.area.windupMultiplier+' · 溅射 ×'+c.area.maxRadiusMultiplier+' · 落点 ×'+c.area.placementMultiplier),
+      bloom:()=>L('Aturde al objetivo '+(c.bloom.tier2StunSeconds||2)+'s y reparte '+(c.bloom.tier2SpreadStacks||6)+' capas','Burst stuns main target '+(c.bloom.tier2StunSeconds||2)+'s & spreads '+(c.bloom.tier2SpreadStacks||6)+' stacks','爆炸眩晕主目标 '+(c.bloom.tier2StunSeconds||2)+'s 并散射 '+(c.bloom.tier2SpreadStacks||6)+' 层印记'),
+      orbit:()=>L('Repone aro y dispara en arco · Pen. +2 · Daño ×'+c.orbit.launchDamage,'Refills ring & launches curved shots (+2 pierce, ×'+c.orbit.launchDamage+' dmg)','冷却补满并飞出 · 穿透 +2 · 伤害 ×'+c.orbit.launchDamage),
+      summon:()=>L('Torreta: +'+c.summon.turretTargetsBonus+' obj. / ×'+c.summon.fireRateMultiplier+' cad. / +'+pct(val(k,'turretDamage'))+'; Mina: +'+pct(c.summon.mineRadiusBonus)+' rad. / +'+pct(val(k,'mineDamage'))+' / '+c.summon.mineStunSeconds+'s','Turret +'+c.summon.turretTargetsBonus+' targets/×'+c.summon.fireRateMultiplier+' rate/+'+pct(val(k,'turretDamage'))+'; Mine +'+pct(c.summon.mineRadiusBonus)+' size/+'+pct(val(k,'mineDamage'))+'/stun '+c.summon.mineStunSeconds+'s','炮台：目标+'+c.summon.turretTargetsBonus+' 射速×'+c.summon.fireRateMultiplier+' 伤+'+pct(val(k,'turretDamage'))+'；地雷：范围+'+pct(c.summon.mineRadiusBonus)+' 伤+'+pct(val(k,'mineDamage'))+' 晕'+c.summon.mineStunSeconds+'s')
+    }[k]();
+    return [{threshold:t1,active:cnt>=t1,text:tier1},{threshold:t2,active:cnt>=t2,text:tier2}];
+  }
   function description(kind){const b=state(kind);return describeAt(b.kind,b.layers,b.tier);}
   function restore(saved){reset();for(const [k,n]of Object.entries(saved||{})){const i=k.indexOf(':');setLayer(k.slice(0,i),k.slice(i+1),n);}refresh();}
-  return {snapshot:()=>({...layers}),restore,GROUPS,KINDS,ALL_KINDS,group,label,thresholds,reset,refresh,count,layer,setLayer,addLayer,state,stats,scale,value,crowd,agility,agilityPct,stamina,sustain,move,afterHit,onPierce,bloomMarkRatio,bloomTier2,bloomMaxMarks,describeAt,description,palette:id=>cfg().visuals[id.replace('class:','')],get revision(){return revision;}};
+  return {snapshot:()=>({...layers}),restore,GROUPS,KINDS,ALL_KINDS,group,label,thresholds,reset,refresh,count,layer,setLayer,addLayer,state,stats,scale,value,crowd,agility,agilityPct,stamina,sustain,move,afterHit,onPierce,bloomMarkRatio,bloomTier2,bloomMaxMarks,describeAt,tiersFor,description,palette:id=>cfg().visuals[id.replace('class:','')],get revision(){return revision;}};
 })();

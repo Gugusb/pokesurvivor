@@ -164,32 +164,67 @@ G.SquadUI=(()=>{
     if(bondMode==='special'){
       const gens=G.Expedition.run?.gens||[];
       const pool=G.SpecialBonds?.forGen?.(gens)||[];
+      G.Sprites?.preload?.([...new Set(pool.flatMap(b=>b.families))],5000,false);
       const rows=node('div','squad-bond-rows');
       const items=pool.map(b=>G.SpecialBonds.statusFor(b)).sort((a,b)=>Number(b.active)-Number(a.active)||b.count-a.count||a.need-b.need);
+      const genAccents={1:'#e06b5c',2:'#e2b24e',3:'#56c69c',4:'#7da8ff',5:'#9fb0c8',6:'#d978c8',7:'#ff9654',8:'#d4687d',9:'#9b72ff'};
+      const catAccents={combat:'#64a8ff',econ:'#ffd257',hybrid:'#d684ff'};
       for(const st of items){
         const b=st.bond,title=b.name[G.I18n.lang]||b.name.en||b.id,desc=b.desc[G.I18n.lang]||b.desc.en||'';
-        const row=node('div','squad-bond-row squad-special-row'+(st.active?' active':''));row.dataset.specialBond=b.id;
+        const row=node('div','squad-bond-row squad-special-row'+(st.active?' active':''));
+        row.dataset.specialBond=b.id;
+        row.dataset.bondCat=b.category||'combat';
+        row.style.setProperty('--bond-accent',genAccents[b.gen]||catAccents[b.category]||'#7ca8ff');
+        row.style.setProperty('--bond-accent-2',catAccents[b.category]||'#ffd257');
         row.append(node('b','',title),node('span','',st.count+' / '+st.need));
         const memRow=node('div','squad-special-members');
         for(const r of b.families){
-          const has=st.present.includes(r),mon=G.DEX_BY?.[r];
-          const chip=node('span','squad-special-member'+(has?' owned':''),(has?'✓ ':'')+T(mon?.name||String(r)));
-          memRow.append(chip);
+          const has=st.present.includes(r),mon=G.DEX_BY?.[r],monName=T(mon?.name||String(r));
+          const slot=node('span','squad-special-icon'+(has?' owned':' missing'));
+          slot.title=monName;slot.setAttribute('aria-label',monName+(has?L(' (en equipo)',' (deployed)','（已上阵）'):''));
+          slot.dataset.dex=r;
+          slot.append(G.UI.spriteCanvas(r,34,34,{portrait:true,static:true,shadow:false}));
+          if(has)slot.append(node('i','squad-special-check','✓'));
+          memRow.append(slot);
         }
-        row.append(memRow,node('p','squad-bond-effect',desc));
+        row.append(memRow,node('p','squad-bond-effect '+(st.active?'is-met':'is-unmet'),desc));
         rows.append(row);
       }
-      box.append(rows,node('p','note',L('Se activa al desplegar todas las familias del vínculo (misma generación).','Activates once all listed families are deployed together.','需同世代上阵全部指定家族后生效，不设层数与二级。')));
+      box.append(rows,node('p','note',L('Se activa al desplegar todas las familias (misma generación).','Activates when all listed families are deployed together.','需同世代上阵全部指定家族后生效，不设层数与二级。')));
       rows.scrollTop=previous;
       return;
     }
     G.SquadBonds?.refresh();const labels=new Map();
-    for(const p of G.Squad.actors()){const t=G.Squad.tags(p),values=bondMode==='types'?t.types.map(id=>[id,T(G.U.TYPE_NAME[id])]):bondMode==='eggs'?t.eggs.map(id=>[id,G.ExpeditionTerms.egg(id)]):p.moves.map(m=>[G.SquadBonds.group(m.kind),G.Expedition.skillLabel(m.kind)]);for(const [id,name]of values)labels.set(id,name);}
+    for(const p of G.Squad.actors()){const t=G.Squad.tags(p),values=bondMode==='types'?t.types.map(id=>[id,T(G.U.TYPE_NAME[id])]):bondMode==='eggs'?t.eggs.map(id=>[id,G.ExpeditionTerms.egg(id)]):p.moves.map(m=>[G.SquadBonds.group(m.kind),G.SquadBonds.label(m.kind)]);for(const [id,name]of values)labels.set(id,name);}
 
+    const skillColors={projectile:'#5ab8ff',melee:'#ff7a64',beam:'#c285ff',chain:'#ffd456',area:'#ff9b4a',bloom:'#ff78c4',orbit:'#65e8c2',summon:'#8bd65c',buff:'#7ce0ff'};
+    const eggColors=['#76c893','#6db4ff','#e9a857','#e3768c','#b08eff','#68d8d6','#ffd166','#ef7a68','#8ecae6','#a7c957','#c77dff','#f4a261','#80b918','#98b4d4','#9e95b5'];
     const rows=node('div','squad-bond-rows');for(const [id,name]of [...labels].sort((a,b)=>(G.SquadBonds?.count(bondMode,b[0])||0)-(G.SquadBonds?.count(bondMode,a[0])||0))){
       const count=G.SquadBonds?.count(bondMode,id)||0,isType=bondMode==='types'&&G.TypeBondDefs?.BY[id],designed=isType||bondMode==='skill'&&G.SquadBonds?.KINDS.includes(id),s=isType?G.TypeBonds.state(id):designed?G.SquadBonds.state(id):null,row=node('div','squad-bond-row'+(s?.tier?' active':''));row.dataset.bond=id;
+      const accent=bondMode==='types'?(G.U.TYPE_COLOR[id]||'#65b4ff'):bondMode==='skill'?(skillColors[id]||'#65b4ff'):(eggColors[(Number(id)-1)%eggColors.length]||'#7aa8c8');
+      row.style.setProperty('--bond-accent',accent);
       row.append(node('b','',name),node('span','',count+(designed?' / '+(isType?(count<2?2:5):(G.SquadBonds?.thresholds?(([t1,t2])=>count<t1?t1:t2)(G.SquadBonds.thresholds(id)):(count<3?3:id==='buff'?5:G.EconomyConfig.classBonds.thresholds[1]))):'')),node('small','squad-bond-stack',Number((G.SquadBonds?.layer(bondMode,id)??0).toFixed(1))+L(' c',' stacks','层')));
-      if(designed||bondMode==='skill')row.append(node('p','squad-bond-effect',isType?(isType.description[G.I18n.lang]||isType.description.en):G.SquadBonds.description(id)));
+      if(isType&&isType.tiers){
+        const tierList=node('div','squad-bond-tiers');
+        for(const t of isType.tiers){
+          const met=count>=t.threshold;
+          const item=node('div','squad-bond-tier '+(met?'met':'unmet'));
+          item.append(node('span','tier-req',t.threshold+L('','+','人')),node('p','tier-desc',t.desc[G.I18n.lang]||t.desc.en));
+          tierList.append(item);
+        }
+        row.append(tierList);
+      }else if(bondMode==='skill'&&G.SquadBonds?.tiersFor){
+        const tiers=G.SquadBonds.tiersFor(id);
+        if(tiers.length){
+          const tierList=node('div','squad-bond-tiers');
+          for(const t of tiers){
+            const item=node('div','squad-bond-tier '+(t.active?'met':'unmet'));
+            item.append(node('span','tier-req',t.threshold+L('','+','人')),node('p','tier-desc',t.text));
+            tierList.append(item);
+          }
+          row.append(tierList);
+        }else row.append(node('p','squad-bond-effect',G.SquadBonds.description(id)));
+      }else if(designed||bondMode==='skill')row.append(node('p','squad-bond-effect',isType?(isType.description[G.I18n.lang]||isType.description.en):G.SquadBonds.description(id)));
       if(isType){const detail=node('div','squad-bond-current');detail.append(node('b','',L('Valores actuales','Current values','当前结算')));
         const labels={mark:['Marca','Mark','印记增伤'],dot:['Daño continuo','Damage over time','持续伤害系数'],blast:['Explosión','Burst','爆发伤害系数'],slow:['Ralentización','Slow','减速'],heal:['Curación','Healing','恢复比例'],chain:['Rayo','Lightning','闪电链系数'],speed:['Velocidad','Speed','移速提升'],freeze:['Congelación','Freeze','冻结时长'],crit:['Crítico','Critical damage','暴伤提升'],spikes:['Esquirlas','Shards','冰刺数'],knock:['Empuje','Knockback','击退提升'],interval:['Intervalo','Interval','护盾间隔'],shields:['Escudos','Shields','护盾上限'],quake:['Terremoto','Quake','地震系数'],pulse:['Ráfaga','Gust','风压系数'],aura:['Viento continuo','Continuous wind','持续风压系数'],vulnerability:['Marca','Mark','每层易伤'],cluster:['Enjambre','Swarm','每层继承比例'],inherit:['Herencia','Inheritance','牺牲继承比例'],impact:['Impacto','Impact','悬岩系数'],drain:['Drenaje','Drain','当前生命流失'],damage:['Daño','Damage','伤害提升'],size:['Tamaño','Size','范围提升'],meteor:['Meteoros','Meteors','龙星群系数'],chance:['Probabilidad','Chance','触发几率'],reflect:['Reflejo','Reflection','双防反伤系数'],reduction:['Reducción','Reduction','每名成员减伤'],threshold:['Umbral','Threshold','处决生命线'],execute:['Ejecución','Execution','额外处决伤害']};
         const second={fire:['blast'],grass:['heal'],electric:['speed'],ice:['crit','spikes'],fighting:['heal'],poison:['blast'],ground:['quake'],flying:['aura'],bug:['inherit'],ghost:['blast'],dragon:['meteor'],steel:['reduction','damage'],fairy:['threshold','execute']};
