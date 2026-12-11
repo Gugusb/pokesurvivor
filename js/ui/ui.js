@@ -14,9 +14,10 @@ G.UI = (() => {
   function show(id, keepMenu = false) {
     for (const s of SCREENS) if (s !== id && !(keepMenu && s === 'scr-menu')) $(s).classList.add('hidden');
     $(id).classList.remove('hidden');
+    if (id !== 'scr-journey') document.body?.classList?.remove('journey-prep-active');
   }
-  function hide(id) { $(id).classList.add('hidden'); }
-  function hideAll() { for (const s of SCREENS) $(s).classList.add('hidden'); }
+  function hide(id) { $(id).classList.add('hidden'); if (id === 'scr-journey') document.body?.classList?.remove('journey-prep-active'); }
+  function hideAll() { for (const s of SCREENS) $(s).classList.add('hidden'); document.body?.classList?.remove('journey-prep-active'); }
   function isOpen(id) { return !$(id).classList.contains('hidden'); }
 
   /** Barra superior (monedas, usuario, sonido) sólo fuera de las runs. */
@@ -186,22 +187,14 @@ G.UI = (() => {
   // ---------------- sprites en canvas del DOM ----------------
 
   const live = new Set();
+  const portraitBoxes = new Map();
+  let animAcc = 0, pendingFirstDraw = false;
   // Sólo se animan los canvas que están a la vista (la colección tiene cientos).
   const seen = new WeakMap();
   const io = 'IntersectionObserver' in window
     ? new IntersectionObserver(es => es.forEach(e => seen.set(e.target, e.isIntersecting)), { rootMargin: '80px' })
     : null;
 
-  /**
-   * Anima un Pokémon dentro de un <canvas>.
-   * opts: { anim='Idle', dir=0, shiny, silhouette, lively (ataca de vez en
-   *         cuando), spin (va girando), shadow=true,
-   *         scale=2   tamaño de píxel FIJO (×2 como en el juego): todos los
-   *                   Pokémon de una vista salen con el mismo píxel, aunque
-   *                   los gigantes no quepan enteros
-   *         hero      vista de un solo Pokémon: puede reducir la escala para
-   *                   que quepa, porque ahí no se compara con nada }
-   */
   function sprite(cv, dex, opts = {}) {
     for (const s of live) if (s.cv === cv) live.delete(s);
     const a = new G.Sprites.Animator(dex, 1, !!opts.shiny);
@@ -209,25 +202,34 @@ G.UI = (() => {
     a.loop(opts.anim || 'Idle');
     const s = { cv, ctx: cv.getContext('2d'), a, dex, opts, t: opts.portrait ? 0 : Math.random() * 3, spinT: 0, sparkT: 0, drawKey: '' };
     live.add(s);
+    pendingFirstDraw = true;
     if (io) io.observe(cv);
     return s;
   }
 
   function tick(dt) {
+    if (!live.size) return;
+    animAcc += dt;
+    const stepAnim = animAcc >= 0.048;
+    if (!stepAnim && !pendingFirstDraw) return;
+    const stepDt = stepAnim ? animAcc : 0;
+    if (stepAnim) animAcc = 0;
+    pendingFirstDraw = false;
     const dragActive = document.body?.classList?.contains('squad-drag-active');
     for (const s of live) {
       if (!s.cv.isConnected) { live.delete(s); if (io) io.unobserve(s.cv); continue; }
-      if (s.cv.offsetParent === null) continue;            // pantalla oculta
+      if (!stepAnim && s.drawKey) continue;
       if (io && seen.get(s.cv) === false) continue;         // fuera de la vista
+      if (s.cv.offsetParent === null) continue;            // pantalla oculta
       if (dragActive && s.drawKey) continue;
-      if (!s.opts.static) s.a.update(dt);
+      if (stepDt > 0 && !s.opts.static) s.a.update(stepDt);
 
-      if (!s.opts.static && s.opts.lively) {
-        s.t -= dt;
+      if (stepDt > 0 && !s.opts.static && s.opts.lively) {
+        s.t -= stepDt;
         if (s.t <= 0) { s.t = G.U.rand(2.5, 4.5); s.a.play(G.U.pick(['Attack', 'Shoot', 'Charge'])); }
       }
-      if (!s.opts.static && s.opts.spin) {
-        s.spinT += dt;
+      if (stepDt > 0 && !s.opts.static && s.opts.spin) {
+        s.spinT += stepDt;
         if (s.spinT > 1.4) { s.spinT = 0; s.a.dir = (s.a.dir + 7) % 8; }
       }
 
@@ -238,7 +240,10 @@ G.UI = (() => {
       const frameIdx = s.opts.static ? 0 : s.a.frame;
       const nextKey = (s.opts.portrait ? 'P:' : 'S:') + s.a.cur + ':' + frameIdx + ':' + s.a.dir + ':' + (s.opts.silhouette ? 1 : 0) + ':' + (s.opts.shadow !== false ? 1 : 0) + ':' + (ready ? 1 : 0) + ':' + cv.width + ':' + cv.height;
       // Non-shiny canvases only repaint when animation frame, direction, sheet readiness, or size actually changes.
-      if ((!s.opts.shiny || s.opts.silhouette) && s.drawKey === nextKey) continue;
+      if ((!s.opts.shiny || s.opts.silhouette) && s.drawKey === nextKey) {
+        if (s.opts.static && ready) { live.delete(s); if (io) io.unobserve(cv); }
+        continue;
+      }
       s.drawKey = nextKey;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -246,19 +251,20 @@ G.UI = (() => {
       ctx.imageSmoothingEnabled = false;
 
       // Compact portraits trim transparent frame padding and favor the upper body.
-      // Scan once per canvas; reuse the bounds as Idle advances, without new assets.
+      // Cache bounds globally per species/shiny/row to avoid repeated GPU-stalling getImageData calls.
       if(s.opts.portrait){
         const m=G.Sprites.animMeta(s.dex,'Idle',!!s.opts.shiny);
         if(m&&ready){
-          const row=Math.min(s.a.dir,m.r-1);
-          if(!s.portraitBox){
-            const tmp=document.createElement('canvas');tmp.width=m.w;tmp.height=m.h;const c=tmp.getContext('2d');c.drawImage(sheet.img,0,row*m.h,m.w,m.h,0,0,m.w,m.h);
+          const row=Math.min(s.a.dir,m.r-1),cacheKey=s.dex+':'+(s.opts.shiny?1:0)+':'+row;
+          let b=portraitBoxes.get(cacheKey);
+          if(b===undefined){
+            const tmp=document.createElement('canvas');tmp.width=m.w;tmp.height=m.h;const c=tmp.getContext('2d',{willReadFrequently:true});c.drawImage(sheet.img,0,row*m.h,m.w,m.h,0,0,m.w,m.h);
             const pixels=c.getImageData(0,0,m.w,m.h).data;let x0=m.w,y0=m.h,x1=-1,y1=-1;
             for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(pixels[(y*m.w+x)*4+3]>8){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
-            if(x1>=x0)s.portraitBox={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
+            b=x1>=x0?{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}:null;
+            portraitBoxes.set(cacheKey,b);
           }
-          const b=s.portraitBox;
-          if(b){const h=Math.min(b.h,b.w*1.1),k=.92*Math.min(cv.width/b.w,cv.height/h),frame=s.opts.static?0:Math.min(s.a.frame,m.n-1);ctx.drawImage(sheet.img,frame*m.w+b.x,row*m.h+b.y,b.w,h,(cv.width-b.w*k)/2,(cv.height-h*k)/2,b.w*k,h*k);continue;}
+          if(b){const h=Math.min(b.h,b.w*1.1),k=.92*Math.min(cv.width/b.w,cv.height/h),frame=s.opts.static?0:Math.min(s.a.frame,m.n-1);ctx.drawImage(sheet.img,frame*m.w+b.x,row*m.h+b.y,b.w,h,(cv.width-b.w*k)/2,(cv.height-h*k)/2,b.w*k,h*k);if(s.opts.static&&ready&&!s.opts.shiny){live.delete(s);if(io)io.unobserve(cv);}continue;}
         }
       }
 
@@ -283,21 +289,22 @@ G.UI = (() => {
       }
 
       // Centelleos alrededor de los shiny: cada uno nace en un sitio al azar.
-      if (s.opts.shiny && !s.opts.silhouette) {
+      if (s.opts.shiny && !s.opts.silhouette && stepDt > 0) {
         s.tw = s.tw || [];
-        s.sparkT -= dt;
+        s.sparkT -= stepDt;
         if (s.sparkT <= 0 && s.tw.length < 4) {
           s.sparkT = G.U.rand(0.18, 0.45);
           s.tw.push({ x: fx + G.U.rand(-0.32, 0.32) * cv.width, y: G.U.rand(0.12, 0.7) * cv.height, t: 0, life: G.U.rand(0.5, 0.8) });
         }
         for (let i = s.tw.length - 1; i >= 0; i--) {
           const w = s.tw[i];
-          w.t += dt;
+          w.t += stepDt;
           if (w.t >= w.life) { s.tw.splice(i, 1); continue; }
           G.Icons.twinkle(ctx, w.x, w.y, w.t / w.life, Math.max(2, k));
         }
         ctx.globalAlpha = 1;
       }
+      if (s.opts.static && ready && !s.opts.shiny) { live.delete(s); if (io) io.unobserve(cv); }
     }
   }
 

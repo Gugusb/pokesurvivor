@@ -76,10 +76,14 @@ G.ExpeditionDamage=(()=>{
   // Explicit source snapshots keep the final result independent of later ledger resets.
   function render(target,data=null,view='result'){const s=widgets.get(target)||mount(target,view);s.source=Array.isArray(data)?{run:data,battle:[],day:0}:data;update(target,s);}
   function tick(){
-    let el=document.getElementById('expedition-damage');if(!G.Squad?.active){if(el)el.hidden=true;return;}
-    for(const p of [...G.Squad.actors(),...G.Squad.reserves()])actor(p);
+    let el=document.getElementById('expedition-damage');
+    const playing=!!G.Squad?.active&&G.Game.state==='playing';
+    if(!playing){if(el&&!el.hidden)el.hidden=true;return;}
+    for(const p of G.Squad.actors())actor(p);
+    for(const p of G.Squad.reserves())actor(p);
     if(!el){el=node('aside','expedition-damage');el.id='expedition-damage';document.body.append(el);}
-    el.hidden=G.Game.state!=='playing';if(el.hidden||performance.now()-last<200)return;last=performance.now();render(el,null,'live');
+    if(el.hidden)el.hidden=false;
+    if(performance.now()-last<200)return;last=performance.now();render(el,null,'live');
   }
   function checkpoint(people){return {rows:[...rows],battle:[...battle],serial,battleDay,bindings:people.map(p=>actors.get(p)||null)};}
   function restore(s,people){reset();if(!s)return;rows=new Map(s.rows);battle=new Map(s.battle);serial=s.serial;battleDay=s.battleDay;people.forEach((p,i)=>{if(s.bindings[i])actors.set(p,s.bindings[i]);});}

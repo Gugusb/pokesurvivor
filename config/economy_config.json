@@ -216,6 +216,7 @@
     "unitSlotCount": 3,
     "itemSlotCount": 3,
     "baseRefreshCost": 1,
+    "maxRefreshCost": 10,
     "endlessCycle5PlusRefreshCost": 2,
     "shopDayFreeRefreshes": 1,
     "itemSellRefundRatio": 0.5

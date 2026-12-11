@@ -1084,8 +1084,7 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
 
 /* ================= Level-up & Fruit 3-pick UI (aligned with in-run glass overlays) ================= */
 #scr-levelup.levelup-overlay {
-  background: radial-gradient(circle at 50% 22%, rgba(44, 86, 158, .3), rgba(4, 8, 18, .82) 72%);
-  backdrop-filter: blur(6px);
+  background: radial-gradient(circle at 50% 22%, rgba(28, 56, 108, .88), rgba(4, 8, 18, .94) 72%);
 }
 #scr-levelup .levelup-panel {
   width: min(920px, 95vw); max-height: 92dvh; overflow-y: auto;

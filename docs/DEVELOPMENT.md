@@ -34,6 +34,28 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.140 — 2026-12-11
+
+- **重构宝可梦商店 UI 布局**：
+  - 依据设计原型在 [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js)（`renderShop`）与 [expedition.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/expedition.css)（`.shop-redesign`）重构商店页面：桌面端采用「紧凑顶栏（标题／金币胶囊／小队快捷按钮）＋ 左侧 3 张等高招募卡与底部操作栏 ＋ 右侧 304px 远征状态栏（训练家经验与 5 色品质概率条、队长经验、训练家生命／护心护盾／队长生命、可点击交互的已激活潜能精灵球与详情盒）」两栏布局；同时移除冲突的旧 `.shop-room` 移动端规则，并在 [expedition-event-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-event-ui.js) 及战利品页切换时同步清理 `shop-redesign` / `is-locked` 类。
+  - 移动端竖屏提供顶部可折叠状态条＋微缩品质概率条、3 张横向等高卡片与底部操作栏；移动端横屏提供 3 列紧凑卡片与单列右侧状态栏。
+  - 标签区 `.shop-card-tags` 固定预留两行高度（桌面 `58px`、竖屏 `42px`、横屏 `40px`），单行标签自动居中，双行标签不再引起卡片高度抖动。
+  - 移除界面中所有冗余说明文案，统一使用「训练家生命」称呼。
+- **修复战后非战斗界面掉帧与卡顿**：
+  - [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js) 与 [expedition-damage.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-damage.js) 在非战斗状态跳过无效 DOM 属性重复写入与每帧数组分配，并在 `finishBattle` 中清理残余粒子特效 `G.FX.clear()`；[backpack-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/backpack-ui.js) 与 [squad-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/squad-ui.js) 增加 `classList.toggle` 状态守卫。
+  - [game.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/game.js) 在全屏覆盖层（日程表／商店／编队／主菜单）开启时隐藏 `#game` 画布并跳过后台特效／动画步进与无意义重绘，单人弹窗暂停仅按状态变化重绘一次。
+  - [ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/ui.js) 缓存精灵立绘像素裁剪框（`willReadFrequently`）、在静态画布首次绘制完成后移出 `live` 循环并将 UI 动画步进节流至约 `20 FPS`。
+  - [dev.html](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/dev.html) 为 `#journey-content` 添加 `translate="no"` 避免 `i18n` MutationObserver 重复遍历已本地化节点；[style.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/style.css)、[trainer-talents.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/trainer-talents.css)、[league-rank.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/league-rank.css) 与 [expedition.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/expedition.css) 移除全屏 `backdrop-filter: blur()` 及全局 `body:has(...)` 选择器，并将匹配标签动画改为伪元素 `opacity` 合成层动画。
+- **宝可梦商店刷新阶梯定价**：
+  - [economy_config.json](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/config/economy_config.json) 新增 `shop.maxRefreshCost: 10`；[economy.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/economy.js) 实现 `baseRefreshTier(paidCount)` 并在 `refreshCost` 中按本次访问付费刷新次数递增：`1G × 2`（第 2–3 次）、`2G × 3`（第 4–6 次）、`3G × 4`（第 7–10 次）、`4G × 5`（第 11–15 次）……封顶 `10G`（叠加潜能减费与队长特性，保底 1G）。
+  - [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js) 每次进入商店重置 `shopPaidRefreshes = 0` 并恢复首刷免费（`shopFreeRefreshes` 基础 1 次 + 特殊羁绊免费次数）；仅付费刷新递增阶梯计数。
+- **更新日志与测试**：同步更新 [changelog.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/changelog.js)、[lang-zh.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-zh.js)、[test_economy.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_economy.cjs) 与 [test_pool_and_shop.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_pool_and_shop.cjs)。
+- **验证**：
+  - 单元测试 `node --test tools/test_economy.cjs tools/test_pool_and_shop.cjs tools/test_run_luck_and_shop.cjs tools/test_expedition_supplies.cjs tools/test_hearts_divine_grace.cjs tools/test_special_bonds.cjs tools/test_auto_mode.cjs tools/test_damage_buckets.cjs tools/test_server.cjs` 75/75 全部通过。
+  - 构建产物 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 无头 Edge Playwright 验证生产 `/`（含 `v0.43.0-alpha.140` 公告）与 `/dev.html` 桌面（`1280×760`）、移动竖屏（`390×844`）与移动横屏（`844×390`）：三端卡片高度完全一致（桌面 `440.1px`、竖屏 `139.6px`、横屏 `299.6px`）、单行标签垂直居中偏移 `0px`、无水平溢出、无冗余文案、右侧潜能球交互正常、商店实时刷新严格按 `免费 → 1G×2 → 2G×3 → 3G×4 → 4G` 扣费且再次进店重置；战后日程表与编队界面静置 `RecalcStyleCount = 0`、`LayoutCount = 0`、`#game` 画布隐藏、`G.FX` 清空，商店界面 `LayoutCount = 0`，无前端运行时错误。
+- **已知限制**：当商店中存在匹配当前小队的 `.journey-tag-match` 呼吸微光标签时，Chromium 仍会为伪元素 `@keyframes` 记录轻量 `opacity` 动画滴答（`LayoutCount = 0`，每帧主线程耗时 `< 0.1ms`）。
+
 ### v0.43.0-alpha.139 — 2026-12-11
 
 - **「应急伤药箱」升为金色并移除强化版本**：[trainer_talents.json](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/config/trainer_talents.json) 将 `silver_potion_kit`（应急伤药箱）调整为金色品质（`ultra` / 高级球级 `#ffd568`），效果为立即恢复 `1` 点训练家生命并提升 `1` 点训练家生命上限，彻底移除 `enhanced` 强化分支（持有灵感印章选择时不再消耗印章或触发强化）。

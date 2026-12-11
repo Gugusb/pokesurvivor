@@ -52,7 +52,7 @@ G.BackpackUI=(()=>{
     $('backpack-tokens').textContent=p.specTokens?T('Especializaciones pendientes')+' · '+p.specTokens:'';
   }
   function show(p){$('backpack-moves').replaceChildren();G.UI.show('scr-backpack');refresh(p);last=performance.now();$('backpack-close').focus();G.Touch?.reset();}
-  function tick(p,visible){$('backpack-open').classList.toggle('hidden',!visible);if(isOpen()&&performance.now()-last>350){last=performance.now();refresh(p);}}
+  function tick(p,visible){const b=$('backpack-open');if(b&&b.classList.contains('hidden')===!!visible)b.classList.toggle('hidden',!visible);if(isOpen()&&performance.now()-last>350){last=performance.now();refresh(p);}}
   const isOpen=()=>G.UI.isOpen('scr-backpack');
   return {init,show,refresh,tick,isOpen};
 })();

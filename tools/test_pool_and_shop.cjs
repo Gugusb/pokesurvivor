@@ -31,6 +31,7 @@ function setupEnv() {
       classList: {
         add(...a) { for (const c of a) if (c) classes.add(c); },
         remove(...a) { for (const c of a) classes.delete(c); },
+        toggle(c, force) { const on = force === undefined ? !classes.has(c) : !!force; if (on) classes.add(c); else classes.delete(c); return on; },
         contains(c) { return classes.has(c); }
       },
       dataset: {},
@@ -48,6 +49,7 @@ function setupEnv() {
 
   s.document.getElementById = id => (nodes.has(id) ? nodes.get(id) : (nodes.set(id, makeEl()), nodes.get(id)));
   s.document.createElement = tag => makeEl(tag);
+  s.document.createTextNode = text => ({ nodeType: 3, textContent: String(text) });
   s.document.body = makeEl('body');
   s.requestAnimationFrame = noop;
 
@@ -132,4 +134,52 @@ test('shop highlightSquad tags mark only tags matching current squad actors with
   assert.equal(elecChip.classList.contains('journey-tag-match'), true, 'electric matches Pikachu captain and flashes');
   assert.equal(elecChip.dataset.squadMatch, 'true');
   assert.equal(steelChip.classList.contains('journey-tag-match'), false, 'steel does not match Pikachu captain');
+});
+
+test('shop visit starts with 1 free refresh, then charges 1G×2, 2G×3, 3G×4... up to 10G and resets on next visit', () => {
+  const { g, E } = setupEnv();
+  const run = E.run;
+  run.gold = 1000;
+  run.phase = 'route';
+  run.map[1][run.col].kind = 'shop';
+  assert.equal(E.choose(1, run.col), true, 'entering shop via route cell');
+  assert.equal(run.phase, 'shop');
+  assert.equal(run.shopFreeRefreshes, 1, '1st refresh is free on entering shop');
+  assert.equal(run.shopPaidRefreshes, 0, 'paid refresh counter resets to 0 on entering shop');
+
+  // 1st refresh: free (0G), then 1G×2, 2G×3, 3G×4, 4G×5
+  const expectedCosts = [0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4];
+  for (let i = 0; i < expectedCosts.length; i++) {
+    const before = run.gold;
+    assert.equal(E.refreshShop(), true, `refresh #${i + 1} succeeds`);
+    const spent = before - run.gold;
+    assert.equal(spent, expectedCosts[i], `refresh #${i + 1} should cost ${expectedCosts[i]}G`);
+  }
+  assert.equal(run.shopFreeRefreshes, 0);
+  assert.equal(run.shopPaidRefreshes, expectedCosts.length - 1);
+
+  // Jump near cap: 53 paid refreshes -> next is 9G, then 10G, then stays 10G
+  run.shopPaidRefreshes = 53;
+  let before = run.gold;
+  assert.equal(E.refreshShop(), true);
+  assert.equal(before - run.gold, 9);
+  before = run.gold;
+  assert.equal(E.refreshShop(), true);
+  assert.equal(before - run.gold, 10);
+  before = run.gold;
+  assert.equal(E.refreshShop(), true);
+  assert.equal(before - run.gold, 10);
+
+  // Re-entering shop resets free refresh & paid tier back to initial state
+  run.phase = 'route';
+  run.map[2][run.col].kind = 'shop';
+  assert.equal(E.choose(2, run.col), true, 'entering second shop visit');
+  assert.equal(run.shopFreeRefreshes, 1);
+  assert.equal(run.shopPaidRefreshes, 0);
+  before = run.gold;
+  assert.equal(E.refreshShop(), true);
+  assert.equal(before - run.gold, 0, 'first refresh on new visit is free again');
+  before = run.gold;
+  assert.equal(E.refreshShop(), true);
+  assert.equal(before - run.gold, 1, 'second refresh on new visit costs 1G again');
 });

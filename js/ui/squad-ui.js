@@ -332,7 +332,8 @@ G.SquadUI=(()=>{
     return true;
   }
   function tick(){
-    const launcher=$('squad-open');if(launcher)launcher.classList.toggle('hidden',!G.Expedition?.active||G.Game.state!=='playing');
+    const launcher=$('squad-open'),wantHide=!G.Expedition?.active||G.Game.state!=='playing';
+    if(launcher&&launcher.classList.contains('hidden')!==wantHide)launcher.classList.toggle('hidden',wantHide);
     if(document.body?.classList?.contains('squad-drag-active'))return;
     if(isOpen()&&performance.now()-last>300){last=performance.now();if(G.SquadBonds&&bondRevision!==G.SquadBonds.revision)renderBonds();if(detailsOpen())refreshDetails();}
   }

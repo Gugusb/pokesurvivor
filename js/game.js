@@ -46,7 +46,7 @@ G.Game = (() => {
   function resize() {
     // Resolución interna como mucho ×1,5: en pantallas ×2 dibujar el doble de
     // píxeles era de lo que más costaba, y con el pixel art no se nota.
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dpr = Math.min(1.5, window.devicePixelRatio || 1); pausedRenderKey = '';
     w = cv.clientWidth; h = cv.clientHeight;
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
@@ -830,7 +830,7 @@ G.Game = (() => {
   // Si falla fotograma tras fotograma (el juego ya no avanza ni se ve), la
   // partida se da por terminada a los ~3 s y se guarda: tiempo, derrotados,
   // récords y ranking. Mejor eso que una pantalla negra y perderlo todo.
-  let loopErrs = 0, errRun = 0;
+  let loopErrs = 0, errRun = 0, pausedRenderKey = '', cvHidden = false;
   function loop(ts) {
     requestAnimationFrame(loop);
     try { frame(ts); errRun = 0; }
@@ -861,6 +861,14 @@ G.Game = (() => {
     const dt = step * runSpeed;
     frameDt = state === 'playing' ? dt : 0;
 
+    const menuCovered = state === 'ui' && (
+      ['scr-dex','scr-upgrades','scr-gacha','scr-exchange','scr-goals','scr-offline','scr-nursery','scr-friends','scr-rank','scr-settings','scr-mod','scr-journey'].some(G.UI.isOpen)
+      || !!document.querySelector?.('.nc-overlay:not(.hidden),.league-overlay:not(.hidden)')
+    );
+    const journeyOverlay = state === 'journey' && G.Expedition?.active && !G.Expedition.inCombat;
+    const canvasCovered = !!(G.SquadUI?.isOpen?.() || journeyOverlay || menuCovered);
+    const soloModalPaused = !!(pl && !G.Coop.active && state !== 'playing' && state !== 'ui' && !canvasCovered);
+    if (cv && cvHidden !== canvasCovered) { cvHidden = canvasCovered; cv.style.visibility = canvasCovered ? 'hidden' : ''; }
     const stopped=state==='playing'&&performance.now()<hitStopUntil;
     const outro=state==='playing'?G.Expedition?.outroStage:null;
     if (outro) {
@@ -886,18 +894,24 @@ G.Game = (() => {
         if(!G.Coop.active&&performance.now()<hitStopUntil)break;
       }
     }
-    else if (pl && state !== 'ui' && state !== 'playing') { G.FX.update(Math.min(1/30,real)*.25);pl.anim.update(Math.min(1/30,real)*.25); }
+    else if (pl && state !== 'ui' && state !== 'playing' && !canvasCovered && !soloModalPaused) { G.FX.update(Math.min(1/30,real)*.25);pl.anim.update(Math.min(1/30,real)*.25); }
     // La red se atiende siempre (también con las cartas de nivel abiertas).
     if (G.Coop.active && pl && state !== 'ui' && state !== 'over') G.Coop.tick(networkDt);
 
     // En cooperativo la pausa del golpe sólo retiene la imagen, nunca la simulación ni la red.
-    const menuCovered = state === 'ui' && (
-      ['scr-dex','scr-upgrades','scr-gacha','scr-exchange','scr-goals','scr-offline','scr-nursery','scr-friends','scr-rank','scr-settings','scr-mod','scr-journey'].some(G.UI.isOpen)
-      || !!document.querySelector?.('.nc-overlay:not(.hidden),.league-overlay:not(.hidden)')
-    );
-    const journeyOverlay = state === 'journey' && G.Expedition?.active && !G.Expedition.inCombat;
-    if (!G.SquadUI?.isOpen?.() && !journeyOverlay && !menuCovered) {
-      if (pl && state !== 'ui') {if(!stopped||!G.Coop.active)render();} else Backdrop.render(ctx,w,h,dpr,Math.min(1/30,real));
+    if (!canvasCovered) {
+      if (pl && state !== 'ui') {
+        if (soloModalPaused) {
+          const pKey = state + ':' + (G.Expedition?.phase || '') + ':' + w + 'x' + h;
+          if (pausedRenderKey !== pKey) { pausedRenderKey = pKey; render(); }
+        } else if (!stopped || !G.Coop.active) {
+          pausedRenderKey = '';
+          render();
+        }
+      } else {
+        pausedRenderKey = '';
+        Backdrop.render(ctx,w,h,dpr,Math.min(1/30,real));
+      }
     }
     G.UI.tick(Math.min(1/30,real));G.ExpeditionDamage?.tick();
     G.BackpackUI.tick(pl,!!pl&&['playing','inventory','held'].includes(state)&&!G.Judgment.cinematic);
