@@ -322,7 +322,7 @@ G.Combat = (() => {
     if (m.kind === 'dash') return m.radius + 60;
     if (m.kind === 'cone') return m.speed * m.life + 30;
     if (m.kind === 'nova') return Math.max(320, (m.radius || 32) * 8) * (m.typeReachFactor || 1);
-    if (m.kind === 'aura') return (m.radius || 480) + 20;
+    if (m.kind === 'aura') return (m.radius || 360) + 20;
     return 520;
   }
 
@@ -565,7 +565,7 @@ G.Combat = (() => {
   function aura(pl, m) {
     const col = moveColor(m);
     const vis = G.VFX.forMove(m);
-    const maxR = Math.max(40, m.radius || 480);
+    const maxR = Math.max(40, m.radius || 360);
     const markCap = Math.max(1, 6 + (m.extraAuraMarks || 0));
     fields.push({
       kind: 'bloomwave', sub: 'aura', owner: pl, ghost, m, col, vis,

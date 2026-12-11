@@ -34,6 +34,15 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.142 — 2026-12-11
+
+- **削弱光环类技能**：
+  - [moves.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/moves.js)（`BLOOM_BALANCE.aura`）与 [combat.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/combat.js) 将公有光环类技能基础范围降至原来的 `75%`（`480 → 360`），基础冷却时间增加 `100%`（`2.0s → 4.0s`）。
+  - [fixed-skills.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/fixed-skills.js) 将全部 36 个光环类生得技能的基础 `radius` 同步缩减至 `75%`（四舍五入）、基础 `cd` 同步增加 `100%`（×2）。
+  - 同步更新 [changelog.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/changelog.js) 与 [lang-zh.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-zh.js)。
+- **验证**：按用户要求跳过自动化测试与浏览器测试；已完成 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 构建与产物检查。
+- **已知限制**：`tools/test_bloom_rework.cjs` 中旧光环数值断言未随本次免测改动同步更新。
+
 ### v0.43.0-alpha.141 — 2026-12-11
 
 - **小队页面新增「持有道具」按钮与本局特殊道具总览弹窗**：
