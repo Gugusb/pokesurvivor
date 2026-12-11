@@ -7,7 +7,7 @@ G.ExpeditionSupplies=(()=>{
   function snapshot(save){const p=G.CardPacks.normalize(save),v={};for(const d of defs().PERKS)v[d.key]=p.taken[d.id]||0;v.reserveSlots=(defs().RESERVES||[]).reduce((n,d)=>n+(p.taken[d.id]?1:0),0);v.events=Object.fromEntries(defs().EVENTS.map(d=>[d.key,!!p.taken[d.id]]));return v;}
   const reserveLimit=(s=run())=>{const save=G.DB?.save;const unlocked=perks(s).reserveSlots!=null?perks(s).reserveSlots:(save&&G.CardPacks?(defs().RESERVES||[]).reduce((n,d)=>n+(G.CardPacks.normalize(save).taken[d.id]?1:0),0):0);return 4+Math.max(0,Math.min(4,unlocked));};
   const round2=n=>Math.round((Number(n)||0)*100)/100;
-  const maxHp=s=>round2((G.EconomyConfig.initial.squadHp||4)+0.2*(perks(s).maxHp||0));
+  const maxHp=()=>round2(G.EconomyConfig.initial.squadHp||4);
   const jarMax=s=>Math.round(5000*(1+.1*(perks(s).jarCapacity||0)));
   const extraction=s=>1+.05*(perks(s).jarExtraction||0);
   function deposit(s,n){if(!s||!(n>0))return 0;const before=Math.max(0,Math.min(jarMax(s),s.xpJar||0)),added=Math.min(n,jarMax(s)-before);s.xpJar=before+added;return added;}

@@ -6,7 +6,7 @@ G.DexCatalog = (() => {
 
   const STATE = {
     items: { cat: 'all', sub: 'all', stack: 'all', search: '', sel: null, tab: 'effect' },
-    bonds: { cat: 'all', sub: 'all', search: '', sel: null, tab: 'effect', layers: 100 }
+    bonds: { cat: 'all', gen: 'all', sub: 'all', search: '', sel: null, tab: 'effect', layers: 100 }
   };
 
   let currentMode = null;
@@ -711,13 +711,44 @@ G.DexCatalog = (() => {
       });
     }
 
+    // 4. 特殊羁绊（72）
+    const genAccents = { 1: '#e06b5c', 2: '#e2b24e', 3: '#56c69c', 4: '#7da8ff', 5: '#9fb0c8', 6: '#d978c8', 7: '#ff9654', 8: '#d4687d', 9: '#9b72ff' };
+    const catAccents = { combat: '#64a8ff', econ: '#ffd257', hybrid: '#d684ff' };
+    const lang = G.I18n?.lang || 'es';
+    for (const sb of G.SPECIAL_BONDS || []) {
+      const title = sb.name?.[lang] || sb.name?.en || sb.id;
+      const desc = sb.desc?.[lang] || sb.desc?.en || '';
+      const familyNames = sb.families.map(f => G.T(G.DEX_BY?.[f]?.name || String(f)));
+      const col = genAccents[sb.gen] || '#7ca8ff';
+      list.push({
+        id: 'special:' + sb.id,
+        rawId: sb.id,
+        cat: 'special',
+        gen: sb.gen,
+        category: sb.category || 'combat',
+        families: sb.families,
+        familyNames,
+        name: title + ' · ' + L('Vínculo especial', 'Special Bond', '特殊羁绊'),
+        shortName: title,
+        badge: 'G' + sb.gen + ' · ' + sb.families.length,
+        icon: 'bond',
+        leadDex: sb.families[0],
+        color: col,
+        color2: catAccents[sb.category] || shadeHex(col, 0.56),
+        thresholds: [sb.families.length],
+        desc,
+        specialBond: sb
+      });
+    }
+
     return list;
   }
 
   function bondSummary() {
     const types = (G.TypeBondDefs?.LIST || []).length;
     const classes = (G.SquadBonds?.KINDS || []).length;
-    return String(types + classes + 15);
+    const specials = (G.SPECIAL_BONDS || []).length;
+    return String(types + classes + 15 + specials);
   }
 
   function matchingMonsForBond(b) {
@@ -732,6 +763,9 @@ G.DexCatalog = (() => {
         return m && (groups[m.kind] || m.kind) === b.rawId;
       });
     }
+    if (b.cat === 'special') {
+      return G.DEX.filter(p => b.families.includes(G.MonProgression?.rootFor ? G.MonProgression.rootFor(p.dex) : p.dex));
+    }
     return G.DEX.filter(p => (G.EGG_GROUPS?.[p.dex] || [15]).includes(b.rawId));
   }
 
@@ -740,9 +774,11 @@ G.DexCatalog = (() => {
     const q = st.search.trim().toLowerCase();
     return list.filter(b => {
       if (st.cat !== 'all' && b.cat !== st.cat) return false;
+      if (st.cat === 'special' && st.gen !== 'all' && b.gen !== +st.gen) return false;
       if (q) {
         const subStr = (b.subs || []).join(' ').toLowerCase();
-        if (!b.name.toLowerCase().includes(q) && !b.desc.toLowerCase().includes(q) && !subStr.includes(q)) return false;
+        const famStr = (b.familyNames || []).join(' ').toLowerCase();
+        if (!b.name.toLowerCase().includes(q) && !b.desc.toLowerCase().includes(q) && !subStr.includes(q) && !famStr.includes(q)) return false;
       }
       return true;
     });
@@ -791,42 +827,63 @@ G.DexCatalog = (() => {
       };
     }
 
-    // 分类胶囊（4 栏）
+    // 分类胶囊（5 栏）
     const catBar = $('dex-cat-bar');
     if (catBar) {
-      catBar.classList.add('is-4col');
+      catBar.classList.remove('is-4col');
       catBar.innerHTML = '';
       for (const [k, label] of [
         ['all', L('Todos', 'All', '全部')],
         ['type', L('Tipo', 'Type', '属性')],
         ['class', L('Oficio', 'Class', '职业')],
-        ['egg', L('Huevo', 'Egg', '蛋组')]
+        ['egg', L('Huevo', 'Egg', '蛋组')],
+        ['special', L('Especiales', 'Special', '特殊羁绊')]
       ]) {
         const b = document.createElement('button');
         b.className = 'dex-cat-btn' + (st.cat === k ? ' on' : '');
         b.textContent = label;
-        b.onclick = () => { st.cat = k; renderBondsMode(); };
+        b.onclick = () => { st.cat = k; if (k !== 'special') st.gen = 'all'; renderBondsMode(); };
         catBar.appendChild(b);
       }
     }
 
-    // 子条带：展示规则速览提示
+    // 子条带：展示规则速览或特殊羁绊世代筛选
     const gens = $('dex-gens');
     if (gens) {
       gens.innerHTML = '';
-      for (const [k, label, cnt] of [
-        ['all', L('Todos', 'All', '全部'), all.length],
-        ['type', L('2/5 Tipo', '2/5 Type', '属性 2/5'), 18],
-        ['class', L('3/5–8 Oficio', '3/5–8 Class', '职业 3/5–8'), 9],
-        ['egg', L('15 Huevos', '15 Egg Groups', '蛋组'), 15]
-      ]) {
-        const b = document.createElement('button');
-        b.className = 'gen-tab' + (st.cat === k ? ' on' : '');
-        b.innerHTML = `<b>${label}</b><small>${cnt}</small>`;
-        b.onclick = () => { st.cat = k; renderBondsMode(); };
-        gens.appendChild(b);
+      if (st.cat === 'special') {
+        const specAll = all.filter(x => x.cat === 'special');
+        const pill = (gKey, label, cnt) => {
+          const b = document.createElement('button');
+          b.className = 'gen-tab' + (st.gen === gKey ? ' on' : '');
+          b.innerHTML = `<b>${label}</b><small>${cnt}</small>`;
+          b.onclick = () => { st.gen = gKey; renderBondsMode(); };
+          gens.appendChild(b);
+        };
+        pill('all', L('Todas', 'All', '全部'), specAll.length);
+        for (let g = 1; g <= 9; g++) {
+          pill(String(g), 'G' + g, specAll.filter(x => x.gen === g).length);
+        }
+      } else {
+        const specCount = (G.SPECIAL_BONDS || []).length;
+        for (const [k, label, cnt] of [
+          ['all', L('Todos', 'All', '全部'), all.length],
+          ['type', L('2/5 Tipo', '2/5 Type', '属性'), 18],
+          ['class', L('3/5–8 Oficio', '3/5–8 Class', '职业'), 9],
+          ['egg', L('15 Huevos', '15 Eggs', '蛋组'), 15],
+          ['special', L('Especiales', 'Special', '特殊'), specCount]
+        ]) {
+          const b = document.createElement('button');
+          b.className = 'gen-tab' + (st.cat === k ? ' on' : '');
+          b.innerHTML = `<b>${label}</b><small>${cnt}</small>`;
+          b.onclick = () => { st.cat = k; if (k !== 'special') st.gen = 'all'; renderBondsMode(); };
+          gens.appendChild(b);
+        }
       }
     }
+
+    const leadDexes = [...new Set(vis.filter(x => x.leadDex).map(x => x.leadDex))];
+    if (leadDexes.length) G.Sprites?.preload?.(leadDexes, 5000, false);
 
     const grid = $('dex-grid');
     if (grid) {
@@ -839,7 +896,11 @@ G.DexCatalog = (() => {
         cell.insertAdjacentHTML('beforeend', `<span class="no" translate="no">${b.badge}</span>`);
         const icoWrap = document.createElement('div');
         icoWrap.className = 'dex-catalog-ico';
-        icoWrap.innerHTML = G.Icons.html(b.icon, 40);
+        if (b.cat === 'special' && b.leadDex && G.UI?.spriteCanvas) {
+          icoWrap.appendChild(G.UI.spriteCanvas(b.leadDex, 40, 40, { portrait: true, static: true, shadow: false }));
+        } else {
+          icoWrap.innerHTML = G.Icons.html(b.icon, 40);
+        }
         cell.appendChild(icoWrap);
         cell.insertAdjacentHTML('beforeend', `<b>${b.shortName}</b>`);
         cell.onclick = () => { st.sel = b.id; renderBondsMode(); };
@@ -857,13 +918,21 @@ G.DexCatalog = (() => {
     const strip = $('dex-quick-strip');
     if (strip) {
       strip.innerHTML = '';
-      for (const qId of ['type:dragon', 'class:projectile', 'class:bloom']) {
+      for (const qId of ['type:dragon', 'class:projectile', 'special:sb_g1_starters']) {
         const qb = all.find(x => x.id === qId);
         if (!qb) continue;
         const btn = document.createElement('button');
         btn.className = 'dex-quick-card';
-        btn.innerHTML = `<span class="dex-quick-ico">${G.Icons.html(qb.icon, 26)}</span><div class="dex-quick-meta"><small>${qb.badge}</small><b>${qb.shortName}</b></div>`;
-        btn.onclick = () => { st.cat = 'all'; st.sel = qb.id; renderBondsMode(); };
+        const icoEl = (qb.cat === 'special' && qb.leadDex && G.UI?.spriteCanvas)
+          ? (() => { const sp = document.createElement('span'); sp.className = 'dex-quick-ico'; sp.appendChild(G.UI.spriteCanvas(qb.leadDex, 26, 26, { portrait: true, static: true, shadow: false })); return sp; })()
+          : null;
+        if (icoEl) {
+          btn.appendChild(icoEl);
+          btn.insertAdjacentHTML('beforeend', `<div class="dex-quick-meta"><small>${qb.badge}</small><b>${qb.shortName}</b></div>`);
+        } else {
+          btn.innerHTML = `<span class="dex-quick-ico">${G.Icons.html(qb.icon, 26)}</span><div class="dex-quick-meta"><small>${qb.badge}</small><b>${qb.shortName}</b></div>`;
+        }
+        btn.onclick = () => { st.cat = 'all'; st.gen = 'all'; st.sel = qb.id; renderBondsMode(); };
         strip.appendChild(btn);
       }
     }
@@ -887,7 +956,9 @@ G.DexCatalog = (() => {
       ? L('Vínculo de tipo', 'Type Bond', '属性羁绊')
       : b.cat === 'class'
         ? L('Vínculo de oficio', 'Class Bond', '职业羁绊')
-        : L('Grupo huevo', 'Egg Group', '种族蛋组');
+        : b.cat === 'special'
+          ? L('Vínculo especial · Gen ' + b.gen, 'Special Bond · Gen ' + b.gen, '特殊羁绊 · 第 ' + b.gen + ' 世代')
+          : L('Grupo huevo', 'Egg Group', '种族蛋组');
 
     box.innerHTML = '';
     const hero = document.createElement('div');
@@ -897,9 +968,11 @@ G.DexCatalog = (() => {
 
     const heroLeft = document.createElement('div');
     heroLeft.className = 'dex-hero-left';
-    const thBadges = b.thresholds.length
-      ? b.thresholds.map((n, i) => `<span class="dex-rar-pill">${L(`Nivel ${i + 1}: ${n} especies`, `Tier ${i + 1}: ${n} species`, `${i + 1}段：${n} 名不同宝可梦`)}</span>`).join('')
-      : `<span class="dex-rar-pill">${L('Etiqueta de entrenamiento', 'Training & Tag', '训练室突破匹配')}</span>`;
+    const thBadges = b.cat === 'special'
+      ? `<span class="dex-rar-pill">${L(`Despliega ${b.families.length} familias`, `Deploy ${b.families.length} families`, `上阵凑齐 ${b.families.length} 个家族`)}</span>`
+      : b.thresholds.length
+        ? b.thresholds.map((n, i) => `<span class="dex-rar-pill">${L(`Nivel ${i + 1}: ${n} especies`, `Tier ${i + 1}: ${n} species`, `${i + 1}段：${n} 名不同宝可梦`)}</span>`).join('')
+        : `<span class="dex-rar-pill">${L('Etiqueta de entrenamiento', 'Training & Tag', '训练室突破匹配')}</span>`;
     heroLeft.innerHTML = `
       <div class="dex-meta-row">
         <span class="dex-gen-pill">${catLabel}</span>
@@ -914,16 +987,22 @@ G.DexCatalog = (() => {
         ? L('Cuenta especies distintas de este tipo desplegadas en expedición (+Emblemas de Jefe). Escala con capas en 0 / 100 / 300.', 'Counts distinct deployed species of this type (+Boss Emblems). Scales across 0 / 100 / 300 stacks.', '统计远征上阵队伍中该属性的不同宝可梦数（叠加首领徽章）；数值按 0 / 100 / 300 羁绊层数线性插值。')
         : b.cat === 'class'
           ? L('Cuenta especies distintas con movimientos de este oficio. Escala con capas en 0 / 200 / 500 (mitad de pendiente >500).', 'Counts distinct deployed species with moves in this class. Scales across 0 / 200 / 500 stacks (half slope above 500).', '统计远征上阵队伍中拥有该职业招式的不同宝可梦数；数值按 0 / 200 / 500 羁绊层数插值（500 层后斜率减半）。')
-          : b.desc}</p>
+          : b.cat === 'special'
+            ? L('Vínculo de misma generación sin niveles: requiere todas las familias desplegadas a la vez (capitán o formación).', 'Same-generation family bond with no tiers: activates once every listed family is deployed (captain or formation).', '同世代指定家族限定羁绊，不设层数与二级效果；队伍上阵（队长或出战位）凑齐全部家族即生效。')
+            : b.desc}</p>
     `;
 
     const heroRight = document.createElement('div');
     heroRight.className = 'dex-hero-right dex-catalog-hero-right';
     const pedWrap = document.createElement('div');
     pedWrap.className = 'dex-sprite-wrap';
-    pedWrap.innerHTML = `<div class="dex-pedestal dex-item-pedestal"><div class="dex-item-hero-ico">${G.Icons.html(b.icon, 76)}</div></div>`;
+    pedWrap.innerHTML = `<div class="dex-pedestal dex-item-pedestal"><div class="dex-item-hero-ico">${(b.cat === 'special' && b.leadDex) ? '' : G.Icons.html(b.icon, 76)}</div></div>`;
+    if (b.cat === 'special' && b.leadDex && G.UI?.spriteCanvas) {
+      pedWrap.querySelector('.dex-item-hero-ico')?.appendChild(G.UI.spriteCanvas(b.leadDex, 76, 76, { portrait: true, static: true, shadow: false }));
+    }
     const sideKv = document.createElement('div');
     sideKv.className = 'dex-catalog-kv';
+    const catNames = { combat: L('Combate', 'Combat', '战斗加成'), econ: L('Economía', 'Economy', '经济辅助'), hybrid: L('Híbrido', 'Hybrid', '战经混合') };
     sideKv.innerHTML = b.cat === 'type'
       ? `<div><small>${L('Activación', 'Thresholds', '激活门槛')}</small><b>2 / 5 ${L('especies', 'species', '名伙伴')}</b></div>
          <div><small>${L('Nodos de capas', 'Stack nodes', '层数插值节点')}</small><b>0 / 100 / 300</b></div>
@@ -932,9 +1011,13 @@ G.DexCatalog = (() => {
         ? `<div><small>${L('Activación', 'Thresholds', '激活门槛')}</small><b>${b.thresholds.join(' / ')} ${L('especies', 'species', '名伙伴')}</b></div>
            <div><small>${L('Nodos de capas', 'Stack nodes', '层数插值节点')}</small><b>0 / 200 / 500+</b></div>
            <div><small>${L('Especies iniciales', 'Innate starters', '生得技能所属')}</small><b>${matches.length}</b></div>`
-        : `<div><small>${L('Uso principal', 'Primary use', '主要用途')}</small><b>${L('Sala Pokémon', 'Training Room', '宝可梦训练室突破')}</b></div>
-           <div><small>${L('Capas iniciales', 'Base stacks', '初始层数')}</small><b>1</b></div>
-           <div><small>${L('Especies del grupo', 'Group species', '同蛋组宝可梦')}</small><b>${matches.length}</b></div>`;
+        : b.cat === 'special'
+          ? `<div><small>${L('Generación', 'Generation', '所属世代')}</small><b>${L('Gen ' + b.gen, 'Gen ' + b.gen, '第 ' + b.gen + ' 世代')}</b></div>
+             <div><small>${L('Familias requeridas', 'Required families', '所需家族')}</small><b>${b.families.length} ${L('familias', 'families', '个')}</b></div>
+             <div><small>${L('Tipo de bono', 'Category', '羁绊类型')}</small><b>${catNames[b.category] || catNames.combat}</b></div>`
+          : `<div><small>${L('Uso principal', 'Primary use', '主要用途')}</small><b>${L('Sala Pokémon', 'Training Room', '宝可梦训练室突破')}</b></div>
+             <div><small>${L('Capas iniciales', 'Base stacks', '初始层数')}</small><b>1</b></div>
+             <div><small>${L('Especies del grupo', 'Group species', '同蛋组宝可梦')}</small><b>${matches.length}</b></div>`;
     heroRight.append(pedWrap, sideKv);
     hero.append(heroLeft, heroRight);
     box.appendChild(hero);
@@ -1058,6 +1141,42 @@ G.DexCatalog = (() => {
           <p class="dex-ability-desc">${L('Cada Pokémon desplegado cuenta como 1 por cada clase de movimiento que tenga. Los ataques Z no heredan los efectos de vínculo de oficio.', 'Each deployed species counts once per move class it carries. Z-Moves are excluded from class-bond modifications.', '每名出战宝可梦持有的所有招式类别均计入对应职业计数（同种不重复计）；Z 招式不享受职业羁绊加成。')}</p>
         `;
         body.appendChild(ruleCard);
+      } else if (b.cat === 'special') {
+        const specCard = document.createElement('div');
+        specCard.className = 'dex-card';
+        specCard.innerHTML = `
+          <div class="dex-card-title">
+            <span>${L('Efecto del vínculo especial', 'Special Bond Effect', '特殊羁绊效果')}</span>
+            <span class="dex-status-tag ok">${L('Sin niveles · activación al completo', 'No tiers · full family set', '无层数 / 全员上阵激活')}</span>
+          </div>
+          <p class="dex-ability-desc" style="font-size:14.5px;color:#fff;">${b.desc}</p>
+        `;
+        body.appendChild(specCard);
+
+        const famCard = document.createElement('div');
+        famCard.className = 'dex-card';
+        famCard.innerHTML = `
+          <div class="dex-card-title">
+            <span>${L('Familias necesarias (toca para abrir Pokédex)', 'Required Families (click for Pokédex)', '所需家族（点击跳转宝可梦图鉴）')}</span>
+            <span class="dex-status-tag ok" translate="no">${b.families.length}</span>
+          </div>
+          <div class="dex-bond-match-grid"></div>
+        `;
+        const fGrid = famCard.querySelector('.dex-bond-match-grid');
+        G.Sprites?.preload?.(b.families, 5000, false);
+        for (const fDex of b.families) {
+          const mp = G.DEX_BY?.[fDex];
+          if (!mp) continue;
+          const own = !!s.owned[fDex] || (s.invites?.[fDex] || 0) > 0;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dex-mini-mon' + (own ? '' : ' is-locked');
+          btn.appendChild(G.UI.spriteCanvas(fDex, 32, 32, { portrait: true, static: true, shadow: false }));
+          btn.insertAdjacentHTML('beforeend', `<span>#${String(fDex).padStart(3, '0')} ${G.T(mp.name)}</span>`);
+          btn.onclick = () => currentCallbacks.openPokemon?.(fDex);
+          fGrid.appendChild(btn);
+        }
+        body.appendChild(famCard);
       } else {
         const eggCard = document.createElement('div');
         eggCard.className = 'dex-card';

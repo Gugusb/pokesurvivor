@@ -15,7 +15,6 @@ G.ExpeditionCards=(()=>{
     ['startGold',3,'行路盘缠','Travel Purse','开局金币+1。','Start with +1 gold.','pixel:269975'],
     ['bossScout',1,'首领情报','Boss Intel','显示本周期关底BOSS属性。','Reveal the cycle Boss’s types.','bossChest'],
     ['startShield',10,'护心护盾','Squad Shield','开局护心护盾+0.2。','Start with +0.2 heart shield.','pixel:1090654'],
-    ['maxHp',10,'生命扩容','Squad Vitality','训练家心数上限+0.2。','Trainer max hearts +0.2.','pixel:590654'],
     ['startLevel',5,'出发特训','Departure Training','开局宝可梦等级+1。','Starting Pokémon level +1.','pixel:429998'],
     ['clearHeal',1,'凯旋补给','Victory Rations','全歼战后恢复0.25颗心。','Full clear: restore 0.25 heart.','pixel:990355'],
     ['jarCapacity',20,'经验罐扩容','Larger XP Jar','经验罐上限+10%。','XP jar capacity +10%.','pixel:652595'],

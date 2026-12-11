@@ -162,8 +162,8 @@ G.SquadUI=(()=>{
     const tabs=node('div','squad-bond-tabs');for(const [key,name]of [['types',L('Tipo','Type','属性')],['eggs',L('Especie','Species','蛋组')],['skill',L('Oficio','Class','职业')],['special',L('Especiales','Special','特殊羁绊')],['talents',L('Potenciales','Talents','潜能')]].filter(([key])=>key==='special'||key==='talents'||(G.LeagueRank?.allows(key)??true))){const b=button(name,()=>{bondMode=key;renderBonds();},'squad-bond-tab'+(bondMode===key?' on':''));tabs.append(b);}box.append(tabs);
     if(bondMode==='talents'){box.append(G.TrainerTalentsUI.ownedPanel(G.Expedition.run));return;}
     if(bondMode==='special'){
-      const gens=G.Expedition.run?.gens||[];
-      const pool=G.SpecialBonds?.forGen?.(gens)||[];
+      const teamRoots=new Set([leader(),...G.Squad.roster].filter(Boolean).map(p=>G.SpecialBonds?.rootOf?.(p)).filter(Boolean));
+      const pool=(G.SpecialBonds?.LIST?.()||G.SPECIAL_BONDS||[]).filter(b=>b.families.some(f=>teamRoots.has(f)));
       G.Sprites?.preload?.([...new Set(pool.flatMap(b=>b.families))],5000,false);
       const rows=node('div','squad-bond-rows');
       const items=pool.map(b=>G.SpecialBonds.statusFor(b)).sort((a,b)=>Number(b.active)-Number(a.active)||b.count-a.count||a.need-b.need);
@@ -190,7 +190,8 @@ G.SquadUI=(()=>{
         row.append(memRow,node('p','squad-bond-effect '+(st.active?'is-met':'is-unmet'),desc));
         rows.append(row);
       }
-      box.append(rows,node('p','note',L('Se activa al desplegar todas las familias (misma generación).','Activates when all listed families are deployed together.','需同世代上阵全部指定家族后生效，不设层数与二级。')));
+      if(!items.length)rows.append(node('p','note',L('Ningún Pokémon de tu equipo pertenece a un vínculo especial todavía.','None of your current Pokémon belong to a Special Bond yet.','当前队伍宝可梦暂无对应的特殊羁绊。')));
+      box.append(rows,node('p','note',L('Solo muestra vínculos de tus Pokémon actuales; se activa al desplegar a todo el grupo.','Shows Special Bonds matching your current Pokémon; activates when all members are deployed.','仅显示当前队伍宝可梦相关的特殊羁绊；全员上阵后生效，不设层数与二级。')));
       rows.scrollTop=previous;
       return;
     }

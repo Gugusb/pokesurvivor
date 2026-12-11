@@ -34,6 +34,13 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.138 — 2026-12-11
+
+- **队伍专属特殊羁绊过滤**：[squad-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/squad-ui.js) 特殊羁绊标签页改为按当前队伍持有家族（`队长 + 队员`）过滤，仅显示当前拥有宝可梦相关的特殊羁绊；暂无匹配时给出明确提示。
+- **局外羁绊图鉴收录 72 项特殊羁绊**：[dex-catalog.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/dex-catalog.js) 在局外「羁绊图鉴」中接入全部 72 项特殊羁绊（总计 114 项 = 18 属性 + 9 职业 + 15 蛋组 + 72 特殊羁绊），顶部支持 5 类标签切换、特殊羁绊 G1–G9 世代快速筛选、按名称/效果/成员搜索，以及所需家族静态头像展示与一键跳转宝可梦图鉴。
+- **移除训练家生命局外成长**：[expedition-cards.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/expedition-cards.js) 移除 `expedition:maxHp`（「生命扩容」），[card-packs.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/card-packs.js) 将其设为 `retired: true` 移出「长征之路卡包」抽池并兼容旧存档归一化，[expedition-supplies.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-supplies.js) `maxHp` 固定返回初始 4 心（保留局内训练家潜能提升心上限机制）。
+- **验证**：[test_expedition_supplies.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_expedition_supplies.cjs) 等 71 项单元与回归测试全部通过；无头 Edge Playwright 实机验证局外「羁绊图鉴」114/114 与 72 项特殊羁绊 G1–G9 筛选、单队长开局仅显示关联特殊羁绊（1 项「关都御三家」）、旧存档携带 `expedition:maxHp` 仍保持 4 心且卡包已剔除，页面报错为 0。
+
 ### v0.43.0-alpha.137 — 2026-12-11
 
 - **羁绊栏 UI 布局与多级条目拆分**：

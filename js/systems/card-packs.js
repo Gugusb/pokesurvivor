@@ -19,10 +19,11 @@ G.CardPacks=(()=>{
   ['specialize','Especialización','Skill specialization','技能专精'],['link','Vínculo','Skill link','技能联结'],['breakthrough','Superación','Skill breakthrough','技能突破'],['pokemon-breakthrough','Ascenso Pokémon','Pokémon breakthrough','宝可梦突破']
  ].map(([key,es,en,zh])=>({id:'training:'+key,kind:'training',key,max:1,name:{es,en,zh},desc:key==='pokemon-breakthrough'?{es:'Desbloquea ascensos con dos compañeros del mismo rango en la sala Pokémon.',en:'Unlock Pokémon training-room breakthroughs using two same-star companions.',zh:'永久解锁宝可梦训练室中的突破：消耗两名同星、分别匹配蛋组与技能标签的队员。'}:{es:'Permiso permanente para la opción correspondiente del dojo de expedición.',en:'Permanently unlock the corresponding expedition skill-training option.',zh:'永久解锁技能修炼中的对应选项。'},icon:{"specialize":"pixel:1162358","link":"pixel:213770","breakthrough":"pixel:1240488","pokemon-breakthrough":"pixel:313588"}[key]}))});
  const legacyFruits=['type','skill','slot'].map(key=>({id:'fruit:'+key,kind:'expedition',key,max:1,name:{en:'Legacy '+key+' fruits',zh:'旧果实权限'},desc:{en:'Preserved category permission',zh:'保留原整类权限'},icon:'berry'}));
+ const legacyMaxHp={id:'expedition:maxHp',kind:'expedition',key:'maxHp',max:10,name:{es:'Vitalidad de entrenador',en:'Squad Vitality',zh:'生命扩容'},desc:{es:'Retirado',en:'Retired',zh:'已移除'},icon:'pixel:590654',retired:true};
  packs.find(p=>p.id==='long-march').cards.push(...(G.ExpeditionCards?.FRUITS||[]),...(G.ExpeditionCards?.PERKS||[]),...(G.ExpeditionCards?.RESERVES||[]),...(G.ExpeditionCards?.EVENTS||[]),...(G.ExpeditionCards?.ITEMS||[]).map(itemCard));
  const speedCards=[1.5,2,3].map(value=>({id:'speed:'+value,kind:'speed',key:value,max:1,name:{es:'Velocidad '+value+'×',en:value+'× Speed',zh:value+'倍速权限'},desc:{es:'Desbloquea esta velocidad de juego',en:'Unlocks this game speed',zh:'解锁此游戏速度，可在操作设置中选择'},icon:{"2":"pixel:431515","3":"pixel:431515","1.5":"pixel:431511"}[String(value)]}));
  packs[0].cards.push(...speedCards);
- const cards=packs.flatMap(p=>p.cards),legacyCards=[legacy,legacyMaxPp],BY=Object.assign(Object.create(null),Object.fromEntries([...cards,...legacyCards,...legacyFruits].map(c=>[c.id,c])));
+ const cards=packs.flatMap(p=>p.cards),legacyCards=[legacy,legacyMaxPp,legacyMaxHp],BY=Object.assign(Object.create(null),Object.fromEntries([...cards,...legacyCards,...legacyFruits].map(c=>[c.id,c])));
  const packBy=Object.assign(Object.create(null),Object.fromEntries(packs.map(p=>[p.id,p])));
  const available=(s,p,c)=>c.retired?0:Math.max(0,c.max-(p.taken[c.id]||0))*(c.kind==='z'&&G.ZAccess?.allowed(s,c.key)?0:1);
  const clone=x=>JSON.parse(JSON.stringify(x));
@@ -50,7 +51,7 @@ G.CardPacks=(()=>{
    const offer=p.pending;
    if(offer){
     offer.pack ||= 'beginner';offer.id ||= offerId(offer);const pack=packBy[offer.pack];
-    if(!pack||!Number.isSafeInteger(offer.seq)||offer.seq<1||offer.seq>p.seq||!Array.isArray(offer.options)||!offer.options.length||offer.options.length>3||offer.options.some(id=>!BY[id]||!(pack.cards.includes(BY[id])||offer.pack==='long-march'&&legacyFruits.includes(BY[id])||offer.pack==='beginner'&&legacyCards.includes(BY[id]))))p.pending=null;
+    if(!pack||!Number.isSafeInteger(offer.seq)||offer.seq<1||offer.seq>p.seq||!Array.isArray(offer.options)||!offer.options.length||offer.options.length>3||offer.options.some(id=>!BY[id]||!(pack.cards.includes(BY[id])||offer.pack==='long-march'&&(legacyFruits.includes(BY[id])||BY[id]===legacyMaxHp)||offer.pack==='beginner'&&legacyCards.includes(BY[id]))))p.pending=null;
     else if(p.closed[offerId(offer)])p.pending=null;
     else if(offer.options.some(id=>!available(s,p,BY[id]))){
      // A duplicate acquisition may unlock a paid offer between drawing and claiming.
