@@ -1099,3 +1099,39 @@ button:not(:disabled),summary{transition:border-color .13s,background-color .13s
   .shop-pot-orb{height:30px}
   .shop-pot-detail{display:none}
 }
+
+/* ============ Squad Held Special Items Button & Modal ============ */
+.squad-items-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px!important;min-height:28px!important;font-size:12px!important;border-color:#d8a956;background:linear-gradient(145deg,#473619,#261c0d);color:#ffefc2;white-space:nowrap}
+.squad-items-btn:hover,.squad-items-btn:focus-visible{border-color:#ffd97d;background:linear-gradient(145deg,#5b451f,#322410)}
+.squad-items-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:rgba(10,18,30,.72);border:1px solid rgba(255,214,107,.55);color:#ffe494;font-size:11px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.squad-items-card{width:min(1040px,100%);height:min(800px,92dvh)}
+.squad-items-head-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.squad-items-stat-pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#10253c;border:1px solid #487399;color:#cde7ff}
+.squad-items-stat-pill.is-accent{background:#2d2347;border-color:#9b7be6;color:#ebdfff}
+.squad-items-stat-pill.is-warn{background:#432320;border-color:#e27c6b;color:#ffd0c6}
+.squad-items-filters{display:grid;grid-template-columns:repeat(2,minmax(130px,1fr)) minmax(180px,1.6fr) auto;gap:8px;flex:none;align-items:center}
+.squad-items-filters select,.squad-items-filters input{min-width:0;width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #4c789c;border-radius:9px;background:#0c1f34;color:#e7f5ff;font:13px/1.4 system-ui}
+.squad-items-filters select:focus-visible,.squad-items-filters input:focus-visible{outline:2px solid #8de2ff;outline-offset:1px}
+.squad-items-grid{flex:1 1 0;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;align-content:start;padding:2px 4px 8px 2px;scrollbar-color:#4a7696 #0b1c2e}
+.squad-item-card{display:flex;align-items:flex-start;gap:11px;padding:11px 12px;border-radius:13px;border:1px solid #3c6588;background:linear-gradient(155deg,#132b45,#0b1c30 80%);min-width:0}
+.squad-item-card.is-unique{border-color:#c89c46;background:linear-gradient(155deg,#2a2618,#101d30 78%)}
+.squad-item-card.is-boss{border-color:#9e78d9;background:linear-gradient(155deg,#241d3c,#0e1b2f 78%)}
+.squad-item-ico{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:11px;background:rgba(7,17,31,.82);border:1px solid rgba(114,166,214,.32)}
+.squad-item-card.is-unique .squad-item-ico{border-color:rgba(255,214,107,.48);background:radial-gradient(circle at 50% 35%,rgba(255,214,107,.16),rgba(12,18,30,.9))}
+.squad-item-card.is-boss .squad-item-ico{border-color:rgba(182,140,255,.5);background:radial-gradient(circle at 50% 35%,rgba(182,140,255,.18),rgba(12,18,30,.9))}
+.squad-item-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.squad-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.squad-item-head h4{margin:0;font-size:14px;font-weight:800;color:#f2f9ff;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.squad-item-badges{display:inline-flex;align-items:center;gap:4px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.squad-item-badge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:800;line-height:1.35;white-space:nowrap}
+.squad-item-badge.is-count{background:#183a59;border:1px solid #6ec2f5;color:#dff5ff;font-variant-numeric:tabular-nums}
+.squad-item-badge.is-unique{background:#473510;border:1px solid #f5cb66;color:#ffeaa8}
+.squad-item-badge.is-boss{background:#342254;border:1px solid #ba92ff;color:#eadcff}
+.squad-item-tags{display:flex;flex-wrap:wrap;gap:4px}
+.squad-item-tags>span{padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:600;background:#0e2238;border:1px solid #3b6387;color:#b8d7f0;line-height:1.3}
+.squad-item-desc{margin:0;font-size:12px;line-height:1.5;color:#cde2f4;overflow-wrap:anywhere}
+@media(max-width:760px){
+  .squad-items-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .squad-items-filters input{grid-column:1/-1}
+  .squad-items-grid{grid-template-columns:1fr;gap:8px}
+}

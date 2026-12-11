@@ -4,6 +4,7 @@ G.SquadUI=(()=>{
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   let selected=null,editable=false,done=null,last=0,stats=[],moves=[],health=null,drag=null,bondMode='types',bondRevision=-1;
   let rankQueue=[],rankTimer=0,rankOverlay=null,rankFocus=null,scrollState={board:0,warehouse:0},previewOverlay=null,previewReturnFocus=null,previewKeyHandler=null;
+  let itemsOverlay=null,itemsReturnFocus=null,itemsKeyHandler=null;
   function rememberScroll(){const list=$('squad-list');if(!list)return;scrollState.board=list.querySelector('.squad-battle-scroll')?.scrollTop??scrollState.board;scrollState.warehouse=list.querySelector('.squad-warehouse-strip')?.scrollTop??scrollState.warehouse;}
   function clearRankUps(){clearTimeout(rankTimer);rankQueue=[];rankOverlay?.remove();rankOverlay=null;rankFocus=null;}
   function rankUp(before,after){rankQueue.push({before:{...before},after:{...after}});if(!rankOverlay)showNextRankUp();}
@@ -35,15 +36,163 @@ G.SquadUI=(()=>{
   function show(options={}){scrollState={board:0,warehouse:0};editable=!!options.editable;done=options.onClose||null;selected=null;render();G.UI.show('scr-squad');$('squad-close').focus();last=performance.now();}
   const detailsOpen=()=>!!$('squad-member-dialog')&&!$('squad-member-dialog').classList.contains('hidden');
   const previewOpen=()=>!!previewOverlay&&previewOverlay.isConnected;
+  const itemsModalOpen=()=>!!itemsOverlay&&itemsOverlay.isConnected;
   function closeCandidateDetail(focus=true){
     if(previewKeyHandler){removeEventListener('keydown',previewKeyHandler,true);previewKeyHandler=null;}
     if(previewOverlay){previewOverlay.remove();previewOverlay=null;}
     const rf=previewReturnFocus;previewReturnFocus=null;
     if(focus&&rf?.isConnected)rf.focus({preventScroll:true});
   }
+  function closeItemsModal(focus=true){
+    if(itemsKeyHandler){removeEventListener('keydown',itemsKeyHandler,true);itemsKeyHandler=null;}
+    if(itemsOverlay){itemsOverlay.remove();itemsOverlay=null;}
+    const rf=itemsReturnFocus;itemsReturnFocus=null;
+    if(focus&&rf?.isConnected)rf.focus({preventScroll:true});
+  }
   function closeDetails(focus=true){if(!detailsOpen())return;$('squad-member-dialog').classList.add('hidden');if(focus&&selected)$('squad-list').querySelector('[data-squad-select="'+id(selected)+'"]')?.focus();}
-  function back(){if(previewOpen())closeCandidateDetail();else if(G.Expedition?.poolModalOpen?.())G.Expedition.closePoolModal();else if(detailsOpen())closeDetails();else close();}
-  function close(){if(!isOpen())return;drag?.destroy();drag=null;closeCandidateDetail(false);G.Expedition?.closePoolModal?.();closeDetails(false);G.UI.hide('scr-squad');const cb=done;done=null;cb?.();}
+  function back(){if(previewOpen())closeCandidateDetail();else if(itemsModalOpen())closeItemsModal();else if(G.Expedition?.poolModalOpen?.())G.Expedition.closePoolModal();else if(detailsOpen())closeDetails();else close();}
+  function close(){if(!isOpen())return;drag?.destroy();drag=null;closeCandidateDetail(false);closeItemsModal(false);G.Expedition?.closePoolModal?.();closeDetails(false);G.UI.hide('scr-squad');const cb=done;done=null;cb?.();}
+  function collectRunItems(){
+    const cap=leader(),raw=cap?.specialItems||{},items=[];
+    let totalStacks=0;
+    for(const [itemId,n]of Object.entries(raw)){
+      const count=Math.max(0,Math.floor(Number(n)||0));
+      const def=G.Items?.BY?.[itemId];
+      if(!count||!def)continue;
+      totalStacks+=count;
+      const tags=G.Items.tagsOf?.(itemId)||[];
+      items.push({
+        id:itemId,
+        def,
+        count,
+        name:T(def.name),
+        desc:T(def.desc),
+        tags,
+        tagLabels:tags.map(k=>G.Items.tagLabel?G.Items.tagLabel(k):k),
+        unique:def.infinite===false,
+        boss:!!def.boss
+      });
+    }
+    items.sort((a,b)=>Number(b.unique)-Number(a.unique)||Number(b.boss)-Number(a.boss)||b.count-a.count||a.name.localeCompare(b.name));
+    const noItems=!!(G.LeaderAbilities?.active?.()&&G.LeaderAbilities?.profile?.()?.noItems);
+    return {items,totalStacks,distinctCount:items.length,specTokens:Math.max(0,cap?.specTokens||0),bonds:Math.max(0,cap?.bonds||0),noItems};
+  }
+  function openItemsModal(returnFocus=null){
+    closeItemsModal(false);
+    itemsReturnFocus=returnFocus||document.activeElement;
+    const data=collectRunItems();
+    let kindFilter='all',tagFilter='all',query='';
+    const overlay=node('div','pool-modal-overlay squad-items-overlay');
+    overlay.id='squad-items-modal';
+    overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-labelledby','squad-items-heading');overlay.setAttribute('translate','no');
+    const dialog=node('section','pool-modal-card squad-items-card');
+
+    const head=node('header','pool-modal-head');
+    const headLeft=node('div');
+    headLeft.append(node('small','journey-eyebrow',L('INVENTARIO DE LA PARTIDA','RUN INVENTORY','本局道具一览')));
+    const h2=node('h2','',L('Objetos especiales','Held special items','持有道具'));
+    h2.id='squad-items-heading';
+    headLeft.append(h2);
+    const pills=node('div','squad-items-head-pills');
+    pills.append(node('span','squad-items-stat-pill',L(`${data.distinctCount} tipos · ${data.totalStacks} en total`,`${data.distinctCount} types · ${data.totalStacks} total`,`共 ${data.distinctCount} 种 · 累计 ${data.totalStacks} 件`)));
+    if(data.specTokens>0)pills.append(node('span','squad-items-stat-pill is-accent',L('MT Especialización','Mastery TM','专精学习器')+' ×'+data.specTokens));
+    if(data.bonds>0)pills.append(node('span','squad-items-stat-pill is-accent',L('Enlazador','Linker','招式连结器')+' ×'+data.bonds));
+    if(data.noItems)pills.append(node('span','squad-items-stat-pill is-warn',L('Efectos anulados por el líder','Item effects suppressed by leader','受队长特性影响，道具效果暂不生效')));
+    headLeft.append(pills);
+    const closeBtn=button('×',()=>closeItemsModal(),'btn small pool-modal-close');
+    closeBtn.id='squad-items-close';closeBtn.setAttribute('aria-label',L('Cerrar','Close','关闭'));
+    head.append(headLeft,closeBtn);
+    dialog.append(head);
+
+    const grid=node('div','squad-items-grid');
+    const summaryBar=node('div','pool-modal-summary');
+
+    if(data.items.length){
+      const filters=node('div','squad-items-filters');
+      const kindSel=node('select');kindSel.dataset.itemsFilter='kind';kindSel.setAttribute('aria-label',L('Filtrar por categoría','Filter by category','按分类筛选'));
+      kindSel.append(
+        new Option(L('Todas las categorías','All categories','全部分类'),'all'),
+        new Option(L('Únicos','Unique','唯一特殊道具'),'unique'),
+        new Option(L('De jefe','Boss','首领道具'),'boss'),
+        new Option(L('Acumulables','Stackable','可叠加道具'),'stackable')
+      );
+      const tagSel=node('select');tagSel.dataset.itemsFilter='tag';tagSel.setAttribute('aria-label',L('Filtrar por etiqueta','Filter by tag','按标签筛选'));
+      tagSel.append(new Option(L('Todas las etiquetas','All tags','全部标签'),'all'));
+      const presentTags=[...new Set(data.items.flatMap(it=>it.tags))].sort((a,b)=>(G.Items.tagLabel?.(a)||a).localeCompare(G.Items.tagLabel?.(b)||b));
+      for(const tk of presentTags)tagSel.append(new Option(G.Items.tagLabel?.(tk)||tk,tk));
+      const searchInput=node('input');searchInput.type='search';searchInput.dataset.itemsFilter='query';
+      searchInput.placeholder=L('Buscar por nombre, efecto o etiqueta','Search name, effect or tag','搜索道具名称、效果或标签');
+      searchInput.setAttribute('aria-label',searchInput.placeholder);
+      const resetBtn=button(L('Limpiar','Reset','重置'),()=>{
+        kindFilter='all';tagFilter='all';query='';
+        kindSel.value='all';tagSel.value='all';searchInput.value='';
+        renderItems();
+      },'btn small pool-reset-btn');
+      filters.append(kindSel,tagSel,searchInput,resetBtn);
+      dialog.append(filters,summaryBar,grid);
+
+      function renderItems(){
+        const q=query.trim().toLowerCase();
+        const matched=data.items.filter(it=>{
+          if(kindFilter==='unique'&&!it.unique)return false;
+          if(kindFilter==='boss'&&!it.boss)return false;
+          if(kindFilter==='stackable'&&(it.unique||it.boss))return false;
+          if(tagFilter!=='all'&&!it.tags.includes(tagFilter))return false;
+          if(q&&!it.name.toLowerCase().includes(q)&&!it.desc.toLowerCase().includes(q)&&!it.tagLabels.some(l=>l.toLowerCase().includes(q)))return false;
+          return true;
+        });
+        resetBtn.disabled=kindFilter==='all'&&tagFilter==='all'&&!q;
+        summaryBar.textContent=L(`Mostrando ${matched.length} de ${data.items.length} objetos especiales`,`Showing ${matched.length} of ${data.items.length} special items`,`显示 ${matched.length} / ${data.items.length} 种特殊道具`);
+        grid.replaceChildren();
+        if(!matched.length){
+          grid.append(node('p','pool-modal-empty',L('Ningún objeto coincide con los filtros actuales.','No held items match the current filters.','没有符合筛选条件的持有道具。')));
+          return;
+        }
+        for(const it of matched){
+          const card=node('article','squad-item-card'+(it.unique?' is-unique':'')+(it.boss?' is-boss':''));
+          card.dataset.itemId=it.id;
+          const icoWrap=node('div','squad-item-ico');
+          icoWrap.innerHTML=G.Icons?.html?G.Icons.html(G.Items.icon(it.id),36):'';
+          const info=node('div','squad-item-info');
+          const top=node('div','squad-item-head');
+          const badges=node('div','squad-item-badges');
+          if(it.count>1)badges.append(node('span','squad-item-badge is-count','×'+it.count));
+          if(it.unique)badges.append(node('span','squad-item-badge is-unique',L('Único','Unique','唯一')));
+          if(it.boss)badges.append(node('span','squad-item-badge is-boss',L('Jefe','Boss','首领')));
+          top.append(node('h4','',it.name),badges);
+          info.append(top);
+          if(it.tagLabels.length){
+            const tagsEl=node('div','squad-item-tags');
+            for(const lbl of it.tagLabels)tagsEl.append(node('span','',lbl));
+            info.append(tagsEl);
+          }
+          info.append(node('p','squad-item-desc',it.desc));
+          card.append(icoWrap,info);
+          grid.append(card);
+        }
+      }
+      kindSel.onchange=()=>{kindFilter=kindSel.value;renderItems();};
+      tagSel.onchange=()=>{tagFilter=tagSel.value;renderItems();};
+      searchInput.oninput=()=>{query=searchInput.value;renderItems();};
+      renderItems();
+    }else{
+      grid.append(node('p','pool-modal-empty',L('Aún no has obtenido objetos especiales en esta partida. Consíguelos en cofres, eventos o la tienda de objetos.','No special items obtained in this run yet. Find them in battle chests, events, or the item shop.','本局尚未获得特殊道具，可通过战斗宝箱、事件与道具商店获取。')));
+      dialog.append(grid);
+    }
+
+    overlay.append(dialog);
+    document.body.append(overlay);
+    itemsOverlay=overlay;
+    overlay.onclick=e=>{if(e.target===overlay)closeItemsModal();};
+    itemsKeyHandler=e=>{
+      if(itemsOverlay!==overlay)return;
+      if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeItemsModal();}
+    };
+    addEventListener('keydown',itemsKeyHandler,true);
+    closeBtn.focus({preventScroll:true});
+    return true;
+  }
   function render(){
     rememberScroll();drag?.destroy();$('squad-member-dialog')?.remove();const root=$('squad-content');root.replaceChildren();
     const header=node('header','squad-header'),heading=node('div');heading.append(node('small','journey-eyebrow','TEAM FORMATION'),node('h2','',L('Formación del equipo','Squad formation','队伍组建')));
@@ -56,6 +205,11 @@ G.SquadUI=(()=>{
       poolBtn.id='squad-pool-btn';poolBtn.dataset.squadPoolBtn='true';
       bar.append(poolBtn);
     }
+    const heldCount=collectRunItems().totalStacks;
+    const itemsBtn=button('',()=>openItemsModal(itemsBtn),'btn small squad-items-btn');
+    itemsBtn.id='squad-items-btn';itemsBtn.dataset.squadItemsBtn='true';
+    itemsBtn.append(node('span','',L('Objetos','Held items','持有道具')),node('b','squad-items-count',String(heldCount)));
+    bar.append(itemsBtn);
     bar.append(node('span','',canEdit()?L('Arrastra para organizar · toca para ver detalles','Drag to arrange · select for details','拖拽调整编队 · 点击查看详情'):L('Combate en pausa · consulta del equipo','Combat paused · squad inspection','战斗已暂停 · 查看小队')));root.append(bar);
     const list=node('div','squad-formation-surface');list.id='squad-list';root.append(list);renderList();
     drag=G.ReorderGrid.bind(list,{enabled:()=>canEdit()&&!detailsOpen(),onDrop:(key,drop)=>{
@@ -338,5 +492,5 @@ G.SquadUI=(()=>{
     if(isOpen()&&performance.now()-last>300){last=performance.now();if(G.SquadBonds&&bondRevision!==G.SquadBonds.revision)renderBonds();if(detailsOpen())refreshDetails();}
   }
   let resizeTimer=0;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(isOpen()&&!detailsOpen()&&!document.body.classList.contains('squad-drag-active'))render();},80);});
-  return {init,show,refresh:render,close,back,detailsOpen,closeDetails,showCandidateDetail,closeCandidateDetail,previewOpen,isOpen,tick,statRows,rankUp,clearRankUps,get editable(){return canEdit();}};
+  return {init,show,refresh:render,close,back,detailsOpen,closeDetails,showCandidateDetail,closeCandidateDetail,previewOpen,openItemsModal,closeItemsModal,itemsModalOpen,collectRunItems,isOpen,tick,statRows,rankUp,clearRankUps,get editable(){return canEdit();}};
 })();

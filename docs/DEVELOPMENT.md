@@ -34,6 +34,19 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.141 — 2026-12-11
+
+- **小队页面新增「持有道具」按钮与本局特殊道具总览弹窗**：
+  - [squad-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/squad-ui.js) 在小队编队页工具栏（`.squad-mode`，「本局宝可梦」按钮旁）新增 `#squad-items-btn`（「持有道具」按钮及当前持有总件数角标），点击打开 `#squad-items-modal` 弹窗展示本局队长持有的全部特殊道具（按唯一特殊道具 → 首领道具 → 可叠加道具及叠加件数排序）。
+  - 弹窗展示每个道具的图标、本地化名称、叠加层数（`×N`）、唯一／首领标识、统一标签徽章与完整效果描述；顶部汇总持有种类与累计件数（若存在未消耗的专精学习器、招式连结器或队长特性禁用道具状态亦同步提示），并提供按分类（全部／唯一／首领／可叠加）、按当前持有标签与按关键词的即时筛选及重置功能。
+  - [game.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/game.js) 在弹窗开启期间屏蔽底层 `T` 快捷键误关小队界面；[squad-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/squad-ui.js) 将 `itemsModalOpen` / `closeItemsModal` 接入 `back()` 与 `close()` 返回栈，按 `Esc` 或点击遮罩仅关闭道具弹窗并恢复焦点。
+  - [expedition.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/expedition.css) 补充按钮与弹窗桌面／移动端响应式样式；同步更新 [changelog.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/changelog.js)、[lang-zh.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-zh.js) 与 [test_pool_and_shop.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_pool_and_shop.cjs)。
+- **验证**：
+  - 单元测试 `node --test tools/test_pool_and_shop.cjs tools/test_run_luck_and_shop.cjs tools/test_economy.cjs` 22/22 全部通过（含 `SquadUI.collectRunItems` 对唯一／首领／叠加道具排序、标签与待用代币验证）。
+  - 构建产物 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 无头 Edge Playwright 验证生产 `/`（含 `v0.43.0-alpha.141` 公告）与 `/dev.html` 桌面（`1280×760`）及移动竖屏（`390×844`）：空状态提示、8 种／12 件持有道具角标与汇总、分类／关键词筛选及重置、`Esc` 仅关闭弹窗且保留小队页面，均无横向溢出与前端报错。
+- **已知限制**：超矮移动端横屏视口（`max-height: 520px`）下 `.squad-mode` 与「本局宝可梦」按钮一并隐藏以保障编队网格空间。
+
 ### v0.43.0-alpha.140 — 2026-12-11
 
 - **重构宝可梦商店 UI 布局**：

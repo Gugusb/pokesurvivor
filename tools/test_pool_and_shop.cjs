@@ -183,3 +183,30 @@ test('shop visit starts with 1 free refresh, then charges 1G×2, 2G×3, 3G×4...
   assert.equal(E.refreshShop(), true);
   assert.equal(before - run.gold, 1, 'second refresh on new visit costs 1G again');
 });
+
+test('SquadUI.collectRunItems returns all held special items with counts, unique/boss flags, tags, and tokens', () => {
+  const ctx = setupEnv();
+  const { g, E } = ctx;
+  ctx.load('js/data/unique-items.js');
+  ctx.load('js/ui/squad-ui.js');
+  const cap = E.run.captain;
+  cap.specialItems = { leftovers: 3, quickclaw: 1, u_king_mirror: 1, candyjar: 2 };
+  cap.specTokens = 1;
+  cap.bonds = 2;
+  const info = g.SquadUI.collectRunItems();
+  assert.equal(info.distinctCount, 4);
+  assert.equal(info.totalStacks, 7);
+  assert.equal(info.specTokens, 1);
+  assert.equal(info.bonds, 2);
+  // Unique item sorted first, then Boss item, then stackable sorted by count desc
+  assert.equal(info.items[0].id, 'u_king_mirror');
+  assert.equal(info.items[0].unique, true);
+  assert.equal(info.items[1].id, 'candyjar');
+  assert.equal(info.items[1].boss, true);
+  assert.equal(info.items[1].count, 2);
+  assert.equal(info.items[2].id, 'leftovers');
+  assert.equal(info.items[2].count, 3);
+  assert.equal(info.items[3].id, 'quickclaw');
+  assert.equal(info.items[3].count, 1);
+  assert.ok(info.items.every(it => it.name && it.desc && Array.isArray(it.tagLabels) && it.tagLabels.length >= 1));
+});
