@@ -54,10 +54,10 @@ test('buff moves support only self and immediate formation neighbors at thirty p
  g.Squad.reset();leader.buffs.atk.n=0;cast(leader);close(leader.buffFraction('atk'),m.amount);
 });
 
-test('battle recruitment is deferred, at most one companion; pending loot can wait for release and cannot be claimed twice',()=>{
+test('battles never invite companions on loot settlement and preserve battle pickup tracking',()=>{
  const s=setup(),g=s.G,E=controller(s);E.run.map[1][3].kind='battle';assert.ok(E.choose(1,3));s.random([0]);E.run.appeared=new Set([9,25]);E.killed({expedition:true,dex:25});assert.equal(g.Squad.roster.length,0);assert.equal(E.run.companion,null);assert.equal(E.claimCompanion(),false);
- E.run.spawned=E.run.wave.count;E.tick(E.run.wave.duration);assert.equal(E.phase,'rewards');assert.equal(E.run.companion,7);E.recordPickup({kind:'xp',value:25});E.recordPickup({kind:'ticket',value:1});E.recordPickup({kind:'coin',value:12});E.showLoot(2);assert.equal(E.phase,'loot');assert.equal(E.run.levels,2);assert.equal(E.run.loot.xp,25);assert.equal(E.run.loot.coin,12);
- for(const d of [6,37,3,26,65,68,94])g.Squad.recruit(d);assert.equal(E.claimCompanion(),false);assert.equal(E.run.companionResolved,false);g.Squad.release(g.Squad.reserves()[0]);assert.equal(E.claimCompanion(),true);assert.equal(E.claimCompanion(),false);assert.equal(g.Squad.reserves().length,4);
+ E.run.spawned=E.run.wave.count;E.tick(E.run.wave.duration);assert.equal(E.phase,'rewards');assert.equal(E.run.companion,null);assert.equal(E.run.companionOffer,null);E.recordPickup({kind:'xp',value:25});E.recordPickup({kind:'ticket',value:1});E.recordPickup({kind:'coin',value:12});E.showLoot(2);assert.equal(E.phase,'loot');assert.equal(E.run.levels,2);assert.equal(E.run.loot.xp,25);assert.equal(E.run.loot.coin,12);
+ assert.equal(E.claimCompanion(),false);assert.equal(E.run.companionResolved,true);
 });
 
 test('shop moves are rolled before purchase, survive page refresh, and insufficient capacity never spends gold or stock',()=>{

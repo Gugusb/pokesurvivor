@@ -203,5 +203,102 @@ G.ExpeditionEventUI=(()=>{
     return {root:s.root,nav:s.rail,main:s.stage,dock:s.dock,dockLeft:s.dockLeft,dockRight:s.dockRight,shell:s};
   }
 
-  return {shell,room,icon,node,button,cycleTypeBadge};
+  function reducedMotion(){
+    return !!(G.Settings?.get?.('calm')||typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  }
+
+  function pulseEl(selector,cls,delay=0,duration=460){
+    if(typeof document==='undefined'||!document.querySelector)return;
+    const runPulse=()=>{
+      const el=document.querySelector(selector);
+      if(!el?.classList)return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+      setTimeout(()=>el.classList?.remove?.(cls),duration);
+    };
+    if(delay>0)setTimeout(runPulse,delay);
+    else runPulse();
+  }
+
+  function playRecruitFx(opts={}){
+    if(typeof document==='undefined'||!document.body)return;
+    const q=Math.max(1,Math.min(5,Number(opts.quality)||1));
+    if(opts.cardSelector)pulseEl(opts.cardSelector,'shop-card-bought-fx',0,540);
+    pulseEl('#journey-content .shop-gold-pill','shop-gold-pop',0,420);
+    if(reducedMotion()){
+      pulseEl('#journey-content .shop-squad-btn','shop-squad-pop',0,420);
+      return;
+    }
+    const r=opts.rect;
+    const cx=r&&r.width>0?r.left+r.width*0.5:(window.innerWidth||800)*0.5;
+    const cy=r&&r.height>0?r.top+r.height*0.42:(window.innerHeight||600)*0.45;
+    const squadEl=document.querySelector('#journey-content .shop-squad-btn');
+    const sr=squadEl?.getBoundingClientRect?.();
+    const tx=sr&&sr.width>0?(sr.left+sr.width*0.5-cx):220;
+    const ty=sr&&sr.height>0?(sr.top+sr.height*0.5-cy):-240;
+
+    const layer=node('div','recruit-buy-fx q-'+q+(opts.merged?' is-merge':''));
+    layer.setAttribute('aria-hidden','true');
+    layer.style.left=cx+'px';
+    layer.style.top=cy+'px';
+
+    const ring1=node('span','recruit-fx-ring');
+    const ring2=node('span','recruit-fx-ring2');
+    layer.append(ring1,ring2);
+
+    const sparkCount=opts.merged?10:8;
+    for(let i=0;i<sparkCount;i++){
+      const ang=(Math.PI*2*i)/sparkCount+(i%2?0.18:-0.12);
+      const dist=(opts.merged?84:68)+(i%3)*16;
+      const sp=node('span','recruit-fx-spark');
+      sp.style.setProperty('--sx',(Math.cos(ang)*dist).toFixed(1)+'px');
+      sp.style.setProperty('--sy',(Math.sin(ang)*dist).toFixed(1)+'px');
+      sp.style.setProperty('--sd',(i*22)+'ms');
+      layer.append(sp);
+    }
+
+    const orb=node('span','recruit-fx-orb');
+    orb.style.setProperty('--tx',tx.toFixed(1)+'px');
+    orb.style.setProperty('--ty',ty.toFixed(1)+'px');
+    orb.innerHTML=G.Icons?.html?G.Icons.html(opts.icon||'ball',26):'●';
+    layer.append(orb);
+
+    const labelText=opts.merged
+      ?L('★ ¡Ascenso!','★ Star Up!','★ 合成升星！')
+      :(opts.label||L('+1 Reclutado','+1 Recruited','+1 已入队'));
+    const tag=node('span','recruit-fx-tag',labelText);
+    layer.append(tag);
+
+    document.body.append(layer);
+    pulseEl('#journey-content .shop-squad-btn','shop-squad-pop',340,460);
+    setTimeout(()=>layer.remove(),860);
+  }
+
+  function playItemBuyFx(opts={}){
+    if(typeof document==='undefined'||!document.body)return;
+    if(opts.cardSelector)pulseEl(opts.cardSelector,'shop-card-bought-fx',0,520);
+    pulseEl('#journey-content .shop-gold-pill','shop-gold-pop',0,420);
+    if(reducedMotion())return;
+    const r=opts.rect;
+    const cx=r&&r.width>0?r.left+r.width*0.5:(window.innerWidth||800)*0.5;
+    const cy=r&&r.height>0?r.top+r.height*0.42:(window.innerHeight||600)*0.45;
+    const layer=node('div','recruit-buy-fx q-4');
+    layer.setAttribute('aria-hidden','true');
+    layer.style.left=cx+'px';
+    layer.style.top=cy+'px';
+    layer.append(node('span','recruit-fx-ring'),node('span','recruit-fx-tag',L('¡Adquirido!','Acquired!','已获得！')));
+    for(let i=0;i<6;i++){
+      const ang=(Math.PI*2*i)/6;
+      const sp=node('span','recruit-fx-spark');
+      sp.style.setProperty('--sx',(Math.cos(ang)*58).toFixed(1)+'px');
+      sp.style.setProperty('--sy',(Math.sin(ang)*58).toFixed(1)+'px');
+      sp.style.setProperty('--sd',(i*20)+'ms');
+      layer.append(sp);
+    }
+    document.body.append(layer);
+    setTimeout(()=>layer.remove(),760);
+  }
+
+  return {shell,room,icon,node,button,cycleTypeBadge,playRecruitFx,playItemBuyFx};
 })();

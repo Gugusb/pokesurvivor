@@ -34,6 +34,27 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.144 — 2026-12-16
+
+- **新增购买宝可梦特效、音效与动画**：
+  - [expedition-event-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-event-ui.js) 新增共享的 `playRecruitFx()` 与 `playItemBuyFx()`，仅采用 GPU 合成属性（`transform`/`opacity`），并在 `860ms` 内自动销毁 DOM 节点；自动尊重低动效设置（`G.Settings.get('calm')`）与系统 `prefers-reduced-motion: reduce`。
+  - [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js)（宝可梦商店 `buy()`、野外探险捕获）与 [expedition-market-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-market-ui.js)（流浪商人招募、命运道具商店购买）接入购入特效与 `G.Audio.sfx('buy')`：卡片原地触发品质色双层扩散波环、星点粒子、`+1 已入队`／`★ 合成升星！` 浮标、已购卡片高光、金币栏脉冲，以及飞向顶部「查看小队」按钮并触发抵达弹跳反馈的精灵球光球。
+- **新增商店刷新与开单卡牌重新出现动画**：
+  - [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js) 与 [expedition-market-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-market-ui.js) 通过一次性动画标记（`shopRefreshAnim`／`marketRefreshAnim`）驱动 `.shop-cards-grid.is-refreshing` + `.shop-mon-card.shop-card-deal`（按 `--deal-idx` `0/1/2` 错峰 `70ms` 入场 + 扫光伪元素）。
+  - 仅在进入宝可梦商店、手动刷新宝可梦商店、刷新命运道具商店或选定流浪商人服务时触发；切换锁定整店或购买卡片不会误触重播。样式集中位于 [expedition.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/expedition.css)。
+- **统一远征升级果子名称与文案为「全队xxxx」**：
+  - [levelup.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/levelup.js)、[expedition-growth.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-growth.js)、[expedition-cards.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/expedition-cards.js)、[run-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/run-ui.js) 与 [lang-zh.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-zh.js)／[lang-en.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-en.js) 将远征升级的全部成长果子（生命／双攻／双防／暴击／爆伤／属性／技能／号位／激素）统一为 `全队xxxx` 命名、标签与描述，移除「半效」「现有及未来队员」等旧文案（数值成长倍率保持不变）。
+- **移除战后随机邀请宝可梦机制与结算栏目**：
+  - [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js) 移除 `battleCompanion()` 调用与 `lootCompanionPreview()`，`finishBattle()` 固定置空 `run.companion` 与 `run.companionOffer`，同时将本局宝可梦池弹窗与准备页来源标注由「商店／战后邀请」统一为「商店」。
+  - [expedition-loot-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-loot-ui.js) 移除结算页的 `companion()` 区块（「同行伙伴」栏目）；`economy_config.json` 将 `earlyCompanionBattles` 与 `clearCompanionChance` 归零，[league-rank.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/league-rank.js) 将 `companionChance` 归零。
+  - [expedition-cards.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/expedition-cards.js)、[card-packs.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/card-packs.js) 与 [expedition-supplies.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-supplies.js) 从「长征之路卡包」退役 `expedition:inviteChance`（「伙伴亲和」），旧存档平滑兼容并使 `inviteBonus()` 恒返 `0`。
+- **更新日志、构建与验证**：
+  - 更新 [changelog.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/changelog.js)（西语／英语）及 [lang-zh.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-zh.js) 中文映射。
+  - 单元测试：`node --test tools/test_expedition_supplies.cjs tools/test_pool_and_shop.cjs tools/test_server.cjs`（33/33 通过）与 `node --test tools/test_battle_result.cjs`（10/10 通过）。
+  - 构建产物：`node tools/build.js`（`app.min.js?v=d988ad34d4`）、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部通过。
+  - 浏览器自动化验证（Playwright Headless Edge）：验证 `http://127.0.0.1:8000/` 生产页加载与 `v0.43.0-alpha.144` 更新日志可见；验证宝可梦商店／命运道具商店／流浪商人的购买特效节点生成与自动清理、刷新错峰入场（及锁店／购买不误触重播）、升级果子卡片全部为 `全队xxxx` 且无 `半效`/`未来` 文案、战后结算无同行伙伴栏目且全程 `0` page errors。
+  - 已知限制：当前仓库内 `test_abilities.cjs` 存在历史遗留用例与主干改动无关，本版本未触及特性模块。
+
 ### v0.43.0-alpha.143 — 2026-12-16
 
 - **新增「命运」事件（权重 2）并清理常规事件池**：

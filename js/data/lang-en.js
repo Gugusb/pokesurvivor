@@ -836,7 +836,7 @@ G.I18n.add({"Paquetes de cartas": "Card Packs", "Cartas para toda tu colección"
 
 G.I18n.add({"Nivel inicial adicional": "Extra Starting Level", "+1 nivel al empezar": "+1 starting level and its level-up choice"});
 
-G.I18n.add({"Baya Ofensiva":"Offense Berry","Baya Protectora":"Guard Berry","Refuerza ambos ataques naturales.":"Strengthens both base attacks.","Refuerza ambas defensas naturales.":"Strengthens both base defenses.","Refuerza la vida natural.":"Strengthens base HP."});
+G.I18n.add({"Baya Vital de Equipo":"Team HP Fruit","Baya Ofensiva de Equipo":"Team Offense Fruit","Baya Protectora de Equipo":"Team Defense Fruit","Baya Ofensiva":"Offense Berry","Baya Protectora":"Guard Berry","Refuerza ambos ataques naturales.":"Strengthens both base attacks.","Refuerza ambas defensas naturales.":"Strengthens both base defenses.","Refuerza la vida natural.":"Strengthens base HP."});
 
 G.I18n.add({
   "Súper-{x}": "Super-{x}",

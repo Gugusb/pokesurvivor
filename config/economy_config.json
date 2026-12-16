@@ -637,14 +637,14 @@
       30
     ]
   },
-  "earlyCompanionBattles": 3,
+  "earlyCompanionBattles": 0,
   "eliteClearBonusXp": 2,
   "eliteEnemyRatioByCycle": [
     0.25,
     0.35,
     0.5
   ],
-  "clearCompanionChance": 0.2,
+  "clearCompanionChance": 0,
   "rest": {
     "healFraction": 0.5,
     "trainerXp": 2

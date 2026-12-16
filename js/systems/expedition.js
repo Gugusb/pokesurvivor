@@ -282,7 +282,7 @@ G.Expedition = (() => {
         if(G.LeagueRank?.allows('eggTags')??true){for(const eg of entry.eggs)chips.append(node('span','pool-chip pool-chip-egg',G.ExpeditionTerms.egg(eg)));}
         info.append(chips);
         if(entry.isRecruit){
-          info.append(node('p','pool-mon-move',(entry.move?T(entry.move.name)+' · '+G.Moves.kindLabel(entry.move):'')+' · '+(data.recruitByLoot.has(mon.dex)?L('Tienda / botín','Shop / loot','商店／战后邀请'):L('Tienda','Shop','商店'))));
+          info.append(node('p','pool-mon-move',(entry.move?T(entry.move.name)+' · '+G.Moves.kindLabel(entry.move):'')+' · '+L('Tienda','Shop','商店')));
           card.tabIndex=0;card.setAttribute('role','button');
           const openDetail=()=>G.SquadUI?.showCandidateDetail?.({dex:mon.dex,rank:1,moveId:entry.moveId,label:L('Pokémon de esta partida','Run Pokémon pool','本局宝可梦'),returnFocus:card});
           card.onclick=openDetail;
@@ -376,7 +376,7 @@ G.Expedition = (() => {
         if(mode==='recruit'){
           card.style.borderColor=G.ExpeditionQuality.color(mon);
           text.append(node('p','',G.ExpeditionQuality.label(mon)+' · ★'),node('p','',skill+' · '+(move?G.Moves.kindLabel(move)+(G.SquadBonds.group(move.kind)!==move.kind?' ('+G.SquadBonds.label(move.kind)+')':''):'')));
-          text.append(node('small','',recruitByLoot.has(mon.dex)?L('Tienda / botín','Shop / loot','商店／战后邀请'):L('Tienda','Shop','商店')));
+          text.append(node('small','',L('Tienda','Shop','商店')));
         }else{
           const labels=[];
           if(foes.has(mon.dex))labels.push(L('Oleadas','Waves','战斗波次'));
@@ -647,8 +647,14 @@ G.Expedition = (() => {
       const capture=button(o.sold?L('Recibido','Received','已领取'):canReceive?L('Capturar (Gratis)','Capture (Free)','免费捕获'):L('Organizar reserva','Arrange reserves','整理仓库后领取'),e=>{
         e?.stopPropagation?.();
         if(o.sold||run.phase!=='wild')return;
+        const rect=card.getBoundingClientRect?.();
+        const fam=G.MonProgression?.rootFor?.(o.dex);
+        const beforeCount=(G.Squad?.roster||[]).filter(p=>G.MonProgression?.rootFor?.(p.dex)===fam&&p.rank===rank).length;
         if(!G.Squad.recruit(o.dex,o.moveId,rank,o.poolCopies===0?{poolCopies:0}:{})){G.UI.toast(L('Sin espacio. El compañero sigue esperando.','No space. The companion is still waiting.','仓库已满，伙伴仍在等待领取，请先整理小队。'));G.Game.toggleSquad();return;}
+        const merged=beforeCount>=((G.EconomyConfig?.compatibility?.mergeCopies||3)-1)&&rank<(G.EconomyConfig?.compatibility?.maxRank||3);
+        G.Audio?.sfx?.('buy');
         o.sold=true;renderWild();
+        G.ExpeditionEventUI?.playRecruitFx?.({rect,quality:q,dex:o.dex,merged,label:L('¡Capturado!','Captured!','捕获成功！'),cardSelector:'#journey-content .shop-mon-card[data-shop-dex="'+o.dex+'"]'});
       },'btn gold shop-buy-btn');
       capture.dataset.wildCapture=o.dex;capture.disabled=!!o.sold;
       foot.append(capture);
@@ -666,11 +672,11 @@ G.Expedition = (() => {
     sh.dockRight.append(next);
     G.UI.show('scr-journey');
   }
-  let shopActivePot=0,shopMobileDrawerOpen=false;
+  let shopActivePot=0,shopMobileDrawerOpen=false,shopRefreshAnim=false;
   function openShop(free=false){
     run.phase='shop';G.Game.expeditionPause();run.postBossShop=free;run.talentShopBought=false;run.shopPaidRefreshes=0;run.shopFreeRefreshes=(G.EconomyConfig.shop.shopDayFreeRefreshes??1)+(G.SpecialBonds?.shopFreeRefresh?.()||0);
     if(!free&&run.specialShopRestDay!==run.day){run.specialShopRestDay=run.day;const sbHeal=G.SpecialBonds?.restShopBonusHealPct?.()||0,sbXp=G.SpecialBonds?.restShopBonusXp?.()||0;if(sbHeal>0)run.captain.heal(run.captain.maxHp*sbHeal);if(sbXp>0){G.Economy.addXp(run,sbXp);G.Squad.syncTrainer();}}
-    G.SquadTraits?.visitShop();rollShop();G.HoennMarket?.enterShop(run,offer);renderShop();
+    G.SquadTraits?.visitShop();rollShop();G.HoennMarket?.enterShop(run,offer);shopRefreshAnim=true;renderShop();
   }
   function rollShop(force=false,manual=false){
     if(run.shopLocked&&!force)return;
@@ -681,9 +687,16 @@ G.Expedition = (() => {
     if(run?.phase!=='shop'||G.TrainerTalentsUI?.busy)return false;const o=offer[index];if(!o||o.kind!=='mon'||o.sold)return false;const cost=G.HoennMarket?.price((G.TrainerTalents?.price(run,G.SquadTraits?.price(o.cost,o.kind)??o.cost)??o.cost),'mon')??o.cost;if(ticket?!(run.traitRecruitTickets>0):!(G.HoennMarket?.canPay(cost,o.hoennToken)??run.gold>=cost))return false;
     const q=G.ExpeditionQuality?.quality(o.dex)||1,promo=(run.talentThreeStarCharges||0)>0&&q<=(run.talentThreeStarMaxQ||3);
     const recruitRank=promo?3:(o.rank||1),recruitDex=promo?G.ExpeditionRules.formForRank(G.MonProgression.rootFor(o.dex),3):o.dex;
+    const cardEl=typeof document!=='undefined'&&document.querySelector?document.querySelector('#journey-content .shop-mon-card[data-product="'+index+'"]'):null;
+    const rect=cardEl?.getBoundingClientRect?.();
+    const fam=G.MonProgression?.rootFor?.(recruitDex);
+    const beforeCount=(G.Squad?.roster||[]).filter(p=>G.MonProgression?.rootFor?.(p.dex)===fam&&p.rank===recruitRank).length;
     if(!G.Squad.recruit(recruitDex,o.moveId,recruitRank)){G.UI.toast(L('La reserva está llena. Libera un compañero.','Reserves are full. Release a companion first.','候补仓库已满，请先放生伙伴。'));return false;}
+    const merged=beforeCount>=((G.EconomyConfig?.compatibility?.mergeCopies||3)-1)&&recruitRank<(G.EconomyConfig?.compatibility?.maxRank||3);
     if(promo)run.talentThreeStarCharges=Math.max(0,(run.talentThreeStarCharges||0)-1);
-    if(ticket)run.traitRecruitTickets--;else{if(G.HoennMarket)G.HoennMarket.pay(cost,o.hoennToken);else run.gold-=cost;run.talentShopBought=true;}o.sold=true;renderShop();return true;
+    if(ticket)run.traitRecruitTickets--;else{if(G.HoennMarket)G.HoennMarket.pay(cost,o.hoennToken);else run.gold-=cost;run.talentShopBought=true;}o.sold=true;G.Audio?.sfx?.('buy');renderShop();
+    G.ExpeditionEventUI?.playRecruitFx?.({rect,quality:q,dex:recruitDex,merged,cardSelector:'#journey-content .shop-mon-card[data-product="'+index+'"]'});
+    return true;
   }
   function upgrade(){if(!run||!G.Economy.buyXp(run))return false;G.Squad.syncTrainer();renderShop();if(!$('squad-rankup')&&!G.TrainerTalentsUI?.busy)$('journey-upgrade')?.focus({preventScroll:true});$('journey-shop-progress')?.classList.add('xp-purchased');G.UI.toast(L('Experiencia de entrenador','Trainer XP','训练家经验')+' +'+G.EconomyConfig.buyXp.xpGain+' · Lv.'+run.trainerLevel);return true;}
   function toggleShopLock(){if(run?.phase!=='shop')return false;run.shopLocked=!run.shopLocked;renderShop();return true;}
@@ -698,7 +711,7 @@ G.Expedition = (() => {
       run.gold-=cost;
       run.shopPaidRefreshes=(run.shopPaidRefreshes||0)+1;
     }
-    run.shopLocked=false;run.rankRefreshCount=(run.rankRefreshCount||0)+1;G.ExpeditionSupplies?.refreshed(run);rollShop(true,true);renderShop();return true;
+    run.shopLocked=false;run.rankRefreshCount=(run.rankRefreshCount||0)+1;G.ExpeditionSupplies?.refreshed(run);rollShop(true,true);shopRefreshAnim=true;renderShop();return true;
   }
   function renderShop(){
     document.body?.classList?.remove('journey-prep-active');
@@ -801,10 +814,11 @@ G.Expedition = (() => {
     // 2. Core 2-column workspace: left main stage (3 cards + action dock) | right telemetry rail
     const workspace=node('div','shop-workspace');
     const mainStage=node('div','shop-main');
-    const goods=node('div','shop-cards-grid journey-goods');
+    const animateDeal=shopRefreshAnim;shopRefreshAnim=false;
+    const goods=node('div','shop-cards-grid journey-goods'+(animateDeal?' is-refreshing':''));
 
     offer.forEach((o,i)=>{
-      if(!o){goods.append(node('article','shop-mon-card journey-product journey-empty',L('Reserva agotada','Pool exhausted','当前费用档位暂无可招募伙伴')));return;}
+      if(!o){const empty=node('article','shop-mon-card journey-product journey-empty'+(animateDeal?' shop-card-deal':''),L('Reserva agotada','Pool exhausted','当前费用档位暂无可招募伙伴'));if(animateDeal)empty.style.setProperty('--deal-idx',String(i));goods.append(empty);return;}
       const cost=G.HoennMarket?.price((G.TrainerTalents?.price(run,G.SquadTraits?.price(o.cost,o.kind)??o.cost)??o.cost),'mon')??o.cost;
       const mon=G.DEX_BY[o.dex],rank=o.rank||1,q=G.ExpeditionQuality?.quality(o.dex)||1;
       const move=G.Moves.instance(o.moveId,[0,1,3,5][rank]);
@@ -813,7 +827,8 @@ G.Expedition = (() => {
       const merge=(o.rank||1)<(G.EconomyConfig?.compatibility?.maxRank||3)&&G.Squad.roster.filter(p=>G.MonProgression.rootFor(p.dex)===family&&p.rank===(o.rank||1)).length>=need;
       const stock=run.unitPool.stock.get(family);
 
-      const card=node('article','shop-mon-card journey-product journey-product-clickable q-'+q+' quality-'+q+(o.sold?' is-sold':''));
+      const card=node('article','shop-mon-card journey-product journey-product-clickable q-'+q+' quality-'+q+(o.sold?' is-sold':'')+(animateDeal?' shop-card-deal':''));
+      if(animateDeal)card.style.setProperty('--deal-idx',String(i));
       card.dataset.product=i;card.dataset.shopDex=o.dex;card.tabIndex=0;
       if(!o.sold&&owned.length){card.classList.add('journey-owned',merge?'is-merge':'is-owned');card.dataset.owned='true';card.dataset.merge=String(merge);}
 
@@ -1096,14 +1111,6 @@ G.Expedition = (() => {
     run.kills++;
     if(e.boss){run.bossDead=true;G.Mega?.onBossDefeated?.(run.captain);}
   }
-  function battleCompanion(){
-    const early=run.battlesCompleted<=G.EconomyConfig.earlyCompanionBattles;
-    if(!early&&(!run.battleCleared||Math.random()>=Math.min(1,(G.LeagueRank?.rules(run).companionChance??G.EconomyConfig.clearCompanionChance)+(G.ExpeditionSupplies?.inviteBonus(run)||0))))return;
-    const level=run.trainerLevel,owned=new Set([run.captain,...G.Squad.roster].map(p=>G.MonProgression.rootFor(p.dex)));
-    if(early)run.companionOffer=run.unitPool.draw(level,Math.random,p=>!owned.has(G.MonProgression.rootFor(p.dex)))||run.unitPool.draw(level);
-    if(!run.companionOffer){const dex=R.lootCompanion(run.appeared||new Set(),run.pool,level);if(dex)run.companionOffer={kind:'mon',dex:R.formForRank(dex,1),rank:1,cost:R.monCost(G.DEX_BY[dex]),reserved:false,poolCopies:0};}
-    run.companion=run.companionOffer?.dex||null;
-  }
   function clearBattleOutro(){battleOutro=null;}
   function beginBattleOutro(cleared){
     if(!run||run.phase!=='combat')return;
@@ -1160,7 +1167,7 @@ G.Expedition = (() => {
     if(run.squadHp<=0&&G.DivineGrace?.trigger?.(run)){damage.after=run.squadHp;damage.divineGrace=true;}
     if(run.squadHp<=0){G.ExpeditionRecorder?.finish('defeat');run.phase='squad-defeat';run.pendingSpawns=[];G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Game.expeditionDefeat();return;}
     if(run.captain?.dead){run.captain.dead=false;run.captain.hp=Math.max(1,run.captain.maxHp*0.5);}
-    run.battleCleared=cleared;G.ExpeditionRecorder?.finish(cleared?'cleared':'failed');run.battlesCompleted++;battleCompanion();
+    run.battleCleared=cleared;G.ExpeditionRecorder?.finish(cleared?'cleared':'failed');run.battlesCompleted++;run.companion=null;run.companionOffer=null;run.companionResolved=true;
     if(run.kind==='boss'&&(G.LeagueRank?.allows('types')??true)){const types=Object.keys(G.U.TYPE_NAME);run.bossEmblemChoices=[];while(run.bossEmblemChoices.length<G.EconomyConfig.bossEmblem.choices)run.bossEmblemChoices.push(types.splice(Math.floor(Math.random()*types.length),1)[0]);run.bossEmblemClaimed=false;}
     run.remainingHpRatio=precomputedHpRatio!=null?precomputedHpRatio:Math.max(0,run.captain.hp/run.captain.maxHp);
     const isArceusBoss=cleared&&run.kind==='boss'&&run.day>=60&&run.day%60===0;
@@ -1271,37 +1278,13 @@ G.Expedition = (() => {
     };
     if(run.divineGracePending&&G.DivineGrace?.openModal)G.DivineGrace.openModal(run,afterDivine);else afterDivine();
   }
-  function claimCompanion(){
-    if(run?.phase!=='loot'||!run.companion||run.companionResolved)return false;
-    if(!G.Squad.recruit(run.companion,run.companionOffer.moveId||null,1,run.companionOffer.poolCopies===0?{poolCopies:0}:{})){G.UI.toast(L('Organiza el equipo para recibir al compañero.','Arrange your squad to collect the companion.','请先整理小队，伙伴会保留等待领取。'));G.Game.toggleSquad();return false;}run.companionOffer.sold=true;
-    run.companionResolved=true;renderLoot();return true;
-  }
-  function lootCompanionPreview(card,mon){
-    const rank=1;
-    const moveId=G.FIXED_SKILLS?.[mon.dex]||G.Moves.startFor(mon);
-    const move=G.Moves.instance(moveId,1);
-    const candidate={mon,dex:mon.dex,rank,moves:[move]};
-    const preview=node('div','journey-loot-preview');
-    const quality=G.ExpeditionQuality?.label(mon);
-    const rankText=L('Rango 1','1 star','1星');
-    preview.append(node('p','journey-loot-rank',[quality,'★ '+rankText].filter(Boolean).join(' · ')));
-    preview.append(tags(candidate));
-    preview.append(node('p','journey-loot-move',T(move.name)+' · '+G.Moves.kindLabel(move)+' · Lv.'+move.lvl+' · '+G.Moves.classLabel(move)));
-    if(G.SquadTraits&&(G.LeagueRank?.allows('traits')??true)){
-      const trait=node('p','journey-shop-trait',talentText(candidate));
-      trait.setAttribute('translate','no');
-      preview.append(trait);
-    }
-    card.append(preview);
-  }
+  function claimCompanion(){return false;}
   function renderLoot(){
     const box=$('journey-content'),first=!box.classList.contains('battle-loot-box'),scroll=first?0:box.scrollTop;box.replaceChildren();box.classList.remove('training-room','event-room','route-room','shop-room','shop-redesign','is-locked');box.classList.add('battle-loot-box');
     G.ExpeditionLootUI.render(box,run,{
-      onClaim:claimCompanion,
-      onRelease:()=>{if(run.phase!=='loot'||run.companionResolved)return;run.unitPool.putBack(run.companionOffer);run.companionResolved=true;run.companion=null;renderLoot();},
       onEmblem:type=>{if(run.bossEmblemClaimed||run.phase!=='loot'||!run.bossEmblemChoices.includes(type))return;run.bossEmblemClaimed=true;run.emblems[type]=(run.emblems[type]||0)+G.EconomyConfig.bossEmblem.countBonus;G.Squad.refresh();renderLoot();},
       onSquad:()=>G.Game.toggleSquad(),
-      onNext:()=>{if(run.phase!=='loot'||run.bossEmblemChoices&&!run.bossEmblemClaimed)return;G.ExpeditionLootUI?.stopConfetti?.();run.unitPool.putBack(run.companionOffer);run.companionResolved=true;run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();}
+      onNext:()=>{if(run.phase!=='loot'||run.bossEmblemChoices&&!run.bossEmblemClaimed)return;G.ExpeditionLootUI?.stopConfetti?.();if(run.companionOffer)run.unitPool.putBack(run.companionOffer);run.companionOffer=null;run.companion=null;run.companionResolved=true;run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();}
     });const divineBanner=G.DivineGrace?.pendingBanner?.(run,renderLoot);if(divineBanner)box.prepend(divineBanner);G.UI.show('scr-journey');box.scrollTop=scroll;G.ExpeditionSave?.mark();
   }
   function recordPokemonXp(p,amount){if(run&&run.captain===p&&['combat','rewards'].includes(run.phase)&&Number.isFinite(amount)&&amount>0)run.pokemonXpGained=(run.pokemonXpGained||0)+amount;}

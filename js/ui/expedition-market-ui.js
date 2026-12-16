@@ -4,6 +4,7 @@ G.ExpeditionMarketUI=(()=>{
   const T=s=>G.T(s);
   const S=()=>G.ExpeditionSupplies,U=()=>G.ExpeditionEventUI;
   const button=(text,fn,cls='btn')=>{const b=U().node('button',cls,text);b.type='button';b.onclick=fn;return b;};
+  let marketRefreshAnim=false;
 
   const services=[
     ['skill','book',()=>L('Afinidad técnica','Skill affinity','招式寻访'),()=>L('Más compañeros con oficios de tu equipo.','Favor your squad’s skill classes.','更容易遇到我方已有技能类型的伙伴。')],
@@ -33,13 +34,15 @@ G.ExpeditionMarketUI=(()=>{
 
     if(supplies){
       S().prepareItems(s);
-      const grid=n('div','shop-cards-grid event-item-grid');
+      const animateDeal=marketRefreshAnim;marketRefreshAnim=false;
+      const grid=n('div','shop-cards-grid event-item-grid'+(animateDeal?' is-refreshing':''));
       for(const [index,o]of (s.itemShopOffers||[]).entries()){
         const it=G.Items.BY[o.id];
         if(!it)continue;
         const once=!S().unlimited(o.id);
-        const card=n('article','shop-mon-card event-item-card '+(once?'q-4':'q-2')+(o.sold?' is-sold':''));
-        card.dataset.marketItem=o.id;card.dataset.sold=String(!!o.sold);
+        const card=n('article','shop-mon-card event-item-card '+(once?'q-4':'q-2')+(o.sold?' is-sold':'')+(animateDeal?' shop-card-deal':''));
+        if(animateDeal)card.style.setProperty('--deal-idx',String(index));
+        card.dataset.marketItem=o.id;card.dataset.marketIdx=String(index);card.dataset.sold=String(!!o.sold);
 
         const topRow=n('div','shop-card-top');
         topRow.append(
@@ -66,7 +69,12 @@ G.ExpeditionMarketUI=(()=>{
         const price=S().itemPrice(s,o.id);
         const canBuy=!o.sold&&(G.HoennMarket?.canPay(price,'item:'+o.id)??s.gold>=price)&&G.Items.permitted(it);
         const buy=button(o.sold?L('Vendido','Sold','已售出'):price+' '+L('G','G','金币'),()=>{
-          if(S().buyItem(s,index)){G.Audio.sfx('buy');open(s,onLeave);}else fail();
+          const rect=card.getBoundingClientRect?.();
+          if(S().buyItem(s,index)){
+            G.Audio.sfx('buy');
+            open(s,onLeave);
+            U().playItemBuyFx?.({rect,cardSelector:'#journey-content .event-item-card[data-market-idx="'+index+'"]'});
+          }else fail();
         },'btn gold shop-buy-btn');
         buy.dataset.marketBuy=index;buy.disabled=!canBuy;
         foot.append(buy);
@@ -79,27 +87,29 @@ G.ExpeditionMarketUI=(()=>{
 
       const canRef=S().canRefreshItems(s);
       const refBtn=button(canRef?L('Renovar (1 vez)','Refresh (1×)','刷新商品（限1次）'):L('Ya renovado','Refreshed','已刷新'),()=>{
-        if(S().refreshItems(s)){G.Audio.sfx('click');open(s,onLeave);}
+        if(S().refreshItems(s)){marketRefreshAnim=true;G.Audio.sfx('click');open(s,onLeave);}
       },'btn'+(canRef?'':' ghost'));
       refBtn.id='market-item-refresh';refBtn.disabled=!canRef;
       sh.dockLeft.append(refBtn);
     }else if(!s.merchantMode){
       const grid=n('div','event-peddler-services');
       for(const [mode,image,title,desc]of services){
-        const card=button('',()=>{if(S().merchant(s,mode)){G.Audio.sfx('confirm');open(s,onLeave);}else fail();},'event-choice-card market-service');
+        const card=button('',()=>{if(S().merchant(s,mode)){marketRefreshAnim=true;G.Audio.sfx('confirm');open(s,onLeave);}else fail();},'event-choice-card market-service');
         card.dataset.merchantService=mode;
         card.append(U().icon(image,38),n('h3','',title()),n('p','',desc()));
         grid.append(card);
       }
       sh.stage.append(grid);
     }else{
-      const grid=n('div','shop-cards-grid');
+      const animateDeal=marketRefreshAnim;marketRefreshAnim=false;
+      const grid=n('div','shop-cards-grid'+(animateDeal?' is-refreshing':''));
       for(const [index,o]of (s.merchantOffers||[]).entries()){
         const mon=G.DEX_BY[o.dex],rank=o.rank||1,q=G.ExpeditionQuality?.quality(o.dex)||1;
         const m=G.Moves.instance(o.moveId,[0,1,3,5][rank]);
         const candidate={dex:o.dex,mon,rank,moves:[m]};
-        const card=n('article','shop-mon-card journey-product journey-product-clickable q-'+q+' quality-'+q+(o.sold?' is-sold':''));
-        card.dataset.quality=q;card.dataset.sold=String(!!o.sold);card.tabIndex=0;
+        const card=n('article','shop-mon-card journey-product journey-product-clickable q-'+q+' quality-'+q+(o.sold?' is-sold':'')+(animateDeal?' shop-card-deal':''));
+        if(animateDeal)card.style.setProperty('--deal-idx',String(index));
+        card.dataset.quality=q;card.dataset.merchantIdx=String(index);card.dataset.sold=String(!!o.sold);card.tabIndex=0;
 
         const topRow=n('div','shop-card-top');
         const rarPill=n('span','shop-rarity-pill');
@@ -128,7 +138,15 @@ G.ExpeditionMarketUI=(()=>{
         const foot=n('div','shop-card-foot');
         const buy=button(o.sold?L('Reclutado','Recruited','已招募'):o.cost+' '+L('G','G','金币'),e=>{
           e?.stopPropagation?.();
-          if(S().buyMon(s,index)){G.Audio.sfx('buy');open(s,onLeave);}else fail();
+          const rect=card.getBoundingClientRect?.();
+          const fam=G.MonProgression?.rootFor?.(o.dex);
+          const beforeCount=(G.Squad?.roster||[]).filter(p=>G.MonProgression?.rootFor?.(p.dex)===fam&&p.rank===rank).length;
+          if(S().buyMon(s,index)){
+            const merged=beforeCount>=((G.EconomyConfig?.compatibility?.mergeCopies||3)-1)&&rank<(G.EconomyConfig?.compatibility?.maxRank||3);
+            G.Audio.sfx('buy');
+            open(s,onLeave);
+            U().playRecruitFx?.({rect,quality:q,dex:o.dex,merged,cardSelector:'#journey-content .shop-mon-card[data-merchant-idx="'+index+'"]'});
+          }else fail();
         },'btn gold shop-buy-btn');
         buy.dataset.marketBuy=index;buy.disabled=o.sold||s.gold<o.cost;
         foot.append(buy);

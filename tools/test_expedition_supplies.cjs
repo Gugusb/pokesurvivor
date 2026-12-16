@@ -59,3 +59,20 @@ test('expedition starts with one random quality-1 companion and up to +3 more vi
   {const {g,r,S}=setup();S.begin(r);const added=S.grantStartingCompanions(r);assert.equal(added.length,1);assert.equal(g.Squad.roster.length,1);assert.equal(g.Squad.deployed().length,1);assert.equal(g.ExpeditionQuality.quality(added[0]),1);assert.equal(r.unitPool.stock.get(g.MonProgression.rootFor(added[0].dex)),g.EconomyConfig.unitTiers[1].poolPerSpecies-1);}
   {const {g,r,S}=setup();g.DB.save.cardPack.taken['expedition:startCompanion']=3;S.begin(r);const added=S.grantStartingCompanions(r);assert.equal(added.length,4);const totalCopies=g.Squad.roster.reduce((n,m)=>n+(m.poolCopies||1),0);assert.equal(totalCopies,4);for(const m of g.Squad.roster)assert.equal(g.ExpeditionQuality.quality(m),1);}
 });
+test('inviteChance is retired, loot UI omits companion section, and all growth fruits use unified 全队xxxx naming without 半效 or 未来 wording',()=>{
+  const ctx=setup(),{g,r,cap,S,C,unlock}=ctx;
+  assert.equal(C.BY['expedition:inviteChance'].retired,true);
+  assert.ok(!C.packBy['long-march'].cards.some(c=>c.id==='expedition:inviteChance'));
+  assert.equal(S.inviteBonus(r),0);
+  assert.equal(g.EconomyConfig.earlyCompanionBattles,0);
+  assert.equal(g.EconomyConfig.clearCompanionChance,0);
+  ctx.load('js/systems/levelup.js');
+  for(const d of g.ExpeditionCards.FRUITS)unlock(d.id);
+  const allCards=[...g.LevelUp.offer(cap,3),...g.ExpeditionGrowth.levelCards().map(c=>c.materialize?c.materialize():c)];
+  assert.ok(allCards.length>=6);
+  for(const c of allCards){
+    assert.ok(c.title.startsWith('全队'),`fruit title must start with 全队: ${c.title}`);
+    assert.ok(c.desc.startsWith('全队'),`fruit desc must start with 全队: ${c.desc}`);
+    assert.ok(!/半效|未来/.test(`${c.title} ${c.desc} ${c.tag||''}`),`forbidden legacy wording in ${JSON.stringify(c)}`);
+  }
+});

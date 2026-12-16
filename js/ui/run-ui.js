@@ -40,7 +40,7 @@ G.RunUI = (() => {
     if (sub) sub.textContent = evolution
       ? tr('Elige la rama evolutiva de tu Pokémon', 'Choose an evolution branch for your Pokémon', '为当前宝可梦选择进化方向')
       : G.Squad?.active
-        ? tr('Elige una fruta de mejora para tu capitán y escuadrón', 'Pick one growth fruit to empower your captain and squad', '在三枚成长果实中选择一枚，强化队长或全队战力')
+        ? tr('Elige una fruta de mejora para todo tu equipo', 'Pick one growth fruit to empower your whole squad', '在三枚成长果实中选择一枚，强化全队战力')
         : tr('Elige una recompensa', 'Choose one reward', '选择一项升级奖励');
     const meta = byId('lvl-meta');
     if (meta) {
