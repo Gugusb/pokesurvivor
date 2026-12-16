@@ -57,10 +57,46 @@ G.ExpeditionSupplies=(()=>{
   const xpFactor=p=>G.Squad?.active&&G.Squad.actors().includes(p)?1+.05*count('studycharm'):1;
   function bossDex(s,day=s.cycle*G.EconomyConfig.cycleLengthDays){s.bossDexByDay||={};if(!s.bossDexByDay[day]){const pool=G.ExpeditionRules.encounterCandidates(s.pool,day,true);s.bossDexByDay[day]=(day>=60&&day%60===0)?493:G.U.pick(pool.length?pool:s.pool).dex;}return s.bossDexByDay[day];}
   function scoutPanel(s){if(!perks(s).bossScout)return null;const m=G.DEX_BY[bossDex(s)],e=document.createElement('div');e.className='route-boss-scout';const label=G.I18n.lang==='zh'?'关底BOSS':G.I18n.lang==='en'?'Cycle Boss':'Jefe del ciclo';e.innerHTML='<small>'+label+'</small>'+G.UI.typeChips(m.types);return e;}
-  function itemPrice(s,id){const base=Math.ceil(10*Math.pow(1.2,s.supplyPurchases?.[id]||0));return G.HoennMarket?.price(base,'item',id)??base;}
-  function prepareItems(s){
-    if(s.itemShopOffers)return;restore(s);const available=G.Items.LIST.filter(i=>!i.boss&&G.Items.permitted(i)),infinite=available.filter(i=>unlimited(i.id)),once=available.filter(i=>!unlimited(i.id));s.itemShopOffers=[];
-    const bag=infinite.slice();for(let i=0;i<4&&infinite.length;i++){const pool=bag.length?bag:infinite,it=G.RunLuck?.pickItem?.(pool,s)||G.U.pick(pool);s.itemShopOffers.push({id:it.id,sold:false});if(bag.length)bag.splice(bag.indexOf(it),1);}if(once.length){const rare=G.RunLuck?.pickItem?.(once,s)||G.U.pick(once);s.itemShopOffers.push({id:rare.id,sold:false});}
+  function itemPrice(s,id){
+    const cfg=G.EconomyConfig?.fate||{},minP=cfg.itemShopMinPrice??12,maxP=cfg.itemShopMaxPrice??36;
+    const maxDay=(G.EconomyConfig?.cycleLengthDays||20)*(G.EconomyConfig?.clearCycleThreshold||3);
+    const day=Math.max(1,Math.floor(Number(s?.day)||1));
+    const ratio=Math.min(1,Math.max(0,(day-1)/Math.max(1,maxDay-1)));
+    const base=Math.round(minP+(maxP-minP)*ratio);
+    return G.HoennMarket?.price(base,'item',id)??base;
+  }
+  function prepareItems(s,force=false,avoidIds=null){
+    if(s.itemShopOffers&&!force)return;
+    restore(s);
+    const slots=G.EconomyConfig?.fate?.itemShopSlots??3;
+    const available=G.Items.LIST.filter(i=>!i.boss&&G.Items.permitted(i));
+    const onceAll=available.filter(i=>!unlimited(i.id));
+    const avoid=avoidIds instanceof Set?avoidIds:new Set();
+    let onceBag=onceAll.filter(i=>!avoid.has(i.id));
+    if(onceBag.length<slots)onceBag=onceAll.slice();
+    const fallbackBag=available.filter(i=>unlimited(i.id));
+    s.itemShopOffers=[];
+    if(!force){s.itemShopRefreshesUsed=s.itemShopRefreshesUsed||0;s.itemShopRefreshed=s.itemShopRefreshesUsed>=(G.EconomyConfig?.fate?.itemShopMaxRefreshes??1);}
+    const chosen=new Set();
+    for(let i=0;i<slots;i++){
+      let pool=onceBag.filter(it=>!chosen.has(it.id));
+      if(!pool.length)pool=onceAll.filter(it=>!chosen.has(it.id));
+      if(!pool.length)pool=fallbackBag.filter(it=>!chosen.has(it.id));
+      if(!pool.length)break;
+      const it=G.RunLuck?.pickItem?.(pool,s)||G.U.pick(pool);
+      chosen.add(it.id);
+      s.itemShopOffers.push({id:it.id,sold:false});
+    }
+  }
+  function canRefreshItems(s){return !!(s&&s.phase==='item-shop'&&!G.TrainerTalentsUI?.busy&&(s.itemShopRefreshesUsed||0)<(G.EconomyConfig?.fate?.itemShopMaxRefreshes??1));}
+  function refreshItems(s){
+    if(!canRefreshItems(s))return false;
+    const prev=new Set((s.itemShopOffers||[]).map(o=>o.id));
+    s.itemShopRefreshesUsed=(s.itemShopRefreshesUsed||0)+1;
+    s.itemShopRefreshed=s.itemShopRefreshesUsed>=(G.EconomyConfig?.fate?.itemShopMaxRefreshes??1);
+    refreshed(s);
+    prepareItems(s,true,prev);
+    return true;
   }
   function buyItem(s,index){
     if(s.phase!=='item-shop'||G.TrainerTalentsUI?.busy)return false;const o=s.itemShopOffers?.[index];if(!o||o.sold||!G.Items.permitted(G.Items.BY[o.id]))return false;const price=itemPrice(s,o.id);if(!(G.HoennMarket?.canPay(price,'item:'+o.id)??s.gold>=price)||!G.Items.gain(s.captain,o.id))return false;if(G.HoennMarket)G.HoennMarket.pay(price,'item:'+o.id);else s.gold-=price;s.supplyPurchases[o.id]=(s.supplyPurchases[o.id]||0)+1;o.sold=true;if(G.LeaderHoenn?.active()&&G.LeaderHoenn.f().doubleItem&&['choicescarf','assaultvest','quickclaw','leftovers'].includes(o.id))G.Items.gain(s.captain,o.id);G.LeaderSinnoh?.itemBought(o.id);return true;
@@ -91,6 +127,6 @@ G.ExpeditionSupplies=(()=>{
   function buyMon(s,index){
     if(s.phase!=='peddler'||G.TrainerTalentsUI?.busy)return false;const o=s.merchantOffers?.[index];if(!o||o.sold||s.gold<o.cost)return false;if(!G.Squad.recruit(o.dex,o.moveId,o.rank,{poolCopies:o.poolCopies??1}))return false;s.gold-=o.cost;o.sold=true;return true;
   }
-  function leave(s){for(const o of s.merchantOffers||[])s.unitPool.putBack(o);s.merchantOffers=null;s.merchantMode=null;s.itemShopOffers=null;}
-  return {snapshot,perks,reserveLimit,maxHp,jarMax,extraction,deposit,begin,grantStartingCompanions,restore,canGain,gained,battleEnd,absorb,refreshed,eventEnd,inviteBonus,xpFactor,bossDex,scoutPanel,unlimited,itemPrice,prepareItems,buyItem,premium,merchant,buyMon,leave};
+  function leave(s){for(const o of s.merchantOffers||[])s.unitPool.putBack(o);s.merchantOffers=null;s.merchantMode=null;s.itemShopOffers=null;s.itemShopRefreshed=false;s.itemShopRefreshesUsed=0;}
+  return {snapshot,perks,reserveLimit,maxHp,jarMax,extraction,deposit,begin,grantStartingCompanions,restore,canGain,gained,battleEnd,absorb,refreshed,eventEnd,inviteBonus,xpFactor,bossDex,scoutPanel,unlimited,itemPrice,prepareItems,canRefreshItems,refreshItems,buyItem,premium,merchant,buyMon,leave};
 })();

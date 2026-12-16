@@ -15,7 +15,7 @@ G.Items = (() => {
     {id:'choicescarf',name:'Pañuelo Elección',desc:'Aumenta la velocidad de movimiento.',tags:['speed']},
     {id:'rockyhelmet',name:'Casco Dentado',desc:'Devuelve parte del daño al recibir contacto.',tags:['survival','attack']},
     {id:'assaultvest',name:'Chaleco Asalto',desc:'Aumenta el multiplicador de reducción de daño.',tags:['survival']},
-    {id:'masterytm',name:'MT de Especialización',desc:'Permite especializar un movimiento que haya alcanzado su nivel máximo.',boss:true,icon:'pixel:1162358',tags:['growth','utility']},
+    {id:'masterytm',name:'MT de Especialización',desc:'Permite especializar cualquier movimiento.',boss:true,icon:'pixel:1162358',tags:['growth','utility']},
     {id:'linker',name:'Enlazador',desc:'Concede una oportunidad de unir movimientos.',boss:true,icon:'pixel:213770',tags:['utility']},
     {id:'luckymedal',name:'Medalla Fortuna',desc:'Añade una opción al subir de nivel.',boss:true,icon:'pixel:768207',tags:['growth','utility']},
     {id:'candyjar',name:'Tarro de Caramelos',desc:'Permite guardar PP por encima del máximo; esa reserva se recupera más despacio.',boss:true,icon:'pixel:655071',tags:['pp']},

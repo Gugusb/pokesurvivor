@@ -34,6 +34,29 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.143 — 2026-12-16
+
+- **新增「命运」事件（权重 2）并清理常规事件池**：
+  - [economy_config.json](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/config/economy_config.json) 与 [expedition-rules.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-rules.js) 移除常规地图事件池中的道具商店（`item-shop`）、流浪商人（`peddler`）、野外探险（`wild`）、技能修炼（`training`）与宝可梦训练室（`pokemon-training`），新增「命运」事件（`fate`，权重 `2`；常规随机行权重现为 `battle: 10 / elite: 2 / shop: 5 / rest: 1.875 / fate: 2`，保留起点、关底 BOSS 与每周期 1 格裂隙区域）。
+  - [expedition-rules.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-rules.js) 与 [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js) 实现 8 个等权（初始 `1.0`）子命运事件池，每次触发后该子事件本局权重衰减为原来的 `50%`（`×0.5`）：
+    1. **道具商店**：[expedition-supplies.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-supplies.js) 出售 `3` 件唯一道具，单次进店仅可刷新 `1` 次，售价随天数线性递增（第 1 天 `12G` → 第 60 天及之后 `36G`）。
+    2. **流浪商人**：沿用 5 种定向招募服务与 3 格宝可梦货架。
+    3. **野外探险**：沿用免费捕获与仓库暂存规则，遭遇数量固定为 `3` 只。
+    4. **队长技能修炼**：可选队长技能强化或队长新技能学习。
+    5. **队员技能更换**：可选更换一名队员的技能。
+    6. **技能专精**：可选专精一个技能；同时在 [specialization.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/specialization.js)、[expedition-training.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-training.js)、[items.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/items.js) 与 [specialization-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/specialization-ui.js) 全局移除所有途径专精技能时的满级前置限制。
+    7. **技能联结**：可选将队长的两个技能合并联结。
+    8. **宝可梦训练室**：沿用特训、孵蛋与宝可梦突破功能。
+- **统一全部非战斗事件 UI 布局**：
+  - [expedition-event-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-event-ui.js) 抽出通用两栏壳层 `shell()`，[expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js)（休整、野外探险）、[expedition-market-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-market-ui.js)（道具商店、流浪商人）、[expedition-training-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-training-ui.js)（命运技能修炼各子事件）与 [pokemon-training.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/pokemon-training.js)（宝可梦训练室）全部统一为新版宝可梦商店同款顶栏、左侧主舞台＋底部操作坞、右侧远征状态栏与移动端自适应布局（样式见 [expedition.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/expedition.css)）。
+- **每周期固定属性与普通战斗 50% 刷出**：
+  - [expedition-rules.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-rules.js) 与 [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js) 为每个周期随机指定一种固定属性（新周期自动切换并提示）；本周期所有普通战斗刷新敌人时 `50%` 概率刷出该属性宝可梦，并在日程表、全部非战斗事件顶栏／侧栏、小队进度面板及战斗 HUD 全程可见。
+- **更新日志与测试**：同步更新 [changelog.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/changelog.js)、[lang-zh.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-zh.js)、[lang-en.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-en.js) 与 [test_expedition_supplies.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_expedition_supplies.cjs)。
+- **验证**：
+  - 单元测试 `test_expedition_supplies.cjs`、`test_economy.cjs`、`test_pool_and_shop.cjs`、`test_run_luck_and_shop.cjs`、`test_hearts_divine_grace.cjs`、`test_special_bonds.cjs` 共 40/40 通过。
+  - 构建产物 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+  - 无头 Edge Playwright 验证 `/`（含 `v0.43.0-alpha.143` 公告）与 `/dev.html`：日程表固定显示周期属性且无已移除常规事件；休整与 8 个子命运事件全部采用 `.shop-redesign` 统一两栏布局且无横向溢出；命运道具商店 3 件唯一道具、第 1 天 12G 与仅限刷新 1 次生效；野外探险固定 3 只；Lv.1 技能可直接专精；普通战斗 200 次刷怪实测周期属性占比 `55.5%`（`111/200`）；无前端运行时报错。
+
 ### v0.43.0-alpha.142 — 2026-12-11
 
 - **削弱光环类技能**：

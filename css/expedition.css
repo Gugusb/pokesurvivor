@@ -1135,3 +1135,54 @@ button:not(:disabled),summary{transition:border-color .13s,background-color .13s
   .squad-items-filters input{grid-column:1/-1}
   .squad-items-grid{grid-template-columns:1fr;gap:8px}
 }
+
+/* ============ Fate Event, Cycle Type Pill & Unified Non-Combat Event Views ============ */
+.journey-event.fate{--event-color:#e5a6ff;border-color:#c686f5;background:radial-gradient(circle at 50% 25%,rgba(196,120,255,.28),#161a36 80%)}
+.shop-eyebrow-pill.is-fate{background:rgba(213,138,255,.18);border-color:rgba(229,166,255,.55);color:#f0caff}
+.cycle-type-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--cycle-type-color,#76d8ff) 16%,#0b1a2e);border:1px solid color-mix(in srgb,var(--cycle-type-color,#76d8ff) 62%,transparent);font-size:11px;color:#e8f5ff;white-space:nowrap}
+.cycle-type-pill.is-compact{padding:2px 7px;gap:4px;font-size:10.5px}
+.cycle-type-pill>small{color:#a8c8e2;font-weight:600;font-size:10.5px}
+.cycle-type-pill>i{font-style:normal;color:#9cc2df;font-size:10px}
+.cycle-type-chip{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:#fff}
+.cycle-type-chip img{width:14px;height:14px;vertical-align:middle}
+.route-cycle-type{margin-top:6px;display:flex;justify-content:center}
+.expedition-squad-hp .cycle-type-pill{margin-left:8px;vertical-align:middle}
+
+.event-stage{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;min-width:0}
+.event-rest-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.event-choice-tile{min-height:360px!important}
+.event-item-stage{display:grid;place-items:center}
+.event-item-stage img{width:48px;height:48px;image-rendering:pixelated}
+.event-peddler-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;flex:1;align-content:start}
+.event-choice-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 14px;min-height:170px;border-radius:16px;border:1.5px solid #355e84;background:radial-gradient(ellipse at 50% 0%,rgba(90,152,214,.2),#0b1c31 76%);color:#eff7ff;text-align:center;cursor:pointer;transition:transform .14s ease,border-color .14s ease}
+.event-choice-card:hover,.event-choice-card:focus-visible{transform:translateY(-3px);border-color:#ffd778;outline:2px solid #b6efff66;outline-offset:2px}
+.event-choice-card h3{margin:0;font-size:16px;font-weight:800;color:#f4faff}
+.event-choice-card p{margin:0;font-size:12px;line-height:1.5;color:#b8d4ec}
+
+.event-training-stage{overflow-y:auto;max-height:470px;padding-right:4px;scrollbar-width:thin;scrollbar-color:#457094 #081526}
+.event-mode-tabs{display:flex;gap:8px;flex-wrap:wrap;flex:none}
+.event-mode-tab{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;border:1px solid #3c6589;background:#0e2138;color:#c2dcf2;font-size:13px;font-weight:700;cursor:pointer}
+.event-mode-tab.on{border-color:#ffd778;background:linear-gradient(145deg,#3e3214,#1a2f49);color:#fff2bd}
+.event-mode-tab:disabled{opacity:.45;cursor:not-allowed}
+.event-training-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.event-sub-heading{margin:0;font-size:15px;font-weight:800;color:#e8f5ff}
+.event-dock-summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#b4d2ea;min-width:0}
+.event-dock-summary b{color:#ffe69b}
+.shop-redesign .pokemon-training-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;overflow-y:auto;max-height:420px;padding:2px}
+.shop-redesign .pokemon-training-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 10px;border-radius:14px;border:1.5px solid var(--quality,#4d7ea8);background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--quality,#66b8ff) 18%,#122840),#0a1a2e 78%);color:#eff7ff;text-align:center}
+.shop-redesign .pokemon-training-card b{font-size:14px;color:#f4faff}
+.shop-redesign .pokemon-training-card small{font-size:11px;color:#ffd978}
+.shop-redesign .pokemon-training-step{margin:0;font-size:12.5px;color:#bfe0fa}
+
+@media(max-width:760px) and (orientation:portrait){
+  .event-rest-grid,.event-peddler-services{grid-template-columns:1fr!important}
+  .event-choice-tile{min-height:132px!important}
+  .event-training-stage{max-height:56dvh}
+  .shop-title-group .cycle-type-pill{display:none}
+}
+@media(max-height:520px) and (min-width:520px){
+  .event-peddler-services{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .event-choice-card{min-height:110px;padding:10px 8px}
+  .event-choice-tile{min-height:0!important}
+  .event-training-stage{max-height:240px}
+}

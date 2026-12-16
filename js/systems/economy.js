@@ -3,7 +3,7 @@ G.Economy=(()=>{
   const config=()=>G.EconomyConfig;
   // Display whole spendable gold without changing fractional accounting.
   const formatGold=value=>Math.floor(Number(value)||0).toLocaleString(G.I18n?.lang==='zh'?'zh-CN':G.I18n?.lang||'en');
-  const events={battle:'NORMAL_BATTLE',elite:'ELITE_BATTLE',boss:'BOSS_BATTLE',shop:'SHOP','item-shop':'SHOP',peddler:'SHOP',training:'SKILL_TRAINING','pokemon-training':'POKEMON_TRAINING',wild:'WILD_EXPEDITION',rest:'REST'};
+  const events={battle:'NORMAL_BATTLE',elite:'ELITE_BATTLE',boss:'BOSS_BATTLE',shop:'SHOP','item-shop':'SHOP',peddler:'SHOP',fate:'FATE','fate-captain-skill':'SKILL_TRAINING','fate-member-replace':'SKILL_TRAINING','fate-specialize':'SKILL_TRAINING','fate-link':'SKILL_TRAINING',training:'SKILL_TRAINING','pokemon-training':'POKEMON_TRAINING',wild:'WILD_EXPEDITION',rest:'REST'};
   const levelRow=level=>{
     const levels=config().levels,last=levels.at(-1),lv=Math.max(1,Math.floor(Number(level)||1));
     const found=levels.find(row=>row.level===lv);

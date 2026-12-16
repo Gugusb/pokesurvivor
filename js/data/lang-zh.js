@@ -4216,10 +4216,12 @@ G.I18n.addChinese({
   "Especializaciones pendientes": "待用专精机会",
   "Especialización": "技能专精",
   "Elige un movimiento": "选择技能",
-  "Especializa un movimiento al máximo. Cada uno admite cinco especializaciones.": "选择一个已满级的技能，每个技能最多获得五次专精。",
+  "Especializa cualquier movimiento. Cada uno admite cinco especializaciones.": "选择任意技能，每个技能最多获得五次专精。",
+  "Especializa un movimiento al máximo. Cada uno admite cinco especializaciones.": "选择任意技能，每个技能最多获得五次专精。",
   "Elige una especialización": "选择专精",
   "MT de Especialización": "专精学习机",
-  "Permite especializar un movimiento que haya alcanzado su nivel máximo.": "让一个已满级的技能获得一次专精机会。",
+  "Permite especializar cualquier movimiento.": "让任意技能获得一次专精机会。",
+  "Permite especializar un movimiento que haya alcanzado su nivel máximo.": "让任意技能获得一次专精机会。",
   "Cambiar opciones": "刷新选项",
   "Tu Pokémon": "你的宝可梦",
   "Mochila: E · Cambiar: Q / Tab": "背包：E · 切换：Q / Tab"
@@ -4792,5 +4794,11 @@ G.I18n.addChinese({
   "Cosí un bolsillo de «Objetos» justo al lado del cuaderno del equipo para que podamos echar un vistazo de golpe a todos los objetos especiales que fuimos recogiendo en el viaje, con sus etiquetas ordenadas y un buscador rápido. Así entre ronda y ronda basta abrir la mochila del escuadrón mientras nos acomodamos la capucha azul y blanca para repasar qué piezas llevamos encima.": "在小队页面边上缝了个亮堂堂的「持有道具」小口袋，路上攒下来的唯一道具、首领道具和叠加件全都能一键摊开核对，标签和搜索也配齐啦。这下调整阵型时拉一拉蓝白兜帽、顺手清点下行囊，手里握着哪些宝贝心里门儿清。",
   "Reequilibrio de habilidades de Aura: alcance al 75% y recarga base +100% · v0.43.0-alpha.142": "光环类技能数值回调：范围降至 75%、基础冷却增加 100% · v0.43.0-alpha.142",
   "Se reequilibran todas las habilidades de tipo Aura (tanto las 18 públicas como las 36 innatas): el alcance base se reduce al 75% (público: 480 → 360) y la recarga base aumenta un +100% (público: 2,0 s → 4,0 s).": "回调全部光环类（aura）技能（含 18 个公有技能与 36 个生得技能）：基础范围降低至原来的 75%（公有 480 → 360），基础冷却时间增加 100%（公有 2.0s → 4.0s）。",
-  "Recogí un cuarto del borde exterior de las ondas de Aura y dejé el metrónomo al doble de compás para que cada pulso respire un poco más tranquilo. Así el anillo sigue abrazando bien la arena sin cubrirlo todo de golpe, y el resto de habilidades tienen margen para lucirse junto a nosotros.": "把光环波环的外沿往里收了一小圈，又把节拍器拨慢了一倍，让每一道大波浪出完气都多喘口气。这样既保留清场时的宽广手感，也不至于一眨眼就把整片场地全盖满，留点舞台给队伍里其他招式一起发挥啦。"
+  "Recogí un cuarto del borde exterior de las ondas de Aura y dejé el metrónomo al doble de compás para que cada pulso respire un poco más tranquilo. Así el anillo sigue abrazando bien la arena sin cubrirlo todo de golpe, y el resto de habilidades tienen margen para lucirse junto a nosotros.": "把光环波环的外沿往里收了一小圈，又把节拍器拨慢了一倍，让每一道大波浪出完气都多喘口气。这样既保留清场时的宽广手感，也不至于一眨眼就把整片场地全盖满，留点舞台给队伍里其他招式一起发挥啦。",
+  "Nuevo evento «Destino», unificación visual de eventos fuera de combate, tipo elemental fijo por ciclo y especialización sin nivel máximo · v0.43.0-alpha.143": "新增「命运」事件池、统一非战斗事件 UI、每周期固定属性与移除专精满级限制 · v0.43.0-alpha.143",
+  "Se añade el evento «Destino» (peso 2) en el mapa de expedición y se retiran del mapa regular Tienda de objetos, Mercader errante, Exploración silvestre, Dojo de movimientos y Sala Pokémon. Al entrar en «Destino» se sortea uno de 8 subeventos con peso inicial igual (cada vez que sale uno, su peso se reduce a la mitad): Tienda de objetos (3 objetos únicos, 1 renovación, 12–36 G según el día), Mercader errante, Exploración silvestre (3 encuentros fijos), Entrenamiento del capitán (mejorar o aprender), Cambio de movimiento de compañero, Especialización de movimiento, Vínculo de movimientos y Sala Pokémon.": "地图新增「命运」事件（权重 2），并移除常规事件中的道具商店、流浪商人、野外探险、技能修炼与宝可梦训练室。进入命运将从 8 个初始等权的子事件中随机触发（每次触发后该子事件权重减半）：道具商店（出售 3 件唯一道具，限刷 1 次，售价随天数 12–36G 递增）、流浪商人、野外探险（固定 3 只）、队长技能修炼（强化／学习）、队员技能更换、技能专精、技能联结与宝可梦训练室。",
+  "Se elimina en todos los métodos el requisito previo de nivel máximo para especializar movimientos.": "全面移除所有途径专精技能时需要技能满级的前置限制。",
+  "Todos los eventos fuera de combate adoptan ahora la misma disposición rediseñada que la Tienda Pokémon (barra superior compacta, escenario principal + barra de acciones a la izquierda y panel lateral de estado/probabilidades/talentos a la derecha, adaptado a escritorio y móvil).": "将休整、道具商店、流浪商人、野外探险、命运技能修炼与宝可梦训练室等全部非战斗事件的 UI 统一为新版宝可梦商店同款两栏布局与右侧远征状态栏。",
+  "Cada ciclo de expedición tiene ahora un tipo elemental fijo siempre visible en el mapa, en todos los eventos y en combate; el 50% de los Pokémon que aparecen en combates normales de ese ciclo pertenecen a dicho tipo.": "每个周期新增固定属性且全程可见（日程表、各事件页、小队与战斗 HUD）；本周期内所有普通战斗刷出的宝可梦有 50% 概率为该属性。",
+  "Metí todos los encuentros sorpresa dentro de la nueva casilla «Destino» para que cada desvío de la ruta se sienta como abrir una caracola brillante, y alineé el resto de salas con el mismo tablero despejado de la tienda. Además colgué el banderín elemental de cada ciclo bien visible para planear la formación con calma, y quité el candado de nivel máximo en las especializaciones para experimentar antes con cada movimiento.": "把奇遇和修炼都收进了亮闪闪的「命运」格子里，每次踩上去都像在海边拆一枚新贝壳；其余非战斗房间也齐刷刷换上了和宝可梦商店一样的清爽排版。每个周期的属性小旗也挂在了抬头就能瞧见的地方，加上技能专精拆掉了满级门槛，咱们从前中期就能随手整活啦。"
 });

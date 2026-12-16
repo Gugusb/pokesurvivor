@@ -2,8 +2,32 @@
 G.ExpeditionRules = (() => {
   const DAYS=20, COLS=7, MAX_SHOP=6, FINAL_CHASE=20;
   const days=()=>G.EconomyConfig?.cycleLengthDays||DAYS;
-  const weights=[['battle',10],['elite',2],['shop',5],['rest',3.75],['training',3]];
-  function roll(rng=Math.random,tier=4,events={}){const base=G.EconomyConfig?Object.entries(G.EconomyConfig.eventWeights):weights,shop=base.find(([id])=>id==='shop')?.[1]||0,item=events['item-shop']?shop*.2:0,peddler=events.peddler?shop*.1:0;const table=base.map(([id,w])=>[id,id==='shop'?w-item-peddler:w]).concat([['item-shop',item],['peddler',peddler]]).filter(([id,w])=>w>0&&(G.LeagueRank?.allows(id,tier)??true));let n=rng()*table.reduce((n,[,w])=>n+w,0);for(const [id,w]of table){n-=w;if(n<0)return id;}return table[0][0];}
+  const weights=[['battle',10],['elite',2],['shop',5],['rest',1.875],['fate',2]];
+  const FATE_EVENTS=Object.freeze(['item-shop','peddler','wild','fate-captain-skill','fate-member-replace','fate-specialize','fate-link','pokemon-training']);
+  function fateSubEvents(){return G.EconomyConfig?.fate?.subEvents?.length?G.EconomyConfig.fate.subEvents:FATE_EVENTS;}
+  function initFateWeights(existing=null){
+    const out={};
+    for(const k of fateSubEvents()){const v=Number(existing?.[k]);out[k]=Number.isFinite(v)&&v>0?v:1;}
+    return out;
+  }
+  function rollFate(fateWeights,rng=Math.random){
+    const keys=fateSubEvents(),w=initFateWeights(fateWeights);
+    const total=keys.reduce((s,k)=>s+(w[k]||0),0);
+    let n=rng()*total,picked=keys[0];
+    for(const k of keys){n-=(w[k]||0);if(n<0){picked=k;break;}}
+    const decay=G.EconomyConfig?.fate?.decayFactor??0.5;
+    w[picked]=(w[picked]||1)*decay;
+    if(fateWeights&&typeof fateWeights==='object')Object.assign(fateWeights,w);
+    return picked;
+  }
+  function rollCycleType(poolList,prevType=null,rng=Math.random){
+    const allTypes=Object.keys(G.Types?.CHART||{normal:1,fire:1,water:1,grass:1,electric:1,ice:1,fighting:1,poison:1,ground:1,flying:1,psychic:1,bug:1,rock:1,ghost:1,dragon:1,dark:1,steel:1,fairy:1});
+    const present=poolList?.length?[...new Set(poolList.flatMap(p=>p.types||[]).filter(t=>allTypes.includes(t)))]:allTypes;
+    const base=present.length?present:allTypes;
+    const distinct=prevType&&base.length>1?base.filter(t=>t!==prevType):base;
+    return distinct[Math.min(distinct.length-1,Math.floor(rng()*distinct.length))];
+  }
+  function roll(rng=Math.random,tier=4){const base=G.EconomyConfig?Object.entries(G.EconomyConfig.eventWeights):weights;const table=base.filter(([id,w])=>w>0&&(G.LeagueRank?.allows(id,tier)??true));let n=rng()*table.reduce((n,[,w])=>n+w,0);for(const [id,w]of table){n-=w;if(n<0)return id;}return table[0][0];}
   function matrix(cycle=1,rng=Math.random,tier=4,events={}){
     const types=Object.keys(G.Types?.CHART||{normal:1,fire:1,water:1,grass:1,electric:1,ice:1,fighting:1,poison:1,ground:1,flying:1,psychic:1,bug:1,rock:1,ghost:1,dragon:1,dark:1,steel:1,fairy:1});
     const d=days(),m=Array.from({length:d+1},(_,r)=>Array.from({length:COLS},(_,c)=>{
@@ -98,5 +122,5 @@ G.ExpeditionRules = (() => {
     const applied=cleared===true?0:cleared===false?1:Math.min(raw,cap);
     return {...counts,raw,cap,applied};
   }
-  return {squadDamage,DAYS,COLS,MAX_SHOP,FINAL_CHASE,DIFF_HP,difficultyHp,weights,matrix,reachable,cycleOf,capacity,upgradeCost,wave,generations,pool,next,border,formForRank,shopFamilies,encounterCandidates,shopMon,lootCompanion,shopRank,rankRates,qualityRates,monCost,progress};
+  return {squadDamage,DAYS,COLS,MAX_SHOP,FINAL_CHASE,DIFF_HP,difficultyHp,weights,FATE_EVENTS,fateSubEvents,initFateWeights,rollFate,rollCycleType,matrix,reachable,cycleOf,capacity,upgradeCost,wave,generations,pool,next,border,formForRank,shopFamilies,encounterCandidates,shopMon,lootCompanion,shopRank,rankRates,qualityRates,monCost,progress};
 })();

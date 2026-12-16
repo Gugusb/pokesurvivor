@@ -55,6 +55,7 @@
     "ELITE_BATTLE": 2,
     "BOSS_BATTLE": 6,
     "SHOP": 1,
+    "FATE": 1,
     "SKILL_TRAINING": 1,
     "WILD_EXPEDITION": 1,
     "POKEMON_TRAINING": 1,
@@ -343,7 +344,7 @@
     5
   ],
   "wild": {
-    "minEncounters": 2,
+    "minEncounters": 3,
     "maxEncounters": 3
   },
   "bossEmblem": {
@@ -354,10 +355,25 @@
     "battle": 10,
     "elite": 2,
     "shop": 5,
-    "wild": 3,
     "rest": 1.875,
-    "training": 1.5,
-    "pokemon-training": 1.5
+    "fate": 2
+  },
+  "fate": {
+    "subEvents": [
+      "item-shop",
+      "peddler",
+      "wild",
+      "fate-captain-skill",
+      "fate-member-replace",
+      "fate-specialize",
+      "fate-link",
+      "pokemon-training"
+    ],
+    "decayFactor": 0.5,
+    "itemShopSlots": 3,
+    "itemShopMaxRefreshes": 1,
+    "itemShopMinPrice": 12,
+    "itemShopMaxPrice": 36
   },
   "nonCombatEquivalentGoldByCycle": {
     "1": [
