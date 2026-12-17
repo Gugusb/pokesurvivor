@@ -123,6 +123,9 @@ function sanitize(input, old, name, options={}) {
   };
   s.pokeballFails = Math.max(0, Math.min(9999, Math.floor(+s.pokeballFails || 0)));
   s.expeditionLossStreak = Math.max(0, Math.min(9999, Math.floor(+s.expeditionLossStreak || 0)));
+  const rawDf = s.disabledFruits && typeof s.disabledFruits === "object" && !Array.isArray(s.disabledFruits) ? s.disabledFruits : {};
+  const validFruits = G.ExpeditionCards?.FRUITS ? new Set(G.ExpeditionCards.FRUITS.map(f => f.id)) : null;
+  s.disabledFruits = Object.fromEntries(Object.keys(rawDf).filter(id => rawDf[id] === true && (validFruits ? validFruits.has(id) : String(id).startsWith("fruit:"))).map(id => [id, true]));
   G.Homestead.normalize(s);
   s.nobility = G.Nobility.normalize(s);
   G.Mailbox.normalize(s);

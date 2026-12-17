@@ -122,6 +122,62 @@ G.Expedition = (() => {
     section.append(node('p','note',L('La selección de objetos se ajusta en la colección de paquetes.','Item availability is managed in the pack collection.','可在卡包收藏中调整已解锁道具的启用状态。')));
     return section;
   }
+  function prepFruits(onChange){
+    const section=prepCard(L('Frutas de mejora','Growth fruit pool','成长果实禁用设置'));
+    const save=G.DB.save,pack=G.CardPacks.normalize(save),taken=pack.taken||{};
+    const all=(G.ExpeditionCards?.FRUITS||[]).map(f=>({
+      def:f,
+      id:f.id,
+      unlocked:!!taken[f.id]||(f.id.startsWith('fruit:type:')&&!!taken['fruit:type'])||(f.id.startsWith('fruit:skill:')&&!!taken['fruit:skill'])||(f.id.startsWith('fruit:slot:')&&!!taken['fruit:slot']),
+      disabled:G.ExpeditionGrowth?.isFruitDisabled?.(f.id,save)||false
+    }));
+    const unlockedAll=all.filter(x=>x.unlocked);
+    const enabledCount=unlockedAll.filter(x=>!x.disabled).length;
+    const summary=node('p','note',L(
+      `Las 3 frutas básicas (PS / Ataques / Defensas) siempre están activas. Frutas avanzadas activas: ${enabledCount} / ${unlockedAll.length}.`,
+      `Base 3 fruits (HP / Attacks / Defenses) are always active. Advanced fruits active: ${enabledCount} / ${unlockedAll.length}.`,
+      `3 枚基础果实（生命／双攻／双防）固定启用；已解锁的非基础果实当前启用 ${enabledCount} / ${unlockedAll.length}，点击可禁用或重新启用。`
+    ));
+    section.append(summary);
+    if(!unlockedAll.length){
+      section.append(node('p','note',L('Desbloquea frutas avanzadas en el paquete La larga marcha.','Unlock advanced fruits in the Long March Pack.','尚未解锁非基础果实，可在「长征之路卡包」中抽取解锁。')));
+      return section;
+    }
+    const groups=[
+      {key:'general',label:L('Generales (Crítico / Hormona)','General (Crit / Hormone)','通用果实（暴击／爆伤／激素）'),list:unlockedAll.filter(x=>['fruit:crit','fruit:critDamage','fruit:hormone'].includes(x.id))},
+      {key:'skill',label:L('Frutas de habilidad','Skill fruits','技能果实'),list:unlockedAll.filter(x=>x.id.startsWith('fruit:skill:'))},
+      {key:'type',label:L('Frutas de tipo','Type fruits','属性果实'),list:unlockedAll.filter(x=>x.id.startsWith('fruit:type:'))},
+      {key:'slot',label:L('Frutas de puesto','Slot fruits','号位果实'),list:unlockedAll.filter(x=>x.id.startsWith('fruit:slot:'))}
+    ].filter(g=>g.list.length>0);
+    for(const grp of groups){
+      const activeN=grp.list.filter(x=>!x.disabled).length;
+      const det=node('details','journey-prep-items journey-prep-fruit-group');
+      det.dataset.fruitGroup=grp.key;
+      det.open=grp.key==='general'||grp.key==='skill';
+      const sum=node('summary','',`${grp.label} · ${activeN}/${grp.list.length}`);
+      det.append(sum);
+      const batch=node('div','prep-fruit-batch');
+      const allOn=button(L('Activar todas','Enable all','全部启用'),()=>{G.ExpeditionGrowth?.setFruitsDisabled?.(grp.list.map(x=>x.id),false,save);onChange?.();},'btn small ghost');
+      const allOff=button(L('Desactivar todas','Disable all','全部禁用'),()=>{G.ExpeditionGrowth?.setFruitsDisabled?.(grp.list.map(x=>x.id),true,save);onChange?.();},'btn small ghost');
+      allOn.disabled=activeN===grp.list.length;
+      allOff.disabled=activeN===0;
+      batch.append(allOn,allOff);
+      det.append(batch);
+      const grid=node('div','prep-fruit-grid');
+      for(const item of grp.list){
+        const title=G.CardPacks?.local?G.CardPacks.local(item.def.name):(item.def.name?.zh||item.def.name?.en||item.id);
+        const chip=button('',()=>{G.ExpeditionGrowth?.toggleFruitDisabled?.(item.id,save);onChange?.();},'prep-fruit-chip'+(item.disabled?' is-disabled':''));
+        chip.dataset.fruitToggle=item.id;
+        chip.setAttribute('aria-pressed',String(!item.disabled));
+        chip.title=G.CardPacks?.local?G.CardPacks.local(item.def.desc):'';
+        chip.append(node('span','prep-fruit-name',title),node('small','prep-fruit-state',item.disabled?L('Desact.','Off','已禁用'):L('Activa','On','启用')));
+        grid.append(chip);
+      }
+      det.append(grid);
+      section.append(det);
+    }
+    return section;
+  }
   function buildPoolData(gens){
     const pool=R.pool(gens);
     const fallback=entries=>entries.length?entries:pool;
@@ -412,7 +468,7 @@ G.Expedition = (() => {
       select.onchange=()=>{draft.dex=+select.value;draft.gens=null;render();$('journey-captain')?.focus();};
       leftCol.append(section);
       if(G.DifficultyUI?.prepCard)leftCol.append(G.DifficultyUI.prepCard(render));
-      rightCol.append(prepCandidates(draft.gens),prepItems());
+      rightCol.append(prepCandidates(draft.gens),prepFruits(render),prepItems());
       prep.append(leftCol,rightCol);
       scrollBody.append(prep);
       const footer=node('footer','journey-prep-footer');
@@ -1036,8 +1092,8 @@ G.Expedition = (() => {
         if(G.World.isFree(px,py,20)){x=px;y=py;free=true;break;}
       }
     }if(!free)return null;
-    const behavior=boss?'chase':G.Enemies.behaviorOf(mon),def={dex:mon.dex,name:mon.name,hp:boss?3*(350+run.day*24):12+(mon.baseStats?.hp||60)*.2,spd:boss?55:48+(mon.baseStats?.spe||60)*.15,dmg:boss?14:4+Math.min(8,mon.rarity),xp:boss?80:10+Math.floor(run.day/2),behavior,shotDmg:boss?14:5,shotCd:3.5,range:200};
-    const e=new G.Enemy(def,x,y,{hp:wave.hp*(boss?1.6:1),spd:wave.speed,dmg:wave.dmg},boss);e.expedition=true;e.expeditionArceus=boss&&run.day>=60&&run.day%60===0;
+    const behavior=boss?'chase':G.Enemies.behaviorOf(mon),def={dex:mon.dex,name:mon.name,hp:boss?3*(350+run.day*16):12+(mon.baseStats?.hp||60)*.2,spd:boss?55:48+(mon.baseStats?.spe||60)*.15,dmg:boss?14:4+Math.min(8,mon.rarity),xp:boss?80:10+Math.floor(run.day/2),behavior,shotDmg:boss?14:5,shotCd:3.5,range:200};
+    const e=new G.Enemy(def,x,y,{hp:wave.hp*(boss?1.35:1),spd:wave.speed,dmg:wave.dmg},boss);e.expedition=true;e.expeditionArceus=boss&&run.day>=60&&run.day%60===0;
     const eliteRatios=G.EconomyConfig?.eliteEnemyRatioByCycle||[.25,.35,.5],eliteRate=eliteRatios[Math.min(eliteRatios.length-1,Math.max(0,R.cycleOf(run.day)-1))];
     const promoteElite=run.kind==='elite'&&!boss&&(Math.floor((run.spawned+1)*eliteRate)>Math.floor(run.spawned*eliteRate));
     if(promoteElite)e.makeElite();if(!boss&&!e.elite&&Math.random()<G.Difficulty.eliteChance())e.makeElite();

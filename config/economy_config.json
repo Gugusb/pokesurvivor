@@ -640,9 +640,9 @@
   "earlyCompanionBattles": 0,
   "eliteClearBonusXp": 2,
   "eliteEnemyRatioByCycle": [
+    0.2,
     0.25,
-    0.35,
-    0.5
+    0.3
   ],
   "clearCompanionChance": 0,
   "rest": {

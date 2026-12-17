@@ -8,7 +8,8 @@ G.TypeBonds=(()=>{
   const value=(type,key)=>G.TypeBondDefs.interpolate(G.TypeBondDefs.BY[type].values[key],state(type).level);
   const ready=(p,type,tier=2)=>belongs(p,type)&&state(type).tier>=tier;
   const source=type=>alive().find(p=>has(p,type));
-  const base=type=>alive().filter(p=>has(p,type)).reduce((n,p)=>n+p.atk+p.spa,0)*.3;
+  const SKILL_SCALE=12;
+  const base=type=>alive().filter(p=>has(p,type)).reduce((n,p)=>n+p.atk+p.spa,0)*.3*SKILL_SCALE;
   const es=e=>e.typeBondState||(e.typeBondState={normal:false,wet:0,shock:0,frost:0,frozen:0,psychic:0,root:0,amp:1});
   const ps=p=>{let s=records.get(p);if(!s)records.set(p,s={hurt:[],refunds:new Set()});return s;};
   const near=(x,y,r)=>G.EnemyMgr.queryCircle(x,y,r).filter(e=>!e.dead);
@@ -142,7 +143,7 @@ G.TypeBonds=(()=>{
     if(!active()||!team().includes(p)||sourceInfo.kind!=='contact'||earth<1||state('ground').tier<2)return false;
     earth--;if(state('ground').tier===5)impact(p.x,p.y,180,'ground');else ring(p.x,p.y,50,'ground');if(state('ground').tier===5){const owner=source('ground')||p;for(const e of G.EnemyMgr.all().filter(e=>!e.dead)){deal(e,base('ground')*value('ground','quake'),owner,'ground');e.freezeT=Math.max(e.freezeT||0,2);}ring(p.x,p.y,380,'ground');}return true;
   }
-  function contact(p,e){if(ready(p,'steel',5))impact(p.x,p.y,45,'steel');if(ready(p,'steel'))deal(e,(p.defenseFor({kind:'contact'})+p.defenseFor({kind:'ranged'}))*.5*value('steel','reflect'),p,'steel',{knock:260});}
+  function contact(p,e){if(ready(p,'steel',5))impact(p.x,p.y,45,'steel');if(ready(p,'steel'))deal(e,(p.defenseFor({kind:'contact'})+p.defenseFor({kind:'ranged'}))*.5*value('steel','reflect')*SKILL_SCALE,p,'steel',{knock:260});}
   function enemySpeed(e){const s=e.typeBondState;if(!s)return 1;if(s.root>0||s.fear?.left>0)return 0;const f=s.frost?Math.max(0,1-.15*s.frost):1;return s.wet>0?f*Math.max(0,1-value('water','slow')):f;}
   const enemyRate=e=>{const s=e.typeBondState;return s&&s.frost?Math.max(.05,1-.15*s.frost):1;};
   const DOT_KEYS=['ignite','poison','fear'];

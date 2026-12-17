@@ -145,6 +145,16 @@ G.LevelUp = (() => {
   function offer(pl, n = 3+(G.Items?.count(pl,'luckymedal')||0)) {
     if (n > 0) n=Math.max(n,G.LeaderHoenn?.active()&&G.LeaderHoenn.f().choices||3);
     const prevKeys = lastOffered.get(pl);
+    if (G.Squad?.active && G.ExpeditionGrowth?.offerFruits) {
+      const shown = G.ExpeditionGrowth.offerFruits(pl, n, Math.random, prevKeys).map(c => {
+        if (!G.Difficulty || Math.random() >= G.Difficulty.corruptionChance()) return c;
+        return { ...c, corrupted: true, desc: c.desc + ' ' + G.T('Contaminada: -10 de vida máxima.'), apply: p => {
+          c.apply(p); const k = G.Mega?.active(p) ? G.Mega.HP : 1; p.maxHp = Math.max(k, p.maxHp - 10 * k); p.hp = Math.min(p.hp, p.maxHp);
+        } };
+      });
+      if (shown.length) lastOffered.set(pl, new Set(shown.map(c => c.key)));
+      return shown;
+    }
     const pool = candidates(pl);
     if (prevKeys && pool.length > n) {
       for (const c of pool) if (prevKeys.has(c.key)) c.w = (c.w || 1) * 0.3;

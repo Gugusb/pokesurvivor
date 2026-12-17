@@ -259,7 +259,7 @@ G.Dev = (() => {
           case 'same-type': { const p = requireRun(); if (p) { p.invuln = p.dashGuardT = 0; p.hurt(p.maxHp * 0.2, p.mon.types[0], false, {kind:'attack'}); } break; }
           case 'fire-damage': { const p = requireRun(); if (p) { p.invuln = p.dashGuardT = 0; p.hurt(p.maxHp * 0.2, 'fire', false, {kind:'attack'}); } break; }
           case 'lethal': { const p = requireRun(); if (p) { p.invuln = p.dashGuardT = 0; p.hurt(p.maxHp * 10); } break; }
-          case 'mastery':{const p=requireRun();if(p)G.Items.gain(p,'masterytm');break;}
+          case 'mastery':{const p=requireRun();if(p)p.specTokens=(p.specTokens||0)+1;break;}
           case 'move-max':{const p=requireRun();if(p)for(const m of p.activeGroup())while(G.Moves.levelUp(m)){}break;}
           case 'heal': { const p = requireRun(); if (p) p.heal(p.maxHp); break; }
           case 'level': if (requireRun()) G.Game.debugLevelUp(); break;

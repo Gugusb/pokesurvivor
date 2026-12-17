@@ -49,11 +49,11 @@ G.ExpeditionRules = (() => {
   const difficultyHp=diff=>{const d=diff==null?(G.Difficulty?.current??3):diff,i=Math.max(1,Math.min(8,Math.floor(d)||3));return DIFF_HP[i];};
   const wave=(day,kind='battle',diff=null)=>{
     const cycle=cycleOf(day),within=(day-1)%days()+1,progress=within/days();
-    // Breathing S-curve: slow C1 -> step-up at C2 -> gentle C3 so players get clear power-spike windows without fully detaching.
-    const cycleBoost=cycle===1?1:cycle===2?4:cycle===3?13.2:13.2*Math.pow(3,cycle-3);
+    // Breathing S-curve: slow C1 -> step-up at C2 -> gentle C3 -> matched C4+ endless snowball (2.15x base).
+    const cycleBoost=cycle===1?1:cycle===2?4:cycle===3?13.2:13.2*Math.pow(2.15,cycle-3);
     const withinFactor=cycle===1?(1+.95*Math.pow(progress,1.8)):cycle===2?(1+1.25*Math.pow(progress,1.65)):(1+.9*Math.pow(progress,1.45));
     const countComp=kind==='boss'||kind==='rift'?1:(1+.015*Math.max(0,day-36));
-    const kindMult=kind==='elite'?(cycle===1?1:cycle===2?1.3:1.6):kind==='boss'||kind==='rift'?(cycle===1?.95:cycle===2?1.15:cycle===3?1.28:1.28*Math.pow(1.12,cycle-3)):1;
+    const kindMult=kind==='elite'?(cycle===1?1:cycle===2?1.08:1.15):kind==='boss'||kind==='rift'?(cycle===1?1.15:cycle===2?.72:cycle===3?.55:.55*Math.pow(1.04,cycle-3)):1;
     const d=diff==null?(G.Difficulty?.current??3):diff,dIdx=Math.max(1,Math.min(8,Math.floor(d)||3));
     const diffScale=DIFF_HP[dIdx]/(dIdx===1?.8:1);
     const originalBase=Math.min(60,24+day*1.2),t=G.EconomyConfig.battleTiming,extra=t.baseExtensionSeconds;

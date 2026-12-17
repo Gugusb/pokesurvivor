@@ -81,6 +81,7 @@ G.DB = (() => {
       pokeballs: { pokeball: 5, masterball: 0 },
       pokeballFails: 0,
       expeditionLossStreak: 0,
+      disabledFruits: {},
       homestead: [],
       nobility: { level: 1, xp: 0, totalMedals: 0 },
       mailbox: [],
@@ -181,6 +182,13 @@ G.DB = (() => {
     s.tickets.t10 = n(s.tickets.t10);
     s.abilityGems = n(s.abilityGems);
     s.expeditionLossStreak = Math.min(9999, n(s.expeditionLossStreak));
+    if (!s.disabledFruits || typeof s.disabledFruits !== 'object' || Array.isArray(s.disabledFruits)) s.disabledFruits = {};
+    const validFruits = G.ExpeditionCards?.FRUITS ? new Set(G.ExpeditionCards.FRUITS.map(f => f.id)) : null;
+    for (const id of Object.keys(s.disabledFruits)) {
+      if (s.disabledFruits[id] !== true || (validFruits && !validFruits.has(id)) || (!validFruits && !String(id).startsWith('fruit:'))) {
+        delete s.disabledFruits[id];
+      }
+    }
     if (!s.abilityVouchers || typeof s.abilityVouchers !== 'object' || Array.isArray(s.abilityVouchers)) s.abilityVouchers = {};
     for (const id of Object.keys(s.abilityVouchers)) {
       const cnt = Math.min(9999, n(s.abilityVouchers[id]));
@@ -336,6 +344,9 @@ G.DB = (() => {
     }
     if (r.pokeballFails == null) r.pokeballFails = older.pokeballFails || 0;
     if (r.expeditionLossStreak == null) r.expeditionLossStreak = older.expeditionLossStreak || 0;
+    if (!r.disabledFruits || typeof r.disabledFruits !== 'object' || Array.isArray(r.disabledFruits)) {
+      r.disabledFruits = older.disabledFruits && typeof older.disabledFruits === 'object' ? { ...older.disabledFruits } : {};
+    }
     if (Array.isArray(older.homestead) || Array.isArray(r.homestead)) {
       const mergedHs = [...(r.homestead || []), ...(older.homestead || [])];
       r.homestead = mergedHs;

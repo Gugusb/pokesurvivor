@@ -1371,3 +1371,13 @@ body.calm .shop-gold-pill.shop-gold-pop{animation:none!important}
   .shop-redesign .shop-card-dp .dp-label{font-size:9px}
   .shop-redesign .shop-card-dp .dp-val{font-size:11.5px}
 }
+
+/* ============ Pre-Expedition Non-Base Fruit Pool Toggles ============ */
+.journey-prep-fruit-group .prep-fruit-batch{display:flex;gap:6px;margin:6px 0 8px}
+.journey-prep-fruit-group .prep-fruit-grid{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:4px}
+.prep-fruit-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;border:1px solid rgba(94,218,170,.48);background:rgba(18,52,62,.78);color:#e6fff6;font-size:11.5px;font-weight:700;cursor:pointer;transition:background .14s ease,border-color .14s ease,opacity .14s ease}
+.prep-fruit-chip:hover{border-color:#7ff0c6;background:rgba(24,72,82,.92)}
+.prep-fruit-chip .prep-fruit-state{font-size:10px;padding:1px 5px;border-radius:999px;background:rgba(62,224,155,.22);color:#98ffd4}
+.prep-fruit-chip.is-disabled{border-color:rgba(130,150,180,.32);background:rgba(16,24,42,.58);color:#8aa0be;opacity:.76}
+.prep-fruit-chip.is-disabled .prep-fruit-name{text-decoration:line-through}
+.prep-fruit-chip.is-disabled .prep-fruit-state{background:rgba(148,163,184,.18);color:#9fb2cb}

@@ -96,8 +96,10 @@ G.RunUI = (() => {
     }
     list.forEach((c, i) => {
       const el = document.createElement('div');
-      const accent = cardAccent(c);
-      el.className = 'card';
+      const rarity = c.fruitRarity || null;
+      const accent = rarity ? rarity.color : cardAccent(c);
+      el.className = 'card' + (rarity ? ` fruit-rarity-${rarity.tier}` : '');
+      if (rarity) el.dataset.fruitRarity = String(rarity.tier);
       if (el.style && typeof el.style.setProperty === 'function') el.style.setProperty('--card-accent', accent);
       if(c.corrupted)el.classList.add('corrupted');
       const chipText = c.type === 'new'
@@ -107,7 +109,7 @@ G.RunUI = (() => {
       if (c.type === 'evo'||c.type==='evolution') el.classList.add('evo');
       const pickLabel = tr('Elegir', 'Select', '点击选择');
       el.innerHTML =
-        `<div class="card-top">${tag}<div class="key">${i + 1}</div></div>` +
+        `<div class="card-top"><div class="card-top-tags">${tag}${rarity ? `<span class="fruit-rarity-pill tier-${rarity.tier}">${rarity.label}</span>` : ''}</div><div class="key">${i + 1}</div></div>` +
         `<div class="ico">${G.Icons.html(c.icon, 40)}</div>` +
         `<div class="txt"><div class="nm">${c.corrupted?G.T('CONTAMINADA')+' · ':''}${c.title}</div><div class="ds">${c.desc}</div></div>` +
         `<div class="card-cta"><span>${pickLabel}</span><span class="card-cta-key">${i + 1}</span></div>`;

@@ -15,8 +15,6 @@ G.Items = (() => {
     {id:'choicescarf',name:'Pañuelo Elección',desc:'Aumenta la velocidad de movimiento.',tags:['speed']},
     {id:'rockyhelmet',name:'Casco Dentado',desc:'Devuelve parte del daño al recibir contacto.',tags:['survival','attack']},
     {id:'assaultvest',name:'Chaleco Asalto',desc:'Aumenta el multiplicador de reducción de daño.',tags:['survival']},
-    {id:'masterytm',name:'MT de Especialización',desc:'Permite especializar cualquier movimiento.',boss:true,icon:'pixel:1162358',tags:['growth','utility']},
-    {id:'linker',name:'Enlazador',desc:'Concede una oportunidad de unir movimientos.',boss:true,icon:'pixel:213770',tags:['utility']},
     {id:'luckymedal',name:'Medalla Fortuna',desc:'Añade una opción al subir de nivel.',boss:true,icon:'pixel:768207',tags:['growth','utility']},
     {id:'candyjar',name:'Tarro de Caramelos',desc:'Permite guardar PP por encima del máximo; esa reserva se recupera más despacio.',boss:true,icon:'pixel:655071',tags:['pp']},
     {id:'couragemedal',name:'Medalla Coraje',desc:'Los movimientos cuerpo a cuerpo pueden recuperar PP de todo su hueco.',boss:true,icon:'pixel:768226',tags:['melee','pp']},
@@ -60,7 +58,7 @@ G.Items = (() => {
     const out=[];
     for(let i=0;i<3;i++){
       const boss=rng()<Math.min(1,(rift?.5:.2)*(1+Math.max(0,Math.min(.8,Number(bonus)||0))));
-      const available=LIST.filter(it=>permitted(it)&&(!it.boss||rift||it.unlock||['linker','masterytm'].includes(it.id)));
+      const available=LIST.filter(it=>permitted(it)&&(!it.boss||rift||it.unlock));
       let pool=available.filter(it=>!!it.boss===boss&&!out.includes(it.id));
       if(!pool.length)pool=available.filter(it=>!out.includes(it.id));
       const picked=G.RunLuck?.pickItem?.(pool,G.Expedition?.run,rng)||pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))];

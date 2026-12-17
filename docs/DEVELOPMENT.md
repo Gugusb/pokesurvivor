@@ -34,6 +34,26 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.148 — 2026-12-17
+
+- **BOSS 曲线校准、精英波次平滑与无尽（C4+）增速对齐**：
+  - [expedition-rules.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-rules.js) 与 [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js) 调整 BOSS 血量公式：`def.hp` 线性斜率由 `3 × (350 + day × 24)` 下调为 `3 × (350 + day × 16)`，`sc.hp` 系数由 `×1.6` 下调为 `×1.35`，`boss/rift` 的 `kindMult` 调整为 `C1 1.15 / C2 0.72 / C3 0.55 / C4+ 0.55 × 1.04^(cycle-3)`；1★ 难度纯小队中期号（无潜能/无道具）在 D40/D60/D80 BOSS 战力比由 `0.37× / 0.24× / 0.09×` 对齐至 `0.93× / 1.01× / 0.86×`（靠走位与合理阵容可险胜）。
+  - [expedition-rules.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-rules.js) 将无尽期（C4+）`cycleBoost` 底数由 `3.0` 调整为 `2.15`（`13.2 × 2.15^(cycle-3)`），使 C3→C4 怪物需求增幅（普通 `2.61×` / BOSS `2.78×`）与纯小队滚雪球增速（P2 `2.13×–2.54×` / P3 `2.32×–2.81×`）匹配。
+  - [expedition-rules.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-rules.js) 与 [economy_config.json](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/config/economy_config.json) 平滑 C2–C3 精英波次：`elite` 的 `kindMult` 由 `1 / 1.3 / 1.6` 调整为 `1 / 1.08 / 1.15`，`eliteEnemyRatioByCycle` 由 `[0.25, 0.35, 0.5]` 调整为 `[0.2, 0.25, 0.3]`（C3 精英相对同日普通波次由 `6.4×` 回落至 `3.2×`）。
+- **属性羁绊衍生伤单位错位修复**：
+  - [type-bonds.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/type-bonds.js) 为 `base(type)` 与钢系 `contact` 反伤补齐技能倍率量级系数 `SKILL_SCALE = 12`（对齐普攻技能 `m.dmg` 量级），解决属性羁绊衍生伤害长期不足 `0.7%` 的量级错位问题。
+- **升级果实系统修复、稀有度分级、幸运偏好与战前禁用界面**：
+  - [league-rank.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/league-rank.js) 取消 `advancedFruits` 的 R4 段位隐藏锁（已通过卡包解锁即可生效），修复满卡包毕业号在低段位或特定组合下刷不出技能果实的问题；[expedition-growth.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-growth.js) 同步修复 `berries` 基础全队果实未对队长生效的问题。
+  - [expedition-growth.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-growth.js)、[levelup.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/levelup.js)、[run-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/run-ui.js) 与 [style.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/style.css) 新增升级果实 5 档稀有度（普通 `×1` 35%、优良 `×1.2` 50%、稀有 `×2` 10%、史诗 `×3` 4%、传说 `×5` 1%）及对应卡片渐变背景色与徽标，按实际倍率同步缩放显示数值与生效属性；接入本局隐藏幸运系数（`RunLuck`）对出战阵容标签的技能／属性果实偏好。
+  - [db.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/core/db.js)、[domain.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/server/domain.cjs)、[expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js) 与 [expedition.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/expedition.css) 在战前准备界面新增「成长果实禁用设置」（`prepFruits`），支持按单个或分类一键启用／禁用任意已解锁的非基础果实并持久化至存档（基础三果固定启用）。
+- **移除 BOSS 道具池中的技能专精与技能联结道具**：
+  - [items.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/items.js) 移除 BOSS 道具 `masterytm`（专精学习机）与 `linker`（技能联合器）及 `rewardChoices()` 中的特殊白名单；[developer.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/developer.js) 调试按钮改为直接递增 `specTokens`。
+- **验证与构建**：
+  - 300 局 D1–D80 蒙特卡洛复测（1★ 纯小队无潜能无道具）：P2 D60 通关率由 `4.7%` 提升至 `45.0%`（含神眷 `53.3%`），P3 D60 通关率由 `38.0%` 提升至 `85.0%`（含神眷 `95.0%`）、D80 存活率由 `0.7%` 提升至 `31.7%`。
+  - 单元测试：`node --test tools/test_server.cjs`（18/18）、`tools/test_p2p.cjs`（6/6）、`tools/test_pool_and_shop.cjs`（5/5）全部通过。
+  - 本地 Edge Playwright 实测验证：战前果实禁用 UI（39 枚非基础果实含 9 枚技能果实、点击禁用持久化）、R1 满卡包稳定刷出技能果实、被禁用果实零漏出、6000 次抽样稀有度分布 `35.7% / 49.2% / 10.1% / 4.0% / 1.0%`、5 档卡片样式、队长吃基础果实、`TypeBonds.base` `×12` 与 BOSS 道具移除全部通过。
+  - 构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部通过。
+
 ### v0.43.0-alpha.147 — 2026-12-17
 
 - **精英战斗失败不再掉落道具**：

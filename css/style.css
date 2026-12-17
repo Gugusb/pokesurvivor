@@ -1153,13 +1153,58 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
 #scr-levelup .card-top {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 24px;
 }
+#scr-levelup .card-top-tags {
+  display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; flex-wrap: wrap;
+}
 #scr-levelup .tag-chip {
   font-size: 11px; line-height: 1.25; padding: 3px 8px; border-radius: 999px; font-weight: 700;
   color: color-mix(in srgb, var(--card-accent) 82%, #ffffff);
   background: color-mix(in srgb, var(--card-accent) 18%, #0d1a33);
   border: 1px solid color-mix(in srgb, var(--card-accent) 46%, transparent);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 34px);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 }
+#scr-levelup .fruit-rarity-pill {
+  font-size: 10px; line-height: 1.2; padding: 2px 7px; border-radius: 999px; font-weight: 800; letter-spacing: .02em;
+  white-space: nowrap; flex: 0 0 auto;
+}
+#scr-levelup .fruit-rarity-pill.tier-1 { color: #d6e4f7; background: rgba(110, 134, 168, .28); border: 1px solid rgba(154, 180, 214, .45); }
+#scr-levelup .fruit-rarity-pill.tier-2 { color: #b7ffdf; background: rgba(42, 198, 132, .28); border: 1px solid rgba(62, 224, 155, .62); }
+#scr-levelup .fruit-rarity-pill.tier-3 { color: #cfe9ff; background: rgba(58, 146, 245, .32); border: 1px solid rgba(88, 180, 255, .7); }
+#scr-levelup .fruit-rarity-pill.tier-4 { color: #ecd7ff; background: rgba(162, 92, 245, .34); border: 1px solid rgba(192, 132, 255, .75); }
+#scr-levelup .fruit-rarity-pill.tier-5 { color: #fff4c2; background: linear-gradient(135deg, rgba(255, 196, 54, .42), rgba(255, 136, 48, .38)); border: 1px solid rgba(255, 214, 102, .9); box-shadow: 0 0 10px rgba(255, 209, 102, .35); }
+#scr-levelup .card.fruit-rarity-1 {
+  border-color: rgba(126, 154, 192, .48);
+  background: radial-gradient(circle at 50% 0%, rgba(127, 160, 199, .18), transparent 64%),
+              linear-gradient(180deg, rgba(24, 35, 58, .95), rgba(13, 20, 36, .98));
+}
+#scr-levelup .card.fruit-rarity-2 {
+  border-color: rgba(62, 224, 155, .62);
+  background: radial-gradient(circle at 50% 0%, rgba(52, 218, 146, .28), transparent 66%),
+              linear-gradient(180deg, rgba(16, 56, 48, .94), rgba(9, 29, 28, .98));
+  box-shadow: 0 10px 26px rgba(4, 24, 18, .5), 0 0 16px rgba(62, 224, 155, .14), inset 0 1px 0 rgba(170, 255, 216, .14);
+}
+#scr-levelup .card.fruit-rarity-3 {
+  border-color: rgba(88, 180, 255, .72);
+  background: radial-gradient(circle at 50% 0%, rgba(68, 166, 255, .34), transparent 66%),
+              linear-gradient(180deg, rgba(16, 48, 86, .95), rgba(10, 24, 52, .98));
+  box-shadow: 0 10px 28px rgba(4, 16, 36, .55), 0 0 20px rgba(88, 180, 255, .2), inset 0 1px 0 rgba(182, 226, 255, .18);
+}
+#scr-levelup .card.fruit-rarity-4 {
+  border-color: rgba(192, 132, 255, .78);
+  background: radial-gradient(circle at 50% 0%, rgba(182, 108, 255, .38), transparent 66%),
+              linear-gradient(180deg, rgba(46, 24, 82, .95), rgba(22, 12, 46, .98));
+  box-shadow: 0 12px 30px rgba(18, 6, 38, .6), 0 0 24px rgba(192, 132, 255, .26), inset 0 1px 0 rgba(232, 202, 255, .22);
+}
+#scr-levelup .card.fruit-rarity-5 {
+  border-color: rgba(255, 209, 102, .92);
+  background: radial-gradient(circle at 50% 0%, rgba(255, 206, 86, .44), transparent 68%),
+              linear-gradient(180deg, rgba(78, 52, 16, .96), rgba(36, 22, 8, .98));
+  box-shadow: 0 14px 36px rgba(34, 20, 2, .7), 0 0 30px rgba(255, 209, 102, .38), inset 0 1px 0 rgba(255, 242, 186, .32);
+}
+#scr-levelup .card.fruit-rarity-2:hover { border-color: #5ef2b2; box-shadow: 0 14px 32px rgba(4, 24, 18, .68), 0 0 26px rgba(62, 224, 155, .32); }
+#scr-levelup .card.fruit-rarity-3:hover { border-color: #7cc6ff; box-shadow: 0 14px 32px rgba(4, 16, 36, .7), 0 0 28px rgba(88, 180, 255, .36); }
+#scr-levelup .card.fruit-rarity-4:hover { border-color: #d6a6ff; box-shadow: 0 14px 34px rgba(18, 6, 38, .75), 0 0 32px rgba(192, 132, 255, .42); }
+#scr-levelup .card.fruit-rarity-5:hover { border-color: #ffe28a; box-shadow: 0 16px 40px rgba(34, 20, 2, .8), 0 0 38px rgba(255, 209, 102, .56); }
 #scr-levelup .card .key {
   flex: 0 0 auto; min-width: 24px; height: 22px; display: grid; place-items: center; padding: 0 6px;
   font-size: 11px; font-weight: 700; color: #b9cef2;
