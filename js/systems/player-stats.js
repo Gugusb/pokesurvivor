@@ -28,7 +28,27 @@ G.PlayerStats=(()=>{
   }
   function move(p,m){
     const view=G.Combat?.resolveMove?G.Combat.resolveMove(p,m):(()=>{let v=G.Specialization?.move(p,m)||m;v=G.Mega?.move(p,v)||v;v=G.SquadBonds?.move(p,v)||v;v=G.TypeBonds?.move(p,v)||v;v=G.SquadTraits?.move(p,v)||v;v=G.Abilities.move(p,v);v=G.TrainerTalents?.move(p,v)||v;v=G.LeaderAbilities?.move(p,v)||v;return v;})();
-    return {view,cd:cooldown(p,m),pp:G.MovePP.state(p,m),power:view.dmg||0};
+    return {view,cd:cooldown(p,m),pp:G.MovePP?.state?.(p,m)||null,power:view.dmg||0};
   }
-  return {rows,move,cooldown,fmt};
+  function dp(p){
+    if(!p||!Array.isArray(p.moves)||!p.moves.length)return null;
+    let total=0,hasAttack=false;
+    for(const m of p.moves){
+      if(!m||m.kind==='buff')continue;
+      const info=move(p,m);
+      if(!(info.power>0)||!(info.cd>0))continue;
+      const atk=typeof p.attackFor==='function'
+        ?p.attackFor(m)
+        :(m.damageClass==='special'?(p.spa??p.atk)*.65+p.atk*.35:p.atk*.65+(p.spa??p.atk)*.35);
+      if(!Number.isFinite(atk)||atk<=0)continue;
+      total+=atk*info.power/info.cd;
+      hasAttack=true;
+    }
+    return hasAttack&&Number.isFinite(total)?Math.round(total):null;
+  }
+  function dpForCandidate(dex,rank=1,moveId=null){
+    if(!G.Squad?.previewMember||!G.DEX_BY?.[dex])return null;
+    return dp(G.Squad.previewMember(dex,rank,moveId));
+  }
+  return {rows,move,cooldown,fmt,dp,dpForCandidate};
 })();

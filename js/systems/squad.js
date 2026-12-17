@@ -81,6 +81,14 @@ G.Squad = (() => {
       ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillStyle=this.dead?'#9ca3af':'#bfeeff';ctx.fillText('★'.repeat(this.rank),this.x,ppY-3);
     }
   }
+  function previewMember(dex,rank=1,moveId=null){
+    const savedId=nextId;
+    const p=new Member(dex,rank,moveId);
+    nextId=savedId;
+    p.level=G.Expedition?.run?.captain?.level||1;
+    p.syncMaxHp?.(true);p.hp=p.maxHp;
+    return p;
+  }
   function resetFollow(){still=0;gathering=false;refreshT=0;aliveMask=-1;leaderPos=captain?{x:captain.x,y:captain.y}:null;for(const p of roster)p.idleTarget=null;}
   function begin(p){G.TypeBonds?.reset();captain=p;roster=[];trail=[{x:p.x,y:p.y}];level=1;formation=Array(G.ExpeditionRules.capacity(level)-1).fill(null);bonus={};nextId=1;p.squadCaptain=true;resetFollow();G.SquadBonds?.reset();G.SpecialBonds?.reset?.();G.ExpeditionGrowth?.reset();G.ExpeditionDamage?.reset();G.SquadTraits?.reset();G.ExpeditionGrowth?.sync();refresh();}
   function reset(){G.SquadUI?.clearRankUps?.();G.TypeBonds?.reset();captain=null;roster=[];trail=[];formation=[];bonus={};syncActorCaches();resetFollow();G.SquadBonds?.reset();G.SpecialBonds?.reset?.();G.SquadTraits?.reset();G.SquadSupport?.reset();}
@@ -212,6 +220,6 @@ G.Squad = (() => {
   function tags(p){return {types:p.mon.types,eggs:G.EGG_GROUPS[p.dex]||[15],skill:G.SquadBonds.group(p.moves[0]?.kind)};}
   function talent(p){if(G.SquadTraits){const d=G.SquadTraits.def(p);return {...d,name:'',description:G.SquadTraits.description(p)};}const [key,value,name]=support[p.mon.types[0]]||support.normal;return {key,value:value*p.rank,name};}
   function restore(members,slots,savedLevel){roster=members;formation=slots.map(id=>members.find(p=>p.squadId===id)||null);level=savedLevel;nextId=Math.max(0,...members.map(p=>p.squadId))+1;trail=[{x:captain.x,y:captain.y}];syncActorCaches();resetFollow();}
-  return {restore,refresh,begin,reset,recruit,canRecruit,release,consume,promote,buffTargets,consolidate,reorder,place,bench,swap,reserves,upgrade,syncTrainer,tick,recover,deployed,actors,growth,tags,talent,support,Member,rankMove,
+  return {restore,refresh,begin,reset,recruit,canRecruit,release,consume,promote,buffTargets,consolidate,reorder,place,bench,swap,reserves,upgrade,syncTrainer,tick,recover,deployed,actors,growth,tags,talent,support,Member,previewMember,rankMove,
     get RESERVE_LIMIT(){return reserveLimit();},get gathering(){return gathering;},get active(){return !!captain;},get roster(){return roster;},get formation(){return formation.slice();},get shopLevel(){return level;},get capacity(){return capacity();}};
 })();

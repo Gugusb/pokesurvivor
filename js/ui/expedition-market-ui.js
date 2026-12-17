@@ -151,7 +151,13 @@ G.ExpeditionMarketUI=(()=>{
         buy.dataset.marketBuy=index;buy.disabled=o.sold||s.gold<o.cost;
         foot.append(buy);
 
-        card.append(topRow,hero,body,foot);
+        const dpVal=G.PlayerStats?.dpForCandidate?.(o.dex,rank,o.moveId);
+        const dpRow=n('div','shop-card-dp'+(dpVal==null?' is-none':''));
+        dpRow.dataset.dp=dpVal==null?'':String(dpVal);
+        dpRow.title=L('DP = ataque combinado (65%/35%) × multiplicador ÷ recarga','DP = blended attack (65%/35%) × power ÷ cooldown','DP = 混合双攻倍率（主65%+副35%）× 技能倍率 ÷ 技能冷却');
+        dpRow.append(n('span','dp-label','DP'),n('b','dp-val',dpVal==null?'—':String(dpVal)));
+
+        card.append(dpRow,topRow,hero,body,foot);
         const inspect=()=>G.SquadUI?.showCandidateDetail?.({dex:o.dex,rank,moveId:o.moveId,label:L('Mercader errante','Wandering merchant','流浪商人'),highlightSquad:true,returnFocus:card});
         card.onclick=e=>{if(e.target.closest('button'))return;inspect();};
         card.onkeydown=e=>{if(e.target.closest('button'))return;if(e.code==='Enter'||e.code==='Space'){e.preventDefault();inspect();}};

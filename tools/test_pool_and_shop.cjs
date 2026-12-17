@@ -210,3 +210,36 @@ test('SquadUI.collectRunItems returns all held special items with counts, unique
   assert.equal(info.items[3].count, 1);
   assert.ok(info.items.every(it => it.name && it.desc && Array.isArray(it.tagLabels) && it.tagLabels.length >= 1));
 });
+
+test('PlayerStats.dp computes rounded integer blended attack (65%/35%) * power / cd from panel stats and returns null for buff moves', () => {
+  const ctx = setupEnv();
+  const { g, E } = ctx;
+  ctx.load('js/systems/move-pp.js');
+  ctx.load('js/systems/combat.js');
+  ctx.load('js/systems/player-stats.js');
+  // Physical & special squad members
+  const phys = g.Squad.previewMember(4, 1, 'tackle'); // physical
+  const spec = g.Squad.previewMember(4, 1, 'ember');  // special
+  const buff = g.Squad.previewMember(4, 1, 'swords-dance'); // buff
+
+  const pInfo = g.PlayerStats.move(phys, phys.moves[0]);
+  const wantPhys = Math.round((phys.atk * 0.65 + phys.spa * 0.35) * pInfo.power / pInfo.cd);
+  assert.equal(g.PlayerStats.dp(phys), wantPhys);
+  assert.equal(Number.isInteger(g.PlayerStats.dp(phys)), true);
+
+  const sInfo = g.PlayerStats.move(spec, spec.moves[0]);
+  const wantSpec = Math.round((spec.spa * 0.65 + spec.atk * 0.35) * sInfo.power / sInfo.cd);
+  assert.equal(g.PlayerStats.dp(spec), wantSpec);
+  assert.equal(g.PlayerStats.dpForCandidate(4, 1, 'ember'), wantSpec);
+
+  // Buff move has no attack multiplier -> null (displays as DP —)
+  assert.equal(g.PlayerStats.dp(buff), null);
+
+  // Higher star rank raises panel attack/skill power -> higher DP
+  const rank3 = g.PlayerStats.dpForCandidate(4, 3, 'ember');
+  assert.ok(rank3 > wantSpec, `rank3 DP (${rank3}) should exceed rank1 DP (${wantSpec})`);
+
+  // Combat-only final damage items on captain (e.g. Choice Specs / Charcoal) do NOT alter panel DP
+  E.run.captain.specialItems = { charcoal: 5, muscleband: 5 };
+  assert.equal(g.PlayerStats.dp(spec), wantSpec);
+});

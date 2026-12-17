@@ -34,6 +34,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.146 — 2026-12-17
+
+- **队伍页面与商店页面队员宝可梦卡片最上方新增 DP 值显示**：
+  - [squad.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/squad.js) 新增无副作用的 `previewMember(dex, rank, moveId)` 工厂函数（保持 `nextId` 不变），与 [squad-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/squad-ui.js) 的 `showCandidateDetail()` 共享同一预览数据源。
+  - [player-stats.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/player-stats.js) 新增 `dp(p)` 与 `dpForCandidate(dex, rank, moveId)`：严格沿用 `player.js:attackFor()` 的实战双攻混合权重（特攻技能 `spa × 0.65 + atk × 0.35`，物攻技能 `atk × 0.65 + spa × 0.35`）与详情面板 `PlayerStats.move(p, m)` 的技能倍率／冷却时间，按 `Math.round(attackBlend × power ÷ cd)` 取整输出（不显示小数），不计入道具等战斗临时或最终增伤乘区；辅助类技能返回 `null` 并显示 `DP —`。
+  - [squad-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/squad-ui.js) 在队伍页面出战与候补队员卡片（不含队长）最上方新增 `.squad-card-dp` 行；[expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js)（宝可梦商店与野外探险）及 [expedition-market-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-market-ui.js)（流浪商人）在招募宝可梦卡片最上方新增 `.shop-card-dp` 行，并在 [expedition.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/expedition.css) 适配桌面端、手机竖屏与手机横屏排版。
+- **更新日志、构建与验证**：
+  - 更新 [changelog.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/changelog.js)（西语／英语）及 [lang-zh.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-zh.js) 中文映射；在 [test_pool_and_shop.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_pool_and_shop.cjs) 新增 DP 计算、取整、辅助返回 `null`、升星增长及不受最终增伤道具影响的单元测试。
+  - 单元测试：`node --test tools/test_pool_and_shop.cjs tools/test_expedition_supplies.cjs` 全部通过。
+  - 构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部通过。
+  - 浏览器自动化验证（Playwright Headless Edge）：验证宝可梦商店、流浪商人、队伍出战与候补队员卡片最上方均正确渲染整数 DP（队长卡不显示 DP），并与点击展开该宝可梦详情面板后的 `attackFor × power ÷ cd` 完全一致，全程 `0` page errors。
+
 ### v0.43.0-alpha.145 — 2026-12-17
 
 - **移除「长征之路卡包」永久加成「凯旋补给（`expedition:clearHeal`）」**：

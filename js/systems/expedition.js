@@ -659,10 +659,16 @@ G.Expedition = (() => {
       capture.dataset.wildCapture=o.dex;capture.disabled=!!o.sold;
       foot.append(capture);
 
+      const dpVal=G.PlayerStats?.dpForCandidate?.(o.dex,rank,o.moveId||move.id);
+      const dpRow=node('div','shop-card-dp'+(dpVal==null?' is-none':''));
+      dpRow.dataset.dp=dpVal==null?'':String(dpVal);
+      dpRow.title=L('DP = ataque combinado (65%/35%) × multiplicador ÷ recarga','DP = blended attack (65%/35%) × power ÷ cooldown','DP = 混合双攻倍率（主65%+副35%）× 技能倍率 ÷ 技能冷却');
+      dpRow.append(node('span','dp-label','DP'),node('b','dp-val',dpVal==null?'—':String(dpVal)));
+
       const openDetail=()=>G.SquadUI?.showCandidateDetail?.({dex:o.dex,rank,moveId:o.moveId||move.id,label:L('Encuentro silvestre','Wild encounter','野外伙伴'),highlightSquad:true,returnFocus:card});
       card.onclick=e=>{if(e.target.closest('button,a'))return;openDetail();};
       card.onkeydown=e=>{if(e.target!==card)return;if(e.code==='Enter'||e.code==='Space'){e.preventDefault();openDetail();}};
-      card.append(topRow,hero,body,foot);
+      card.append(dpRow,topRow,hero,body,foot);
       goods.append(card);
     }
     sh.stage.append(goods);
@@ -832,6 +838,12 @@ G.Expedition = (() => {
       card.dataset.product=i;card.dataset.shopDex=o.dex;card.tabIndex=0;
       if(!o.sold&&owned.length){card.classList.add('journey-owned',merge?'is-merge':'is-owned');card.dataset.owned='true';card.dataset.merge=String(merge);}
 
+      const dpVal=G.PlayerStats?.dpForCandidate?.(o.dex,rank,o.moveId);
+      const dpRow=node('div','shop-card-dp'+(dpVal==null?' is-none':''));
+      dpRow.dataset.dp=dpVal==null?'':String(dpVal);
+      dpRow.title=L('DP = ataque combinado (65%/35%) × multiplicador ÷ recarga','DP = blended attack (65%/35%) × power ÷ cooldown','DP = 混合双攻倍率（主65%+副35%）× 技能倍率 ÷ 技能冷却');
+      dpRow.append(node('span','dp-label','DP'),node('b','dp-val',dpVal==null?'—':String(dpVal)));
+
       // Card top row: quality + stars | status pill
       const topRow=node('div','shop-card-top');
       const rarPill=node('span','shop-rarity-pill');
@@ -895,7 +907,7 @@ G.Expedition = (() => {
       const openShopDetail=()=>G.SquadUI?.showCandidateDetail?.({dex:o.dex,rank,moveId:o.moveId,label:L('Candidato de tienda','Shop candidate','商店候选'),highlightSquad:true,returnFocus:card});
       card.onclick=e=>{if(e.target.closest('button,a'))return;openShopDetail();};
       card.onkeydown=e=>{if(e.target!==card)return;if(e.code==='Enter'||e.code==='Space'){e.preventDefault();openShopDetail();}};
-      card.append(topRow,hero,body,foot);
+      card.append(dpRow,topRow,hero,body,foot);
       goods.append(card);
     });
 

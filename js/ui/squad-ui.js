@@ -273,11 +273,21 @@ G.SquadUI=(()=>{
     const article=node('div','squad-unit squad-card'+(p.dead?' fainted':'')+(p===leader()?' captain':''));article.style.setProperty('--unit-color',G.U.TYPE_COLOR[p.mon.types[0]]||'#67b9ec');article.style.setProperty('--quality-color',G.ExpeditionQuality.color(p));article.dataset.quality=G.ExpeditionQuality.quality(p);article.dataset.cardLang=G.I18n.lang;
     if(p.isSquadMember){article.dataset.dragKey=id(p);if(bench)article.dataset.squadDrop='unit:'+id(p);}
     const pick=button('',()=>choose(p),'squad-pick'+(p===selected?' selected':''));pick.dataset.squadSelect=id(p);pick.setAttribute('aria-pressed',String(p===selected));
+    let dpText='';
+    if(p.isSquadMember){
+      const dpVal=G.PlayerStats?.dp?.(p);
+      const dpRow=node('span','squad-card-dp'+(dpVal==null?' is-none':''));
+      dpRow.dataset.dp=dpVal==null?'':String(dpVal);
+      dpRow.title=L('DP = ataque combinado (65%/35%) × multiplicador ÷ recarga','DP = blended attack (65%/35%) × power ÷ cooldown','DP = 混合双攻倍率（主65%+副35%）× 技能倍率 ÷ 技能冷却');
+      dpRow.append(node('span','dp-label','DP'),node('b','dp-val',dpVal==null?'—':String(dpVal)));
+      pick.append(dpRow);
+      dpText=' · DP '+(dpVal==null?'—':dpVal);
+    }
     const art=node('span','squad-unit-art');art.append(portrait(p,bench?64:100));art.style.setProperty('--hp',Math.max(0,p.hp/p.maxHp)*100+'%');
     const name=node('b','squad-unit-name',T(p.mon.name)),rank=node('strong','squad-unit-rank','★'.repeat(p.isSquadMember?p.rank:p.trainerRank||1));rank.dataset.stars=p.isSquadMember?p.rank:p.trainerRank||1;rank.setAttribute('aria-label',rank.textContent);
     const identity=node('span','squad-card-identity');name.title=T(p.mon.name);identity.append(art,name);
     const info=node('span','squad-card-info'),top=node('span','squad-card-top'),types=node('span','squad-card-types');types.title=p.mon.types.map(t=>T(G.U.TYPE_NAME[t])).join(' / ');for(const type of p.mon.types){const chip=node('span','squad-card-type');chip.innerHTML=G.Icons.html('type:'+type,14);chip.append(node('span','',T(G.U.TYPE_NAME[type])));types.append(chip);}
-    top.append(types,rank);const tags=node('span','squad-card-tags'),t=G.Squad.tags(p);for(const egg of (G.LeagueRank?.allows('eggTags')??true)?t.eggs:[]){const chip=node('span','squad-card-tag egg',G.ExpeditionTerms.egg(egg));chip.dataset.tagCategory='egg';tags.append(chip);}for(const kind of new Set(p.moves.map(m=>G.SquadBonds.group(m.kind)))){const chip=node('span','squad-card-tag skill',G.SquadBonds.label(kind));chip.dataset.tagCategory='skill';tags.append(chip);}info.append(top,tags);pick.append(identity,info);pick.setAttribute('aria-label',T(p.mon.name)+' · '+rank.textContent+' · '+types.title+' · '+tags.textContent);article.append(pick);article.onclick=e=>{if(!e.target.closest('button,.squad-drag-handle'))choose(p);};if(p===leader())article.append(node('small','squad-captain-label',L('Capitán','Captain','队长')));
+    top.append(types,rank);const tags=node('span','squad-card-tags'),t=G.Squad.tags(p);for(const egg of (G.LeagueRank?.allows('eggTags')??true)?t.eggs:[]){const chip=node('span','squad-card-tag egg',G.ExpeditionTerms.egg(egg));chip.dataset.tagCategory='egg';tags.append(chip);}for(const kind of new Set(p.moves.map(m=>G.SquadBonds.group(m.kind)))){const chip=node('span','squad-card-tag skill',G.SquadBonds.label(kind));chip.dataset.tagCategory='skill';tags.append(chip);}info.append(top,tags);pick.append(identity,info);pick.setAttribute('aria-label',T(p.mon.name)+dpText+' · '+rank.textContent+' · '+types.title+' · '+tags.textContent);article.append(pick);article.onclick=e=>{if(!e.target.closest('button,.squad-drag-handle'))choose(p);};if(p===leader())article.append(node('small','squad-captain-label',L('Capitán','Captain','队长')));
     if(p.isSquadMember&&canEdit()){const grip=node('span','squad-drag-handle','⠿');grip.title=L('Arrastrar','Drag to move','拖动调整位置');grip.setAttribute('aria-label',grip.title);article.append(grip);}return article;
   }
   function renderList(){
@@ -435,9 +445,7 @@ G.SquadUI=(()=>{
     closeCandidateDetail(false);
     previewReturnFocus=opts.returnFocus||document.activeElement;
     const rank=Math.max(1,Math.min(3,Number(opts.rank)||1));
-    const p=new G.Squad.Member(dex,rank,opts.moveId||null);
-    p.level=G.Expedition?.run?.captain?.level||1;
-    p.syncMaxHp?.(true);p.hp=p.maxHp;
+    const p=G.Squad.previewMember?G.Squad.previewMember(dex,rank,opts.moveId||null):(()=>{const m=new G.Squad.Member(dex,rank,opts.moveId||null);m.level=G.Expedition?.run?.captain?.level||1;m.syncMaxHp?.(true);m.hp=m.maxHp;return m;})();
     const modal=node('div','squad-modal squad-preview-modal');modal.id='squad-preview-dialog';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label',T(p.mon.name)+' · '+L('Detalles','Details','宝可梦详情'));modal.setAttribute('translate','no');
     const box=node('article','squad-detail');box.id='squad-preview-detail';
     const closeBar=node('div','squad-detail-closebar'),dismiss=button('×',()=>closeCandidateDetail(),'btn small');dismiss.id='squad-preview-close';dismiss.setAttribute('aria-label',L('Cerrar detalles','Close details','关闭详情'));closeBar.append(dismiss);box.append(closeBar);
