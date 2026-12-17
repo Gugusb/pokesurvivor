@@ -1133,11 +1133,143 @@
     BY_ID[m.id] = m;
   }
 
-  /** Movimientos que este Pokémon puede aprender (sus tipos + normal). */
-  function poolFor(mon) {
-    const ids = new Set(POOL.normal);
-    for (const t of mon.types) for (const id of (POOL[t] || [])) ids.add(id);
-    return G.LeaderAbilities?.learnPool(mon,[...ids])||[...ids];
+  /**
+   * 家族限定均匀分配公有技能库：
+   * 每个家族（按 rootDex）的固定可学技能池包含：
+   *   1 个生得技能 + 3 个主属性公有技能 + 3 个次属性公有技能（单属性则改为 3 个一般属性公有技能；单一般属性则为 6 个不重复的一般属性公有技能）。
+   * 跨全图鉴按同属性使用次数最少优先分配，确保每个公有技能在同属性家族间均匀分布（极差 ≤ 1）。
+   * 完成任意家族的「研究 3」后，该家族的生得技能学习机（TM）也会加入同属性宝可梦的可学技能库。
+   */
+  let familyPublicCache = null;
+  let familyCacheKey = 0;
+
+  function hashKey(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function rootDexOf(mon) {
+    if (!mon) return 0;
+    const d = +mon.dex || 0;
+    if (d > 0 && G.MonProgression?.rootFor) return G.MonProgression.rootFor(d) || d;
+    return d;
+  }
+
+  function ensureFamilyPublicPools() {
+    const dexList = Array.isArray(G.DEX) ? G.DEX : [];
+    const key = dexList.length;
+    if (familyPublicCache && familyCacheKey === key) return familyPublicCache;
+
+    const map = new Map(); // `${root}:${type}` -> string[] (length 3 or 6)
+    const usage = {};
+    for (const [t, ids] of Object.entries(POOL)) {
+      usage[t] = Object.create(null);
+      for (const id of ids) usage[t][id] = 0;
+    }
+
+    // Group species by family root and collect required public-pool count per type
+    const famNeeds = new Map(); // root -> Map<type, count>
+    for (const mon of dexList) {
+      const root = rootDexOf(mon);
+      if (!famNeeds.has(root)) famNeeds.set(root, new Map());
+      const req = famNeeds.get(root);
+      const types = Array.isArray(mon.types) && mon.types.length ? mon.types : ['normal'];
+      const t1 = types[0];
+      const t2 = types.length >= 2 ? types[1] : 'normal';
+      if (t1 === t2) {
+        req.set(t1, Math.max(req.get(t1) || 0, 6));
+      } else {
+        req.set(t1, Math.max(req.get(t1) || 0, 3));
+        req.set(t2, Math.max(req.get(t2) || 0, 3));
+      }
+    }
+
+    const sortedRoots = [...famNeeds.keys()].sort((a, b) => a - b);
+    for (const root of sortedRoots) {
+      const req = famNeeds.get(root);
+      const sortedTypes = [...req.keys()].sort();
+      for (const type of sortedTypes) {
+        const need = req.get(type);
+        const candidates = POOL[type] || [];
+        if (!candidates.length) {
+          map.set(`${root}:${type}`, []);
+          continue;
+        }
+        const u = usage[type] || (usage[type] = Object.create(null));
+        const ranked = candidates
+          .map(id => ({ id, used: u[id] || 0, h: hashKey(`${root}:${type}:${id}`) }))
+          .sort((a, b) => (a.used - b.used) || (a.h - b.h));
+        const picked = ranked.slice(0, Math.min(need, ranked.length)).map(x => x.id);
+        for (const id of picked) u[id] = (u[id] || 0) + 1;
+        map.set(`${root}:${type}`, picked);
+      }
+    }
+
+    familyPublicCache = map;
+    familyCacheKey = key;
+    return familyPublicCache;
+  }
+
+  function fallbackTypePicks(root, type, count) {
+    const candidates = POOL[type] || [];
+    if (!candidates.length) return [];
+    return candidates
+      .map(id => ({ id, h: hashKey(`${root}:${type}:${id}`) }))
+      .sort((a, b) => a.h - b.h)
+      .slice(0, Math.min(count, candidates.length))
+      .map(x => x.id);
+  }
+
+  function basePoolBreakdown(mon, save = G.DB?.save) {
+    if (!mon) return { innate: null, primary: [], secondary: [], tms: [] };
+    const root = rootDexOf(mon);
+    const cache = ensureFamilyPublicPools();
+    const types = Array.isArray(mon.types) && mon.types.length ? mon.types : ['normal'];
+    const t1 = types[0];
+    const t2 = types.length >= 2 ? types[1] : 'normal';
+    const innateId = (G.FIXED_SKILLS && G.FIXED_SKILLS[mon.dex] && BY_ID[G.FIXED_SKILLS[mon.dex]])
+      ? G.FIXED_SKILLS[mon.dex]
+      : startFor(mon);
+
+    let primary = [];
+    let secondary = [];
+    if (t1 === t2) {
+      const all6 = cache.get(`${root}:${t1}`) || fallbackTypePicks(root, t1, 6);
+      primary = all6.slice(0, 3);
+      secondary = all6.slice(3, 6);
+    } else {
+      primary = (cache.get(`${root}:${t1}`) || fallbackTypePicks(root, t1, 3)).slice(0, 3);
+      secondary = (cache.get(`${root}:${t2}`) || fallbackTypePicks(root, t2, 3)).slice(0, 3);
+    }
+
+    const baseSet = new Set([innateId, ...primary, ...secondary].filter(Boolean));
+    const tms = [];
+    const unlocked = G.Research?.unlockedInnateTMs ? G.Research.unlockedInnateTMs(save) : [];
+    for (const tmId of unlocked) {
+      if (baseSet.has(tmId)) continue;
+      const def = BY_ID[tmId];
+      if (!def || !types.includes(def.type)) continue;
+      baseSet.add(tmId);
+      tms.push(tmId);
+    }
+
+    return { innate: innateId || null, primary, secondary, tms };
+  }
+
+  /** Movimientos que este Pokémon puede aprender (1 生得 + 3 主属性公有 + 3 次属性/一般公有 + 同属性已解锁研究3学习机). */
+  function poolFor(mon, save = G.DB?.save) {
+    if (!mon) return [];
+    const bd = basePoolBreakdown(mon, save);
+    const ids = new Set();
+    if (bd.innate && BY_ID[bd.innate]) ids.add(bd.innate);
+    for (const id of bd.primary) if (BY_ID[id]) ids.add(id);
+    for (const id of bd.secondary) if (BY_ID[id]) ids.add(id);
+    for (const id of bd.tms) if (BY_ID[id]) ids.add(id);
+    return G.LeaderAbilities?.learnPool(mon, [...ids]) || [...ids];
   }
 
   /**
@@ -1742,7 +1874,7 @@
     return row[lang] || row.en || k;
   };
   const classLabel=m=>{const text=m.damageClass==='physical'?'Físico':m.damageClass==='special'?'Especial':'Estado';return G.T?G.T(text):text;};
-  G.Moves = { ALL: RAW, PUBLIC: RAW, INNATE, INNATE_BY_ID, INNATE_DELTAS, BY_ID, POOL, poolFor,
+  G.Moves = { ALL: RAW, PUBLIC: RAW, INNATE, INNATE_BY_ID, INNATE_DELTAS, BY_ID, POOL, poolFor, basePoolBreakdown,
               instance, levelUp, nextUpText, startFor, KIND_LABELS, kindLabel, classLabel, EVO, NEED_NAME, evoInfo, evolve,
               registerInnate, levelsFor, syncInnateForm, BLOOM_BALANCE, TRAIL_MINE_BALANCE };
 })();

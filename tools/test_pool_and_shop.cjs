@@ -217,10 +217,12 @@ test('PlayerStats.dp computes rounded integer blended attack (65%/35%) * power /
   ctx.load('js/systems/move-pp.js');
   ctx.load('js/systems/combat.js');
   ctx.load('js/systems/player-stats.js');
-  // Physical & special squad members
-  const phys = g.Squad.previewMember(4, 1, 'tackle'); // physical
-  const spec = g.Squad.previewMember(4, 1, 'ember');  // special
-  const buff = g.Squad.previewMember(4, 1, 'swords-dance'); // buff
+  // Physical & special squad members (using moves in each family's restricted pool)
+  const phys = g.Squad.previewMember(4, 1, 'fire-punch'); // physical (in Charmander's fire pool)
+  const spec = g.Squad.previewMember(4, 1, 'ember');      // special (in Charmander's fire pool)
+  const buffMon = g.DEX.find(m => g.Moves.poolFor(m).some(id => g.Moves.BY_ID[id]?.kind === 'buff'));
+  const buffMoveId = g.Moves.poolFor(buffMon).find(id => g.Moves.BY_ID[id]?.kind === 'buff');
+  const buff = g.Squad.previewMember(buffMon.dex, 1, buffMoveId); // buff
 
   const pInfo = g.PlayerStats.move(phys, phys.moves[0]);
   const wantPhys = Math.round((phys.atk * 0.65 + phys.spa * 0.35) * pInfo.power / pInfo.cd);
@@ -242,4 +244,35 @@ test('PlayerStats.dp computes rounded integer blended attack (65%/35%) * power /
   // Combat-only final damage items on captain (e.g. Choice Specs / Charcoal) do NOT alter panel DP
   E.run.captain.specialItems = { charcoal: 5, muscleband: 5 };
   assert.equal(g.PlayerStats.dp(spec), wantSpec);
+});
+
+test('family skill pools grant 1 innate + 6 evenly distributed public moves and Research 3 unlocks same-type innate TMs', () => {
+  const ctx = setupEnv();
+  const { g } = ctx;
+  ctx.load('js/systems/research.js');
+  g.DB.save.research = {};
+
+  for (const mon of g.DEX) {
+    const pool = g.Moves.poolFor(mon, g.DB.save);
+    const bd = g.Moves.basePoolBreakdown(mon, g.DB.save);
+    assert.equal(pool.length, 7, `#${mon.dex} ${mon.name} base pool should be 7`);
+    assert.equal(new Set(pool).size, 7, `#${mon.dex} ${mon.name} base pool must be deduplicated`);
+    assert.equal(bd.primary.length, 3);
+    assert.equal(bd.secondary.length, 3);
+    if (mon.types.length >= 2 && !mon.types.includes('normal')) {
+      assert.equal([...bd.primary, ...bd.secondary].some(id => g.Moves.BY_ID[id]?.type === 'normal'), false);
+    }
+  }
+
+  // Unlock Research 3 (diff5) for Charmander (Fire innate)
+  const innate4 = g.FIXED_SKILLS[4];
+  assert.equal(g.Moves.poolFor(g.DEX_BY[37], g.DB.save).includes(innate4), false);
+  assert.equal(g.Moves.poolFor(g.DEX_BY[7], g.DB.save).includes(innate4), false);
+  g.DB.grantFamily(4, 'capture', g.DB.save);
+  g.Research.recordDifficultyWin(4, 5, g.DB.save);
+  assert.equal(g.Research.claim(4, g.Research.TM_TASK_ID, g.DB.save), true);
+  assert.equal(g.Moves.poolFor(g.DEX_BY[37], g.DB.save).includes(innate4), true);
+  assert.equal(g.Moves.poolFor(g.DEX_BY[37], g.DB.save).length, 8);
+  assert.equal(g.Moves.poolFor(g.DEX_BY[7], g.DB.save).includes(innate4), false);
+  assert.equal(g.Moves.poolFor(g.DEX_BY[7], g.DB.save).length, 7);
 });

@@ -1381,3 +1381,151 @@ body.calm .shop-gold-pill.shop-gold-pop{animation:none!important}
 .prep-fruit-chip.is-disabled{border-color:rgba(130,150,180,.32);background:rgba(16,24,42,.58);color:#8aa0be;opacity:.76}
 .prep-fruit-chip.is-disabled .prep-fruit-name{text-decoration:line-through}
 .prep-fruit-chip.is-disabled .prep-fruit-state{background:rgba(148,163,184,.18);color:#9fb2cb}
+
+/* ============ Two-Step Skill Specialization & Replacement Picker + 3-Choice Pop-up Modal ============ */
+.training-picker-lead{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;border-radius:12px;
+  border:1px solid #355e84;
+  background:linear-gradient(90deg,rgba(32,74,112,.52),rgba(13,30,52,.78));
+  color:#d9ecff;font-size:13px;font-weight:700;flex:none;
+}
+.training-picker-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));
+  gap:12px;padding:2px;
+}
+.training-owner.training-picker-card{
+  display:flex;flex-direction:column;align-items:stretch;gap:8px;
+  padding:12px;border-radius:15px;
+  border:1.5px solid color-mix(in srgb,var(--quality,#5ca0d3) 72%,#2b4a68);
+  border-left:3.5px solid var(--quality,#5ca0d3);
+  background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--quality,#5ca0d3) 18%,#112740),#09182b 78%);
+  color:#eff7ff;text-align:center;
+  transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease;
+}
+.training-owner.training-picker-card:not(:disabled):hover,
+.training-owner.training-picker-card:not(:disabled):focus-visible{
+  transform:translateY(-3px);
+  border-color:#ffd778;
+  box-shadow:0 10px 26px rgba(0,0,0,.38),0 0 18px color-mix(in srgb,var(--quality,#5ca0d3) 26%,transparent);
+}
+.training-picker-top{
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  font-size:11px;font-weight:700;
+}
+.training-picker-role{color:#ffe08a}
+.training-picker-count{
+  padding:2px 7px;border-radius:999px;
+  background:rgba(98,195,255,.15);border:1px solid rgba(110,205,255,.35);
+  color:#a8e4ff;font-size:10.5px;
+}
+.training-picker-art{
+  display:grid;place-items:center;height:62px;
+}
+.training-picker-art canvas{width:60px;height:58px;image-rendering:pixelated}
+.training-picker-name{font-size:15px!important;font-weight:900;color:#ffffff}
+.training-picker-moves{
+  display:flex;flex-direction:column;gap:5px;text-align:left;
+  padding:7px 8px;border-radius:10px;
+  background:rgba(7,17,32,.66);border:1px solid rgba(90,140,185,.24);
+  flex:1;
+}
+.training-picker-move-pill{
+  display:flex;align-items:center;gap:6px;font-size:11.5px;color:#d8ecff;
+}
+.training-picker-move-pill>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.training-picker-move-pill>small{flex:none;color:#ffd97c;font-size:10.5px;font-weight:800;margin:0}
+.training-picker-move-pill.is-max>small{color:#8aa2bc}
+.training-picker-cta{
+  margin-top:auto;padding-top:6px;
+  border-top:1px dashed rgba(110,165,215,.25);
+  font-size:11.5px;font-weight:800;color:#8be2ff;
+}
+
+.training-choice-modal{
+  position:fixed;inset:0;z-index:920;
+  display:grid;place-items:center;padding:18px;
+  background:rgba(4,10,22,.82);
+  backdrop-filter:blur(7px);
+  animation:trainingModalFade .2s ease-out both;
+}
+.training-choice-dialog{
+  width:min(940px,100%);max-height:92dvh;overflow-y:auto;
+  display:flex;flex-direction:column;gap:14px;
+  padding:20px;border-radius:20px;
+  border:1.5px solid color-mix(in srgb,var(--quality,#ffd778) 60%,#3b6488);
+  background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--quality,#5ca0d3) 18%,#142c47),#091729 66%);
+  box-shadow:0 24px 64px rgba(0,0,0,.68),0 0 36px color-mix(in srgb,var(--quality,#5ca0d3) 18%,transparent);
+  color:#eef7ff;
+  animation:trainingModalPop .26s cubic-bezier(.2,.9,.3,1.06) both;
+}
+.training-modal-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding-bottom:12px;border-bottom:1px solid rgba(108,162,210,.28);
+}
+.training-modal-who{display:flex;align-items:center;gap:12px;min-width:0}
+.training-modal-who canvas{width:50px;height:48px;flex-shrink:0;image-rendering:pixelated}
+.training-modal-meta{display:flex;flex-direction:column;gap:3px;min-width:0}
+.training-modal-meta small{font-size:11px;font-weight:800;color:#8ad7ff;letter-spacing:.4px}
+.training-modal-meta h3{margin:0;font-size:19px;font-weight:900;color:#ffffff}
+.training-modal-cur{font-size:12px;color:#ffd982;font-weight:700}
+.training-modal-close{
+  width:34px;height:34px;border-radius:10px;border:1px solid #3c6589;
+  background:#0f253c;color:#cde4f8;font-size:20px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;flex:none;
+}
+.training-modal-close:hover{border-color:#ffd778;color:#fff}
+.training-modal-move-tabs{display:flex;flex-wrap:wrap;gap:7px}
+.training-modal-rule{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;
+  background:rgba(11,26,45,.72);border:1px solid rgba(90,145,190,.3);
+  font-size:12px;color:#bdd8f0;
+}
+.training-modal-cards{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;max-height:none!important;overflow:visible!important;
+}
+.training-modal-card{
+  min-height:168px;padding:14px;border-radius:15px;
+  border:1.5px solid #3a648a;
+  background:linear-gradient(165deg,rgba(24,54,86,.88),rgba(10,24,42,.95));
+  display:flex;flex-direction:column;gap:6px;
+  transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease;
+  animation:trainingCardDeal .32s cubic-bezier(.22,1,.36,1) backwards;
+  animation-delay:calc(var(--deal-idx,0) * 65ms);
+}
+.training-modal-card:hover{transform:translateY(-3px);border-color:#9bdcff}
+.training-modal-card[aria-pressed=true]{
+  border-color:#ffd778;
+  background:linear-gradient(165deg,rgba(88,68,26,.65),rgba(14,34,56,.96));
+  box-shadow:0 0 0 1px #ffd778,0 10px 26px rgba(0,0,0,.42);
+}
+.training-modal-card .is-tm-badge{
+  padding:2px 7px;border-radius:999px;
+  background:rgba(255,212,71,.2);border:1px solid rgba(255,216,102,.65);
+  color:#ffe99d;font-weight:800;
+}
+.training-modal-stats{font-size:11.5px;font-weight:800;color:#9fe0ff}
+.training-option-price.is-short{color:#ff8a8a!important}
+.training-modal-sketch{
+  padding:12px;border-radius:14px;
+  background:rgba(10,22,40,.75);border:1px solid rgba(255,215,120,.35);
+}
+.training-modal-sketch h4{margin:0 0 9px;font-size:13px;color:#ffe49b}
+.training-modal-foot{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding-top:12px;border-top:1px solid rgba(108,162,210,.28);
+}
+.training-modal-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+@keyframes trainingModalFade{from{opacity:0}to{opacity:1}}
+@keyframes trainingModalPop{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes trainingCardDeal{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+
+@media(max-width:760px){
+  .training-modal-cards{grid-template-columns:1fr!important}
+  .training-choice-dialog{padding:14px}
+}
+body.calm .training-choice-modal,
+body.calm .training-choice-dialog,
+body.calm .training-modal-card{animation:none!important}

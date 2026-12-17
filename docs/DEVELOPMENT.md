@@ -34,6 +34,21 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.149 — 2026-12-17
+
+- **家族限定均匀可学技能库（1+3+3）**：
+  - [moves.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/moves.js) 重构 `G.Moves.poolFor(mon)` 并新增 `G.Moves.basePoolBreakdown(mon, save)`：每个宝可梦家族的可学技能库固定为「1 个生得技能 + 3 个主属性公有技能 + 3 个一般属性公有技能」；双属性宝可梦改为「1 个生得技能 + 3 个主属性公有技能 + 3 个次属性公有技能」（不再包含一般属性）；单一般属性宝可梦为「1 个生得技能 + 6 个不重复一般属性公有技能」。
+  - 跨全图鉴 509 个家族按各属性当前使用次数最少优先、结合稳定哈希打破平局的确定性分配策略，确保所有 18 个属性公有技能在家族间的出现频次极差 `≤ 1`。
+- **研究 3 解锁家族生得技能学习机（TM）与演示动画**：
+  - [research.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/research.js) 将研究 3（`diff5`）奖励升级为该家族生得技能学习机 + 200 联盟币，新增 `TM_TASK_ID`、`familyInnateIds`、`tmInfoForFamily` 与 `unlockedInnateTMs`；已解锁的学习机自动合入所有包含该技能属性的宝可梦 `G.Moves.poolFor(mon)`（向后兼容旧存档已领取的研究 3）。
+  - [dex-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/dex-ui.js) 与 [pokedex.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/pokedex.css) 新增学习机解锁动画弹窗（`showTmUnlockAnimation`，含属性色光盘旋转入场、冲击波环与星芒粒子，兼容静谧模式与减少动态设置），并在图鉴「招式」与「研究」页标注学习机来源与回看入口。
+- **技能专精与队员技能更换两步弹窗交互**：
+  - [expedition-training-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-training-ui.js) 与 [expedition.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/expedition.css) 将 `specialize` 与 `replace` 界面重构为两步流程：主界面先展示队伍宝可梦卡片及当前招式／专精状态，点击目标宝可梦后弹出独立 3 选 1 弹窗（含队长多招式切换、写生即时专精与返回重选），其余修炼模式保持原交互不变。
+- **验证**：
+  - 单元测试：运行全图鉴 966 物种 / 509 家族技能池均匀分布、研究 3 学习机跨同属性解锁校验、`tools/test_capture_gacha_research.cjs`、`tools/test_pool_and_shop.cjs`、`tools/test_server.cjs`、`tools/test_p2p.cjs` 全部通过。
+  - 浏览器实测：使用 Playwright（Edge）本地验证图鉴研究 3 领取弹出学习机动画并即时扩充同属性招式池，以及技能专精与队员技能更换「先选宝可梦 → 弹出 3 选 1 弹窗 → 确认执行」全流程无报错。
+  - 构建：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+
 ### v0.43.0-alpha.148 — 2026-12-17
 
 - **BOSS 曲线校准、精英波次平滑与无尽（C4+）增速对齐**：

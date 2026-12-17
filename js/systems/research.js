@@ -3,6 +3,56 @@ G.Research = (() => {
   const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
   const rootOf = dex => (G.MonProgression?.rootFor(+dex)) || +dex;
   const TASK_LEAGUE_COINS = 200;
+  const TM_TASK_ID = 'diff5';
+
+  function familyInnateIds(dex) {
+    const r = rootOf(dex);
+    const rawForms = G.MonProgression?.familyFor ? G.MonProgression.familyFor(r) : [r];
+    const ordered = [r, ...rawForms.filter(d => d !== r)];
+    const out = [];
+    for (const d of ordered) {
+      const id = G.FIXED_SKILLS?.[d];
+      if (id && G.Moves?.BY_ID?.[id] && !out.includes(id)) out.push(id);
+    }
+    return out;
+  }
+
+  function tmInfoForFamily(dex, save = G.DB?.save) {
+    const root = rootOf(dex);
+    const moveIds = familyInnateIds(root);
+    const preferred = G.FIXED_SKILLS?.[+dex];
+    const primaryMoveId = (preferred && moveIds.includes(preferred)) ? preferred : (moveIds[0] || null);
+    const moves = moveIds.map(id => G.Moves?.BY_ID?.[id]).filter(Boolean);
+    const unlocked = !!save?.research?.[root]?.claimed?.[TM_TASK_ID];
+    return { root, moveIds, primaryMoveId, primaryMove: primaryMoveId ? G.Moves?.BY_ID?.[primaryMoveId] || null : null, moves, unlocked };
+  }
+
+  function unlockedInnateTMs(save = G.DB?.save) {
+    if (!save?.research || typeof save.research !== 'object') return [];
+    const seen = new Set();
+    const out = [];
+    for (const [rootKey, rec] of Object.entries(save.research)) {
+      if (!rec?.claimed?.[TM_TASK_ID]) continue;
+      const root = +rootKey;
+      if (!(root > 0)) continue;
+      for (const id of familyInnateIds(root)) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push(id);
+      }
+    }
+    return out;
+  }
+
+  function tmRewardLabel(mon) {
+    const ids = mon ? familyInnateIds(mon.dex) : [];
+    const first = ids[0] ? G.Moves?.BY_ID?.[ids[0]] : null;
+    const moveName = first ? (G.T ? G.T(first.name) : first.name) : L('Habilidad innata', 'Innate Skill', '生得技能');
+    const extra = ids.length > 1
+      ? L(` (+${ids.length - 1} formas)`, ` (+${ids.length - 1} forms)`, `（含 +${ids.length - 1} 形态）`)
+      : '';
+    return L(`MT: ${moveName}${extra}`, `TM: ${moveName}${extra}`, `技能学习机：${moveName}${extra}`) + ' · +' + TASK_LEAGUE_COINS + ' ' + L('Monedas Liga', 'League Coins', '联盟币');
+  }
 
   const TASKS = [
     {
@@ -16,9 +66,9 @@ G.Research = (() => {
       rewardLabel: () => L('+', '+', '+') + TASK_LEAGUE_COINS + ' ' + L('Monedas Liga', 'League Coins', '联盟币')
     },
     {
-      id: 'diff5', star: 5, goal: 1, rewardType: 'coins',
+      id: 'diff5', star: 5, goal: 1, rewardType: 'tm',
       label: () => L('Ganar 1 partida en dificultad 5★ como capitán', 'Win 1 expedition in 5★ difficulty as captain', '作为队长获得 1 次 5 星难度游戏'),
-      rewardLabel: () => L('+', '+', '+') + TASK_LEAGUE_COINS + ' ' + L('Monedas Liga', 'League Coins', '联盟币')
+      rewardLabel: mon => tmRewardLabel(mon)
     },
     {
       id: 'diff6', star: 6, goal: 1, rewardType: 'coins',
@@ -256,7 +306,8 @@ G.Research = (() => {
   }
 
   return {
-    TASKS, TASK_LEAGUE_COINS, rootOf, hasAllIv30,
+    TASKS, TASK_LEAGUE_COINS, TM_TASK_ID, rootOf, hasAllIv30,
+    familyInnateIds, tmInfoForFamily, unlockedInnateTMs,
     recordDifficultyWin, recordSquadStar3, recordRiftBoss, recordZCast, recordInnateCast, flush,
     recordBattle, tasksFor, claim, equipTitle, equipAvatar
   };

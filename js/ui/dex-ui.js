@@ -1238,21 +1238,34 @@ G.DexUI = (() => {
   /* ---------------- Tab 2: 招式 ---------------- */
   function renderTabMoves(body, p) {
     const startId = G.startMoveOf(p.dex);
+    const bd = G.Moves.basePoolBreakdown ? G.Moves.basePoolBreakdown(p, G.DB?.save) : null;
+    const tmSet = new Set(bd?.tms || []);
+    const basePublicCount = bd ? (bd.primary.length + bd.secondary.length) : 0;
     const pool = G.Moves.poolFor(p).filter(id => id !== startId);
+    const basePool = pool.filter(id => !tmSet.has(id));
+    const tmPool = pool.filter(id => tmSet.has(id));
     const ordered = [
       startId,
-      ...pool.filter(id => p.types.includes(G.Moves.BY_ID[id]?.type)),
-      ...pool.filter(id => !p.types.includes(G.Moves.BY_ID[id]?.type))
+      ...basePool.filter(id => p.types.includes(G.Moves.BY_ID[id]?.type)),
+      ...basePool.filter(id => !p.types.includes(G.Moves.BY_ID[id]?.type)),
+      ...tmPool
     ].filter((id, i, arr) => id && G.Moves.BY_ID[id] && arr.indexOf(id) === i);
+
+    const secondaryTypeLabel = p.types.length >= 2
+      ? `3 ${typeText(p.types[0])} + 3 ${typeText(p.types[1])}`
+      : p.types[0] === 'normal'
+        ? `6 ${typeText('normal')}`
+        : `3 ${typeText(p.types[0])} + 3 ${typeText('normal')}`;
 
     const header = document.createElement('div');
     header.className = 'dex-record-strip';
     header.innerHTML = `
       <div class="dex-record-pills">
         <span style="font-weight:800;color:#fff;">${L('Habilidad innata', 'Innate Skill', '生得技能')}：<b style="color:#7df0a5">${G.T(G.Moves.BY_ID[startId]?.name || '')}</b></span>
-        <span class="dex-record-pill"><b>${Math.max(0, ordered.length - (startId && G.Moves.BY_ID[startId]?.innate ? 1 : 0))}</b> ${L('movimientos públicos', 'public moves', '个公有技能')}</span>
+        <span class="dex-record-pill"><b>${basePublicCount || Math.max(0, basePool.length)}</b> ${L('públicos', 'public', '个公有技能')} (${secondaryTypeLabel})</span>
+        ${tmPool.length ? `<span class="dex-record-pill is-tm"><b>+${tmPool.length}</b> ${L('MT desbloqueadas', 'Unlocked TMs', '个已解锁学习机')}</span>` : ''}
       </div>
-      <span style="font-size:11.5px;color:#8fa2c7;">${L('Pulsa cualquier movimiento para ver sus estadísticas base y mejoras.', 'Click any move to inspect base stats and upgrade progression.', '点击任意招式查看基础信息、升级与超武成长详情')}</span>
+      <span style="font-size:11.5px;color:#8fa2c7;">${L('Completa la Meta 3 de cualquier familia para desbloquear su MT para los Pokémon del mismo tipo.', 'Complete Research 3 of any family to unlock its innate TM for same-type Pokémon.', '完成任意家族的「研究 3」即可解锁对应属性的生得技能学习机。')}</span>
     `;
     body.appendChild(header);
 
@@ -1262,6 +1275,7 @@ G.DexUI = (() => {
     for (const id of ordered) {
       const m = G.Moves.BY_ID[id];
       const isStart = id === startId;
+      const isTm = tmSet.has(id);
       const isInnate = !!m.innate;
       const evo = G.Moves.EVO?.[id];
       const needName = evo ? G.T(G.Moves.NEED_NAME?.[evo[1]] || evo[1]) : '';
@@ -1269,7 +1283,7 @@ G.DexUI = (() => {
 
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'dex-move-card' + (isStart ? ' is-start' : '');
+      card.className = 'dex-move-card' + (isStart ? ' is-start' : '') + (isTm ? ' is-tm' : '');
       card.style.setProperty('--mc', mc);
       card.style.textAlign = 'left';
       card.style.cursor = 'pointer';
@@ -1286,12 +1300,23 @@ G.DexUI = (() => {
       if (m.poison) metrics.push([L('Veneno', 'Poison', '中毒'), `+${m.poison}`]);
       if (m.slow) metrics.push([L('Lento', 'Slow', '减速'), `${Math.round(m.slow * 100)}%`]);
 
+      const tagCls = isTm ? 'tm' : isStart ? 'start' : evo ? 'evo' : '';
+      const tagLabel = isTm
+        ? L('MT · Innata', 'TM · Innate', '学习机 · 生得')
+        : isInnate
+          ? L('Innata', 'Innate', '生得技能')
+          : isStart
+            ? L('Inicial', 'Start', '初始')
+            : evo
+              ? L('Público · Súper', 'Public · Super', '公有·超武')
+              : L('Público', 'Public', '公有') + ' · ' + typeText(m.type);
+
       card.innerHTML = `
         <span class="dex-move-ico-ring" style="background:${mc}22;border:1px solid ${mc}88;">${G.Icons.html('move:' + id, 22)}</span>
         <div class="dex-move-card-body">
           <div class="dex-move-card-top">
             <b>${G.T(m.name)}</b>
-            <span class="dex-move-tag ${isStart ? 'start' : evo ? 'evo' : ''}">${isInnate ? L('Innata', 'Innate', '生得技能') : isStart ? L('Inicial', 'Start', '初始') : evo ? L('Público · Súper', 'Public · Super', '公有·超武') : L('Público', 'Public', '公有') + ' · ' + typeText(m.type)}</span>
+            <span class="dex-move-tag ${tagCls}">${tagLabel}</span>
           </div>
           <div class="dex-move-sub">${kindText(m.kind)} · ${G.Moves.classLabel(m)} · ${typeText(m.type)}</div>
           <p class="dex-move-desc">${isInnate ? (G.T(m.desc) || '') : evo ? L(`Evolución Súper: requiere ${needName}`, `Super Evolution: needs ${needName}`, `超武进化条件：满级 + ${needName}`) : (m.desc ? G.T(m.desc) : L('Movimiento de combate del repertorio.', 'Learnable move from this Pokémon’s pool.', '对局升级卡片中可习得的招式。'))}</p>
@@ -1530,6 +1555,110 @@ G.DexUI = (() => {
     body.appendChild(abCard);
   }
 
+  /* ---------------- 研究 3 生得技能学习机解锁动画弹窗 ---------------- */
+  function showTmUnlockAnimation(p, tmInfo) {
+    if (!tmInfo || !tmInfo.primaryMove) return;
+    const prev = document.getElementById('dex-tm-unlock-modal');
+    if (prev) prev.remove();
+
+    const move = tmInfo.primaryMove;
+    const mc = G.U.TYPE_COLOR[move.type] || '#ffd447';
+    const typeLabel = typeText(move.type);
+    const extraMoves = (tmInfo.moves || []).filter(m => m.id !== move.id);
+    const uniqueTypes = [...new Set((tmInfo.moves || []).map(m => m.type))].map(typeText).join(' / ');
+
+    const overlay = document.createElement('div');
+    overlay.id = 'dex-tm-unlock-modal';
+    overlay.className = 'dex-tm-modal';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.style.setProperty('--tm-c', mc);
+
+    const card = document.createElement('div');
+    card.className = 'dex-tm-dialog';
+
+    const sparksHtml = Array.from({ length: 12 }, (_, i) =>
+      `<i class="dex-tm-spark" style="--a:${i * 30}deg;--d:${(i % 3) * 0.08}s"></i>`
+    ).join('');
+
+    card.innerHTML = `
+      <div class="dex-tm-rays" aria-hidden="true"></div>
+      <div class="dex-tm-eyebrow">${L('INVESTIGACIÓN 3 COMPLETADA', 'RESEARCH 3 COMPLETED', '研究 3 达成 · 学习机解锁')}</div>
+      <h3 class="dex-tm-title">${L('¡MT de Habilidad Innata desbloqueada!', 'Innate Skill TM Unlocked!', '解锁生得技能学习机！')}</h3>
+      <div class="dex-tm-stage">
+        <div class="dex-tm-ring" aria-hidden="true"></div>
+        <div class="dex-tm-sparks" aria-hidden="true">${sparksHtml}</div>
+        <div class="dex-tm-disc-wrap">
+          <div class="dex-tm-disc">
+            <svg viewBox="0 0 120 120" class="dex-tm-disc-svg" aria-hidden="true">
+              <defs>
+                <radialGradient id="tmDiscGrad" cx="35%" cy="30%" r="72%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+                  <stop offset="32%" stop-color="${mc}" stop-opacity="0.95"/>
+                  <stop offset="78%" stop-color="${mc}" stop-opacity="0.62"/>
+                  <stop offset="100%" stop-color="#0b1326" stop-opacity="0.96"/>
+                </radialGradient>
+                <linearGradient id="tmSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/>
+                  <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+                  <stop offset="100%" stop-color="#ffe799" stop-opacity="0.45"/>
+                </linearGradient>
+              </defs>
+              <circle cx="60" cy="60" r="56" fill="url(#tmDiscGrad)" stroke="#fff4cc" stroke-width="3"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" stroke-dasharray="10 6"/>
+              <circle cx="60" cy="60" r="34" fill="rgba(12,18,36,0.45)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+              <circle cx="60" cy="60" r="56" fill="url(#tmSheen)"/>
+              <circle cx="60" cy="60" r="14" fill="#0d152a" stroke="#fff3c4" stroke-width="2.5"/>
+              <circle cx="60" cy="60" r="6" fill="${mc}"/>
+            </svg>
+            <span class="dex-tm-disc-ico">${G.Icons.html('move:' + move.id, 34)}</span>
+          </div>
+          <div class="dex-tm-mon-badge"></div>
+        </div>
+      </div>
+      <div class="dex-tm-move-box">
+        <div class="dex-tm-move-head">
+          <strong>${G.T(move.name)}</strong>
+          <span class="dex-tm-pill type" style="--mc:${mc}">${typeLabel}</span>
+          <span class="dex-tm-pill">${kindText(move.kind)}</span>
+          <span class="dex-tm-pill">${G.Moves.classLabel(move)}</span>
+        </div>
+        <p class="dex-tm-move-desc">${G.T(move.desc) || ''}</p>
+        ${extraMoves.length ? `<div class="dex-tm-extra"><span>${L('Formas adicionales desbloqueadas:', 'Additional form TMs unlocked:', '同步解锁家族形态学习机：')}</span><div class="dex-tm-extra-list">${extraMoves.map(em => `<span class="dex-tm-extra-chip" style="--mc:${G.U.TYPE_COLOR[em.type] || mc}">${G.T(em.name)} · ${typeText(em.type)}</span>`).join('')}</div></div>` : ''}
+      </div>
+      <div class="dex-tm-notice">
+        ✦ ${extraMoves.length
+          ? L(`Añadido al repertorio de los Pokémon de tipo ${uniqueTypes}.`, `Added to the learnable skill pool of ${uniqueTypes}-type Pokémon.`, `已加入对应【${uniqueTypes}】属性宝可梦的可学技能库！`)
+          : L(`Añadido al repertorio de todos los Pokémon de tipo ${typeLabel}.`, `Added to the learnable skill pool of all ${typeLabel}-type Pokémon.`, `该招式已加入所有【${typeLabel}属性】宝可梦的可学技能库！`)}
+      </div>
+      <div class="dex-tm-actions">
+        <button type="button" class="btn gold dex-tm-confirm">${L('Guardar MT', 'Collect TM', '收入囊中')}</button>
+      </div>
+    `;
+
+    const badgeMount = card.querySelector('.dex-tm-mon-badge');
+    if (badgeMount && p) {
+      badgeMount.appendChild(G.UI.spriteCanvas(p.dex, 48, 48, { scale: 2, hero: true, shiny: !!G.DB?.isShiny?.(p.dex) }));
+    }
+
+    const closeModal = () => {
+      document.removeEventListener('keydown', onKey);
+      overlay.remove();
+    };
+    const onKey = ev => {
+      if (ev.key === 'Escape' || ev.key === 'Enter') {
+        ev.preventDefault();
+        closeModal();
+      }
+    };
+    card.querySelector('.dex-tm-confirm').onclick = closeModal;
+    overlay.addEventListener('click', ev => { if (ev.target === overlay) closeModal(); });
+    document.addEventListener('keydown', onKey);
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+
   /* ---------------- Tab 6: 研究任务与难度奖牌 ---------------- */
   function renderTabResearch(body, p, s, own, rs) {
     const dex = p.dex;
@@ -1565,7 +1694,7 @@ G.DexUI = (() => {
         <div class="dex-card-title"><span>${L('Recompensas desbloqueadas', 'Unlocked Rewards', '已解锁研究奖励')} (${claimedList.length}/${total})</span></div>
         <p class="dex-ability-desc">${claimedList.length
           ? claimedList.map(t => '✓ ' + t.rewardLabel).join('<br>')
-          : L('Completa tareas de investigación como capitán o compañero para desbloquear avatares, títulos y Monedas de Liga.', 'Complete research tasks as captain or squadmate to unlock exclusive avatars, titles, and League Coins.', '完成各项研究即可解锁专属头像、二段式称号，以及每项 +200 联盟币奖励。')}</p>
+          : L('Completa tareas de investigación como capitán o compañero para desbloquear MT de habilidades innatas, avatares, títulos y Monedas de Liga.', 'Complete research tasks as captain or squadmate to unlock innate skill TMs, avatars, titles, and League Coins.', '完成研究 3 可解锁本家族生得技能学习机并加入同属性宝可梦技能库；其余研究可解锁专属头像、称号与联盟币。')}</p>
       </div>
       <div class="dex-card">
         <div class="dex-card-title"><span>${L('Cómo avanzar', 'How to Progress', '如何推进研究')}</span></div>
@@ -1581,7 +1710,7 @@ G.DexUI = (() => {
     grid.className = 'dex-research-grid';
     rs.tasks.forEach((t, idx) => {
       const card = document.createElement('div');
-      card.className = 'dex-task-card' + (t.done && !t.claimed ? ' is-ready' : '') + (t.claimed ? ' is-claimed' : '');
+      card.className = 'dex-task-card' + (t.rewardType === 'tm' ? ' is-tm-task' : '') + (t.done && !t.claimed ? ' is-ready' : '') + (t.claimed ? ' is-claimed' : '');
       const tPct = Math.min(100, Math.round((t.value / Math.max(1, t.goal)) * 100));
       card.innerHTML = `
         <div class="dex-task-top">
@@ -1599,7 +1728,10 @@ G.DexUI = (() => {
         btn.textContent = L('Requiere captura', 'Need capture', '需永久拥有');
         btn.disabled = true;
       } else if (t.claimed) {
-        if (t.rewardType === 'title') {
+        if (t.rewardType === 'tm') {
+          btn.textContent = L('Ver MT ✓', 'View TM ✓', '查看学习机 ✓');
+          btn.onclick = () => showTmUnlockAnimation(p, G.Research.tmInfoForFamily(dex, s));
+        } else if (t.rewardType === 'title') {
           const curSlotVal = t.titleSlot === 'prefix' ? s.profile?.titlePrefix : s.profile?.titleSuffix;
           const eq = curSlotVal === t.rewardId || s.profile?.title === t.titleText;
           btn.textContent = eq ? L('Equipado', 'Equipped', '已佩戴') : L('Equipar título', 'Equip Title', '佩戴称号');
@@ -1619,11 +1751,15 @@ G.DexUI = (() => {
         btn.disabled = !t.done;
         btn.onclick = () => {
           if (G.Research.claim(dex, t.id, s)) {
-            G.Audio?.sfx?.('confirm');
-            G.UI.toast(L('¡Recompensa reclamada! +200 Monedas Liga', 'Reward claimed! +200 League Coins', '已领取研究奖励！+200 联盟币'));
+            const isTm = t.id === G.Research.TM_TASK_ID;
+            G.Audio?.sfx?.(isTm ? 'evo' : 'confirm');
+            G.UI.toast(isTm
+              ? L('¡MT de habilidad innata desbloqueada! +200 Monedas Liga', 'Innate Skill TM unlocked! +200 League Coins', '已解锁生得技能学习机！+200 联盟币')
+              : L('¡Recompensa reclamada! +200 Monedas Liga', 'Reward claimed! +200 League Coins', '已领取研究奖励！+200 联盟币'));
             renderGrid();
             renderRosterFooter();
             showDetail(dex);
+            if (isTm) showTmUnlockAnimation(p, G.Research.tmInfoForFamily(dex, s));
           }
         };
       }
@@ -1642,5 +1778,5 @@ G.DexUI = (() => {
     }
   }
 
-  return { open, close, selectDex, setMode };
+  return { open, close, selectDex, setMode, showTmUnlockAnimation };
 })();

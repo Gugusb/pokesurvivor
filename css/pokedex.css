@@ -2399,3 +2399,325 @@
   flex-wrap: wrap;
   gap: 7px;
 }
+
+/* =========================================================
+   研究 3 生得技能学习机（TM）标签与解锁动画弹窗
+   ========================================================= */
+.dex-record-pill.is-tm {
+  background: rgba(255, 212, 71, .16);
+  border: 1px solid rgba(255, 212, 71, .45);
+  color: #ffe89e;
+}
+
+.dex-move-card.is-tm {
+  border-color: color-mix(in srgb, var(--mc, #ffd447) 58%, rgba(255, 216, 102, .5));
+  background: linear-gradient(135deg, rgba(255, 212, 71, .09), rgba(20, 29, 52, .88));
+}
+
+.dex-move-tag.tm {
+  background: linear-gradient(90deg, rgba(255, 212, 71, .28), rgba(255, 168, 56, .22));
+  border: 1px solid rgba(255, 216, 102, .65);
+  color: #ffe99d;
+}
+
+.dex-task-card.is-tm-task {
+  border-color: rgba(255, 212, 71, .42);
+  background: linear-gradient(155deg, rgba(255, 206, 72, .11), rgba(20, 29, 52, .92));
+}
+
+.dex-tm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(5, 9, 20, .82);
+  backdrop-filter: blur(8px);
+  animation: dexTmFadeIn .26s ease-out both;
+}
+
+.dex-tm-dialog {
+  position: relative;
+  overflow: hidden;
+  width: min(500px, 100%);
+  border-radius: 22px;
+  padding: 24px 22px 20px;
+  background: radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--tm-c, #ffd447) 26%, #16223e), #0d152a 72%);
+  border: 1.5px solid color-mix(in srgb, var(--tm-c, #ffd447) 58%, rgba(255, 232, 160, .65));
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .65), 0 0 42px color-mix(in srgb, var(--tm-c, #ffd447) 28%, transparent);
+  text-align: center;
+  color: #f3f7ff;
+  animation: dexTmPop .42s cubic-bezier(.18, .92, .32, 1.08) both;
+}
+
+.dex-tm-rays {
+  position: absolute;
+  inset: -45%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tm-c, #ffd447) 16%, transparent) 0deg 14deg, transparent 14deg 30deg);
+  opacity: .55;
+  pointer-events: none;
+  animation: dexTmSpin 22s linear infinite;
+}
+
+.dex-tm-eyebrow {
+  position: relative;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #ffe499;
+  text-transform: uppercase;
+}
+
+.dex-tm-title {
+  position: relative;
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 14px color-mix(in srgb, var(--tm-c, #ffd447) 55%, rgba(0, 0, 0, .6));
+}
+
+.dex-tm-stage {
+  position: relative;
+  height: 158px;
+  display: grid;
+  place-items: center;
+  margin: 12px 0 10px;
+}
+
+.dex-tm-ring {
+  position: absolute;
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--tm-c, #ffd447) 80%, #fff);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--tm-c, #ffd447) 65%, transparent);
+  animation: dexTmShockwave .9s cubic-bezier(.14, .75, .28, 1) .12s both;
+}
+
+.dex-tm-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dex-tm-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff4c2;
+  box-shadow: 0 0 10px var(--tm-c, #ffd447);
+  transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(0);
+  animation: dexTmBurst .85s ease-out var(--d, 0s) both;
+}
+
+.dex-tm-disc-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dex-tm-disc {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .55));
+  animation: dexTmDiscEntry .72s cubic-bezier(.16, .95, .32, 1.05) both, dexTmFloat 3.4s ease-in-out .72s infinite;
+}
+
+.dex-tm-disc-svg {
+  width: 100%;
+  height: 100%;
+  animation: dexTmDiscSpin 10s linear .7s infinite;
+}
+
+.dex-tm-disc-ico {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(11, 18, 36, .78);
+  border: 2px solid rgba(255, 244, 200, .75);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tm-c, #ffd447) 65%, transparent);
+}
+
+.dex-tm-mon-badge {
+  position: absolute;
+  right: -28px;
+  bottom: -6px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(12, 20, 40, .88);
+  border: 2px solid rgba(255, 232, 152, .65);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .48);
+}
+
+.dex-tm-mon-badge canvas {
+  width: 44px;
+  height: 44px;
+  image-rendering: pixelated;
+}
+
+.dex-tm-move-box {
+  position: relative;
+  border-radius: 14px;
+  padding: 13px 14px;
+  background: rgba(10, 17, 34, .78);
+  border: 1px solid rgba(255, 255, 255, .14);
+  text-align: left;
+}
+
+.dex-tm-move-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dex-tm-move-head strong {
+  font-size: 16px;
+  color: #ffffff;
+  margin-right: 4px;
+}
+
+.dex-tm-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .1);
+  color: #d6e4ff;
+}
+
+.dex-tm-pill.type {
+  background: color-mix(in srgb, var(--mc, #ffd447) 28%, #101b32);
+  border: 1px solid color-mix(in srgb, var(--mc, #ffd447) 75%, #fff);
+  color: #fff;
+}
+
+.dex-tm-move-desc {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #c2d4f0;
+}
+
+.dex-tm-extra {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, .14);
+  font-size: 11.5px;
+  color: #9cb4dc;
+}
+
+.dex-tm-extra-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.dex-tm-extra-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mc, #ffd447) 20%, #101b32);
+  border: 1px solid color-mix(in srgb, var(--mc, #ffd447) 58%, transparent);
+  color: #eef5ff;
+}
+
+.dex-tm-notice {
+  position: relative;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 212, 71, .14);
+  border: 1px solid rgba(255, 212, 71, .45);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffeaa3;
+}
+
+.dex-tm-actions {
+  position: relative;
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+.dex-tm-confirm {
+  min-width: 164px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+@keyframes dexTmFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dexTmPop {
+  0% { opacity: 0; transform: scale(.86) translateY(16px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes dexTmDiscEntry {
+  0% { opacity: 0; transform: scale(.25) rotate(-260deg); }
+  70% { opacity: 1; transform: scale(1.08) rotate(16deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes dexTmFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes dexTmDiscSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dexTmSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dexTmShockwave {
+  0% { opacity: .95; transform: scale(.45); }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+
+@keyframes dexTmBurst {
+  0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(.9); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateY(-76px) scale(0); }
+}
+
+body.calm .dex-tm-rays,
+body.calm .dex-tm-disc,
+body.calm .dex-tm-disc-svg,
+body.calm .dex-tm-ring,
+body.calm .dex-tm-spark {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dex-tm-rays,
+  .dex-tm-disc,
+  .dex-tm-disc-svg,
+  .dex-tm-ring,
+  .dex-tm-spark {
+    animation: none !important;
+  }
+}
