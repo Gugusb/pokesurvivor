@@ -34,6 +34,20 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.147 — 2026-12-17
+
+- **精英战斗失败不再掉落道具**：
+  - [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js) 修复 `finishBattle()` 中 `run.kind === 'elite'` 未校验 `cleared` 的缺陷，改为 `cleared && run.kind === 'elite'`，确保精英战斗超时或队长阵亡失败时掉落 `0` 件道具，仅全歼胜利后才发放精英道具奖励。
+- **裂隙失败不损失训练家生命及提示修正**：
+  - 核查裂隙超时（`beginBattleOutro(false)`）与队长阵亡（`onCaptainDown()`）两条路径，均保持 `damage.applied = 0`（不扣除训练家生命）；同步修正 [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js)（`finishBattle` 备注与 `showBattleResult` 横幅）及 [expedition-loot-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-loot-ui.js) 战报页中对裂隙失败的文案，明确显示「不损失训练家生命」。
+- **核查与清理 `0.25` 等小数训练家生命残留**：
+  - 全局核查确认当前新对局已不存在任何恢复、抵扣或损失 `0.25`／小数训练家生命的生效机制（初始生命 `4`、未清场扣 `1`、护心护盾抵消 `1`、应急伤药箱 `+1`/`+1`、神眷时刻回 `1` 均为整数）。
+  - 清理 [trainer_talents.json](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/config/trainer_talents.json) 中已禁用潜能 `gold_blaze_instinct` 残留的 `battleEndHealSquadHp: 0.25 / 0.5` 字段，并将 [developer.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/developer.js) 调试输入框步长调整为 `1`。
+- **更新日志、构建与验证**：
+  - 更新 [changelog.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/changelog.js) 与 [lang-zh.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-zh.js)；在 [test_battle_result.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_battle_result.cjs) 新增裂隙超时／队长阵亡不损训练家生命、精英战失败不掉道具与精英全歼正常掉道具的回归测试。
+  - 单元测试：`node --test tools/test_battle_result.cjs tools/test_expedition_supplies.cjs` 全部通过。
+  - 构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部通过。
+
 ### v0.43.0-alpha.146 — 2026-12-17
 
 - **队伍页面与商店页面队员宝可梦卡片最上方新增 DP 值显示**：

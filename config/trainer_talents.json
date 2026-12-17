@@ -995,17 +995,13 @@
       "effects": {
         "lowHpThreshold": 0.5,
         "atkSpdPct": 0.3,
-        "critPct": 0.3,
-        "battleHealThreshold": 0.3,
-        "battleEndHealSquadHp": 0.25
+        "critPct": 0.3
       },
       "enhanced": {
         "effects": {
           "lowHpThreshold": 0.5,
           "atkSpdPct": 0.6,
-          "critPct": 0.6,
-          "battleHealThreshold": 0.3,
-          "battleEndHealSquadHp": 0.5
+          "critPct": 0.6
         },
         "desc": {
           "zh": "训练家心数低于50%时，全队攻速+60%，暴击率+60个百分点；战后心数低于30%时恢复0.5颗心。",

@@ -1187,10 +1187,10 @@ G.Expedition = (() => {
     G.SquadTraits?.finishBattle(cleared);if(isArceusBoss){run.arceus=true;if(run.day===G.EconomyConfig.cycleLengthDays*G.EconomyConfig.clearCycleThreshold)run.cashout=true;run.arceusDefeats=(run.arceusDefeats||0)+1;run.arceusSquadSlots=(run.arceusSquadSlots||0)+1;G.Squad.syncTrainer();run.loot.arceusSlot=(run.loot.arceusSlot||0)+1;}run.phase='battle-result';run.pendingSpawns=[];
     G.EnemyMgr.update(0,G.Squad.actors());
     bankGroundXp();G.TrainerTalents?.battleEnd(run);G.ExpeditionSupplies?.battleEnd(run,cleared);
-    note=(cleared?L('¡Todos derrotados!','All foes defeated!','全歼奖励！'):L('Expedición fallida (−1 PS ent.)','Expedition failed (-1 Trainer HP)','出征失败（未能清理全部敌人，失去 1 点训练家生命）'))+(isArceusBoss?L(' ¡Arceus derrotado: +1 plaza de equipo!',' Arceus defeated: +1 squad slot!',' 击败阿尔宙斯：额外获得 +1 队伍位置！'):'');
+    note=(cleared?L('¡Todos derrotados!','All foes defeated!','全歼奖励！'):run.kind==='rift'?L('Expulsado de la grieta (sin pérdida de PS ent.)','Expelled from rift (no Trainer HP lost)','未能清理裂隙（不损失训练家生命）'):L('Expedición fallida (−1 PS ent.)','Expedition failed (-1 Trainer HP)','出征失败（未能清理全部敌人，失去 1 点训练家生命）'))+(isArceusBoss?L(' ¡Arceus derrotado: +1 plaza de equipo!',' Arceus defeated: +1 squad slot!',' 击败阿尔宙斯：额外获得 +1 队伍位置！'):'');
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.FX?.clear?.();
     if(G.Sprites?.sheetCount>140)G.Sprites.trim([run.captain.spriteDex||run.captain.dex,...(G.Squad?.roster||[]).map(p=>p.spriteDex||p.dex)],90);
-    const rewards=G.EconomyConfig.compatibility,itemCount=run.kind==='elite'?rewards.eliteVictoryItems+(G.LeaderAbilities?.extraEliteItems()||0):cleared&&run.kind==='battle'?rewards.normalClearItems:0;
+    const rewards=G.EconomyConfig.compatibility,itemCount=cleared&&run.kind==='elite'?rewards.eliteVictoryItems+(G.LeaderAbilities?.extraEliteItems()||0):cleared&&run.kind==='battle'?rewards.normalClearItems:0;
     for(let i=0;i<itemCount;i++)G.Pickups.drop('item',run.captain.x,run.captain.y,G.Items.roll());
     G.Research?.recordBattle(run,cleared);
     showBattleResult(cleared);
@@ -1205,7 +1205,7 @@ G.Expedition = (() => {
     const strip=node('div','expedition-battle-result-strip');
     strip.append(node('small','',L('Día ','Day ','第')+run.day+(G.I18n.lang==='zh'?'天':'')+' · '+L('Combate terminado','Battle complete','战斗结束')),
       node('strong','expedition-battle-result-title',cleared?L('¡Todos los enemigos derrotados!','ALL ENEMIES DEFEATED','全灭敌人'):L('EXPEDICIÓN FALLIDA','EXPEDITION FAILED','出征失败')),
-      node('span','',cleared?L('Preparando el botín','Preparing battle loot','准备结算战利品'):L('No limpiaste a todos · −1 PS ent.','Failed to clear all foes · -1 Trainer HP','未能清理所有敌人 · 失去 1 点训练家生命')));
+      node('span','',cleared?L('Preparando el botín','Preparing battle loot','准备结算战利品'):run.kind==='rift'?L('Grieta sin limpiar · sin pérdida de PS ent.','Rift not cleared · no Trainer HP lost','未能清理裂隙 · 不损失训练家生命'):L('No limpiaste a todos · −1 PS ent.','Failed to clear all foes · -1 Trainer HP','未能清理所有敌人 · 失去 1 点训练家生命')));
     banner.append(strip);document.body.append(banner);
     battleResult={run,element:banner,until:performance.now()+BATTLE_RESULT_MS};
   }

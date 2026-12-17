@@ -50,3 +50,44 @@ test('all wave clocks gain fifteen seconds and finite scheduling finishes even w
  for(let time=0;time<r.wave.spawnDuration+2.2;time+=.05)E.tick(.05);assert.equal(r.spawned,r.wave.count);assert.equal(r.pendingSpawns.length,0);assert.equal(enemies.filter(e=>!e.dead).length,r.wave.count);assert.ok(r.elapsed<r.wave.standardDuration);const total=r.spawned;E.tick(1);assert.equal(r.spawned,total);
  }
 });
+
+test('rift failure loses zero Trainer HP on timeout or captain defeat; elite battle failure drops zero items while elite clear drops items',()=>{
+ // Rift timeout: 0 Trainer HP lost
+ {
+  const s=setup(),{E,nodes}=s,r=E.run;
+  r.kind='rift';r.squadHp=4;r.wave=s.g.ExpeditionRules.wave(r.day,'rift');
+  outcome(s,false);
+  assert.equal(r.squadHp,4,'rift timeout must not lose Trainer HP');
+  assert.equal(r.squadDamage.applied,0);
+  const sub=nodes.get('expedition-battle-result')?.children?.[0]?.children?.[2]?.textContent||'';
+  assert.ok(sub.includes('不损失训练家生命'),'rift result banner must state no Trainer HP lost: '+sub);
+ }
+ // Rift captain down: 0 Trainer HP lost
+ {
+  const s=setup(),{E}=s,r=E.run;
+  r.kind='rift';r.squadHp=4;r.captain.dead=true;r.captain.hp=0;
+  assert.equal(E.onCaptainDown(),true);
+  assert.equal(r.squadHp,4,'rift captain defeat must not lose Trainer HP');
+  assert.equal(r.squadDamage.applied,0);
+ }
+ // Elite failure: 0 items dropped; Elite clear: drops eliteVictoryItems
+ {
+  let dropped=[];
+  const s=setup(),{g,E}=s,r=E.run;
+  g.Pickups.drop=(kind)=>{if(kind==='item')dropped.push(kind);};
+  g.Items={roll:()=>'leftovers'};
+  r.kind='elite';r.wave=g.ExpeditionRules.wave(r.day,'elite');
+  outcome(s,false);
+  assert.equal(dropped.length,0,'elite failure must not drop items');
+  assert.equal(r.squadHp,3,'elite failure loses 1 Trainer HP');
+ }
+ {
+  let dropped=[];
+  const s=setup(),{g,E}=s,r=E.run;
+  g.Pickups.drop=(kind)=>{if(kind==='item')dropped.push(kind);};
+  g.Items={roll:()=>'leftovers'};
+  r.kind='elite';r.wave=g.ExpeditionRules.wave(r.day,'elite');
+  outcome(s,true);
+  assert.equal(dropped.length,g.EconomyConfig.compatibility.eliteVictoryItems,'elite clear should drop eliteVictoryItems');
+ }
+});
