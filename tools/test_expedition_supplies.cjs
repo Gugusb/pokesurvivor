@@ -63,6 +63,12 @@ test('inviteChance is retired, loot UI omits companion section, and all growth f
   const ctx=setup(),{g,r,cap,S,C,unlock}=ctx;
   assert.equal(C.BY['expedition:inviteChance'].retired,true);
   assert.ok(!C.packBy['long-march'].cards.some(c=>c.id==='expedition:inviteChance'));
+  assert.equal(C.BY['expedition:clearHeal'].retired,true);
+  assert.ok(!C.packBy['long-march'].cards.some(c=>c.id==='expedition:clearHeal'));
+  r.permanentPerks={...r.permanentPerks,clearHeal:2};
+  r.squadHp=2;
+  S.battleEnd(r,true);
+  assert.equal(r.squadHp,2,'retired clearHeal must not heal Trainer HP on full clear');
   assert.equal(S.inviteBonus(r),0);
   assert.equal(g.EconomyConfig.earlyCompanionBattles,0);
   assert.equal(g.EconomyConfig.clearCompanionChance,0);

@@ -34,6 +34,17 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.145 — 2026-12-17
+
+- **移除「长征之路卡包」永久加成「凯旋补给（`expedition:clearHeal`）」**：
+  - [expedition-cards.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/expedition-cards.js) 从 `PERKS` 中移除 `clearHeal`（「凯旋补给」）。
+  - [card-packs.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/card-packs.js) 将 `expedition:clearHeal` 标记为 `legacyClearHeal`（`retired: true`），移出「长征之路卡包」可抽取列表，同时兼容历史存档与旧待选卡包平滑迁移。
+  - [expedition-supplies.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-supplies.js) 在 `battleEnd()` 中移除全歼后的 `clearHeal` 训练家生命回复逻辑，确保新旧对局均不再触发战后自动回血。
+- **更新日志、构建与验证**：
+  - 更新 [changelog.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/changelog.js) 与 [lang-zh.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/lang-zh.js)，并在 [test_expedition_supplies.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_expedition_supplies.cjs) 新增 `clearHeal` 退役及全歼不回血断言。
+  - 单元测试：`node --test tools/test_expedition_supplies.cjs tools/test_server.cjs` 全部通过。
+  - 构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部通过。
+
 ### v0.43.0-alpha.144 — 2026-12-16
 
 - **新增购买宝可梦特效、音效与动画**：

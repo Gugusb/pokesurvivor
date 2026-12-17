@@ -15,7 +15,6 @@ G.ExpeditionCards=(()=>{
     ['startGold',3,'行路盘缠','Travel Purse','开局金币+1。','Start with +1 gold.','pixel:269975'],
     ['bossScout',1,'首领情报','Boss Intel','显示本周期关底BOSS属性。','Reveal the cycle Boss’s types.','bossChest'],
     ['startLevel',5,'出发特训','Departure Training','开局宝可梦等级+1。','Starting Pokémon level +1.','pixel:429998'],
-    ['clearHeal',1,'凯旋补给','Victory Rations','全歼战后恢复 0.25 点训练家生命。','Full clear: restore 0.25 Trainer HP.','pixel:990355'],
     ['jarCapacity',20,'经验罐扩容','Larger XP Jar','经验罐上限+10%。','XP jar capacity +10%.','pixel:652595'],
     ['jarExtraction',10,'经验提取','XP Extraction','经验罐提取量+5%。','XP jar withdrawal amount +5%.','pixel:379601'],
     ['startCompanion',3,'随行伙伴','Starting Companion','游戏开始时随机获得品质1的宝可梦+1。','Start with +1 random Quality-1 Pokémon.','ball']

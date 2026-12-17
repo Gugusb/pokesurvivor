@@ -48,7 +48,7 @@ G.ExpeditionSupplies=(()=>{
   function gained(p,id){if(p!==run()?.captain)return;restore(run());if(!unlimited(id))run().supplyClaims.add(id);}
   function battleEnd(s,cleared){
     s.xpJarItemFill=0;s.campHealed=0;if(count('campkit',s)&&!s.captain.dead){const before=s.captain.hp;s.captain.heal(Math.max(0,s.captain.maxHp-s.captain.hp)*.25);s.campHealed=s.captain.hp-before;}
-    if(cleared){if(perks(s).clearHeal)G.TrainerTalents.healSquad(round2(0.25*perks(s).clearHeal),s,'clear');if(count('jarpump',s)){const n=deposit(s,jarMax(s)*.1);s.xpJarStored=(s.xpJarStored||0)+n;s.xpJarItemFill=(s.xpJarItemFill||0)+n;}}
+    if(cleared){if(count('jarpump',s)){const n=deposit(s,jarMax(s)*.1);s.xpJarStored=(s.xpJarStored||0)+n;s.xpJarItemFill=(s.xpJarItemFill||0)+n;}}
   }
   function absorb(s,damage){const had=(s.squadShield||0)>0;damage.shieldBefore=round2(s.squadShield||0);const blocked=had?round2(Math.min(1,Math.max(0,damage.applied))):0;s.squadShield=0;damage.shieldAbsorbed=blocked;damage.shieldAfter=0;damage.beforeShield=damage.applied;damage.applied=round2(Math.max(0,damage.applied-blocked));}
   function refreshed(s){if(!count('shopstamp',s))return;s.supplyRefreshes=(s.supplyRefreshes||0)+1;if(s.supplyRefreshes%5===0)s.gold+=1;}
