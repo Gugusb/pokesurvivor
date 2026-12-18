@@ -176,6 +176,12 @@ test('Sheet2 definitions: all 18 types use 3/6 thresholds and tierParts highligh
     assert.ok(Array.isArray(p1) && p1.length > 0, `${def.id} tier 1 parts`);
     const anyScaled = [...p0, ...p1].some(tok => tok.scaled);
     assert.ok(anyScaled, `${def.id} should have at least one highlighted scaling token`);
+    for (const [k, nodes] of Object.entries(def.values)) {
+      const sNum = G.TypeBondDefs.formatKey(k, nodes[1]);
+      const sArr = G.TypeBondDefs.formatKey(k, nodes, 100);
+      assert.ok(!sNum.includes('NaN'), `${def.id}.${k} numeric formatKey must not be NaN: ${sNum}`);
+      assert.equal(sNum, sArr, `${def.id}.${k} numeric vs array formatKey should match`);
+    }
   }
   // Class bonds also emit highlighted scaling tokens
   for (const kind of G.SquadBonds.KINDS) {

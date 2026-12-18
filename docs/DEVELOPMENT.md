@@ -34,6 +34,17 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.154 — 2026-12-18
+
+- **重写 18 种属性羁绊表述**：
+  - [type-bonds.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/type-bonds.js) 重写全部 18 种属性羁绊（3 人 / 6 人共 36 条）的中／英／西三语文案，保留准确触发概率与核心因果句式（如「造成伤害20%标记敌人，被标记的敌人受到下次一般系伤害提高80%」「一般系宝可梦的最大生命提高40%（层数>100时对所有队员生效）」），去除过度压缩的生硬缩略表达与重复 `+` 号，保留全部随叠层变化数值的 `.bond-scale-val` 高亮分词。
+- **修复 `formatKey` 数值重载**：
+  - [type-bonds.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/type-bonds.js) 使 `G.TypeBondDefs.formatKey(key, valOrNodes, level)` 同时兼容数值入参（用于小队详情弹窗与图鉴数值预览表）和插值节点数组入参，消除两处界面中的 `NaN` 格式化缺陷。
+- **验证**：
+  - 单元测试：`node --test tools/test_type_bonds_v2.cjs`（新增 `formatKey` 数值/数组双入参非 `NaN` 校验）全部通过。
+  - 浏览器实测：使用 Playwright（Edge）验证局外羁绊图鉴与局内小队羁绊栏新文案渲染、滑块联动与零 `NaN`、零报错。
+  - 构建：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+
 ### v0.43.0-alpha.153 — 2026-12-18
 
 - **属性羁绊全面重置（Sheet2，3 / 6 门槛）**：
