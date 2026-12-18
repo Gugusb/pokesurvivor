@@ -1,7 +1,11 @@
 /* Boss-only burst resistance. All clocks use simulated combat time. */
 G.BossCombat = (() => {
-  const enabled = e => e.boss && !e.judge && !e.remote && e.spawnTime >= 480;
-  const innateEnabled = e => !!(e && e.boss && !e.remote && (G.Difficulty?.current || 1) > 3);
+  // Legacy 20-minute survivor burst guard (`spawnTime >= 480`) does not apply in Expedition mode.
+  const enabled = e => e.boss && !e.judge && !e.remote && !e.expedition && !G.Expedition?.active && e.spawnTime >= 480;
+  const activeStars = e => (e?.expedition || G.Expedition?.active)
+    ? (G.Expedition?.run?.stars || G.Game?.challenge?.stars || G.Difficulty?.current || 1)
+    : (G.Difficulty?.current || 1);
+  const innateEnabled = e => !!(e && e.boss && !e.remote && activeStars(e) > 3);
   function innateMax() {
     const cycle = G.Expedition?.active ? (G.Expedition.run?.cycle || 1) : 1;
     return cycle >= 3 ? 1000 : cycle === 2 ? 300 : 100;

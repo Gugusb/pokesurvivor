@@ -34,6 +34,22 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.150 — 2026-12-18
+
+- **修复低难度续档误刷生得护盾 BOSS**：
+  - [difficulty.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/difficulty.js) 将 `G.Difficulty.current` 初始默认值由 `4` 修正为 `1` 并新增 `G.Difficulty.restore(stars)`。
+  - [game.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/game.js)（`st.difficulty` 与 `restoreCheckpoint`）与 [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js)（`begin`、`startBattle`、`restoreData`）在开局、续档恢复和开战时完整保存并同步 `run.stars` / `challenge.stars` 至 `G.Difficulty.current`，防止刷新续玩 1★–3★ 远征时难度回落至 `4★` 进而误触生得护盾与 4★ 敌人倍率。
+  - [boss-combat.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/boss-combat.js) 的 `innateEnabled` 在远征模式下优先读取 `run.stars` / `challenge.stars`。
+- **移除远征模式中旧版时间驱动「怒气护体（`bossGuard`）」**：
+  - [boss-combat.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/boss-combat.js) 将旧版 20 分钟幸存者模式遗留的 `enabled`（`e.spawnTime >= 480`）限制为非远征模式生效（`!e.expedition && !G.Expedition?.active`），避免远征累计时间超过 8 分钟后 BOSS 半血触发最高 85% 动态减伤及每秒 14% 血量硬帽（导致击碎生得护盾后仍出现巨额减伤甚至吞伤）；经典联机／非远征模式保持原逻辑兼容。
+- **全面排查并修复同源时间驱动老版本遗留问题**：
+  - [difficulty.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/difficulty.js)：`record` 在远征模式（`mode === 'q'`）通关阿尔宙斯时写入 `expedition: true`，并在 `normalize` / `merge` 中放行 `expedition === true`，修复 20 分钟内速通第 60 天阿尔宙斯后在重登或存档校验时因 `best <= 1200` 被误抹除 `won: true` 奖牌的问题（仍继续拦截伪造的非远征短时长通关记录）。
+  - [game.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/game.js)：远征战斗 BGM 改为读取 `G.World.biome`（按天数切换），修复因旧版 240s 定时切换停用导致战斗音乐始终停在 Biome 0 的问题。
+  - [expedition.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition.js)：`startBattle` 开战时调用 `G.Weather?.reset?.()`，防止旧版累计时间触发的随机天气跨天残留到下一场战斗。
+- **验证**：
+  - 单元测试：新增回归测试并运行 `tools/test_pool_and_shop.cjs`、`tools/test_score_boss.cjs`、`tools/test_alpha67_mechanics.cjs`、`tools/test_server.cjs`、`tools/test_p2p.cjs`、`tools/test_capture_gacha_research.cjs` 全部通过。
+  - 构建：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+
 ### v0.43.0-alpha.149 — 2026-12-17
 
 - **家族限定均匀可学技能库（1+3+3）**：

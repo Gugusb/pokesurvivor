@@ -1,7 +1,7 @@
 /* Eight-star rules and smooth, bounded in-run growth. */
 G.Difficulty = (() => {
   const WIN = 20 * 60;
-  let current = 4;
+  let current = 1;
   const level = n => Number.isInteger(n) && n >= 1 && n <= 8 ? n : 1;
   const map = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
   const seconds = x => Number.isFinite(x) && x > 0 ? x : 0;
@@ -74,7 +74,14 @@ G.Difficulty = (() => {
       const result = {};
       for (let n = 1; n <= 8; n++) {
         const r = map(rows?.[n]), best = seconds(r.best);
-        if (best || r.inherited === true) result[n] = { best, won: r.won === true && (best > WIN || r.inherited === true), ...(r.inherited === true ? {inherited:true} : {}) };
+        if (best || r.inherited === true || r.expedition === true) {
+          result[n] = {
+            best,
+            won: r.won === true && (best > WIN || r.inherited === true || r.expedition === true),
+            ...(r.inherited === true ? { inherited: true } : {}),
+            ...(r.expedition === true ? { expedition: true } : {})
+          };
+        }
       }
       if (Object.keys(result).length) records[dex] = result;
     }
@@ -92,9 +99,14 @@ G.Difficulty = (() => {
         if (G.DEX_BY[dex]?.dex !== +dex) continue;
         const dest = out.difficultyRecords[dex] ||= {};
         for (let n = 1; n <= 8; n++) {
-          const r = map(rows?.[n]); if (!seconds(r.best) && r.inherited !== true) continue;
+          const r = map(rows?.[n]); if (!seconds(r.best) && r.inherited !== true && r.expedition !== true) continue;
           const old = dest[n] || {};
-          dest[n] = { best: Math.max(seconds(old.best), seconds(r.best)), won: old.won === true || r.won === true, ...(old.inherited || r.inherited ? {inherited:true} : {}) };
+          dest[n] = {
+            best: Math.max(seconds(old.best), seconds(r.best)),
+            won: old.won === true || r.won === true,
+            ...(old.inherited || r.inherited ? { inherited: true } : {}),
+            ...(old.expedition || r.expedition ? { expedition: true } : {})
+          };
         }
       }
     }
@@ -107,6 +119,10 @@ G.Difficulty = (() => {
   function partyLevel(s, members) {
     return Math.min(s.difficulty?.selected || 1, ...members.map(m => level(m.difficultyLimit)));
   }
+  function restore(n) {
+    current = level(n);
+    return current;
+  }
   function begin(s, dex, requested) {
     current = requested == null ? Math.min(s.difficulty?.selected || 1, unlocked(s)) : level(requested);
     return { stars: current, dex, victory: false, eligible: current <= unlocked(s) };
@@ -116,7 +132,12 @@ G.Difficulty = (() => {
     const rows = s.difficultyRecords[run.dex] ||= {};
     const old = rows[run.stars] || { best: 0, won: false };
     const win = alive && (run.mode==='q' ? run.expedition?.arceus===true : time > WIN);
-    rows[run.stars] = { best: Math.max(old.best, time), won: old.won || win };
+    const isExpeditionWin = win && run.mode === 'q';
+    rows[run.stars] = {
+      best: Math.max(old.best, time),
+      won: old.won || win,
+      ...(old.expedition || isExpeditionWin ? { expedition: true } : {})
+    };
     if (win) {
       s.difficulty.cleared[run.stars] = true; run.victory = true;
       for (const dex of G.MonProgression?.familyFor?.(run.dex) || [run.dex]) {
@@ -146,6 +167,6 @@ G.Difficulty = (() => {
   }
   const completedCount = s => Object.keys(s.difficultyRecords || {}).filter(d => G.DEX_BY[d] && frame(s,+d) === 'ruby').length;
   return { WIN, level, factors, growth, rewards, scoreCounts,scoreMultiplier,score,rewardCoins,SCORE_KEYS, eliteChance, treasureChance, corruptionChance, traits, onHurt,debugLevel,
-    normalize, merge, unlocked, select, partyLevel, begin, record, highest, frame,completedCount,cashoutTotal,bonusAvailable,claimBonus,
+    normalize, merge, unlocked, select, partyLevel, restore, begin, record, highest, frame,completedCount,cashoutTotal,bonusAvailable,claimBonus,
     get current() { return current; } };
 })();

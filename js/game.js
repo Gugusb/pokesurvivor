@@ -23,7 +23,7 @@ G.Game = (() => {
   let biome = -1;
   let challenge = null, victoryBusy=false, protectionRunId='';
 
-  const st = { get time() { return time; }, get difficulty() { return challenge?.stars || 4; } };
+  const st = { get time() { return time; }, get difficulty() { return challenge?.stars || G.Difficulty?.current || 1; } };
 
   // ---------------- arranque ----------------
 
@@ -203,7 +203,7 @@ G.Game = (() => {
   function checkpoint(){return {time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered,homesteadTransferred:G.Capture?.runTransferred?G.Capture.runTransferred():[],realElapsed:Math.max(0,(performance.now()-runReal)/1000)};}
   async function restoreCheckpoint(d){
     G.Expedition.reset();G.BossRewards.reset();G.UI.hideAll();G.UI.chrome(false);G.FX.clear();G.Projectiles.clear();G.Combat.clearFields();G.EnemyMgr.clear();G.Pickups.clear();G.Spawner.reset();G.Rift.reset();G.Capture?.reset();G.Judgment.reset();G.Events.reset();G.Weather.reset();G.Path.clear();G.Hazards.clear();
-    const s=d.game;({time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered}=s);G.Capture?.restoreTransferred?.(s.homesteadTransferred);runReal=performance.now()-s.realElapsed*1000;pl=G.ExpeditionSave.hydrate(d.captain);state='journey';deathT=0;openItem=null;laterItems.length=0;holdBy=[];openMastery=false;victoryBusy=false;hitStopUntil=0;
+    const s=d.game;({time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered}=s);G.Difficulty?.restore?.(challenge?.stars||d.run?.stars||1);G.Capture?.restoreTransferred?.(s.homesteadTransferred);runReal=performance.now()-s.realElapsed*1000;pl=G.ExpeditionSave.hydrate(d.captain);state='journey';deathT=0;openItem=null;laterItems.length=0;holdBy=[];openMastery=false;victoryBusy=false;hitStopUntil=0;
     const paid=G.ExpeditionSave.ledger(protectionRunId);banked={...banked,t1:Math.max(banked.t1||0,paid.t1||0),t10:Math.max(banked.t10||0,paid.t10||0)};if(paid.loot){runLoot.gems=Math.max(runLoot.gems||0,paid.loot.gems||0);for(const kind of ['stones','duplicateStones','packs'])for(const [id,n]of Object.entries(paid.loot[kind]||{}))runLoot[kind][id]=Math.max(runLoot[kind][id]||0,n);}
     G.ExpeditionSave.restoreState(d,pl);if(G.DB.mode==='server'&&d.server){try{await G.Server.restoreCheckpoint(d.server);}catch(err){console.warn('Server checkpoint sync skipped:',err);}}G.ExpeditionRecorder?.beginRun();G.Audio.music(G.BIOME_MUSIC[G.World.biome%G.BIOME_MUSIC.length]);
   }
@@ -1013,7 +1013,7 @@ G.Game = (() => {
     checkChallenge();
     G.FX.update(dt);
 
-    G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.inArena ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
+    G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.inArena ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[(G.Expedition?.active ? G.World.biome : biome) % G.BIOME_MUSIC.length]);
     const zBusy = G.ZMoves && everyone().some(G.ZMoves.busy);
     if (!zBusy && !inOutro) {
       if(maybeVictoryChoice())return;

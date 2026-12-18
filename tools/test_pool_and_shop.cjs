@@ -276,3 +276,56 @@ test('family skill pools grant 1 innate + 6 evenly distributed public moves and 
   assert.equal(g.Moves.poolFor(g.DEX_BY[7], g.DB.save).includes(innate4), false);
   assert.equal(g.Moves.poolFor(g.DEX_BY[7], g.DB.save).length, 7);
 });
+
+test('Expedition disables legacy time-driven bossGuard, respects restored difficulty for Innate Shield, and keeps <20m Arceus medals', () => {
+  const ctx = setupEnv();
+  const { g } = ctx;
+  ctx.load('js/systems/difficulty.js');
+  ctx.load('js/systems/boss-combat.js');
+
+  // Default difficulty must be 1 (never 4)
+  assert.equal(g.Difficulty.current, 1);
+
+  // Restore to 2★ -> Expedition Boss must NOT have Innate Shield even at spawnTime >= 480
+  g.Difficulty.restore(2);
+  g.Expedition = { active: true, run: { cycle: 2, stars: 2 } };
+  const lowBoss = new g.Enemy({ dex: 150, name: 'Mewtwo', hp: 5000, spd: 50, dmg: 20, xp: 100, behavior: 'chase' }, 0, 0, { hp: 1, spd: 1, dmg: 1 }, true);
+  lowBoss.expedition = true;
+  lowBoss.spawnTime = 900;
+  assert.equal(g.BossCombat.innateEnabled(lowBoss), false);
+  assert.equal(g.BossCombat.innate(lowBoss), null);
+  assert.equal(g.BossCombat.enabled(lowBoss), false);
+  // Half-HP fury hit must deal full un-capped damage in Expedition
+  lowBoss.hp = 2000;
+  assert.equal(g.BossCombat.damage(lowBoss, 1500, { type: 'normal' }), 1500);
+
+  // 4★ Expedition Boss gets Innate Shield, and once broken deals full 1.2x with ZERO bossGuard cap even at spawnTime >= 480 & HP < 50%
+  g.Difficulty.restore(4);
+  g.Expedition.run.stars = 4;
+  const hiBoss = new g.Enemy({ dex: 150, name: 'Mewtwo', hp: 5000, spd: 50, dmg: 20, xp: 100, behavior: 'chase' }, 0, 0, { hp: 1, spd: 1, dmg: 1 }, true);
+  hiBoss.expedition = true;
+  hiBoss.spawnTime = 900;
+  const shield = g.BossCombat.innate(hiBoss);
+  assert.ok(shield && shield.state === 'active');
+  shield.hp = 1;
+  g.BossCombat.damage(hiBoss, 100, { type: 'normal' });
+  assert.equal(shield.state, 'stunned');
+  hiBoss.hp = 2000;
+  hiBoss.ai = { fury: true };
+  assert.equal(g.BossCombat.damage(hiBoss, 2000, { type: 'normal' }), 2400);
+
+  // Sub-20-minute Expedition clear medal survives Difficulty.normalize
+  const save = { difficulty: { selected: 1, cleared: {}, cashouts: {} }, difficultyRecords: {} };
+  g.Difficulty.normalize(save);
+  const run = { stars: 1, dex: 4, eligible: true, victory: false, mode: 'q', expedition: { arceus: true } };
+  assert.equal(g.Difficulty.record(save, run, 850, true, true), true);
+  assert.equal(save.difficultyRecords[4][1].won, true);
+  assert.equal(save.difficultyRecords[4][1].expedition, true);
+  g.Difficulty.normalize(save);
+  assert.equal(save.difficultyRecords[4][1].won, true, 'Speedy <20m Expedition clear medal must survive normalize');
+
+  // Forged non-expedition sub-20m record without expedition/inherited flag is still rejected
+  save.difficultyRecords[7] = { 1: { best: 500, won: true } };
+  g.Difficulty.normalize(save);
+  assert.equal(save.difficultyRecords[7][1].won, false);
+});
