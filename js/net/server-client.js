@@ -14,7 +14,8 @@ G.Server = (() => {
     runPromise = null,
     runGeneration = 0,
     beatTimer = null,
-    lastError = 0;
+    lastError = 0,
+    lastErrorMsg = "";
   let pendingSave=null,retryTimer=null,retryDelay=2000,beating=null,displayRun=null;
   let packTimer=null,packSince=0,packDirty=false,localPacksSupported=false,inFlight=false;
   const ident=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
@@ -132,15 +133,26 @@ G.Server = (() => {
     const m = messages[message];
     return m ? text(m[0], message, m[1]) : message;
   }
+  function isPermanentClientError(e) {
+    return !!(e && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 408 && e.status !== 429);
+  }
   function scheduleRetry(){
     if(!user||retryTimer)return;
     retryTimer=setTimeout(()=>{retryTimer=null;flush().then(()=>retryRuns()).catch(error);},retryDelay);
     retryDelay=Math.min(60000,retryDelay*2);
   }
   function error(e) {
-    conflict=false;remember();G.DB.serverSync('pending');scheduleRetry();
+    conflict=false;remember();G.DB.serverSync('pending');
+    if(!isPermanentClientError(e))scheduleRetry();
     const at=Date.now();
-    if(!lastError){lastError=at;const message=e.status===401?text('Tu progreso está guardado aquí. Inicia sesión para sincronizar.','Your progress is saved here. Sign in to sync.','进度已保存在本机，重新登录后可继续同步。'):e.status&&e.status<500?text('Progreso conservado aquí. Acción pendiente: ','Progress kept here. Action pending: ','进度已在本机保留，此次操作尚未同步：')+e.message:text('Progreso guardado aquí; se sincronizará al volver la conexión.','Progress saved here; it will sync when the connection returns.','进度已保存在本机，网络恢复后会自动同步。');G.UI?.toast(message,4500);}
+    const message=e.status===401?text('Tu progreso está guardado aquí. Inicia sesión para sincronizar.','Your progress is saved here. Sign in to sync.','进度已保存在本机，重新登录后可继续同步。'):e.status&&e.status<500?text('Progreso conservado aquí. Acción pendiente: ','Progress kept here. Action pending: ','进度已在本机保留，此次操作尚未同步：')+e.message:text('Progreso guardado aquí; se sincronizará al volver la conexión.','Progress saved here; it will sync when the connection returns.','进度已保存在本机，网络恢复后会自动同步。');
+    const sameRecent = lastError && lastErrorMsg === message && (at - lastError) < 60000;
+    const anyRecent = lastError && (at - lastError) < 12000;
+    if(!sameRecent && !anyRecent){
+      lastError=at;
+      lastErrorMsg=message;
+      G.UI?.toast(message,4500);
+    }
   }
   async function api(route, data, timeout=15000) {
     const controller = new AbortController(),
@@ -303,9 +315,13 @@ G.Server = (() => {
       try{
         if(sent.localPacks&&!localPacksSupported){const h=await api('/health');localPacksSupported=h.localPacks===true;if(!localPacksSupported)throw Object.assign(new Error(text('Paquete guardado aquí; se sincronizará más tarde.','Pack progress is saved here and will sync later.','卡包进度已保存在本机，稍后自动同步。')),{status:503});}
         const r=await api('/save',{rev,...sent});if(user?.uid!==target)return;
-        accept(r,true,sent.save);pendingSave=null;packDirty=packDirty&&JSON.stringify(G.DB.save.cardPack)!==JSON.stringify(baseline.cardPack);dirty=changed(G.DB.save,baseline);conflict=false;retryDelay=2000;lastError=0;remember();
+        accept(r,true,sent.save);pendingSave=null;packDirty=packDirty&&JSON.stringify(G.DB.save.cardPack)!==JSON.stringify(baseline.cardPack);dirty=changed(G.DB.save,baseline);conflict=false;retryDelay=2000;remember();
         G.DB.serverSync(dirty?'pending':'ok');if(dirty)commit();
-      }catch(e){dirty=true;remember();error(e);throw e;}
+      }catch(e){
+        if(isPermanentClientError(e)&&e.status!==409){pendingSave=null;dirty=false;}
+        else dirty=true;
+        remember();error(e);throw e;
+      }
       finally{inFlight=false;}
   }
   function flush(){return enqueue(upload);}
@@ -419,7 +435,7 @@ G.Server = (() => {
   function startRun(){if(!G.DB.online||G.DB.mode!=='server'||!run)return;clearInterval(beatTimer);beatTimer=setInterval(()=>heartbeat().catch(error),60000);}
   async function heartbeat(){
     if(!run)return;if(beating)return beating;const target=run;
-    beating=enqueue(async()=>{if(run!==target)return;if(dirty||pendingSave)await upload();await ensureStarted(target);const r=await api('/run/beat',{...snapshot(),id:target.id,rev});accept(r,!!r.save);lastError=0;return r;});
+    beating=enqueue(async()=>{if(run!==target)return;if(dirty||pendingSave)await upload();await ensureStarted(target);const r=await api('/run/beat',{...snapshot(),id:target.id,rev});accept(r,!!r.save);lastError=0;lastErrorMsg="";return r;});
     try{return await beating;}finally{beating=null;}
   }
   function recordDps(id,report){const target=run?.id===id?run:null;return enqueue(async()=>{if(target)await ensureStarted(target);return api('/run/dps',{id,report});});}
@@ -450,13 +466,16 @@ G.Server = (() => {
     clearInterval(beatTimer);clearTimeout(pushTimer);pushTimer=null;const target=run;if(!target)return Promise.resolve();
     const b={...snapshot(clean),start:target.start};if(typeof failed==='boolean')b.failed=failed;
     storeReceipt(b);run=null;runPromise=null;remember();
-    return enqueue(async()=>{try{if(dirty||pendingSave)await upload();await ensureStarted(target);const r=await api('/run/end',b);accept(r,!!r.save);removeReceipt(b.id);dirty=changed(G.DB.save,baseline);remember();G.DB.serverSync(dirty?'pending':'ok');if(dirty)commit(true);return r;}catch(e){error(e);throw e;}});
+    return enqueue(async()=>{try{if(dirty||pendingSave)await upload();await ensureStarted(target);const r=await api('/run/end',b);accept(r,!!r.save);removeReceipt(b.id);dirty=changed(G.DB.save,baseline);remember();G.DB.serverSync(dirty?'pending':'ok');if(dirty)commit(true);return r;}catch(e){if(isPermanentClientError(e))removeReceipt(b.id);error(e);throw e;}});
   }
   async function retryRuns(){
     if(!user)return;
     return enqueue(async()=>{if(dirty||pendingSave)await upload();let failure;for(const b of receipts()){
-      try{if(b.start)await ensureStarted({start:b.start,started:false});const r=await api('/run/end',b);accept(r,!!r.save);removeReceipt(b.id);}catch(e){error(e);failure=e;}
-    }if(failure)throw failure;});
+      try{if(b.start)await ensureStarted({start:b.start,started:false});const r=await api('/run/end',b);accept(r,!!r.save);removeReceipt(b.id);}catch(e){
+        if(isPermanentClientError(e))removeReceipt(b.id);
+        else failure=e;
+      }
+    }if(failure)throw failure;else {lastError=0;lastErrorMsg="";}});
   }
   async function logout() {
     clearTimeout(packTimer);packTimer=null;packSince=0;

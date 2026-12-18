@@ -161,8 +161,14 @@ function sanitize(input, old, name, options={}) {
     if (!G.DEX_BY[d] || v <= 0 || v > 9999 || s.owned[d]) delete s.invites[d];
     else s.invites[d] = v;
   }
-  if (s.partner != null && (!G.DEX_BY[s.partner] || (!s.owned[s.partner] && !(s.invites[s.partner] > 0))))
-    throw new Error("Partner not owned");
+  if (s.partner != null && (!G.DEX_BY[s.partner] || (!s.owned[s.partner] && !(s.invites[s.partner] > 0)))) {
+    if (G.DEX_BY[s.partner] && (old.invites?.[s.partner] > 0 || old.partner === s.partner)) {
+      const fallback = (old.partner && s.owned[old.partner]) ? old.partner : Number(Object.keys(s.owned)[0]) || null;
+      s.partner = fallback;
+    } else {
+      throw new Error("Partner not owned");
+    }
+  }
   s.name = name;
   s.updated = Date.now();
   s.created = old.created;

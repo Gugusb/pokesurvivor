@@ -34,6 +34,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.151 — 2026-12-18
+
+- **修复「进度已在本机保留……」提示反复刷屏问题**：
+  - [server-client.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/net/server-client.js)：
+    - 修复 `upload()` 成功后重置 `lastError = 0` 与 `retryDelay = 2000`、紧接着 `retryRuns()` 遇到永久 4xx 失败又弹窗并 2 秒后重跑形成的死循环刷屏。
+    - 新增 `isPermanentClientError(e)`：对 4xx（排除 401/408/429）永久拒绝的待补交对局回执直接清理（`removeReceipt`），对非 409 的失效 `pendingSave` 清理快照且不进入无限重试，并对同类/高频同步失败 Toast 增加 60s / 12s 防抖冷却。
+  - [server.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/server/server.cjs)（`/api/run/start`）：修复选择进化形态宝可梦作为队长时 `G.MonProgression.rootFor(+d) === b.dex`（将 `rootDex` 与进化 `dex` 比较）导致误报 `400 Run not unlocked` 的问题，改为与 `rootDex` 及 `s.owned[b.dex]` 正确匹配。
+  - [domain.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/server/domain.cjs)：在消耗掉当前 `partner` 的最后一张邀请函时平滑回退 `s.partner`，不再因 `400 Partner not owned` 阻塞存档同步。
+- **验证**：
+  - 单元测试：`node --test tools/test_server.cjs tools/test_p2p.cjs` 全部通过；重启本地自建服务 `node server/server.cjs`（`127.0.0.1:8000`）以加载最新服务端代码。
+  - 构建：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+
 ### v0.43.0-alpha.150 — 2026-12-18
 
 - **修复低难度续档误刷生得护盾 BOSS**：

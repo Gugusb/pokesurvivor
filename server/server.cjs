@@ -639,7 +639,7 @@ function createApp(opts = {}) {
       if(existing){if(existing.uid!==u.uid)throw fail(409,'Invalid run');return json(res,200,{id});}
       const s = saved(u.uid).save;
       const rootDex = G.MonProgression.rootFor(b.dex);
-      const hasMon = Object.keys(s.owned).some(d=>G.MonProgression.rootFor(+d)===b.dex) || (s.invites?.[b.dex] > 0) || (s.invites?.[rootDex] > 0);
+      const hasMon = !!s.owned?.[b.dex] || Object.keys(s.owned).some(d=>G.MonProgression.rootFor(+d)===rootDex) || (s.invites?.[b.dex] > 0) || (s.invites?.[rootDex] > 0);
       if (
         !G.DEX_BY[b.dex] ||
         !hasMon ||
