@@ -32,6 +32,7 @@ G.ExpeditionEventUI=(()=>{
     document.body?.classList?.remove('journey-prep-active');
     const lv=G.Squad?.shopLevel||run.trainerLevel||1,cap=run.captain,row=G.Economy.levelRow(lv);
     const fmt=n=>Number(Math.max(0,n||0).toFixed(1)).toLocaleString(G.I18n?.lang==='zh'?'zh-CN':G.I18n?.lang||'en');
+    const fmtInt=n=>Math.round(Math.max(0,n||0)).toLocaleString(G.I18n?.lang==='zh'?'zh-CN':G.I18n?.lang||'en');
     const fmtH=n=>Number(Math.max(0,n||0).toFixed(2));
     const maxH=G.TrainerTalents?.maxHp(run)||G.EconomyConfig.initial.squadHp||4;
     const pips=Array.from({length:Math.max(1,Math.ceil(maxH))},(_,i)=>i+1<=run.squadHp+1e-6?'♥':i+0.5<=run.squadHp+1e-6?'❥':'♡').join('');
@@ -113,7 +114,7 @@ G.ExpeditionEventUI=(()=>{
     if(mCycle)mDrawer.append(mCycle);
     mDrawer.append(
       makeBar(L('EXP entrenador','Trainer XP','训练家经验')+' · Lv.'+lv,row.xpToNext?fmt(run.trainerXp)+' / '+fmt(row.xpToNext):'MAX',row.xpToNext?run.trainerXp/row.xpToNext*100:100,'trainer'),
-      makeBar(L('EXP Pokémon','Pokémon XP','宝可梦经验')+' · Lv.'+cap.level,cap.xpNext?fmt(cap.xp)+' / '+fmt(cap.xpNext):'MAX',cap.xpNext?cap.xp/cap.xpNext*100:100,'pokemon'),
+      makeBar(L('EXP Pokémon','Pokémon XP','宝可梦经验')+' · Lv.'+cap.level,cap.xpNext?fmtInt(cap.xp)+' / '+fmtInt(cap.xpNext):'MAX',cap.xpNext?cap.xp/cap.xpNext*100:100,'pokemon'),
       makeOddsGrid()
     );
     if(activeTalents.length&&G.TrainerTalentsUI){
@@ -141,7 +142,7 @@ G.ExpeditionEventUI=(()=>{
     blkTrainer.append(trHead,makeBar(L('EXP entrenador','Trainer XP','训练家经验'),row.xpToNext?fmt(run.trainerXp)+' / '+fmt(row.xpToNext):'MAX',row.xpToNext?run.trainerXp/row.xpToNext*100:100,'trainer'),makeOddsBar('shop-odds-bar'),makeOddsGrid());
 
     const blkMon=node('section','shop-rail-block');
-    blkMon.append(makeBar(L('EXP Pokémon','Pokémon XP','宝可梦经验')+' · Lv.'+cap.level,cap.xpNext?fmt(cap.xp)+' / '+fmt(cap.xpNext):'MAX',cap.xpNext?cap.xp/cap.xpNext*100:100,'pokemon'));
+    blkMon.append(makeBar(L('EXP Pokémon','Pokémon XP','宝可梦经验')+' · Lv.'+cap.level,cap.xpNext?fmtInt(cap.xp)+' / '+fmtInt(cap.xpNext):'MAX',cap.xpNext?cap.xp/cap.xpNext*100:100,'pokemon'));
     const railCycle=cycleTypeBadge(run,false);
     if(railCycle)blkMon.append(railCycle);
 

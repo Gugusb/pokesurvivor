@@ -1006,11 +1006,11 @@ G.DexUI = (() => {
     const eventMap = {
       day_end: L('Fin del día', 'Day End', '每天结束时'),
       squad_kill_90: L('90 bajas del equipo', '90 Squad Kills', '小队90击杀'),
-      recruit_3: L('3 reclutamientos', '3 Recruits', '招募3伙伴'),
+      recruit: L('Al reclutar', 'On Recruit', '招募宝可梦时'),
       xp_gain_3: L('3 EXP entrenador', '3 Trainer XP', '训练家+3经验'),
       kill_30: L('30 bajas propias', '30 Own Kills', '自身30击杀'),
       rest_end: L('Fin del descanso', 'Rest End', '休息结束时'),
-      star_up: L('Ascenso de compañero', 'Star Up', '队伍升星时')
+      captain_lvl_3: L('Cada 3 niveles del capitán', 'Every 3 Captain Levels', '队长每升3级')
     };
     const isIndep = def.category === 'independent';
     const triggerLabel = isIndep

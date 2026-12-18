@@ -34,6 +34,21 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.155 — 2026-12-18
+
+- **队员特性触发条件平替**：
+  - [trait_rework_index.json](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/data/trait_rework_index.json)、[import_trait_rework.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/import_trait_rework.cjs)、[squad-traits.js (data)](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/squad-traits.js)、[squad-traits.js (system)](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/squad-traits.js)、[player.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/entities/player.js) 与 [dex-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/dex-ui.js)：
+    - 将 49 个家族的 `star_up`（队伍宝可梦升星时）平替为 `captain_lvl_3`（队长每提升 3 次等级），在 `Player.gainXp` 队长升级时累加 `captainLevelProgress` 触发并持久化至断点快照；保留原倍率与旧覆盖 ID 别名兼容。
+    - 将 49 个家族的 `recruit_3`（每招募 3 个宝可梦）平替为 `recruit`（招募宝可梦时），每次招募宝可梦时立即触发。
+- **经验罐显示整数化**：
+  - [expedition-loot-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-loot-ui.js) 与 [expedition-event-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/expedition-event-ui.js) 新增整数格式化 `fmtInt`（`Math.round`），将战后结算页「宝可梦经验、拾取、罐中提取、特性、存罐、余量」及事件侧栏宝可梦经验进度全部改为整数显示（内部 `takeStoredXp` 仍保留小数精度以免损失 `+5%` 经验提取卡收益）。
+- **幸运系数排除蛋组凭据加固**：
+  - [run-luck.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/run-luck.js) 在 `squadTagWeights`、`filterItemsForTag` 与 `matchesMonTag` 中明确排除 `eggs` 类别，确保隐藏幸运系数仅以部署队伍的职业标签与属性标签作为优先推送凭据，绝不以蛋组作为推送依据（保持对外隐藏，不写入玩家公告）。
+- **验证**：
+  - 单元测试：[test_squad_traits.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_squad_traits.cjs)（更新 `captain_lvl_3` / `recruit` 校验并新增 `RunLuck` 排除蛋组测试）、`test_type_bonds_v2.cjs`、`test_pool_and_shop.cjs`、`test_server.cjs`、`test_p2p.cjs` 全部通过。
+  - 浏览器实测：使用 Playwright（Edge）验证战后经验罐小数入参渲染为纯整数、图鉴特性卡显示「队长每升3级／招募宝可梦时」、零 JS 报错。
+  - 构建：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+
 ### v0.43.0-alpha.154 — 2026-12-18
 
 - **重写 18 种属性羁绊表述**：

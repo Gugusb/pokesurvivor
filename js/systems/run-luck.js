@@ -51,8 +51,9 @@ G.RunLuck = (() => {
   }
 
   /**
-   * Collect current deployed-squad tag weights (excludes reserve bench & backpack items).
-   * Includes skill-class tags and elemental type tags accumulated on deployed squad.
+   * Collect current deployed-squad tag weights (excludes reserve bench, backpack items, and egg groups).
+   * Strictly includes only skill-class tags and elemental type tags accumulated on deployed squad;
+   * egg groups ('eggs') are never used as luck-push criteria.
    */
   function squadTagWeights(run = G.Expedition?.run) {
     const entries = [];
@@ -66,7 +67,7 @@ G.RunLuck = (() => {
         const w = G.SquadBonds.count('types', t) || 0;
         if (w > 0) entries.push({ category: 'types', id: t, weight: w });
       }
-      return entries;
+      return entries.filter(e => e.category !== 'eggs');
     }
     const actor = run?.captain || G.Game?.player;
     if (!actor) return entries;
@@ -113,7 +114,7 @@ G.RunLuck = (() => {
   }
 
   function filterItemsForTag(pool, picked, run = G.Expedition?.run) {
-    if (!picked || !Array.isArray(pool) || !pool.length) return [];
+    if (!picked || picked.category === 'eggs' || !Array.isArray(pool) || !pool.length) return [];
     const tagsOf = it => (G.Items?.tagsOf ? G.Items.tagsOf(it.id) : (it.tags || []));
     if (picked.category === 'types') {
       return pool.filter(it => tagsOf(it).includes(picked.id));
@@ -145,7 +146,7 @@ G.RunLuck = (() => {
   }
 
   function matchesMonTag(mon, picked) {
-    if (!mon || !picked) return false;
+    if (!mon || !picked || picked.category === 'eggs') return false;
     if (picked.category === 'types') {
       return Array.isArray(mon.types) && mon.types.includes(picked.id);
     }

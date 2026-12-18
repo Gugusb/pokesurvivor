@@ -124,13 +124,13 @@
         440
       ],
       "conditions": {
-        "recruit_3": 49,
         "day_end": 49,
         "squad_kill_90": 49,
         "rest_end": 49,
         "kill_30": 49,
         "xp_gain_3": 49,
-        "star_up": 49
+        "captain_lvl_3": 49,
+        "recruit": 49
       },
       "effects": {
         "heal_captain": 16,
@@ -353,20 +353,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_recruit_3_heal_captain",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_heal_captain",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "heal_captain",
       "values": [
         20,
         30,
         40
       ],
-      "description": "每招募3个宝可梦，恢复队长20/30/40%最大生命",
+      "description": "招募宝可梦时，恢复队长20/30/40%最大生命",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，恢复队长20%最大生命",
-        "2": "每招募3个宝可梦，恢复队长30%最大生命",
-        "3": "每招募3个宝可梦，恢复队长40%最大生命"
+        "1": "招募宝可梦时，恢复队长20%最大生命",
+        "2": "招募宝可梦时，恢复队长30%最大生命",
+        "3": "招募宝可梦时，恢复队长40%最大生命"
       },
       "members": [
         {
@@ -539,20 +539,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_self",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_self",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_self",
       "values": [
         2,
         3,
         4
       ],
-      "description": "每招募3个宝可梦，自身已激活羁绊层数+2/3/4",
+      "description": "招募宝可梦时，自身已激活羁绊层数+2/3/4",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，自身已激活羁绊层数+2",
-        "2": "每招募3个宝可梦，自身已激活羁绊层数+3",
-        "3": "每招募3个宝可梦，自身已激活羁绊层数+4"
+        "1": "招募宝可梦时，自身已激活羁绊层数+2",
+        "2": "招募宝可梦时，自身已激活羁绊层数+3",
+        "3": "招募宝可梦时，自身已激活羁绊层数+4"
       },
       "members": [
         {
@@ -601,20 +601,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_self",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_self",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_self",
       "values": [
         2,
         3,
         4
       ],
-      "description": "每招募3个宝可梦，自身已激活羁绊层数+2/3/4",
+      "description": "招募宝可梦时，自身已激活羁绊层数+2/3/4",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，自身已激活羁绊层数+2",
-        "2": "每招募3个宝可梦，自身已激活羁绊层数+3",
-        "3": "每招募3个宝可梦，自身已激活羁绊层数+4"
+        "1": "招募宝可梦时，自身已激活羁绊层数+2",
+        "2": "招募宝可梦时，自身已激活羁绊层数+3",
+        "3": "招募宝可梦时，自身已激活羁绊层数+4"
       },
       "members": [
         {
@@ -667,20 +667,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_recruit_3_stat_atk_spa",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_stat_atk_spa",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "stat_atk_spa",
       "values": [
         7,
         11,
         15
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+7/11/15",
+      "description": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+7/11/15",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+7",
-        "2": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+11",
-        "3": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+15"
+        "1": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+7",
+        "2": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+11",
+        "3": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+15"
       },
       "members": [
         {
@@ -733,20 +733,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_max_type",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_max_type",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_max_type",
       "values": [
         3,
         5,
         7
       ],
-      "description": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3",
-        "2": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+5",
-        "3": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+7"
+        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
+        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+5",
+        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+7"
       },
       "members": [
         {
@@ -782,20 +782,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_adjacent",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_adjacent",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_adjacent",
       "values": [
         1,
         1,
         2
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/1/2",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "3": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+2"
+        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2"
       },
       "members": [
         {
@@ -992,20 +992,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_self",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_self",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "每招募3个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，自身已激活羁绊层数+3",
-        "2": "每招募3个宝可梦，自身已激活羁绊层数+4",
-        "3": "每招募3个宝可梦，自身已激活羁绊层数+6"
+        "1": "招募宝可梦时，自身已激活羁绊层数+3",
+        "2": "招募宝可梦时，自身已激活羁绊层数+4",
+        "3": "招募宝可梦时，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -1245,20 +1245,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_self",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_self",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "每招募3个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，自身已激活羁绊层数+3",
-        "2": "每招募3个宝可梦，自身已激活羁绊层数+4",
-        "3": "每招募3个宝可梦，自身已激活羁绊层数+6"
+        "1": "招募宝可梦时，自身已激活羁绊层数+3",
+        "2": "招募宝可梦时，自身已激活羁绊层数+4",
+        "3": "招募宝可梦时，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -1350,20 +1350,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_3_free_refresh",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_free_refresh",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "free_refresh",
       "values": [
         1,
         1,
         2
       ],
-      "description": "每招募3个宝可梦，获得1/1/2次商店免费刷新",
+      "description": "招募宝可梦时，获得1/1/2次商店免费刷新",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得1次商店免费刷新",
-        "2": "每招募3个宝可梦，获得1次商店免费刷新",
-        "3": "每招募3个宝可梦，获得2次商店免费刷新"
+        "1": "招募宝可梦时，获得1次商店免费刷新",
+        "2": "招募宝可梦时，获得1次商店免费刷新",
+        "3": "招募宝可梦时，获得2次商店免费刷新"
       },
       "members": [
         {
@@ -1508,20 +1508,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_max_type",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_max_type",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_max_type",
       "values": [
         4,
         6,
         9
       ],
-      "description": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+4/6/9",
+      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+4/6/9",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+4",
-        "2": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+6",
-        "3": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+9"
+        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+4",
+        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+6",
+        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+9"
       },
       "members": [
         {
@@ -1752,20 +1752,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_max_type",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_max_type",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_max_type",
       "values": [
         4,
         7,
         9
       ],
-      "description": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+4/7/9",
+      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+4/7/9",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+4",
-        "2": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+7",
-        "3": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+9"
+        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+4",
+        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+7",
+        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+9"
       },
       "members": [
         {
@@ -1931,20 +1931,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_3_stat_agi_sta",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_stat_agi_sta",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "stat_agi_sta",
       "values": [
         1,
         1,
         2
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦敏捷和耐力永久+1/1/2",
+      "description": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1/1/2",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦敏捷和耐力永久+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦敏捷和耐力永久+1",
-        "3": "每招募3个宝可梦，编队前后宝可梦敏捷和耐力永久+2"
+        "1": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1",
+        "2": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1",
+        "3": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+2"
       },
       "members": [
         {
@@ -2111,20 +2111,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_free_refresh",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_free_refresh",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "free_refresh",
       "values": [
         1,
         1,
         2
       ],
-      "description": "每招募3个宝可梦，获得1/1/2次商店免费刷新",
+      "description": "招募宝可梦时，获得1/1/2次商店免费刷新",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得1次商店免费刷新",
-        "2": "每招募3个宝可梦，获得1次商店免费刷新",
-        "3": "每招募3个宝可梦，获得2次商店免费刷新"
+        "1": "招募宝可梦时，获得1次商店免费刷新",
+        "2": "招募宝可梦时，获得1次商店免费刷新",
+        "3": "招募宝可梦时，获得2次商店免费刷新"
       },
       "members": [
         {
@@ -2784,20 +2784,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_recruit_3_mon_xp",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_mon_xp",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "mon_xp",
       "values": [
         320,
         480,
         640
       ],
-      "description": "每招募3个宝可梦，获得320/480/640点宝可梦经验",
+      "description": "招募宝可梦时，获得320/480/640点宝可梦经验",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得320点宝可梦经验",
-        "2": "每招募3个宝可梦，获得480点宝可梦经验",
-        "3": "每招募3个宝可梦，获得640点宝可梦经验"
+        "1": "招募宝可梦时，获得320点宝可梦经验",
+        "2": "招募宝可梦时，获得480点宝可梦经验",
+        "3": "招募宝可梦时，获得640点宝可梦经验"
       },
       "members": [
         {
@@ -2997,20 +2997,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_adjacent",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_adjacent",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+2",
-        "3": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+3"
+        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
+        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -4170,20 +4170,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_adjacent",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_adjacent",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_adjacent",
       "values": [
         1,
         1,
         2
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/1/2",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "3": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+2"
+        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2"
       },
       "members": [
         {
@@ -4331,20 +4331,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_adjacent",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_adjacent",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_adjacent",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3/4/6",
+      "description": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3",
-        "2": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+4",
-        "3": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+6"
+        "1": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3",
+        "2": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+4",
+        "3": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+6"
       },
       "members": [
         {
@@ -4609,20 +4609,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_max_type",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_max_type",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_max_type",
       "values": [
         3,
         5,
         7
       ],
-      "description": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3",
-        "2": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+5",
-        "3": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+7"
+        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
+        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+5",
+        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+7"
       },
       "members": [
         {
@@ -4675,20 +4675,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_3_heal_captain",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_heal_captain",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "heal_captain",
       "values": [
         20,
         30,
         40
       ],
-      "description": "每招募3个宝可梦，恢复队长20/30/40%最大生命",
+      "description": "招募宝可梦时，恢复队长20/30/40%最大生命",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，恢复队长20%最大生命",
-        "2": "每招募3个宝可梦，恢复队长30%最大生命",
-        "3": "每招募3个宝可梦，恢复队长40%最大生命"
+        "1": "招募宝可梦时，恢复队长20%最大生命",
+        "2": "招募宝可梦时，恢复队长30%最大生命",
+        "3": "招募宝可梦时，恢复队长40%最大生命"
       },
       "members": [
         {
@@ -4739,20 +4739,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_recruit_3_gold",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_gold",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "gold",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，获得1/2/3金币",
+      "description": "招募宝可梦时，获得1/2/3金币",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得1金币",
-        "2": "每招募3个宝可梦，获得2金币",
-        "3": "每招募3个宝可梦，获得3金币"
+        "1": "招募宝可梦时，获得1金币",
+        "2": "招募宝可梦时，获得2金币",
+        "3": "招募宝可梦时，获得3金币"
       },
       "members": [
         {
@@ -4918,20 +4918,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_3_gold",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_gold",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "gold",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，获得1/2/3金币",
+      "description": "招募宝可梦时，获得1/2/3金币",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得1金币",
-        "2": "每招募3个宝可梦，获得2金币",
-        "3": "每招募3个宝可梦，获得3金币"
+        "1": "招募宝可梦时，获得1金币",
+        "2": "招募宝可梦时，获得2金币",
+        "3": "招募宝可梦时，获得3金币"
       },
       "members": [
         {
@@ -4967,20 +4967,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_mon_xp",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_mon_xp",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "mon_xp",
       "values": [
         240,
         360,
         480
       ],
-      "description": "每招募3个宝可梦，获得240/360/480点宝可梦经验",
+      "description": "招募宝可梦时，获得240/360/480点宝可梦经验",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得240点宝可梦经验",
-        "2": "每招募3个宝可梦，获得360点宝可梦经验",
-        "3": "每招募3个宝可梦，获得480点宝可梦经验"
+        "1": "招募宝可梦时，获得240点宝可梦经验",
+        "2": "招募宝可梦时，获得360点宝可梦经验",
+        "3": "招募宝可梦时，获得480点宝可梦经验"
       },
       "members": [
         {
@@ -5580,20 +5580,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_max_type",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_max_type",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_max_type",
       "values": [
         7,
         10,
         14
       ],
-      "description": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+7/10/14",
+      "description": "队长每提升3次等级，层数最多的已激活属性羁绊层数+7/10/14",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+7",
-        "2": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+10",
-        "3": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+14"
+        "1": "队长每提升3次等级，层数最多的已激活属性羁绊层数+7",
+        "2": "队长每提升3次等级，层数最多的已激活属性羁绊层数+10",
+        "3": "队长每提升3次等级，层数最多的已激活属性羁绊层数+14"
       },
       "members": [
         {
@@ -5660,20 +5660,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_star_up_free_refresh",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_free_refresh",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "free_refresh",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，获得3/4/6次商店免费刷新",
+      "description": "队长每提升3次等级，获得3/4/6次商店免费刷新",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得3次商店免费刷新",
-        "2": "队伍宝可梦升星时，获得4次商店免费刷新",
-        "3": "队伍宝可梦升星时，获得6次商店免费刷新"
+        "1": "队长每提升3次等级，获得3次商店免费刷新",
+        "2": "队长每提升3次等级，获得4次商店免费刷新",
+        "3": "队长每提升3次等级，获得6次商店免费刷新"
       },
       "members": [
         {
@@ -5839,20 +5839,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_star_up_stat_crit",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_stat_crit",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "stat_crit",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦暴击率永久+3/4/6%",
+      "description": "队长每提升3次等级，编队前后宝可梦暴击率永久+3/4/6%",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦暴击率永久+3%",
-        "2": "队伍宝可梦升星时，编队前后宝可梦暴击率永久+4%",
-        "3": "队伍宝可梦升星时，编队前后宝可梦暴击率永久+6%"
+        "1": "队长每提升3次等级，编队前后宝可梦暴击率永久+3%",
+        "2": "队长每提升3次等级，编队前后宝可梦暴击率永久+4%",
+        "3": "队长每提升3次等级，编队前后宝可梦暴击率永久+6%"
       },
       "members": [
         {
@@ -5905,20 +5905,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_adjacent",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_adjacent",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+2",
-        "3": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+3"
+        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
+        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -6005,20 +6005,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_recruit_3_gold",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_gold",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "gold",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，获得1/2/3金币",
+      "description": "招募宝可梦时，获得1/2/3金币",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得1金币",
-        "2": "每招募3个宝可梦，获得2金币",
-        "3": "每招募3个宝可梦，获得3金币"
+        "1": "招募宝可梦时，获得1金币",
+        "2": "招募宝可梦时，获得2金币",
+        "3": "招募宝可梦时，获得3金币"
       },
       "members": [
         {
@@ -6276,20 +6276,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_max_type",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_max_type",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_max_type",
       "values": [
         3,
         5,
         7
       ],
-      "description": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3",
-        "2": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+5",
-        "3": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+7"
+        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
+        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+5",
+        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+7"
       },
       "members": [
         {
@@ -7150,20 +7150,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_self",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_self",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_self",
       "values": [
         2,
         3,
         4
       ],
-      "description": "每招募3个宝可梦，自身已激活羁绊层数+2/3/4",
+      "description": "招募宝可梦时，自身已激活羁绊层数+2/3/4",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，自身已激活羁绊层数+2",
-        "2": "每招募3个宝可梦，自身已激活羁绊层数+3",
-        "3": "每招募3个宝可梦，自身已激活羁绊层数+4"
+        "1": "招募宝可梦时，自身已激活羁绊层数+2",
+        "2": "招募宝可梦时，自身已激活羁绊层数+3",
+        "3": "招募宝可梦时，自身已激活羁绊层数+4"
       },
       "members": [
         {
@@ -7889,20 +7889,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_star_up_mon_xp",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_mon_xp",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "mon_xp",
       "values": [
         600,
         900,
         1200
       ],
-      "description": "队伍宝可梦升星时，获得600/900/1200点宝可梦经验",
+      "description": "队长每提升3次等级，获得600/900/1200点宝可梦经验",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得600点宝可梦经验",
-        "2": "队伍宝可梦升星时，获得900点宝可梦经验",
-        "3": "队伍宝可梦升星时，获得1200点宝可梦经验"
+        "1": "队长每提升3次等级，获得600点宝可梦经验",
+        "2": "队长每提升3次等级，获得900点宝可梦经验",
+        "3": "队长每提升3次等级，获得1200点宝可梦经验"
       },
       "members": [
         {
@@ -7955,20 +7955,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_adjacent",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_adjacent",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_adjacent",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3/4/6",
+      "description": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3",
-        "2": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+4",
-        "3": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+6"
+        "1": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3",
+        "2": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+4",
+        "3": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+6"
       },
       "members": [
         {
@@ -8055,20 +8055,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_3_gold",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_gold",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "gold",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，获得1/2/3金币",
+      "description": "招募宝可梦时，获得1/2/3金币",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得1金币",
-        "2": "每招募3个宝可梦，获得2金币",
-        "3": "每招募3个宝可梦，获得3金币"
+        "1": "招募宝可梦时，获得1金币",
+        "2": "招募宝可梦时，获得2金币",
+        "3": "招募宝可梦时，获得3金币"
       },
       "members": [
         {
@@ -8742,20 +8742,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_adjacent",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_adjacent",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_adjacent",
       "values": [
         2,
         3,
         4
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+2/3/4",
+      "description": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+2/3/4",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+2",
-        "2": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3",
-        "3": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+4"
+        "1": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+2",
+        "2": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3",
+        "3": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+4"
       },
       "members": [
         {
@@ -9309,20 +9309,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_recruit_3_mon_xp",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_mon_xp",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "mon_xp",
       "values": [
         200,
         300,
         400
       ],
-      "description": "每招募3个宝可梦，获得200/300/400点宝可梦经验",
+      "description": "招募宝可梦时，获得200/300/400点宝可梦经验",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得200点宝可梦经验",
-        "2": "每招募3个宝可梦，获得300点宝可梦经验",
-        "3": "每招募3个宝可梦，获得400点宝可梦经验"
+        "1": "招募宝可梦时，获得200点宝可梦经验",
+        "2": "招募宝可梦时，获得300点宝可梦经验",
+        "3": "招募宝可梦时，获得400点宝可梦经验"
       },
       "members": [
         {
@@ -9784,20 +9784,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_star_up_mon_xp",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_mon_xp",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "mon_xp",
       "values": [
         480,
         720,
         960
       ],
-      "description": "队伍宝可梦升星时，获得480/720/960点宝可梦经验",
+      "description": "队长每提升3次等级，获得480/720/960点宝可梦经验",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得480点宝可梦经验",
-        "2": "队伍宝可梦升星时，获得720点宝可梦经验",
-        "3": "队伍宝可梦升星时，获得960点宝可梦经验"
+        "1": "队长每提升3次等级，获得480点宝可梦经验",
+        "2": "队长每提升3次等级，获得720点宝可梦经验",
+        "3": "队长每提升3次等级，获得960点宝可梦经验"
       },
       "members": [
         {
@@ -9850,20 +9850,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_3_mon_xp",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_mon_xp",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "mon_xp",
       "values": [
         300,
         450,
         600
       ],
-      "description": "每招募3个宝可梦，获得300/450/600点宝可梦经验",
+      "description": "招募宝可梦时，获得300/450/600点宝可梦经验",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得300点宝可梦经验",
-        "2": "每招募3个宝可梦，获得450点宝可梦经验",
-        "3": "每招募3个宝可梦，获得600点宝可梦经验"
+        "1": "招募宝可梦时，获得300点宝可梦经验",
+        "2": "招募宝可梦时，获得450点宝可梦经验",
+        "3": "招募宝可梦时，获得600点宝可梦经验"
       },
       "members": [
         {
@@ -9988,20 +9988,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_max_type",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_max_type",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_max_type",
       "values": [
         9,
         14,
         19
       ],
-      "description": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9/14/19",
+      "description": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9/14/19",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9",
-        "2": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+14",
-        "3": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+19"
+        "1": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9",
+        "2": "队长每提升3次等级，层数最多的已激活属性羁绊层数+14",
+        "3": "队长每提升3次等级，层数最多的已激活属性羁绊层数+19"
       },
       "members": [
         {
@@ -10681,20 +10681,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_adjacent",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_adjacent",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_adjacent",
       "values": [
         1,
         1,
         2
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/1/2",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "3": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+2"
+        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2"
       },
       "members": [
         {
@@ -11072,20 +11072,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_self",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_self",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "每招募3个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，自身已激活羁绊层数+3",
-        "2": "每招募3个宝可梦，自身已激活羁绊层数+4",
-        "3": "每招募3个宝可梦，自身已激活羁绊层数+6"
+        "1": "招募宝可梦时，自身已激活羁绊层数+3",
+        "2": "招募宝可梦时，自身已激活羁绊层数+4",
+        "3": "招募宝可梦时，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -11227,20 +11227,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_3_free_refresh",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_free_refresh",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "free_refresh",
       "values": [
         1,
         1,
         2
       ],
-      "description": "每招募3个宝可梦，获得1/1/2次商店免费刷新",
+      "description": "招募宝可梦时，获得1/1/2次商店免费刷新",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得1次商店免费刷新",
-        "2": "每招募3个宝可梦，获得1次商店免费刷新",
-        "3": "每招募3个宝可梦，获得2次商店免费刷新"
+        "1": "招募宝可梦时，获得1次商店免费刷新",
+        "2": "招募宝可梦时，获得1次商店免费刷新",
+        "3": "招募宝可梦时，获得2次商店免费刷新"
       },
       "members": [
         {
@@ -11728,20 +11728,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_3_free_refresh",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_free_refresh",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "free_refresh",
       "values": [
         1,
         1,
         2
       ],
-      "description": "每招募3个宝可梦，获得1/1/2次商店免费刷新",
+      "description": "招募宝可梦时，获得1/1/2次商店免费刷新",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得1次商店免费刷新",
-        "2": "每招募3个宝可梦，获得1次商店免费刷新",
-        "3": "每招募3个宝可梦，获得2次商店免费刷新"
+        "1": "招募宝可梦时，获得1次商店免费刷新",
+        "2": "招募宝可梦时，获得1次商店免费刷新",
+        "3": "招募宝可梦时，获得2次商店免费刷新"
       },
       "members": [
         {
@@ -11986,20 +11986,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_star_up_mon_xp",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_mon_xp",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "mon_xp",
       "values": [
         640,
         960,
         1280
       ],
-      "description": "队伍宝可梦升星时，获得640/960/1280点宝可梦经验",
+      "description": "队长每提升3次等级，获得640/960/1280点宝可梦经验",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得640点宝可梦经验",
-        "2": "队伍宝可梦升星时，获得960点宝可梦经验",
-        "3": "队伍宝可梦升星时，获得1280点宝可梦经验"
+        "1": "队长每提升3次等级，获得640点宝可梦经验",
+        "2": "队长每提升3次等级，获得960点宝可梦经验",
+        "3": "队长每提升3次等级，获得1280点宝可梦经验"
       },
       "members": [
         {
@@ -13192,20 +13192,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_gold",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_gold",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "gold",
       "values": [
         2,
         3,
         4
       ],
-      "description": "队伍宝可梦升星时，获得2/3/4金币",
+      "description": "队长每提升3次等级，获得2/3/4金币",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得2金币",
-        "2": "队伍宝可梦升星时，获得3金币",
-        "3": "队伍宝可梦升星时，获得4金币"
+        "1": "队长每提升3次等级，获得2金币",
+        "2": "队长每提升3次等级，获得3金币",
+        "3": "队长每提升3次等级，获得4金币"
       },
       "members": [
         {
@@ -13522,20 +13522,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_gold",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_gold",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "gold",
       "values": [
         2,
         3,
         4
       ],
-      "description": "队伍宝可梦升星时，获得2/3/4金币",
+      "description": "队长每提升3次等级，获得2/3/4金币",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得2金币",
-        "2": "队伍宝可梦升星时，获得3金币",
-        "3": "队伍宝可梦升星时，获得4金币"
+        "1": "队长每提升3次等级，获得2金币",
+        "2": "队长每提升3次等级，获得3金币",
+        "3": "队长每提升3次等级，获得4金币"
       },
       "members": [
         {
@@ -13635,20 +13635,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_adjacent",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_adjacent",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_adjacent",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3/4/6",
+      "description": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3",
-        "2": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+4",
-        "3": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+6"
+        "1": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3",
+        "2": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+4",
+        "3": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+6"
       },
       "members": [
         {
@@ -13837,20 +13837,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_star_up_stat_atk_spa",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_stat_atk_spa",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "stat_atk_spa",
       "values": [
         16,
         24,
         32
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+16/24/32",
+      "description": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+16/24/32",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+16",
-        "2": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+24",
-        "3": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+32"
+        "1": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+16",
+        "2": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+24",
+        "3": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+32"
       },
       "members": [
         {
@@ -14005,20 +14005,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_max_type",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_max_type",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_max_type",
       "values": [
         4,
         7,
         9
       ],
-      "description": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+4/7/9",
+      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+4/7/9",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+4",
-        "2": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+7",
-        "3": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+9"
+        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+4",
+        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+7",
+        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+9"
       },
       "members": [
         {
@@ -14337,20 +14337,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_gold",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_gold",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "gold",
       "values": [
         2,
         3,
         4
       ],
-      "description": "队伍宝可梦升星时，获得2/3/4金币",
+      "description": "队长每提升3次等级，获得2/3/4金币",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得2金币",
-        "2": "队伍宝可梦升星时，获得3金币",
-        "3": "队伍宝可梦升星时，获得4金币"
+        "1": "队长每提升3次等级，获得2金币",
+        "2": "队长每提升3次等级，获得3金币",
+        "3": "队长每提升3次等级，获得4金币"
       },
       "members": [
         {
@@ -14375,20 +14375,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_self",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_self",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_self",
       "values": [
         4,
         6,
         8
       ],
-      "description": "队伍宝可梦升星时，自身已激活羁绊层数+4/6/8",
+      "description": "队长每提升3次等级，自身已激活羁绊层数+4/6/8",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，自身已激活羁绊层数+4",
-        "2": "队伍宝可梦升星时，自身已激活羁绊层数+6",
-        "3": "队伍宝可梦升星时，自身已激活羁绊层数+8"
+        "1": "队长每提升3次等级，自身已激活羁绊层数+4",
+        "2": "队长每提升3次等级，自身已激活羁绊层数+6",
+        "3": "队长每提升3次等级，自身已激活羁绊层数+8"
       },
       "members": [
         {
@@ -14507,20 +14507,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_adjacent",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_adjacent",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+2",
-        "3": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+3"
+        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
+        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -15001,20 +15001,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_star_up_free_refresh",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_free_refresh",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "free_refresh",
       "values": [
         2,
         3,
         4
       ],
-      "description": "队伍宝可梦升星时，获得2/3/4次商店免费刷新",
+      "description": "队长每提升3次等级，获得2/3/4次商店免费刷新",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得2次商店免费刷新",
-        "2": "队伍宝可梦升星时，获得3次商店免费刷新",
-        "3": "队伍宝可梦升星时，获得4次商店免费刷新"
+        "1": "队长每提升3次等级，获得2次商店免费刷新",
+        "2": "队长每提升3次等级，获得3次商店免费刷新",
+        "3": "队长每提升3次等级，获得4次商店免费刷新"
       },
       "members": [
         {
@@ -15054,20 +15054,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_adjacent",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_adjacent",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_adjacent",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3/4/6",
+      "description": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3",
-        "2": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+4",
-        "3": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+6"
+        "1": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3",
+        "2": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+4",
+        "3": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+6"
       },
       "members": [
         {
@@ -15329,20 +15329,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_self",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_self",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "每招募3个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，自身已激活羁绊层数+3",
-        "2": "每招募3个宝可梦，自身已激活羁绊层数+4",
-        "3": "每招募3个宝可梦，自身已激活羁绊层数+6"
+        "1": "招募宝可梦时，自身已激活羁绊层数+3",
+        "2": "招募宝可梦时，自身已激活羁绊层数+4",
+        "3": "招募宝可梦时，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -15624,20 +15624,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_self",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_self",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_self",
       "values": [
         4,
         7,
         9
       ],
-      "description": "队伍宝可梦升星时，自身已激活羁绊层数+4/7/9",
+      "description": "队长每提升3次等级，自身已激活羁绊层数+4/7/9",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，自身已激活羁绊层数+4",
-        "2": "队伍宝可梦升星时，自身已激活羁绊层数+7",
-        "3": "队伍宝可梦升星时，自身已激活羁绊层数+9"
+        "1": "队长每提升3次等级，自身已激活羁绊层数+4",
+        "2": "队长每提升3次等级，自身已激活羁绊层数+7",
+        "3": "队长每提升3次等级，自身已激活羁绊层数+9"
       },
       "members": [
         {
@@ -15748,20 +15748,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_max_type",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_max_type",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_max_type",
       "values": [
         9,
         13,
         18
       ],
-      "description": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9/13/18",
+      "description": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9/13/18",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9",
-        "2": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+13",
-        "3": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+18"
+        "1": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9",
+        "2": "队长每提升3次等级，层数最多的已激活属性羁绊层数+13",
+        "3": "队长每提升3次等级，层数最多的已激活属性羁绊层数+18"
       },
       "members": [
         {
@@ -15887,20 +15887,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_max_type",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_max_type",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_max_type",
       "values": [
         3,
         5,
         7
       ],
-      "description": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3",
-        "2": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+5",
-        "3": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+7"
+        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
+        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+5",
+        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+7"
       },
       "members": [
         {
@@ -17023,20 +17023,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_mon_xp",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_mon_xp",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "mon_xp",
       "values": [
         480,
         720,
         960
       ],
-      "description": "队伍宝可梦升星时，获得480/720/960点宝可梦经验",
+      "description": "队长每提升3次等级，获得480/720/960点宝可梦经验",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得480点宝可梦经验",
-        "2": "队伍宝可梦升星时，获得720点宝可梦经验",
-        "3": "队伍宝可梦升星时，获得960点宝可梦经验"
+        "1": "队长每提升3次等级，获得480点宝可梦经验",
+        "2": "队长每提升3次等级，获得720点宝可梦经验",
+        "3": "队长每提升3次等级，获得960点宝可梦经验"
       },
       "members": [
         {
@@ -17184,20 +17184,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_self",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_self",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_self",
       "values": [
         4,
         6,
         8
       ],
-      "description": "队伍宝可梦升星时，自身已激活羁绊层数+4/6/8",
+      "description": "队长每提升3次等级，自身已激活羁绊层数+4/6/8",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，自身已激活羁绊层数+4",
-        "2": "队伍宝可梦升星时，自身已激活羁绊层数+6",
-        "3": "队伍宝可梦升星时，自身已激活羁绊层数+8"
+        "1": "队长每提升3次等级，自身已激活羁绊层数+4",
+        "2": "队长每提升3次等级，自身已激活羁绊层数+6",
+        "3": "队长每提升3次等级，自身已激活羁绊层数+8"
       },
       "members": [
         {
@@ -17369,20 +17369,20 @@
       "class": "chain",
       "classZh": "连锁",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_self",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_self",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_self",
       "values": [
         4,
         6,
         8
       ],
-      "description": "队伍宝可梦升星时，自身已激活羁绊层数+4/6/8",
+      "description": "队长每提升3次等级，自身已激活羁绊层数+4/6/8",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，自身已激活羁绊层数+4",
-        "2": "队伍宝可梦升星时，自身已激活羁绊层数+6",
-        "3": "队伍宝可梦升星时，自身已激活羁绊层数+8"
+        "1": "队长每提升3次等级，自身已激活羁绊层数+4",
+        "2": "队长每提升3次等级，自身已激活羁绊层数+6",
+        "3": "队长每提升3次等级，自身已激活羁绊层数+8"
       },
       "members": [
         {
@@ -17472,20 +17472,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_max_type",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_max_type",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_max_type",
       "values": [
         7,
         10,
         14
       ],
-      "description": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+7/10/14",
+      "description": "队长每提升3次等级，层数最多的已激活属性羁绊层数+7/10/14",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+7",
-        "2": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+10",
-        "3": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+14"
+        "1": "队长每提升3次等级，层数最多的已激活属性羁绊层数+7",
+        "2": "队长每提升3次等级，层数最多的已激活属性羁绊层数+10",
+        "3": "队长每提升3次等级，层数最多的已激活属性羁绊层数+14"
       },
       "members": [
         {
@@ -18005,20 +18005,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_recruit_3_stat_agi_sta",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_stat_agi_sta",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "stat_agi_sta",
       "values": [
         1,
         1,
         2
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦敏捷和耐力永久+1/1/2",
+      "description": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1/1/2",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦敏捷和耐力永久+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦敏捷和耐力永久+1",
-        "3": "每招募3个宝可梦，编队前后宝可梦敏捷和耐力永久+2"
+        "1": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1",
+        "2": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1",
+        "3": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+2"
       },
       "members": [
         {
@@ -18211,20 +18211,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_star_up_free_refresh",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_free_refresh",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "free_refresh",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，获得3/4/6次商店免费刷新",
+      "description": "队长每提升3次等级，获得3/4/6次商店免费刷新",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得3次商店免费刷新",
-        "2": "队伍宝可梦升星时，获得4次商店免费刷新",
-        "3": "队伍宝可梦升星时，获得6次商店免费刷新"
+        "1": "队长每提升3次等级，获得3次商店免费刷新",
+        "2": "队长每提升3次等级，获得4次商店免费刷新",
+        "3": "队长每提升3次等级，获得6次商店免费刷新"
       },
       "members": [
         {
@@ -18545,20 +18545,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_stat_atk_spa",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_stat_atk_spa",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "stat_atk_spa",
       "values": [
         16,
         24,
         32
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+16/24/32",
+      "description": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+16/24/32",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+16",
-        "2": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+24",
-        "3": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+32"
+        "1": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+16",
+        "2": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+24",
+        "3": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+32"
       },
       "members": [
         {
@@ -18611,20 +18611,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_self",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_self",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_self",
       "values": [
         4,
         6,
         8
       ],
-      "description": "队伍宝可梦升星时，自身已激活羁绊层数+4/6/8",
+      "description": "队长每提升3次等级，自身已激活羁绊层数+4/6/8",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，自身已激活羁绊层数+4",
-        "2": "队伍宝可梦升星时，自身已激活羁绊层数+6",
-        "3": "队伍宝可梦升星时，自身已激活羁绊层数+8"
+        "1": "队长每提升3次等级，自身已激活羁绊层数+4",
+        "2": "队长每提升3次等级，自身已激活羁绊层数+6",
+        "3": "队长每提升3次等级，自身已激活羁绊层数+8"
       },
       "members": [
         {
@@ -18673,20 +18673,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_3_stat_atk_spa",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_stat_atk_spa",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "stat_atk_spa",
       "values": [
         7,
         11,
         15
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+7/11/15",
+      "description": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+7/11/15",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+7",
-        "2": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+11",
-        "3": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+15"
+        "1": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+7",
+        "2": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+11",
+        "3": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+15"
       },
       "members": [
         {
@@ -18774,20 +18774,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_adjacent",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_adjacent",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+2",
-        "3": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+3"
+        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
+        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -18876,20 +18876,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_max_type",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_max_type",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_max_type",
       "values": [
         9,
         14,
         19
       ],
-      "description": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9/14/19",
+      "description": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9/14/19",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9",
-        "2": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+14",
-        "3": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+19"
+        "1": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9",
+        "2": "队长每提升3次等级，层数最多的已激活属性羁绊层数+14",
+        "3": "队长每提升3次等级，层数最多的已激活属性羁绊层数+19"
       },
       "members": [
         {
@@ -18967,20 +18967,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_3_stat_atk_spa",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_stat_atk_spa",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "stat_atk_spa",
       "values": [
         5,
         7,
         10
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+5/7/10",
+      "description": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+5/7/10",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+5",
-        "2": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+7",
-        "3": "每招募3个宝可梦，编队前后宝可梦物攻及特攻永久+10"
+        "1": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+5",
+        "2": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+7",
+        "3": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+10"
       },
       "members": [
         {
@@ -19106,20 +19106,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_max_type",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_max_type",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_max_type",
       "values": [
         3,
         5,
         7
       ],
-      "description": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3",
-        "2": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+5",
-        "3": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+7"
+        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
+        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+5",
+        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+7"
       },
       "members": [
         {
@@ -19308,20 +19308,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_star_up_stat_agi_sta",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_stat_agi_sta",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "stat_agi_sta",
       "values": [
         4,
         6,
         8
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦敏捷和耐力永久+4/6/8",
+      "description": "队长每提升3次等级，编队前后宝可梦敏捷和耐力永久+4/6/8",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦敏捷和耐力永久+4",
-        "2": "队伍宝可梦升星时，编队前后宝可梦敏捷和耐力永久+6",
-        "3": "队伍宝可梦升星时，编队前后宝可梦敏捷和耐力永久+8"
+        "1": "队长每提升3次等级，编队前后宝可梦敏捷和耐力永久+4",
+        "2": "队长每提升3次等级，编队前后宝可梦敏捷和耐力永久+6",
+        "3": "队长每提升3次等级，编队前后宝可梦敏捷和耐力永久+8"
       },
       "members": [
         {
@@ -19513,20 +19513,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_adjacent",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_adjacent",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_adjacent",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3/4/6",
+      "description": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3",
-        "2": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+4",
-        "3": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+6"
+        "1": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3",
+        "2": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+4",
+        "3": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+6"
       },
       "members": [
         {
@@ -19641,20 +19641,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_star_up_stat_crit",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_stat_crit",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "stat_crit",
       "values": [
         2,
         3,
         4
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦暴击率永久+2/3/4%",
+      "description": "队长每提升3次等级，编队前后宝可梦暴击率永久+2/3/4%",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦暴击率永久+2%",
-        "2": "队伍宝可梦升星时，编队前后宝可梦暴击率永久+3%",
-        "3": "队伍宝可梦升星时，编队前后宝可梦暴击率永久+4%"
+        "1": "队长每提升3次等级，编队前后宝可梦暴击率永久+2%",
+        "2": "队长每提升3次等级，编队前后宝可梦暴击率永久+3%",
+        "3": "队长每提升3次等级，编队前后宝可梦暴击率永久+4%"
       },
       "members": [
         {
@@ -19897,20 +19897,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_star_up_free_refresh",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_free_refresh",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "free_refresh",
       "values": [
         2,
         3,
         4
       ],
-      "description": "队伍宝可梦升星时，获得2/3/4次商店免费刷新",
+      "description": "队长每提升3次等级，获得2/3/4次商店免费刷新",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得2次商店免费刷新",
-        "2": "队伍宝可梦升星时，获得3次商店免费刷新",
-        "3": "队伍宝可梦升星时，获得4次商店免费刷新"
+        "1": "队长每提升3次等级，获得2次商店免费刷新",
+        "2": "队长每提升3次等级，获得3次商店免费刷新",
+        "3": "队长每提升3次等级，获得4次商店免费刷新"
       },
       "members": [
         {
@@ -20430,20 +20430,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_self",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_self",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "每招募3个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，自身已激活羁绊层数+3",
-        "2": "每招募3个宝可梦，自身已激活羁绊层数+4",
-        "3": "每招募3个宝可梦，自身已激活羁绊层数+6"
+        "1": "招募宝可梦时，自身已激活羁绊层数+3",
+        "2": "招募宝可梦时，自身已激活羁绊层数+4",
+        "3": "招募宝可梦时，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -20510,20 +20510,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_star_up_stat_atk_spa",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_stat_atk_spa",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "stat_atk_spa",
       "values": [
         16,
         24,
         32
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+16/24/32",
+      "description": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+16/24/32",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+16",
-        "2": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+24",
-        "3": "队伍宝可梦升星时，编队前后宝可梦物攻及特攻永久+32"
+        "1": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+16",
+        "2": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+24",
+        "3": "队长每提升3次等级，编队前后宝可梦物攻及特攻永久+32"
       },
       "members": [
         {
@@ -20588,20 +20588,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_self",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_self",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_self",
       "values": [
         4,
         6,
         8
       ],
-      "description": "队伍宝可梦升星时，自身已激活羁绊层数+4/6/8",
+      "description": "队长每提升3次等级，自身已激活羁绊层数+4/6/8",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，自身已激活羁绊层数+4",
-        "2": "队伍宝可梦升星时，自身已激活羁绊层数+6",
-        "3": "队伍宝可梦升星时，自身已激活羁绊层数+8"
+        "1": "队长每提升3次等级，自身已激活羁绊层数+4",
+        "2": "队长每提升3次等级，自身已激活羁绊层数+6",
+        "3": "队长每提升3次等级，自身已激活羁绊层数+8"
       },
       "members": [
         {
@@ -20834,20 +20834,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_adjacent",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_adjacent",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_adjacent",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3/4/6",
+      "description": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3",
-        "2": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+4",
-        "3": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+6"
+        "1": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3",
+        "2": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+4",
+        "3": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+6"
       },
       "members": [
         {
@@ -21119,20 +21119,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_self",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_self",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_self",
       "values": [
         4,
         6,
         8
       ],
-      "description": "队伍宝可梦升星时，自身已激活羁绊层数+4/6/8",
+      "description": "队长每提升3次等级，自身已激活羁绊层数+4/6/8",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，自身已激活羁绊层数+4",
-        "2": "队伍宝可梦升星时，自身已激活羁绊层数+6",
-        "3": "队伍宝可梦升星时，自身已激活羁绊层数+8"
+        "1": "队长每提升3次等级，自身已激活羁绊层数+4",
+        "2": "队长每提升3次等级，自身已激活羁绊层数+6",
+        "3": "队长每提升3次等级，自身已激活羁绊层数+8"
       },
       "members": [
         {
@@ -21228,20 +21228,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_free_refresh",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_free_refresh",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "free_refresh",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，获得3/4/6次商店免费刷新",
+      "description": "队长每提升3次等级，获得3/4/6次商店免费刷新",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得3次商店免费刷新",
-        "2": "队伍宝可梦升星时，获得4次商店免费刷新",
-        "3": "队伍宝可梦升星时，获得6次商店免费刷新"
+        "1": "队长每提升3次等级，获得3次商店免费刷新",
+        "2": "队长每提升3次等级，获得4次商店免费刷新",
+        "3": "队长每提升3次等级，获得6次商店免费刷新"
       },
       "members": [
         {
@@ -21290,20 +21290,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_mon_xp",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_mon_xp",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "mon_xp",
       "values": [
         300,
         450,
         600
       ],
-      "description": "每招募3个宝可梦，获得300/450/600点宝可梦经验",
+      "description": "招募宝可梦时，获得300/450/600点宝可梦经验",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得300点宝可梦经验",
-        "2": "每招募3个宝可梦，获得450点宝可梦经验",
-        "3": "每招募3个宝可梦，获得600点宝可梦经验"
+        "1": "招募宝可梦时，获得300点宝可梦经验",
+        "2": "招募宝可梦时，获得450点宝可梦经验",
+        "3": "招募宝可梦时，获得600点宝可梦经验"
       },
       "members": [
         {
@@ -21450,20 +21450,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_gold",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_gold",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "gold",
       "values": [
         2,
         3,
         4
       ],
-      "description": "队伍宝可梦升星时，获得2/3/4金币",
+      "description": "队长每提升3次等级，获得2/3/4金币",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得2金币",
-        "2": "队伍宝可梦升星时，获得3金币",
-        "3": "队伍宝可梦升星时，获得4金币"
+        "1": "队长每提升3次等级，获得2金币",
+        "2": "队长每提升3次等级，获得3金币",
+        "3": "队长每提升3次等级，获得4金币"
       },
       "members": [
         {
@@ -21740,20 +21740,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_adjacent",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_adjacent",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_adjacent",
       "values": [
         2,
         3,
         4
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+2/3/4",
+      "description": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+2/3/4",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+2",
-        "2": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3",
-        "3": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+4"
+        "1": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+2",
+        "2": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3",
+        "3": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+4"
       },
       "members": [
         {
@@ -21984,20 +21984,20 @@
       "class": "chain",
       "classZh": "连锁",
       "category": "conditional",
-      "traitId": "cond_recruit_3_gold",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_gold",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "gold",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，获得1/2/3金币",
+      "description": "招募宝可梦时，获得1/2/3金币",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，获得1金币",
-        "2": "每招募3个宝可梦，获得2金币",
-        "3": "每招募3个宝可梦，获得3金币"
+        "1": "招募宝可梦时，获得1金币",
+        "2": "招募宝可梦时，获得2金币",
+        "3": "招募宝可梦时，获得3金币"
       },
       "members": [
         {
@@ -22161,20 +22161,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_star_up_free_refresh",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_free_refresh",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "free_refresh",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，获得3/4/6次商店免费刷新",
+      "description": "队长每提升3次等级，获得3/4/6次商店免费刷新",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得3次商店免费刷新",
-        "2": "队伍宝可梦升星时，获得4次商店免费刷新",
-        "3": "队伍宝可梦升星时，获得6次商店免费刷新"
+        "1": "队长每提升3次等级，获得3次商店免费刷新",
+        "2": "队长每提升3次等级，获得4次商店免费刷新",
+        "3": "队长每提升3次等级，获得6次商店免费刷新"
       },
       "members": [
         {
@@ -22247,20 +22247,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_max_type",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_max_type",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_max_type",
       "values": [
         9,
         13,
         18
       ],
-      "description": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9/13/18",
+      "description": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9/13/18",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9",
-        "2": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+13",
-        "3": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+18"
+        "1": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9",
+        "2": "队长每提升3次等级，层数最多的已激活属性羁绊层数+13",
+        "3": "队长每提升3次等级，层数最多的已激活属性羁绊层数+18"
       },
       "members": [
         {
@@ -22337,20 +22337,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_max_type",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_max_type",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_max_type",
       "values": [
         9,
         14,
         19
       ],
-      "description": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9/14/19",
+      "description": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9/14/19",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9",
-        "2": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+14",
-        "3": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+19"
+        "1": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9",
+        "2": "队长每提升3次等级，层数最多的已激活属性羁绊层数+14",
+        "3": "队长每提升3次等级，层数最多的已激活属性羁绊层数+19"
       },
       "members": [
         {
@@ -22375,20 +22375,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_stat_crit",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_stat_crit",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "stat_crit",
       "values": [
         1,
         1,
         2
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦暴击率永久+1/1/2%",
+      "description": "招募宝可梦时，编队前后宝可梦暴击率永久+1/1/2%",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦暴击率永久+1%",
-        "2": "每招募3个宝可梦，编队前后宝可梦暴击率永久+1%",
-        "3": "每招募3个宝可梦，编队前后宝可梦暴击率永久+2%"
+        "1": "招募宝可梦时，编队前后宝可梦暴击率永久+1%",
+        "2": "招募宝可梦时，编队前后宝可梦暴击率永久+1%",
+        "3": "招募宝可梦时，编队前后宝可梦暴击率永久+2%"
       },
       "members": [
         {
@@ -22455,20 +22455,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_max_type",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_max_type",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_max_type",
       "values": [
         9,
         13,
         18
       ],
-      "description": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9/13/18",
+      "description": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9/13/18",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9",
-        "2": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+13",
-        "3": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+18"
+        "1": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9",
+        "2": "队长每提升3次等级，层数最多的已激活属性羁绊层数+13",
+        "3": "队长每提升3次等级，层数最多的已激活属性羁绊层数+18"
       },
       "members": [
         {
@@ -22495,20 +22495,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_max_type",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_max_type",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_max_type",
       "values": [
         6,
         9,
         12
       ],
-      "description": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+6/9/12",
+      "description": "队长每提升3次等级，层数最多的已激活属性羁绊层数+6/9/12",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+6",
-        "2": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+9",
-        "3": "队伍宝可梦升星时，层数最多的已激活属性羁绊层数+12"
+        "1": "队长每提升3次等级，层数最多的已激活属性羁绊层数+6",
+        "2": "队长每提升3次等级，层数最多的已激活属性羁绊层数+9",
+        "3": "队长每提升3次等级，层数最多的已激活属性羁绊层数+12"
       },
       "members": [
         {
@@ -23120,20 +23120,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_self",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_self",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_self",
       "values": [
         6,
         9,
         12
       ],
-      "description": "队伍宝可梦升星时，自身已激活羁绊层数+6/9/12",
+      "description": "队长每提升3次等级，自身已激活羁绊层数+6/9/12",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，自身已激活羁绊层数+6",
-        "2": "队伍宝可梦升星时，自身已激活羁绊层数+9",
-        "3": "队伍宝可梦升星时，自身已激活羁绊层数+12"
+        "1": "队长每提升3次等级，自身已激活羁绊层数+6",
+        "2": "队长每提升3次等级，自身已激活羁绊层数+9",
+        "3": "队长每提升3次等级，自身已激活羁绊层数+12"
       },
       "members": [
         {
@@ -23182,20 +23182,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_self",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_self",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "每招募3个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，自身已激活羁绊层数+3",
-        "2": "每招募3个宝可梦，自身已激活羁绊层数+4",
-        "3": "每招募3个宝可梦，自身已激活羁绊层数+6"
+        "1": "招募宝可梦时，自身已激活羁绊层数+3",
+        "2": "招募宝可梦时，自身已激活羁绊层数+4",
+        "3": "招募宝可梦时，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -23404,20 +23404,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_adjacent",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_adjacent",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+2",
-        "3": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+3"
+        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
+        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -24699,20 +24699,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_max_type",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_max_type",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_max_type",
       "values": [
         3,
         4,
         6
       ],
-      "description": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3/4/6",
+      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+3",
-        "2": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+4",
-        "3": "每招募3个宝可梦，层数最多的已激活属性羁绊层数+6"
+        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
+        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+4",
+        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+6"
       },
       "members": [
         {
@@ -24819,20 +24819,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_star_up_gold",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_gold",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "gold",
       "values": [
         2,
         3,
         4
       ],
-      "description": "队伍宝可梦升星时，获得2/3/4金币",
+      "description": "队长每提升3次等级，获得2/3/4金币",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，获得2金币",
-        "2": "队伍宝可梦升星时，获得3金币",
-        "3": "队伍宝可梦升星时，获得4金币"
+        "1": "队长每提升3次等级，获得2金币",
+        "2": "队长每提升3次等级，获得3金币",
+        "3": "队长每提升3次等级，获得4金币"
       },
       "members": [
         {
@@ -24899,20 +24899,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_self",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_self",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_self",
       "values": [
         4,
         7,
         9
       ],
-      "description": "队伍宝可梦升星时，自身已激活羁绊层数+4/7/9",
+      "description": "队长每提升3次等级，自身已激活羁绊层数+4/7/9",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，自身已激活羁绊层数+4",
-        "2": "队伍宝可梦升星时，自身已激活羁绊层数+7",
-        "3": "队伍宝可梦升星时，自身已激活羁绊层数+9"
+        "1": "队长每提升3次等级，自身已激活羁绊层数+4",
+        "2": "队长每提升3次等级，自身已激活羁绊层数+7",
+        "3": "队长每提升3次等级，自身已激活羁绊层数+9"
       },
       "members": [
         {
@@ -25124,20 +25124,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_3_bond_adjacent",
-      "condition": "每招募3个宝可梦",
-      "conditionId": "recruit_3",
+      "traitId": "cond_recruit_bond_adjacent",
+      "condition": "招募宝可梦时",
+      "conditionId": "recruit",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+2",
-        "3": "每招募3个宝可梦，编队前后宝可梦已激活羁绊层数+3"
+        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
+        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
+        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -25164,20 +25164,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_adjacent",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_adjacent",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_adjacent",
       "values": [
         3,
         4,
         6
       ],
-      "description": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3/4/6",
+      "description": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+3",
-        "2": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+4",
-        "3": "队伍宝可梦升星时，编队前后宝可梦已激活羁绊层数+6"
+        "1": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+3",
+        "2": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+4",
+        "3": "队长每提升3次等级，编队前后宝可梦已激活羁绊层数+6"
       },
       "members": [
         {
@@ -25243,20 +25243,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_star_up_bond_self",
-      "condition": "队伍宝可梦升星时",
-      "conditionId": "star_up",
+      "traitId": "cond_captain_lvl_3_bond_self",
+      "condition": "队长每提升3次等级",
+      "conditionId": "captain_lvl_3",
       "effectId": "bond_self",
       "values": [
         6,
         9,
         12
       ],
-      "description": "队伍宝可梦升星时，自身已激活羁绊层数+6/9/12",
+      "description": "队长每提升3次等级，自身已激活羁绊层数+6/9/12",
       "descriptionsByStar": {
-        "1": "队伍宝可梦升星时，自身已激活羁绊层数+6",
-        "2": "队伍宝可梦升星时，自身已激活羁绊层数+9",
-        "3": "队伍宝可梦升星时，自身已激活羁绊层数+12"
+        "1": "队长每提升3次等级，自身已激活羁绊层数+6",
+        "2": "队长每提升3次等级，自身已激活羁绊层数+9",
+        "3": "队长每提升3次等级，自身已激活羁绊层数+12"
       },
       "members": [
         {

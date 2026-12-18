@@ -594,7 +594,10 @@ G.Player = class Player {
       this.xpNext = Player.xpFor(this.level);
       leveled++;
     }
-    if(leveled)G.ExpeditionGrowth?.sync();
+    if(leveled){
+      G.ExpeditionGrowth?.sync();
+      if(!this.isSquadMember&&G.Expedition?.run?.captain===this)G.SquadTraits?.captainLevelUp?.(leveled);
+    }
     return leveled;
   }
 

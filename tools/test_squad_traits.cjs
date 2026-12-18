@@ -12,7 +12,7 @@ test('v4 decoupled JSON covers 509 families / 966 species, removes v3/exp, split
   const {g}=setup(),source=JSON.parse(fs.readFileSync('data/trait_rework_index.json','utf8'));
   assert.equal(source.version,'4.0.0');assert.equal(source.plan,'Decoupled-v4');assert.equal(source.families.length,509);
   const terminals=new Set(['indep_bond_type_atk','indep_bond_type_def','indep_bond_class_stat','indep_legendary_all','indep_mythical_revive']);
-  const allowedConds=new Set(['day_end','xp_gain_3','kill_30','squad_kill_90','recruit_3','rest_end','star_up']);
+  const allowedConds=new Set(['day_end','xp_gain_3','kill_30','squad_kill_90','recruit','rest_end','captain_lvl_3']);
   const condCounts={},effCounts={};
   let n=0,tFam=0,tSpec=0,q5=0;
   for(const f of source.families){
@@ -67,7 +67,7 @@ test('dayEnd, restEnd and finishBattle obey per-day deduplication and exclude fa
   assert.equal(g.EconomyConfig.economicTraitsEnabled,true);
 });
 
-test('kill_30, squad_kill_90 (including captain kills) and recruit_3 track milestones and persist across checkpoints',()=>{
+test('kill_30, squad_kill_90 (including captain kills) and recruit track milestones and persist across checkpoints',()=>{
   const {T,p,r,cap,actor,g}=setup();
   actor('gold','kill_30');const gk=T.value(p);
   for(let i=0;i<20;i++)T.kill(p);
@@ -82,30 +82,37 @@ test('kill_30, squad_kill_90 (including captain kills) and recruit_3 track miles
   T.kill(cap);
   assert.equal(g.SquadBonds.layer('types','fire'),T.value(p));
 
-  actor('gold','recruit_3');const gr=T.value(p),g0=r.gold,needRec=3-T.recruitProgress;
-  for(let i=0;i<needRec-1;i++)assert.ok(g.Squad.recruit([1,7,10][i]));
-  assert.equal(r.gold,g0);
-  assert.ok(g.Squad.recruit(13));assert.equal(r.gold,g0+gr);
+  actor('gold','recruit');const gr=T.value(p),g0=r.gold;
+  assert.ok(g.Squad.recruit(1));assert.equal(r.gold,g0+gr);
+  assert.ok(g.Squad.recruit(7));assert.equal(r.gold,g0+gr*2);
 
-  const snap=T.snapshot([cap,p]);T.reset();assert.equal(T.squadKillsProgress,0);assert.equal(T.recruitProgress,0);
+  const snap=T.snapshot([cap,p]);T.reset();assert.equal(T.squadKillsProgress,0);assert.equal(T.captainLevelProgress,0);
   T.restore(snap,[cap,p]);
-  actor('gold','recruit_3');
+  actor('gold','recruit');
 });
 
-test('xp_gain_3 triggers every 3 trainer XP without exp reward; global star-up cannot replay one material',()=>{
+test('xp_gain_3 triggers every 3 trainer XP; captain_lvl_3 triggers every 3 captain levels and ignores star-up merges',()=>{
   const {g,T,p,r,cap,actor}=setup();
   r.phase='shop';assert.equal(g.Economy.buyXp(r),false);
   actor('gold','xp_gain_3');const n=T.value(p),g0=r.gold;
   g.Economy.addXp(r,2);assert.equal(r.gold,g0);assert.equal(T.xpProgress,2);
   g.Economy.addXp(r,2);assert.equal(r.gold,g0+n);assert.equal(T.xpProgress,1);
-  const snap=T.snapshot([cap,p]);T.reset();assert.equal(T.xpProgress,0);
-  T.restore(snap,[cap,p]);assert.equal(T.xpProgress,1);
-  actor('gold','star_up');const material={};p.rank=2;r.gold=0;T.merge({},material);assert.equal(r.gold,T.value(p));T.merge({},material);assert.equal(r.gold,T.value(p));
+
+  actor('gold','captain_lvl_3');r.gold=0;const gc=T.value(p);
+  // Star-up merges must no longer trigger captain_lvl_3
+  T.merge({}, {});assert.equal(r.gold,0);
+  // Leveling captain 2 times accumulates progress without firing yet
+  T.captainLevelUp(2);assert.equal(r.gold,0);assert.equal(T.captainLevelProgress,2);
+  const snap=T.snapshot([cap,p]);T.reset();assert.equal(T.xpProgress,0);assert.equal(T.captainLevelProgress,0);
+  T.restore(snap,[cap,p]);assert.equal(T.xpProgress,1);assert.equal(T.captainLevelProgress,2);
+  // 1 more captain level via gainXp triggers captain_lvl_3
+  cap.gainXp(cap.xpNext);
+  assert.equal(r.gold,gc);assert.equal(T.captainLevelProgress,0);
 });
 
 test('adjacent bond gains deduplicate a shared global bond and max-type selects only one activated leader',()=>{const {g,T,p,actor,cap}=setup();actor('bond_adjacent','day_end');cap.mon={...cap.mon,types:['fire']};g.Squad.refresh();T.trigger(p,'day_end');assert.equal(g.SquadBonds.layer('types','fire'),T.value(p));actor('bond_max_type','rest_end');g.SquadBonds.setLayer('types','electric',999);g.SquadBonds.setLayer('types','fire',10);T.trigger(p,'rest_end');assert.equal(g.SquadBonds.layer('types','fire'),10+T.value(p));assert.equal(g.SquadBonds.layer('types','electric'),999);});
 
-test('permanent neighbor stats and crit survive rearrangement and evolution without changing or repeatedly adding base stats',()=>{const {g,T,p,q,cap,actor}=setup();const raw=cap.baseAtk,old=cap.atk;actor('stat_atk_spa','day_end');T.trigger(p,'day_end');close(cap.atk,old+T.flat(cap,'atk'));assert.equal(cap.baseAtk,raw);const granted=cap.atk;for(let i=0;i<20;i++)g.Squad.refresh();close(cap.atk,granted);actor('stat_agi_sta','rest_end');const agility=cap.agility;T.trigger(p,'rest_end');close(cap.agility,agility+T.value(p));actor('stat_crit','star_up');T.trigger(p,'star_up');close(T.crit(cap),T.value(p)/100);assert.equal(T.flat(p,'atk'),0);const flat=q.traitPermanent.atk;g.Squad.promote(q,{});assert.equal(q.traitPermanent.atk,flat);});
+test('permanent neighbor stats and crit survive rearrangement and evolution without changing or repeatedly adding base stats',()=>{const {g,T,p,q,cap,actor}=setup();const raw=cap.baseAtk,old=cap.atk;actor('stat_atk_spa','day_end');T.trigger(p,'day_end');close(cap.atk,old+T.flat(cap,'atk'));assert.equal(cap.baseAtk,raw);const granted=cap.atk;for(let i=0;i<20;i++)g.Squad.refresh();close(cap.atk,granted);actor('stat_agi_sta','rest_end');const agility=cap.agility;T.trigger(p,'rest_end');close(cap.agility,agility+T.value(p));actor('stat_crit','captain_lvl_3');T.trigger(p,'captain_lvl_3');close(T.crit(cap),T.value(p)/100);assert.equal(T.flat(p,'atk'),0);const flat=q.traitPermanent.atk;g.Squad.promote(q,{});assert.equal(q.traitPermanent.atk,flat);});
 
 test('all three remaining resource effects credit balances cleanly without trainer exp',()=>{const {T,p,r,cap,actor,g}=setup();actor('mon_xp','day_end');const before=cap.level;T.trigger(p,'day_end');assert.ok(cap.xp>0||cap.level>before);actor('free_refresh','day_end');T.trigger(p,'day_end');assert.equal(r.traitFreeRefresh,T.value(p));actor('gold','day_end');T.trigger(p,'day_end');const balance=r.gold,trait=r.traitBattleRewards.gold;const report=g.Economy.settleDay(r,{eventType:'battle',victory:true,cleared:true,remainingHpRatio:1,lockedGoldAtBattleStart:0});assert.equal(r.gold-balance,report.totalGoldGained-trait);assert.equal(report.traitGold,trait);assert.equal(report.traitXp,0);});
 
@@ -123,4 +130,20 @@ test('checkpoint restore preserves v2 traits for legacy runs while new runs use 
   assert.equal(T.def({dex:1}).effect,'indep_bond_type_def');
   T.restore(snap,[cap,p,q]);
   assert.equal(T.schemaVersion,'4.0.0');
+});
+
+test('RunLuck never uses egg groups as a priority weighting or matching criterion',()=>{
+  const s=context('zh',false),g=s.G;
+  for(const file of ['js/data/egg-groups.js','js/systems/squad.js','js/systems/squad-bonds.js','js/systems/run-luck.js'])s.load(file);
+  g.Squad={active:true,actors:()=>[]};
+  g.SquadBonds={
+    KINDS:['projectile'],
+    refresh(){},
+    count:(cat,id)=>cat==='eggs'?99:cat==='types'&&id==='fire'?2:0
+  };
+  const weights=g.RunLuck.squadTagWeights({luck:300});
+  assert.ok(weights.length>0);
+  assert.ok(weights.every(e=>e.category!=='eggs'),'squadTagWeights must never include eggs');
+  assert.equal(g.RunLuck.filterItemsForTag([{id:'leftovers',tags:['1','eggs','fire']}],{category:'eggs',id:1}).length,0);
+  assert.equal(g.RunLuck.matchesMonTag({dex:1,types:['grass']},{category:'eggs',id:1}),false);
 });

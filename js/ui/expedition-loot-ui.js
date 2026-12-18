@@ -3,6 +3,7 @@ G.ExpeditionLootUI=(()=>{
   const L=(es,en,zh)=>G.I18n.lang==='zh'?zh:G.I18n.lang==='en'?en:es,T=s=>G.T(s);
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   const fmt=n=>Number((Number(n)||0).toFixed(1)).toLocaleString(G.I18n.lang==='zh'?'zh-CN':G.I18n.lang);
+  const fmtInt=n=>Math.round(Number(n)||0).toLocaleString(G.I18n.lang==='zh'?'zh-CN':G.I18n.lang);
   const icon=(id,size=24)=>{const e=node('span','loot-icon');e.innerHTML=G.Icons.html(id,size);e.setAttribute('aria-hidden','true');return e;};
   const button=(text,fn,cls='btn')=>{const e=node('button',cls,text);e.type='button';e.onclick=fn;return e;};
   const reducedMotion=()=>!!G.Settings?.get('calm')||!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -255,10 +256,10 @@ G.ExpeditionLootUI=(()=>{
     if(s.squadHp>after)foot.append(node('small','loot-recovery','+'+fmt(s.squadHp-after)+' '+L('recuperado','restored','恢复')));
     if(d.shieldAbsorbed)foot.append(node('small','squad-shield',L('Escudo absorbió ','Shield absorbed ','护盾抵消 ')+fmt(d.shieldAbsorbed)+' · ◈ '+fmt(d.shieldAfter)));else if(d.shieldBefore>0)foot.append(node('small','squad-shield',L('Escudo expiró tras el combate','Shield expired after battle','护心护盾已到期（持续 1 场）')));if(s.campHealed)foot.append(node('small','loot-recovery',L('Botiquín: capitán +','Camp Kit: captain +','急救背包：队长 +')+fmt(s.campHealed)+' HP'));e.append(foot);return e;
   }
-  function xpProgress(card,label,level,current,next,color){const text=node('small','loot-xp-caption',label+' Lv.'+level+' · '+fmt(current)+' / '+(next?fmt(next):'MAX'));const track=node('div','loot-xp-track'),fill=node('span');fill.style.width=(next?Math.min(1,current/next):1)*100+'%';fill.style.background=color;track.append(fill);card.append(text,track);}
+  function xpProgress(card,label,level,current,next,color,intOnly=false){const f=intOnly?fmtInt:fmt;const text=node('small','loot-xp-caption',label+' Lv.'+level+' · '+f(current)+' / '+(next?f(next):'MAX'));const track=node('div','loot-xp-track'),fill=node('span');fill.style.width=(next?Math.min(1,current/next):1)*100+'%';fill.style.background=color;track.append(fill);card.append(text,track);}
   function earnings(s){
     const report=s.settlement||{},box=section(L('Recompensas','Battle earnings','本场收益'),'loot-earnings'),grid=node('div','loot-earnings-grid');
-    const card=(key,title,image,value)=>{const e=node('article','loot-earning');e.dataset.earning=key;const head=node('div','loot-earning-title');head.append(icon(image,22),node('span','',title));e.append(head,node('b','loot-earning-value','+'+(key==='gold'?G.Economy.formatGold(value):fmt(value))));grid.append(e);return e;};
+    const card=(key,title,image,value)=>{const e=node('article','loot-earning');e.dataset.earning=key;const head=node('div','loot-earning-title');head.append(icon(image,22),node('span','',title));e.append(head,node('b','loot-earning-value','+'+(key==='gold'?G.Economy.formatGold(value):key==='pokemon'?fmtInt(value):fmt(value))));grid.append(e);return e;};
     const gold=card('gold',L('Oro','Gold','金币'),'coin',report.totalGoldGained||0),formula=node('p','loot-gold-formula');
     const investment=report.investmentReturn||0;
     const hasInterest=!!G.Economy.hasInterest?.(s)||(report.interest||0)>0;
@@ -270,9 +271,9 @@ G.ExpeditionLootUI=(()=>{
     }
     if((s.traitPendingWage||0)>0)gold.append(node('small','loot-interest-rule',L('Salario de rasgo en espera: ','Queued trait wage: ','待顺延发放特性工资：')+G.Economy.formatGold(s.traitPendingWage)+' G'));
     const raw=(s.loot.xp||0)+(s.loot.xpBig||0),xp=card('pokemon',L('EXP Pokémon','Pokémon XP','宝可梦经验'),'star',s.pokemonXpGained??raw);
-    xp.append(node('p','loot-resource-detail',L('Recogida ','Collected ','拾取 ')+fmt(Math.max(0,raw-(s.xpJarSpent||0)))+' · '+L('Retirada ','Jar withdrawal ','罐中提取 ')+fmt(s.xpJarSpent)+(s.traitBattleRewards?.mon_xp?' · '+L('Rasgos ','Traits ','特性 ')+fmt(s.traitBattleRewards.mon_xp):'')));
-    xp.append(node('small','loot-resource-detail',L('Guardada ','Jar deposit ','存罐 ')+fmt(s.xpJarStored)+' · '+L('Reserva ','Balance ','余量 ')+fmt(s.xpJar)));
-    xpProgress(xp,'',s.captain.level,s.captain.xp,s.captain.xpNext,'#75d6fb');
+    xp.append(node('p','loot-resource-detail',L('Recogida ','Collected ','拾取 ')+fmtInt(Math.max(0,raw-(s.xpJarSpent||0)))+' · '+L('Retirada ','Jar withdrawal ','罐中提取 ')+fmtInt(s.xpJarSpent)+(s.traitBattleRewards?.mon_xp?' · '+L('Rasgos ','Traits ','特性 ')+fmtInt(s.traitBattleRewards.mon_xp):'')));
+    xp.append(node('small','loot-resource-detail',L('Guardada ','Jar deposit ','存罐 ')+fmtInt(s.xpJarStored)+' · '+L('Reserva ','Balance ','余量 ')+fmtInt(s.xpJar)));
+    xpProgress(xp,'',s.captain.level,s.captain.xp,s.captain.xpNext,'#75d6fb',true);
     const trainer=card('trainer',L('EXP entrenador','Trainer XP','训练家经验'),'book',report.xpGained||0),row=G.Economy.levelRow(s.trainerLevel);
     const extra=Math.max(0,(report.xpGained||0)-(report.baseXp||0)-(report.clearXpBonus||0)-(report.traitXp||0));trainer.append(node('p','loot-resource-detail',L('Base ','Base ','基础 ')+fmt(report.baseXp)+(report.clearXpBonus?' + '+L('Limpieza ','Full clear ','全歼 ')+fmt(report.clearXpBonus):'')+(extra?' + '+L('Talento ','Talent ','潜能 ')+fmt(extra):'')+(report.traitXp?' + '+L('Rasgos ','Traits ','特性 ')+fmt(report.traitXp):'')));xpProgress(trainer,'',s.trainerLevel,s.trainerXp,row.xpToNext,'#f8d174');box.append(grid);return box;
   }
