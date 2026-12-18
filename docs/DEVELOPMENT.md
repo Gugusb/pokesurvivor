@@ -34,6 +34,17 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.152 — 2026-12-18
+
+- **候补仓库卡片防溢出优化**：
+  - [squad-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/squad-ui.js) 与 [expedition.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/expedition.css) 为备选仓库卡片（`bench === true`）新增单行 `.squad-warehouse-head`，将宝可梦名字与星级（`★`）合并至同一行并收紧立绘尺寸与卡片内间距（同步适配横屏移动端），解决顶部加入 DP 行后候补卡片内容溢出的问题（出战编队卡片样式保持不变）。
+- **移除所有玩法内容对段位的限制**：
+  - [league-rank.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/league-rank.js) 将 `G.LeagueRank.rules()` 中的 `types`、`traits`、`eggs`、`eggTags` 全部设为无条件开启（`true`）；[expedition-training.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/expedition-training.js) 移除 `permitted()` 中 `tier >= 4` 的段位门槛。从 R1 起所有属性羁绊、首领纹章、队员特性、蛋组标签／蛋组羁绊及技能修炼功能全部开放。
+- **验证**：
+  - 单元测试：[test_pool_and_shop.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_pool_and_shop.cjs)（新增 R1 全内容开放校验，8/8 通过）、`test_server.cjs`（18/18）、`test_p2p.cjs`（6/6）全部通过。
+  - 浏览器实测：使用 Playwright（Edge）验证备选仓库 3★ 长名字宝可梦卡片名字与星级同行且 `scrollHeight <= clientHeight` 零溢出，以及 R1 段位小队页显示全部羁绊页签与属性／蛋组／特性。
+  - 构建：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+
 ### v0.43.0-alpha.151 — 2026-12-18
 
 - **修复「进度已在本机保留……」提示反复刷屏问题**：

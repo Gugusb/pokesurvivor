@@ -2,7 +2,7 @@
 G.ExpeditionTraining=(()=>{
  const L=(es,en,zh)=>G.I18n.lang==='zh'?zh:G.I18n.lang==='en'?en:es,drafts=new WeakMap();
  const names=()=>({up:L('Mejorar capitán','Captain move training','队长技能强化'),learn:L('Aprender movimiento','Learn captain move','队长新技能学习'),replace:L('Cambiar movimiento','Replace companion move','队员技能更换'),specialize:L('Especializar','Skill specialization','技能专精'),link:L('Vincular','Skill link','技能联结'),breakthrough:L('Movimiento definitivo','Skill breakthrough','技能突破'),overclock:L('Sobrecargar','Skill overclock','技能超限')});
- const permitted=(kind,run=G.Expedition?.run)=>(Array.isArray(run?.trainingModes)?run.trainingModes.includes(kind):((G.LeagueRank?.rules(run).tier??4)>=4||['up','learn'].includes(kind)));
+ const permitted=(kind,run=G.Expedition?.run)=>(Array.isArray(run?.trainingModes)?run.trainingModes.includes(kind):true);
  const unlocked=(kind,run=G.Expedition?.run)=>permitted(kind,run)&&(Array.isArray(run?.trainingModes)?true:(kind==='overclock'?run?.cycle>=G.EconomyConfig.endless.unlockCycle:!['specialize','link','breakthrough'].includes(kind)||!!G.CardPacks.normalize(G.DB.save).taken['training:'+kind]));
  const sketch=run=>G.LeaderAbilities?.definition(run.captain.dex)?.root===235;
  const owned=run=>[run.captain,...G.Squad.roster];

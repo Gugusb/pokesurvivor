@@ -1357,6 +1357,27 @@ body.calm .shop-gold-pill.shop-gold-pop{animation:none!important}
 .squad-box .squad-warehouse .squad-card-dp{padding:1px 6px;gap:3px}
 .squad-box .squad-warehouse .squad-card-dp .dp-label{font-size:8.5px}
 .squad-box .squad-warehouse .squad-card-dp .dp-val{font-size:10.5px}
+.squad-box .squad-warehouse .squad-unit{overflow:hidden;padding:4px 3px}
+.squad-box .squad-warehouse .squad-unit .squad-pick{gap:2px;min-width:0;width:100%}
+.squad-box .squad-warehouse .squad-unit .squad-unit-art{width:44px;height:44px}
+.squad-box .squad-warehouse .squad-card-info{gap:2px}
+.squad-box .squad-warehouse .squad-warehouse-head{
+  display:flex;align-items:center;justify-content:center;gap:3px;
+  width:100%;max-width:100%;min-width:0;padding:0 2px;
+}
+.squad-box .squad-warehouse .squad-warehouse-head .squad-unit-name{
+  min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:10.5px!important;line-height:1.25;margin:0;
+}
+.squad-box .squad-warehouse .squad-warehouse-head .squad-unit-rank{
+  flex:none;white-space:nowrap;font-size:10.5px!important;line-height:1.2;letter-spacing:0;
+}
+@media(max-height:520px) and (min-width:520px){
+  .squad-box .squad-warehouse .squad-unit .squad-unit-art{width:28px!important;height:28px!important}
+  .squad-box .squad-warehouse .squad-warehouse-head{gap:2px;padding:0 1px}
+  .squad-box .squad-warehouse .squad-warehouse-head .squad-unit-name,
+  .squad-box .squad-warehouse .squad-warehouse-head .squad-unit-rank{font-size:8.5px!important}
+}
 
 @media(max-width:760px) and (orientation:portrait){
   .shop-redesign .shop-card-dp{grid-column:1/-1;padding:2px 8px;margin-bottom:-2px}

@@ -329,3 +329,20 @@ test('Expedition disables legacy time-driven bossGuard, respects restored diffic
   g.Difficulty.normalize(save);
   assert.equal(save.difficultyRecords[7][1].won, false);
 });
+
+test('LeagueRank removes all gameplay content restrictions from R1 onward', () => {
+  const ctx = setupEnv();
+  const { g } = ctx;
+  ctx.load('js/systems/league-rank.js');
+  ctx.load('js/systems/expedition-training.js');
+
+  const r1 = g.LeagueRank.rules(1);
+  for (const key of ['skill', 'types', 'traits', 'pokemon-training', 'training', 'fate', 'eggs', 'eggTags', 'talents', 'advancedFruits']) {
+    assert.equal(r1[key], true, `R1 should allow ${key}`);
+    assert.equal(g.LeagueRank.allows(key, 1), true, `allows(${key}, 1) should be true`);
+  }
+  const fakeRun = { leagueTier: 1 };
+  for (const kind of Object.keys(g.ExpeditionTraining.names())) {
+    assert.equal(g.ExpeditionTraining.permitted(kind, fakeRun), true, `R1 should permit training mode ${kind}`);
+  }
+});
