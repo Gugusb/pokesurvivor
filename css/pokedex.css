@@ -2355,6 +2355,45 @@
   flex: 0 0 28px;
 }
 
+.dex-bond-tiers {
+  display: grid;
+  gap: 8px;
+}
+
+.dex-bond-tier {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(16, 26, 46, .72);
+  border: 1px solid rgba(110, 146, 206, .26);
+}
+
+.dex-bond-tier-req {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: rgba(87, 214, 109, .18);
+  color: #b8ffd0;
+  border: 1px solid rgba(87, 214, 109, .45);
+}
+
+.dex-bond-tier-desc {
+  margin: 0;
+  flex: 1;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #edf4ff;
+}
+
+.dex-card .bond-scale-val {
+  color: #ffd866;
+  font-weight: 800;
+}
+
 .dex-bond-slider-bar {
   display: flex;
   align-items: center;

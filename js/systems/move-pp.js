@@ -10,7 +10,7 @@ G.MovePP = (() => {
     orbit:16, mine:2, turret:3
   });
   const baseMax=m=>BASE_MAX[m?.kind]??15;
-  const max=(p,m)=>{const flat=Math.max(0,p.maxPpBonus||0)+(G.UniqueItems?.maxPpFlat?.(p,m)||0),specMul=G.Specialization?.stats(m).maxPP||1,itemMul=G.UniqueItems?.maxPpMul?.(p,m)||1,raw=(baseMax(m)+flat)*specMul*itemMul;return Math.max(1,itemMul>1?Math.ceil(raw-1e-9):Math.floor(raw));};
+  const max=(p,m)=>{const flat=Math.max(0,p.maxPpBonus||0)+(G.UniqueItems?.maxPpFlat?.(p,m)||0)+(G.TypeBonds?.ppFlat?.(p)||0),specMul=G.Specialization?.stats(m).maxPP||1,itemMul=G.UniqueItems?.maxPpMul?.(p,m)||1,raw=(baseMax(m)+flat)*specMul*itemMul;return Math.max(1,itemMul>1?Math.ceil(raw-1e-9):Math.floor(raw));};
   const busy=(p,m)=>G.SquadAssault?.controls(p)&&!G.SquadAssault.canAttack(p)?false:G.MoveControl?G.MoveControl.releasing(p,m):(p.moves||[]).includes(m);
   const factor=(p,on)=>on?.7:1.5*(G.Abilities?.has(p,'innerfocus')?1.2:1);
   const squadRefilling=(p,s)=>!!(p?.isSquadMember&&s?.refilling);

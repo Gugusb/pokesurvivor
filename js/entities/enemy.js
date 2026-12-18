@@ -209,7 +209,7 @@
       const bond=!this.remote&&!settledKalos?G.TypeBonds?.beforeHit(attacker,this,attack):null;
       const terminal=!settledKalos?G.SquadTraits?.beforeHit(attacker,this,attack):null;
       const damageContext={contributions:[...(bond?.contributions||[]),...(terminal?.contributions||[])],execute:!!(bond?.execute||terminal?.execute),executionSource:terminal?.execute?terminal.executionSource:'fairy'};
-      if(G.TypeBonds)knock*=G.TypeBonds.knock(attacker,attack);
+      if(G.TypeBonds)knock*=G.TypeBonds.knock(attacker,attack,this);
       // Merge C3 (leader outgoing) + C4 (unpacked type bonds) + C5 (abilities/items) + C6 (talents) + C7 (expedition fruits) into one additive bucket; <1 penalties multiply independently.
       let outBonus=0,outPenalty=1;
       const mergeOut=f=>{if(!Number.isFinite(f))return;if(f<=0){outPenalty=0;return;}if(f>=1)outBonus+=(f-1);else outPenalty*=f;};
@@ -231,7 +231,7 @@
       amount*=Math.max(0,1+outBonus)*outPenalty;
       if (!this.remote && attack.damageClass&&!attack.leaderTrue) {
         const rawDefense=attack.damageClass==='special'?this.spdef:this.defense,defense=G.LeaderUnova?.enemyDefense(attacker,this,attack,rawDefense)??rawDefense;
-        amount /= (defense || 1)*(1-Math.min(0.8,(G.LeaderAbilities?.penetration(attacker,this,attack)||0)+(G.UniqueItems?.penetration?.(attacker,this,attack)||0)));
+        amount /= (defense || 1)*(1-Math.min(0.8,(G.LeaderAbilities?.penetration(attacker,this,attack)||0)+(G.UniqueItems?.penetration?.(attacker,this,attack)||0)+(G.TypeBonds?.penetration?.(attacker)||0)));
       }
       if (!this.remote && this.mega&&!attack.typeBondFraction&&!(G.LeaderUnova?.has(attacker)&&G.LeaderUnova.f().moldBreaker)) amount /= 1.3;
       if(bond?.execute||terminal?.execute)amount=Math.max(amount,this.hp+(this.shield||0)+1);
@@ -299,7 +299,7 @@
     applySlow(factor, dur = 1.2) {
       if (this.remote) { G.Coop.status(this, 's', factor, dur); return; }
       this.slow = Math.max(this.slow, factor);
-      this.slowT = Math.max(this.slowT, dur);
+      this.slowT = Math.max(this.slowT, G.TypeBonds?.controlDuration?.('slow', dur) ?? dur);
     }
     applyBurn(stacks = 1, owner = null, generated = false) {
       if (this.remote) { G.Coop.status(this, 'b', stacks); return; }
@@ -469,12 +469,12 @@
       if (this.slowT > 0) { this.slowT -= dt; if (this.slowT <= 0) this.slow = 0; }
       if (this.bloomMarkT > 0) { this.bloomMarkT -= dt; if (this.bloomMarkT <= 0) { this.bloomMarks = 0; this.bloomMarkT = 0; } }
       if (this.burn > 0) {
-        this.burnT -= dt; this.burnTick -= dt;
+        this.burnT -= dt; this.burnTick -= dt * (G.TypeBonds?.dotRate?.('burn') || 1);
         if (this.burnTick <= 0) { this.burnTick = 0.5; this.hurt(1.6 * this.burn * (1 + pl.level * 0.06), '#ff9a4d', 0, 0, 0, null, this.burnOwner,{typeBondSecondary:true,typeBondDot:true,burnDot:true,statusKind:'burn',...(G.LeaderUnova?.has(this.burnOwner)?{unovaBurnDot:true,type:'fire'}:{})}); }
         if (this.burnT <= 0) this.burn = 0;
       }
       if (this.poison > 0) {
-        this.poisonT -= dt; this.poisonTick -= dt;
+        this.poisonT -= dt; this.poisonTick -= dt * (G.TypeBonds?.dotRate?.('poison') || 1);
         if (this.poisonTick <= 0) {
           this.poisonTick = 0.6;
           const capSum = captainAttackSum(this.poisonOwner || pl);

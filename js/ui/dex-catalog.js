@@ -587,37 +587,10 @@ G.DexCatalog = (() => {
   /* =========================================================
      羁绊图鉴数据源
      ========================================================= */
-  const TYPE_VALUE_LABELS = {
-    mark: ['Marca', 'Mark', '印记增伤'],
-    dot: ['Daño continuo', 'Damage over time', '持续伤害系数'],
-    blast: ['Explosión', 'Burst', '爆发伤害系数'],
-    slow: ['Ralentización', 'Slow', '减速'],
-    heal: ['Curación', 'Healing', '恢复比例'],
-    chain: ['Rayo', 'Lightning', '闪电链系数'],
-    speed: ['Velocidad', 'Speed', '移速提升'],
-    freeze: ['Congelación', 'Freeze', '冻结时长'],
-    crit: ['Crítico', 'Critical damage', '暴伤提升'],
-    spikes: ['Esquirlas', 'Shards', '冰刺数'],
-    knock: ['Empuje', 'Knockback', '击退提升'],
-    interval: ['Intervalo', 'Interval', '护盾间隔'],
-    shields: ['Escudos', 'Shields', '护盾上限'],
-    quake: ['Terremoto', 'Quake', '地震系数'],
-    pulse: ['Ráfaga', 'Gust', '风压系数'],
-    aura: ['Viento continuo', 'Continuous wind', '持续风压系数'],
-    vulnerability: ['Marca', 'Mark', '每层易伤'],
-    cluster: ['Enjambre', 'Swarm', '每层继承比例'],
-    inherit: ['Herencia', 'Inheritance', '牺牲继承比例'],
-    impact: ['Impacto', 'Impact', '悬岩系数'],
-    drain: ['Drenaje', 'Drain', '当前生命流失'],
-    damage: ['Daño', 'Damage', '伤害提升'],
-    size: ['Tamaño', 'Size', '范围提升'],
-    meteor: ['Meteoros', 'Meteors', '龙星群系数'],
-    chance: ['Probabilidad', 'Chance', '触发几率'],
-    reflect: ['Reflejo', 'Reflection', '双防反伤系数'],
-    reduction: ['Reducción', 'Reduction', '每名成员减伤'],
-    threshold: ['Umbral', 'Threshold', '处决生命线'],
-    execute: ['Ejecución', 'Execution', '额外处决伤害']
-  };
+  function renderPartsHtml(parts) {
+    const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    return (parts || []).map(p => p.scaled ? `<span class="bond-scale-val" translate="no">${esc(p.text)}</span>` : esc(p.text)).join('');
+  }
 
   function classKindSubs(kind) {
     const groups = G.SquadBonds?.GROUPS || {};
@@ -652,11 +625,11 @@ G.DexCatalog = (() => {
         cat: 'type',
         name: tName + ' · ' + L('Vínculo de tipo', 'Type Bond', '属性羁绊'),
         shortName: tName,
-        badge: '2 / 5',
+        badge: '3 / 6',
         icon: 'type:' + def.id,
         color: col,
         color2: shadeHex(col, 0.58),
-        thresholds: [2, 5],
+        thresholds: def.thresholds || [3, 6],
         desc,
         def
       });
@@ -1004,7 +977,7 @@ G.DexCatalog = (() => {
     sideKv.className = 'dex-catalog-kv';
     const catNames = { combat: L('Combate', 'Combat', '战斗加成'), econ: L('Economía', 'Economy', '经济辅助'), hybrid: L('Híbrido', 'Hybrid', '战经混合') };
     sideKv.innerHTML = b.cat === 'type'
-      ? `<div><small>${L('Activación', 'Thresholds', '激活门槛')}</small><b>2 / 5 ${L('especies', 'species', '名伙伴')}</b></div>
+      ? `<div><small>${L('Activación', 'Thresholds', '激活门槛')}</small><b>3 / 6 ${L('especies', 'species', '名伙伴')}</b></div>
          <div><small>${L('Nodos de capas', 'Stack nodes', '层数插值节点')}</small><b>0 / 100 / 300</b></div>
          <div><small>${L('Especies compatibles', 'Matching Pokémon', '图鉴关联宝可梦')}</small><b>${matches.length}</b></div>`
       : b.cat === 'class'
@@ -1050,29 +1023,33 @@ G.DexCatalog = (() => {
         descCard.className = 'dex-card';
         descCard.innerHTML = `
           <div class="dex-card-title">
-            <span>${L('Efectos de vínculo (2 / 5 especies)', 'Bond Effects (2 / 5 species)', '属性羁绊效果（2 名 / 5 名激活）')}</span>
+            <span>${L('Efectos de vínculo (3 / 6 especies)', 'Bond Effects (3 / 6 species)', '属性羁绊效果（3 名 / 6 名激活）')}</span>
             <span class="dex-status-tag ok">${L('Cada especie cuenta 1 vez', 'Unique species only', '同名只计 1 次')}</span>
           </div>
-          <p class="dex-ability-desc" style="font-size:14px;color:#fff;">${b.desc}</p>
+          <div class="dex-bond-tiers"></div>
         `;
         body.appendChild(descCard);
 
         const simCard = document.createElement('div');
         simCard.className = 'dex-card dex-bond-slider-card';
         const presets = [0, 50, 100, 200, 300];
+        const metaMap = G.TypeBondDefs.META || {};
         const paintPreview = () => {
           const lv = Math.max(0, Math.min(500, st.layers | 0));
+          const lang = G.I18n?.lang || 'en';
+          const tierHtml = (b.def.tiers || []).map((t, idx) => {
+            const parts = G.TypeBondDefs.tierParts?.(b.rawId, idx, lv, lang);
+            const html = parts?.length ? renderPartsHtml(parts) : (t.desc[lang] || t.desc.en);
+            return `<div class="dex-bond-tier"><span class="dex-bond-tier-req">${t.threshold}${L('', '+', '人')}</span><p class="dex-bond-tier-desc">${html}</p></div>`;
+          }).join('');
+          descCard.querySelector('.dex-bond-tiers').innerHTML = tierHtml;
+
           const rows = Object.entries(b.def.values || {}).map(([key, nodes]) => {
-            let cur = G.TypeBondDefs.interpolate(nodes, lv);
-            if (['spikes', 'shields'].includes(key)) cur = Math.max(1, Math.floor(cur));
-            if (key === 'interval') cur = Math.max(0.25, cur);
-            if (key === 'threshold') cur = Math.min(0.95, cur);
-            if (['slow', 'chance'].includes(key)) cur = Math.min(1, cur);
-            const unit = ['freeze', 'interval'].includes(key) ? 's' : ['spikes', 'shields'].includes(key) ? '' : '%';
-            const factor = unit === '%' ? 100 : 1;
-            const fmt = n => Number((n * factor).toFixed(2)) + unit;
-            const lbl = TYPE_VALUE_LABELS[key] ? L(...TYPE_VALUE_LABELS[key]) : key;
-            return `<div class="dex-kv-row"><span>${lbl}</span><b translate="no">${fmt(cur)} <small style="color:#8fa2c7;font-weight:600;">(${fmt(nodes[0])} / ${fmt(nodes[1])} / ${fmt(nodes[2])})</small></b></div>`;
+            const cur = G.TypeBondDefs.evalKey(key, nodes, lv);
+            const fmt = v => G.TypeBondDefs.formatKey(key, v);
+            const meta = metaMap[key] || {};
+            const lbl = meta.label ? L(...meta.label) : key;
+            return `<div class="dex-kv-row"><span>${lbl}</span><b translate="no"><span class="bond-scale-val">${fmt(cur)}</span> <small style="color:#8fa2c7;font-weight:600;">(${fmt(nodes[0])} / ${fmt(nodes[1])} / ${fmt(nodes[2])})</small></b></div>`;
           }).join('');
           simCard.querySelector('.dex-kv-table').innerHTML = rows;
           simCard.querySelector('.dex-bond-lv-num').textContent = `${lv} ${L('capas', 'stacks', '层')}`;
@@ -1105,9 +1082,10 @@ G.DexCatalog = (() => {
         const presets = [0, 100, 200, 500, 800];
         const paintClassPreview = () => {
           const lv = Math.max(0, Math.min(1000, st.layers | 0));
-          const fullText = G.SquadBonds.describeAt(b.rawId, lv, b.thresholds[1]);
+          const tiers = G.SquadBonds.tiersFor?.(b.rawId, lv) || [];
           const sc = G.SquadBonds.scale(lv);
-          descCard.querySelector('.dex-bond-live-desc').textContent = fullText;
+          const tierHtml = tiers.map(t => `<div class="dex-bond-tier"><span class="dex-bond-tier-req">${t.threshold}${L('', '+', '人')}</span><p class="dex-bond-tier-desc">${t.parts?.length ? renderPartsHtml(t.parts) : t.text}</p></div>`).join('');
+          descCard.querySelector('.dex-bond-tiers').innerHTML = tierHtml;
           descCard.querySelector('.dex-bond-lv-num').textContent = `${lv} ${L('capas', 'stacks', '层')} · ×${sc.toFixed(2)}`;
           descCard.querySelectorAll('.dex-bond-preset').forEach(pb => pb.classList.toggle('on', +pb.dataset.lv === lv));
         };
@@ -1116,7 +1094,7 @@ G.DexCatalog = (() => {
             <span>${L(`Efectos de oficio (${b.thresholds.join(' / ')} especies)`, `Class Effects (${b.thresholds.join(' / ')} species)`, `职业羁绊全段效果（${b.thresholds.join(' / ')} 名激活）`)}</span>
             <span class="dex-status-tag dex-bond-lv-num" translate="no"></span>
           </div>
-          <p class="dex-ability-desc dex-bond-live-desc" style="font-size:13.5px;color:#fff;"></p>
+          <div class="dex-bond-tiers"></div>
           <div class="dex-bond-slider-bar" style="margin-top:12px;">
             <input type="range" min="0" max="1000" step="25" value="${Math.min(1000, st.layers)}" id="dex-bond-range" aria-label="${L('Capas de vínculo', 'Bond stacks', '预览层数')}">
             <div class="dex-bond-presets">

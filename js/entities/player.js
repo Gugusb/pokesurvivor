@@ -144,9 +144,10 @@ G.Player = class Player {
     if (!ignoreDebuff && this.attackDebuff > 0) penalty *= Math.max(0, 1 - this.attackDebuff);
     merge(G.SquadTraits?.factor(this, key) || 1);
     merge(G.LeaderAbilities?.factor(this, key) || 1);
+    const typeBond = G.TypeBonds?.statFactor?.(this, key) || 1;
     const mega = G.Mega?.statFactor?.(this, key) || 1;
-    const total = Math.max(0, base * Math.max(0, 1 + add) * penalty * mega);
-    return { base, add, penalty, mega, total };
+    const total = Math.max(0, base * Math.max(0, 1 + add) * penalty * typeBond * mega);
+    return { base, add, penalty, typeBond, mega, total };
   }
   get atk() { return this.attackParts('atk').total; }
   get spa() { return this.attackParts('spa').total; }
@@ -154,7 +155,6 @@ G.Player = class Player {
     const base = this.baseAgility;
     const mul = (this.statGrowth.agility || 0)
       + (G.Squad?.growth(this, 'agility') || 0)
-      + (G.TypeBonds?.agilityPct ? G.TypeBonds.agilityPct(this) : ((G.TypeBonds?.agility(this) || 1) - 1))
       + ((G.SquadTraits?.factor(this, 'agility') || 1) - 1)
       + ((G.LeaderAbilities?.factor(this, 'agility') || 1) - 1)
       + (m ? ((G.LeaderAbilities?.agility(this, m) || 1) - 1) : 0)
@@ -167,8 +167,9 @@ G.Player = class Player {
       + (G.TypeBonds?.baseBonus(this, 'agility') || 0)
       + (G.TypeBonds?.agilityFlat?.(this) || 0)
       + (G.TrainerTalents?.agilityExtra?.(this) || 0);
-    const total = Math.max(0, (base * Math.max(0.1, 1 + mul) + extra) * (G.Mega?.statFactor?.(this, 'agility') || 1));
-    return { base, mul, extra, total };
+    const typeBond = G.TypeBonds?.statFactor?.(this, 'agility') || 1;
+    const total = Math.max(0, (base * Math.max(0.1, 1 + mul) + extra) * typeBond * (G.Mega?.statFactor?.(this, 'agility') || 1));
+    return { base, mul, extra, typeBond, total };
   }
   get agility() { return this.agilityParts(null).total; }
   staminaParts() {
@@ -187,9 +188,10 @@ G.Player = class Player {
     };
     merge(G.SquadTraits?.factor(this, 'stamina') || 1);
     merge(G.LeaderAbilities?.factor(this, 'stamina') || 1);
+    const typeBond = G.TypeBonds?.statFactor?.(this, 'stamina') || 1;
     const mega = G.Mega?.statFactor?.(this, 'stamina') || 1;
-    const total = Math.max(0, base * Math.max(0, 1 + add) * penalty * mega);
-    return { base, add, penalty, mega, total };
+    const total = Math.max(0, base * Math.max(0, 1 + add) * penalty * typeBond * mega);
+    return { base, add, penalty, typeBond, mega, total };
   }
   get stamina() { return this.staminaParts().total; }
   get agilityCooldown() { return G.MonProgression ? G.MonProgression.cooldownFactor(this.agility) : 1; }
@@ -217,11 +219,12 @@ G.Player = class Player {
     };
     merge(G.SquadTraits?.factor(this, 'hp') || 1);
     merge(G.LeaderAbilities?.factor(this, 'hp') || 1);
+    const typeBond = G.TypeBonds?.statFactor?.(this, 'hp') || 1;
     const quality = this.isSquadMember ? (G.ExpeditionQuality?.factors(this).hp || 1) : 1;
     const mega = G.Mega?.statFactor?.(this, 'hp') || 1;
     const flat = (this.flatHpBonus || 0) + (this.hoennPaidHp || 0);
-    const total = Math.max(1, (base * Math.max(0.1, 1 + add) * penalty + flat) * quality * mega);
-    return { base, add, penalty, flat, quality, mega, total };
+    const total = Math.max(1, (base * Math.max(0.1, 1 + add) * penalty * typeBond + flat) * quality * mega);
+    return { base, add, penalty, typeBond, flat, quality, mega, total };
   }
   syncMaxHp(preserveRatio = true) {
     if (this._syncedMaxHp != null && Math.abs(this.maxHp - this._syncedMaxHp) > 1e-4) return this.maxHp;
@@ -273,9 +276,10 @@ G.Player = class Player {
     merge(G.TrainerTalents?.defFactor(this) || 1);
     merge(G.SquadTraits?.factor(this, key) || 1);
     merge(G.LeaderAbilities?.factor(this, key) || 1);
+    const typeBond = G.TypeBonds?.statFactor?.(this, key) || 1;
     const mega = G.Mega?.statFactor?.(this, key) || 1;
-    const total = Math.max(0.1, base * Math.max(0, 1 + add) * penalty * mega);
-    return { base, add, penalty, mega, total };
+    const total = Math.max(0.1, base * Math.max(0, 1 + add) * penalty * typeBond * mega);
+    return { base, add, penalty, typeBond, mega, total };
   }
   defenseFor(source) {
     const kind = source?.kind;
@@ -323,7 +327,7 @@ G.Player = class Player {
   get spd() { return this.speedParts().total; }
   get reduction() { return Math.max(0, this.dmgReduce + 0.04 * (G.Items?.count(this, 'assaultvest') || 0)); }
   get flatRegen() { return this.regenFlat + this.baseHp*this.regenBase + this.maxHp*.003*(G.Items?.count(this,'leftovers')||0)+this.baseHp*(G.Squad?.growth(this,'regen')||0)+(G.TypeBonds?.regen(this)||0)+(G.UniqueItems?.flatRegenBonus?.(this)||0); }
-  get missingHpRegen() { return this.buffFraction('regen'); }
+  get missingHpRegen() { return this.buffFraction('regen') + (G.TypeBonds?.missingHpRegen?.(this) || 0); }
   get regen() { return this.flatRegen + Math.max(0,this.maxHp-this.hp)*this.missingHpRegen; }
   regenerate(dt) {
     if (this.dead || !(dt > 0) || this.hp >= this.maxHp) return;
@@ -511,6 +515,7 @@ G.Player = class Player {
     finalDamage = G.LeaderAbilities?.incoming(this, finalDamage, type, leaderSplit ? Object.assign({}, source, { _leaderDrApplied: true }) : source) ?? finalDamage;
     finalDamage = G.SquadTraits?.absorb(this, finalDamage) ?? finalDamage;
     finalDamage = G.UniqueItems?.absorb?.(this, finalDamage) ?? finalDamage;
+    finalDamage = G.TypeBonds?.absorb?.(this, finalDamage) ?? finalDamage;
     if (!(finalDamage > 0)) { this.invuln = .45; return false; }
     if (G.FailureProtection?.avoidLethal(this,finalDamage)) return false;
     const hpLost=Math.min(this.hp,finalDamage);
@@ -539,6 +544,7 @@ G.Player = class Player {
     }
 
     if(this.hp<=0)G.TrainerTalents?.rescueCaptain(this);
+    if(this.hp<=0)G.TypeBonds?.rescue?.(this);
     if (this.hp <= 0) {
       this.hp = 0; this.dead = true;
       this.anim.play('Faint', { hold: true });

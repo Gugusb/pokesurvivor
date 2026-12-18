@@ -36,6 +36,11 @@ G.Projectiles = (() => {
       color: '#fff', homing: 0, slow: 0, burn: 0, poison: 0, knock: 0,
       orb: false, rehit: 0.34, hitLog: null, phits: null
     }, o);
+    if (p.friendly && !p.orb && p.specMove?.typeProjSizeFactor > 1) {
+      const fk = p.specMove.typeProjSizeFactor;
+      p.visualScale = (p.visualScale || (p.r >= 8 ? 1.5 : 1)) * fk;
+      p.r *= fk;
+    }
     if (p.friendly && !p.orb && p.owner) {
       const k = G.Abilities.projectileSpeed(p.owner);
       p.vx *= k; p.vy *= k;

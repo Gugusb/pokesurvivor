@@ -371,19 +371,25 @@ G.SquadUI=(()=>{
 
     const skillColors={projectile:'#5ab8ff',melee:'#ff7a64',beam:'#c285ff',chain:'#ffd456',area:'#ff9b4a',bloom:'#ff78c4',orbit:'#65e8c2',summon:'#8bd65c',buff:'#7ce0ff'};
     const eggColors=['#76c893','#6db4ff','#e9a857','#e3768c','#b08eff','#68d8d6','#ffd166','#ef7a68','#8ecae6','#a7c957','#c77dff','#f4a261','#80b918','#98b4d4','#9e95b5'];
+    const fillParts=(el,parts)=>{for(const part of parts||[]){if(part.scaled){el.append(node('span','bond-scale-val',part.text));}else{el.append(document.createTextNode(part.text));}}return el;};
     const rows=node('div','squad-bond-rows');for(const [id,name]of [...labels].sort((a,b)=>(G.SquadBonds?.count(bondMode,b[0])||0)-(G.SquadBonds?.count(bondMode,a[0])||0))){
       const count=G.SquadBonds?.count(bondMode,id)||0,isType=bondMode==='types'&&G.TypeBondDefs?.BY[id],designed=isType||bondMode==='skill'&&G.SquadBonds?.KINDS.includes(id),s=isType?G.TypeBonds.state(id):designed?G.SquadBonds.state(id):null,row=node('div','squad-bond-row'+(s?.tier?' active':''));row.dataset.bond=id;
       const accent=bondMode==='types'?(G.U.TYPE_COLOR[id]||'#65b4ff'):bondMode==='skill'?(skillColors[id]||'#65b4ff'):(eggColors[(Number(id)-1)%eggColors.length]||'#7aa8c8');
       row.style.setProperty('--bond-accent',accent);
-      row.append(node('b','',name),node('span','',count+(designed?' / '+(isType?(count<2?2:5):(G.SquadBonds?.thresholds?(([t1,t2])=>count<t1?t1:t2)(G.SquadBonds.thresholds(id)):(count<3?3:id==='buff'?5:G.EconomyConfig.classBonds.thresholds[1]))):'')),node('small','squad-bond-stack',Number((G.SquadBonds?.layer(bondMode,id)??0).toFixed(1))+L(' c',' stacks','层')));
+      row.append(node('b','',name),node('span','',count+(designed?' / '+(isType?(count<3?3:6):(G.SquadBonds?.thresholds?(([t1,t2])=>count<t1?t1:t2)(G.SquadBonds.thresholds(id)):(count<3?3:id==='buff'?5:G.EconomyConfig.classBonds.thresholds[1]))):'')),node('small','squad-bond-stack',Number((G.SquadBonds?.layer(bondMode,id)??0).toFixed(1))+L(' c',' stacks','层')));
       if(isType&&isType.tiers){
         const tierList=node('div','squad-bond-tiers');
-        for(const t of isType.tiers){
+        const lang=G.I18n.lang;
+        isType.tiers.forEach((t,idx)=>{
           const met=count>=t.threshold;
           const item=node('div','squad-bond-tier '+(met?'met':'unmet'));
-          item.append(node('span','tier-req',t.threshold+L('','+','人')),node('p','tier-desc',t.desc[G.I18n.lang]||t.desc.en));
+          const descP=node('p','tier-desc');
+          const parts=G.TypeBondDefs.tierParts?.(id,idx,s.level,lang);
+          if(parts?.length)fillParts(descP,parts);
+          else descP.textContent=t.desc[lang]||t.desc.en;
+          item.append(node('span','tier-req',t.threshold+L('','+','人')),descP);
           tierList.append(item);
-        }
+        });
         row.append(tierList);
       }else if(bondMode==='skill'&&G.SquadBonds?.tiersFor){
         const tiers=G.SquadBonds.tiersFor(id);
@@ -391,16 +397,44 @@ G.SquadUI=(()=>{
           const tierList=node('div','squad-bond-tiers');
           for(const t of tiers){
             const item=node('div','squad-bond-tier '+(t.active?'met':'unmet'));
-            item.append(node('span','tier-req',t.threshold+L('','+','人')),node('p','tier-desc',t.text));
+            const descP=node('p','tier-desc');
+            if(t.parts?.length)fillParts(descP,t.parts);
+            else descP.textContent=t.text;
+            item.append(node('span','tier-req',t.threshold+L('','+','人')),descP);
             tierList.append(item);
           }
           row.append(tierList);
         }else row.append(node('p','squad-bond-effect',G.SquadBonds.description(id)));
       }else if(designed||bondMode==='skill')row.append(node('p','squad-bond-effect',isType?(isType.description[G.I18n.lang]||isType.description.en):G.SquadBonds.description(id)));
-      if(isType){const detail=node('div','squad-bond-current');detail.append(node('b','',L('Valores actuales','Current values','当前结算')));
-        const labels={mark:['Marca','Mark','印记增伤'],dot:['Daño continuo','Damage over time','持续伤害系数'],blast:['Explosión','Burst','爆发伤害系数'],slow:['Ralentización','Slow','减速'],heal:['Curación','Healing','恢复比例'],chain:['Rayo','Lightning','闪电链系数'],speed:['Velocidad','Speed','移速提升'],freeze:['Congelación','Freeze','冻结时长'],crit:['Crítico','Critical damage','暴伤提升'],spikes:['Esquirlas','Shards','冰刺数'],knock:['Empuje','Knockback','击退提升'],interval:['Intervalo','Interval','护盾间隔'],shields:['Escudos','Shields','护盾上限'],quake:['Terremoto','Quake','地震系数'],pulse:['Ráfaga','Gust','风压系数'],aura:['Viento continuo','Continuous wind','持续风压系数'],vulnerability:['Marca','Mark','每层易伤'],cluster:['Enjambre','Swarm','每层继承比例'],inherit:['Herencia','Inheritance','牺牲继承比例'],impact:['Impacto','Impact','悬岩系数'],drain:['Drenaje','Drain','当前生命流失'],damage:['Daño','Damage','伤害提升'],size:['Tamaño','Size','范围提升'],meteor:['Meteoros','Meteors','龙星群系数'],chance:['Probabilidad','Chance','触发几率'],reflect:['Reflejo','Reflection','双防反伤系数'],reduction:['Reducción','Reduction','每名成员减伤'],threshold:['Umbral','Threshold','处决生命线'],execute:['Ejecución','Execution','额外处决伤害']};
-        const second={fire:['blast'],grass:['heal'],electric:['speed'],ice:['crit','spikes'],fighting:['heal'],poison:['blast'],ground:['quake'],flying:['aura'],bug:['inherit'],ghost:['blast'],dragon:['meteor'],steel:['reduction','damage'],fairy:['threshold','execute']};
-        for(const key of Object.keys(isType.values)){if(!s.tier||s.tier<5&&second[id]?.includes(key))continue;let current=G.TypeBonds.value(id,key);if(['spikes','shields'].includes(key))current=Math.max(1,Math.floor(current));if(key==='interval')current=Math.max(.25,current);if(key==='threshold')current=Math.min(.95,current);if(['slow','chance'].includes(key))current=Math.min(1,current);const unit=['freeze','interval'].includes(key)?'s':['spikes','shields'].includes(key)?'':'%',factor=unit==='%'?100:1,fmt=n=>Number((n*factor).toFixed(2))+unit;detail.append(node('p','',L(...labels[key])+' · '+fmt(current)));}row.append(detail);
+      if(isType){
+        const detail=node('div','squad-bond-current');
+        detail.append(node('b','',L('Valores actuales','Current values','当前结算')));
+        const metaMap=G.TypeBondDefs.META||{};
+        for(const key of Object.keys(isType.values)){
+          const meta=metaMap[key]||{};
+          if(!s.tier||(meta.tier===6&&s.tier<6))continue;
+          const current=G.TypeBonds.value(id,key);
+          const lbl=meta.label?L(...meta.label):key;
+          const p=node('p','');
+          p.append(document.createTextNode(lbl+' · '),node('span','bond-scale-val',G.TypeBondDefs.formatKey(key,current)));
+          detail.append(p);
+        }
+        if(s.tier>=3&&['fire','grass','electric','poison','dark'].includes(id)){
+          const avgA=G.TypeBonds.avgAttack?.(id)||0,sw=G.TypeBonds.starWeightMult?.(id)||1;
+          detail.append(node('p','',L('Ataque medio (×peso)','Avg Attack (×star)','平均攻击力（含星级权重）')+' · '+Math.round(avgA)+' (×'+sw.toFixed(2)+')'));
+        }
+        if(s.tier>=3&&id==='steel'){
+          const avgD=G.TypeBonds.avgDefense?.('steel')||0,sw=G.TypeBonds.starWeightMult?.('steel')||1;
+          detail.append(node('p','',L('Defensa media (×peso)','Avg Defense (×star)','平均防御力（含星级权重）')+' · '+Math.round(avgD)+' (×'+sw.toFixed(2)+')'));
+        }
+        if(s.tier>=3&&id==='dragon'){
+          const roar=G.TypeBonds.dragonRoar||0;
+          detail.append(node('p','',L('Rugido Dragón','Dragon Roar','龙鸣层数')+' · '+roar+' ('+L('Pen. ','Pen. ','穿透 ')+Math.floor(roar/50)+'%)'));
+        }
+        if(s.tier>=3&&id==='ground'){
+          detail.append(node('p','',L('Escombros actuales','Current Debris','当前碎石层数')+' · '+(G.TypeBonds.groundChips||0)));
+        }
+        row.append(detail);
       }const extra=[...row.children].slice(3);if(extra.length){const inspect=button('i',()=>showBondDetail(name,extra),'squad-bond-info');inspect.setAttribute('aria-label',L('Detalles de ','Details: ','查看羁绊：')+name);row.append(inspect);}rows.append(row);
     }box.append(rows,node('p','note',L('Cada especie cuenta una vez por etiqueta.','Each species counts once per tag.','同名伙伴对同一羁绊只计一次生效数。')));
     rows.scrollTop=previous;

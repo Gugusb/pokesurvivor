@@ -435,6 +435,7 @@ G.World = (() => {
       return;
     }
     if (p.type === 'rock') {
+      G.TypeBonds?.onRockDestroyed?.();
       G.FX.burst(p.x, p.y - 10, B.rock[1], 14, 140);
       G.FX.ring(p.x, p.y - 8, 4, 26, B.rock[2], 0.3, 3);
       const r = Math.random();

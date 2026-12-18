@@ -34,6 +34,23 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.153 — 2026-12-18
+
+- **属性羁绊全面重置（Sheet2，3 / 6 门槛）**：
+  - [type-bonds.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/data/type-bonds.js) 与 [type-bonds.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/type-bonds.js) 完整按 `docs/羁绊设计文档.xlsx` Sheet2 重写全部 18 种属性羁绊（移除旧版 2 / 5 机制，不做旧版兼容）：门槛改为 `3 / 6`，插值节点 `0 / 100 / 300`，支持 `level > 100` 时 6 人羁绊对全队生效的扩展判定（同时严格限定仅对应属性宝可梦计为平均攻防参与者）。
+  - 实现星级权重修正与平均攻防计算：`starWeightMult(type)` 对对应属性参与者按 `1★=1 / 2★=3 / 3★=9` 求和，`W=1` 时为 `1×`、`W=54` 时线性增至 `5×`，`W>54` 后对数衰减增长（`5 + 4 * Math.log1p((W - 54) / 53)`）；`avgAttack(type)` 与 `avgDefense(type)` 分别用于火/草/电/毒/恶衍生伤害及钢系全队护盾结算。
+  - 状态图标与触发特效统一采用 `G.Icons.draw(ctx, 'type:' + type, ...)` 渲染对应属性图标。
+- **独立「属性羁绊乘区」与战斗／世界系统接入**：
+  - [player.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/entities/player.js) 在 `attackParts`、`maxHpParts`、`defenseParts`、`agilityParts`、`staminaParts` 中引入独立 `typeBond` 加算乘区（`G.TypeBonds.statFactor(this, key)`）；接入水 6 损血回复（`missingHpRegen`）、钢 3 全队护盾吸收（`hurt` 阶段 4）与妖精 6 致命复活（`hurt` 濒死判定）。
+  - [enemy.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/entities/enemy.js) 接入飞行 3 失重击退倍率（`knock` 传入目标）、龙 3 跨战龙鸣双防穿透（`penetration`）、冰 6 >100 减速延长（`controlDuration`）与毒 6 持续伤害频率提升（`dotRate`）。
+  - [projectile.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/entities/projectile.js) 接入飞行 6 投射物体积放大（碰撞半径与视觉缩放）；[move-pp.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/move-pp.js) 接入钢 6 最大 PP 上限加成；[world.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/world/world.js) 在摧毁岩石时触发岩 6 攻击增益；[squad-bonds.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/systems/squad-bonds.js) 接入冰 6 控制时长延长，并为 `tiersFor` 输出叠层数值分词数组 `parts`。
+- **小队羁绊栏、羁绊图鉴与全羁绊叠层数值高亮**：
+  - [squad-ui.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/squad-ui.js)、[dex-catalog.js](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/js/ui/dex-catalog.js)、[expedition.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/expedition.css) 与 [pokedex.css](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/css/pokedex.css) 同步更新属性羁绊 `3 / 6` 门槛、精简清晰的卡片词条展示及当前结算详情，并使用 `.bond-scale-val` 对全部属性羁绊与职业羁绊中随叠层变化的数值做高亮强调。
+- **验证**：
+  - 单元测试：新增 [test_type_bonds_v2.cjs](file:///d:/GuguFiles/AIWorkspace/PokeSurvivor-Next/tools/test_type_bonds_v2.cjs) 覆盖星级权重、独立乘区、18 属性核心机制及叠层数值分词；并运行 `test_pool_and_shop.cjs`、`test_server.cjs`、`test_p2p.cjs`、`test_capture_gacha_research.cjs`。
+  - 浏览器实测：使用 Playwright（Edge）验证局内小队羁绊栏（3 / 6 门槛与叠层数值高亮）及局外羁绊图鉴滑块联动与渲染无报错。
+  - 构建：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部成功。
+
 ### v0.43.0-alpha.152 — 2026-12-18
 
 - **候补仓库卡片防溢出优化**：
