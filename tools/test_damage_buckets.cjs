@@ -572,3 +572,31 @@ test('Trail projectile impact does not trigger an immediate 0-frame puddle tick 
   const dmgAfterFirstTick = 10000 - foe.hp;
   assert.ok(dmgAfterFirstTick > dmgAfterImpact, 'First puddle tick fires after 0.5s interval');
 });
+
+test('direct bond bursts roll per target and use only type items, fruit, matchup and mean defenses',()=>{
+  const {s,G,cap}=setupDamage();
+  s.load('js/systems/expedition-growth.js');
+  s.load('js/systems/boss-combat.js');
+  G.Expedition={active:true,run:{captain:cap,stars:4,emblems:{fire:2,psychic:6},fruitBonuses:{types:{fire:20},skills:{typebond:900},crit:100,critDamage:100}}};
+  G.SquadBonds.refresh();
+  G.SquadBonds.setLayer('types','psychic',150);
+  cap.specialItems={charcoal:2,mysticwater:8};
+  cap.damageBonus=9;cap.critChance=1;
+  G.Types.mult=()=>2;G.Weather.mult=()=>10;
+  G.LeaderAbilities={active:()=>false,factor:()=>1,outgoing:()=>10,penetration:()=>.8,hit:noop};
+  const foes=[s.enemy(),s.enemy()];
+  for(const e of foes){
+    e.hp=e.maxHp=1e7;e.defense=2;e.spdef=4;e.shield=0;e.mega=false;
+    e.typeBondState={seed:2,psychic:50,frozen:1};
+  }
+  const base=G.TypeBonds.avgAttack('fire')*3.5;
+  close(G.Items.typeBonus(cap,{type:'fire'}),.1);
+  const expected=base*2*1.3/3;
+  s.random([0,.049,.05]);
+  G.TypeBonds.afterHit(cap,foes[0],{type:'fire'},10,{});
+  assert.equal(foes[0].maxHp-foes[0].hp,Math.round(expected*1.5));
+  assert.equal(foes[1].maxHp-foes[1].hp,Math.round(expected));
+  const e=foes[0];e.boss=true;e.innateShield={state:'stunned'};
+  assert.equal(G.BossCombat.damage(e,100,e.lastTypeBondAttack,cap),100);
+  assert.equal(G.BossCombat.damage(e,100,{talentPulse:true},cap),120);
+});

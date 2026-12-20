@@ -76,7 +76,7 @@ G.BossCombat = (() => {
           G.FX?.ring?.(e.x, e.y, e.r, e.r * 3.5, '#7de3ff', .5, 4);
           G.Audio?.sfx?.('boss');
         }
-      } else if (is.state === 'stunned') {
+      } else if (is.state === 'stunned' && !attack?.typeBondDirect) {
         amount *= 1.2;
       }
     }

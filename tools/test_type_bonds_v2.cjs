@@ -302,6 +302,7 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   G.TypeBonds.tick(.5);radii.length=0;G.TypeBonds.drawAir(graphics);assert.equal(radii.length,0);
   assert.equal(eFire.typeBondState.seed, 0);
   assert.equal(eFire.hurtCalls.length, 1);
+  assert.equal(eFire.hurtCalls[0].attack.typeBondDirect, true);
   assert.ok(Math.abs(G.TypeBonds.critBonus(team[0], eFire) - 0.4) < 1e-6);
 
   // 3. Water: Wet slow + Water 6 missingHpRegen
@@ -320,6 +321,7 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   assert.equal(eGra.typeBondState.parasite, null);
   assert.ok(eGra.typeBondState.root > 0);
   assert.equal(eGra.hurtCalls.length, 1);
+  assert.equal(eGra.hurtCalls[0].attack.typeBondDirect, true);
   assert.ok(Math.abs(team[0].defenseParts('defense').typeBond - 1.4) < 1e-6);
 
   // 5. Electric: Shock 5-jump lightning chain + Electric 6 Agility
@@ -330,6 +332,7 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   const ctxEl = G.TypeBonds.beforeHit(team[0], eEl1, { type: 'normal' });
   G.TypeBonds.afterHit(team[0], eEl1, { type: 'normal' }, 10, ctxEl);
   assert.equal(eEl2.hurtCalls.length, 1);
+  assert.equal(eEl2.hurtCalls[0].attack.typeBondDirect, true);
   assert.ok(Math.abs(team[0].agilityParts().typeBond - 1.2) < 1e-6);
 
   // 6. Ice: 3-stack freeze, forceCrit, critBonus + Ice 6 controlDuration (>100 expands to stun/slow)
@@ -367,6 +370,8 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   G.TypeBonds.afterHit(team[0], ePoi, { type: 'poison' }, 10, {});
   Math.random = origRand;
   assert.equal(ePoi.typeBondState.poison.n, 20);
+  G.TypeBonds.enemyTick(ePoi,0.5);
+  assert.ok(ePoi.hurtCalls[0].attack.typeBondDot && !ePoi.hurtCalls[0].attack.typeBondDirect);
   assert.ok(Math.abs(G.TypeBonds.dotRate('poison') - 1.5) < 1e-6);
   assert.equal(G.TypeBonds.dotRate('burn'), 1);
   G.SquadBonds.setLayer('types', 'poison', 150);
@@ -429,6 +434,7 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   G.TypeBonds.enemyTick(eGho, 1.0);
   // Boss drain = 1000 * 0.02 * 0.25 = 5
   assert.equal(eGho.hurtCalls[0].dealt, 5);
+  assert.ok(!eGho.hurtCalls[0].attack.typeBondDirect);
   assert.equal(G.TypeBonds.move(team[0], { id: 'shadowball', kind: 'projectile' }).phaseWalls, true);
 
   // 15. Dragon: KO Dragon Roar persists across beginStage() + 1% pen per 50 stacks
@@ -450,6 +456,7 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   assert.equal(eDk1.typeBondState.dark, 0);
   assert.ok(eDk2.x < 100, 'nearby enemy should be pulled in');
   assert.equal(eDk2.hurtCalls.length, 1);
+  assert.equal(eDk2.hurtCalls[0].attack.typeBondDirect, true);
   assert.ok(Math.abs(team[0].attackParts('atk').typeBond - 1.6) < 1e-6);
 
   // 17. Steel: cast squad shield absorbs damage + Steel 6 max PP

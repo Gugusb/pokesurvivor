@@ -54,7 +54,12 @@ G.ExpeditionGrowth=(()=>{
   const belongs=p=>!!p&&people().includes(p);
   const crit=p=>belongs(p)?(fruits()?.crit||0)*.01:0;
   const critDamage=p=>belongs(p)?(fruits()?.critDamage||0)*.02:0;
-  function damageFactor(p,m={}){const f=fruits();return !f||!belongs(p)?1:1+.01*((p.mon.types||[]).reduce((n,t)=>n+(f.types?.[t]||0),0)+(f.skills?.[G.SquadBonds.group(m.kind)]||0));}
+  const typeFruitPoints=(p,f)=>(p.mon.types||[]).reduce((n,t)=>n+(f.types?.[t]||0),0);
+  function typeFruitBonus(p){
+    const f=fruits();
+    return f && belongs(p) ? .01*typeFruitPoints(p,f) : 0;
+  }
+  function damageFactor(p,m={}){const f=fruits();return !f||!belongs(p)?1:1+.01*(typeFruitPoints(p,f)+(f.skills?.[G.SquadBonds.group(m.kind)]||0));}
   const buffFactor=(p,m)=>m.kind==='buff'&&belongs(p)?1+.01*(fruits()?.skills?.buff||0):1;
   function fruitReward(kind,target,mult=1){
     const f=fruits(true);if(!f)return false;
@@ -304,7 +309,7 @@ G.ExpeditionGrowth=(()=>{
     restore:saved=>{berries={...saved};},KEYS,FRUIT_RARITIES,rollRarity,
     isFruitDisabled,setFruitDisabled,toggleFruitDisabled,setFruitsDisabled,
     sync,reset,reward,fruits,fruitReward,levelCards,offerFruits,
-    crit,critDamage,damageFactor,buffFactor,beginBattle,endBattle,spendTemp,
+    crit,critDamage,typeFruitBonus,damageFactor,buffFactor,beginBattle,endBattle,spendTemp,
     get berries(){return {...berries};}
   };
 })();

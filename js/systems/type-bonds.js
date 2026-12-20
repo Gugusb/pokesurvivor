@@ -136,11 +136,23 @@ G.TypeBonds = (() => {
     }
   }
 
+  // Only explicit direct procs use this path. DoTs and Crown pulses have their own rules.
+  const DIRECT_CRIT_CHANCE = 0.05, DIRECT_CRIT_MULT = 1.5, DIRECT_PENETRATION = 0;
+  function directFactor(p, e, attack, crit) {
+    const fruit = G.ExpeditionGrowth?.typeFruitBonus?.(p) || 0;
+    const item = G.Items?.typeBonus?.(p, attack) || 0;
+    const defense = ((e.defense || 1) + (e.spdef || 1)) * 0.5;
+    return G.Types.mult(attack.type, e.types) * (1 + fruit + item)
+      * (crit ? DIRECT_CRIT_MULT : 1) / (defense * (1 - DIRECT_PENETRATION));
+  }
+
   function deal(e, amount, p, type, options = {}) {
     if (!e || e.dead || !p || !(amount > 0)) return 0;
     const attack = { id: 'typebond-' + type, type, kind: 'typebond', typeBondSecondary: true, ...options };
-    const k = options.typeBondFraction ? 1 : (G.Abilities.outgoingType(p, type, e.types) * G.Weather.mult(type));
-    const d = e.hurt(amount * k, G.U.TYPE_COLOR[type], e.x - p.x, e.y - p.y, options.knock || 0, null, p, attack) || 0;
+    const crit = attack.typeBondDirect && Math.random() < DIRECT_CRIT_CHANCE;
+    const k = attack.typeBondDirect ? directFactor(p, e, attack, crit)
+      : options.typeBondFraction ? 1 : (G.Abilities.outgoingType(p, type, e.types) * G.Weather.mult(type));
+    const d = e.hurt(amount * k, G.U.TYPE_COLOR[type], e.x - p.x, e.y - p.y, options.knock || 0, crit ? 'crit' : null, p, attack) || 0;
     p.dmgDealt += d;
     p.onDealt(d);
     return d;
@@ -341,7 +353,7 @@ G.TypeBonds = (() => {
       contributions: []
     };
     if (!active() || !p) return ctx;
-    if (a.typeBondFraction) return ctx;
+    if (a.typeBondFraction || a.typeBondDirect) return ctx;
 
     // Normal 3: marked enemy takes bonus damage from next Normal-type hit (consumed in afterHit).
     if (direct && state('normal').tier >= 3 && s.normal && a.type === 'normal' && has(p, 'normal')) {
@@ -418,7 +430,7 @@ G.TypeBonds = (() => {
       done.add(next.id);
       G.FX.beam(cur.x, cur.y - G.LIFT, Math.atan2(next.y - cur.y, next.x - cur.x), Math.hypot(next.x - cur.x, next.y - cur.y), 7, G.U.TYPE_COLOR.electric, G.VFX.forType('electric'));
       iconPop(next.x, next.y - (next.bodyH || 16), 'electric', 0.85);
-      deal(next, dmg, p, 'electric', { noShock: true });
+      deal(next, dmg, p, 'electric', { typeBondDirect: true, noShock: true });
       if (!next.dead && Math.random() < 0.3) {
         next.freezeT = Math.max(next.freezeT || 0, paraDur);
       }
@@ -472,7 +484,7 @@ G.TypeBonds = (() => {
     if (ready(p, 'fire', 3) && !a.noSeed && Math.random() < 0.1) {
       if (s.seed > 0) {
         s.seed = 0;
-        area(e.x, e.y, 120, p, 'fire', avgAttack('fire') * value('fire', 'blast'), { noSeed: true });
+        area(e.x, e.y, 120, p, 'fire', avgAttack('fire') * value('fire', 'blast'), { typeBondDirect: true, noSeed: true });
       } else {
         s.seed = 3;
         iconPop(e.x, e.y - (e.bodyH || 16), 'fire', 0.9);
@@ -583,7 +595,7 @@ G.TypeBonds = (() => {
             }
           }
         }
-        area(e.x, e.y, pullR, p, 'dark', avgAttack('dark') * value('dark', 'burst'), { noDark: true });
+        area(e.x, e.y, pullR, p, 'dark', avgAttack('dark') * value('dark', 'burst'), { typeBondDirect: true, noDark: true });
       }
     }
   }
@@ -674,7 +686,7 @@ G.TypeBonds = (() => {
         const burstR = 115;
         iconPop(e.x, e.y - (e.bodyH || 16), 'grass', 1.35, burstR);
         for (const foe of near(e.x, e.y, burstR)) {
-          deal(foe, dmg, par.p, 'grass', { noParasite: true });
+          deal(foe, dmg, par.p, 'grass', { typeBondDirect: true, noParasite: true });
           if (!foe.dead) es(foe).root = Math.max(es(foe).root || 0, rootDur);
         }
       }
