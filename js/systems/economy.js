@@ -17,7 +17,8 @@ G.Economy=(()=>{
   const capacity=s=>levelRow(s.trainerLevel).squadCap+(s.extraPopPurchases||0)+(s.hasPopCapItem?1:0)+(s.arceusSquadSlots||0);
   // Tiered paid refresh price per shop visit: 1G (2x), 2G (3x), 3G (4x), ..., capped at maxRefreshCost (10G).
   const baseRefreshTier=paidCount=>{let n=Math.max(0,Math.floor(Number(paidCount)||0)),price=1,cap=config().shop.maxRefreshCost||10;while(price<cap&&n>=price+1){n-=price+1;price++;}return price;};
-  const refreshCost=s=>(G.LeaderAbilities?.refreshCost||((v)=>v))(Math.max(1,baseRefreshTier(s?.shopPaidRefreshes||0)-(G.TrainerTalents?.refreshDiscount(s)||0)));
+  const regularRefreshCost=s=>(G.LeaderAbilities?.refreshCost||((v)=>v))(Math.max(1,baseRefreshTier(s?.shopPaidRefreshes||0)-(G.TrainerTalents?.refreshDiscount(s)||0)));
+  const refreshCost=s=>Math.max(0,regularRefreshCost(s)-(s?.traitRefreshDiscounts>0?1:0));
   const licenseCost=s=>config().endless.extraPopLicenseBaseCost+config().endless.extraPopLicenseStepCost*s.extraPopPurchases;
   const overclockCost=s=>config().endless.skillOverclockBaseCost+config().endless.skillOverclockStepCost*s.skillOverclockCount;
   function create(){return {...config().initial,cycle:1,extraPopPurchases:0,arceusSquadSlots:0,arceusDefeats:0,flawlessStreak:0,skillOverclockCount:0,shopPaidRefreshes:0,settledDays:new Set()};}

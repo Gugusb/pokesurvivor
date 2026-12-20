@@ -10,13 +10,14 @@ G.SquadTraits=(()=>{
  const inSquad=p=>enabled()&&!!G.Squad?.active&&G.Squad.actors().includes(p);
  const team=()=>enabled()&&G.Squad?.active?G.Squad.deployed().filter(p=>!p.dead&&p.hp>0):[];
  const def=p=>G.SquadTraitDefs.BY[p?.squadTraitOverride]||G.SquadTraitDefs.forDex(p?.dex,schemaVersion);
- function state(p){let s=records.get(p);if(!s)records.set(p,s={kills:0,usedRevives:0,reviveWait:null,cache:null});return s;}
+ function state(p){let s=records.get(p);if(!s)records.set(p,s={usedRevives:0,reviveWait:null,cache:null});return s;}
  const weight=p=>G.SquadTraitDefs.weight(p),value=p=>G.SquadTraitDefs.value(p,schemaVersion);
  function assign(p){const d=def(p);if(d)p.squadTrait=d.id;return d;}
+ const activeType=id=>G.SquadBonds.count('types',id)>=3;
  function activeTags(p,scope='all'){
   if(!enabled()||!G.Squad?.active||!G.Squad.actors().includes(p))return [];
   G.SquadBonds.refresh();const out=[],t=G.Squad.tags(p);
-  if(scope!=='skill')for(const id of new Set(t.types))if(G.SquadBonds.count('types',id)>=2)out.push(['types',id]);
+  if(scope!=='skill')for(const id of new Set(t.types))if(activeType(id))out.push(['types',id]);
   if(scope!=='types')for(const id of new Set(p.moves.map(m=>G.SquadBonds.group(m.kind))))if(G.SquadBonds.state(id).tier>0)out.push(['skill',id]);
   return out;
  }
@@ -50,13 +51,13 @@ G.SquadTraits=(()=>{
   const r=run();if(!r||!(n>0))return;
   if(kind==='gold')r.gold+=n;
   else if(kind==='mon_xp'){const before=r.captain.level;if(G.Game.expeditionGainXp)G.Game.expeditionGainXp(n);else r.captain.gainXp(n);if(r.phase!=='combat'&&r.captain.level>before)r.traitNeedsUpgrades=true;}
-  else if(kind==='free_refresh')r.traitFreeRefresh=(r.traitFreeRefresh||0)+n;
-  if(r.phase==='combat'){r.traitBattleRewards||={};r.traitBattleRewards[kind]=(r.traitBattleRewards[kind]||0)+n;}
+  else if(kind==='free_refresh')r.traitRefreshDiscounts=(r.traitRefreshDiscounts||0)+n;
+  if(r.phase==='combat'||r.phase==='battle-outro'){r.traitBattleRewards||={};r.traitBattleRewards[kind]=(r.traitBattleRewards[kind]||0)+n;}
  }
  function topActiveType(){
   G.SquadBonds.refresh();let best=null,bestL=-1;
   for(const id of Object.keys(G.U.TYPE_NAME)){
-   if(G.SquadBonds.count('types',id)<2)continue;
+   if(!activeType(id))continue;
    const l=G.SquadBonds.layer('types',id);if(l>bestL){bestL=l;best=id;}
   }
   return best;
@@ -82,7 +83,9 @@ G.SquadTraits=(()=>{
  function trigger(p,event){if(!team().includes(p))return false;const d=assign(p);if(d?.category!=='conditional'||d.event!==event)return false;apply(p,d);return true;}
  function emit(event){for(const p of [...team()])trigger(p,event);for(const p of G.Squad.roster)sync(p);}
  function dayEnd(){const r=run();if(!r||dayEnds.has(r.day))return;dayEnds.add(r.day);emit('day_end');}
- function finishBattle(){for(const p of G.Squad.roster)sync(p);}
+ function finishBattle(cleared){
+  if(cleared&&run()?.kind==='elite')return emit('elite_win');
+  for(const p of G.Squad.roster)sync(p);}
  function restEnd(){const r=run();if(!r||rests.has(r.day))return;rests.add(r.day);emit('rest_end');}
  function trainerXpGained(amount){
   if(inXpTrigger||!enabled()||!G.Squad?.active||!(amount>0)||!Number.isFinite(amount))return;
@@ -92,7 +95,7 @@ G.SquadTraits=(()=>{
  }
  function recruited(){
   if(!enabled()||!G.Squad?.active)return;
-  emit('recruit');
+  if(++recruitProgress>=2){recruitProgress=0;emit('recruit_2');}
  }
  function captainLevelUp(levels=1){
   if(!enabled()||!G.Squad?.active||!(levels>0)||!Number.isFinite(levels))return;
@@ -113,9 +116,6 @@ G.SquadTraits=(()=>{
   if(run()?.phase!=='combat'||!inSquad(p))return;
   squadKillsProgress++;
   while(squadKillsProgress>=90){squadKillsProgress-=90;emit('squad_kill_90');}
-  if(!team().includes(p))return;
-  const d=assign(p);if(!d||d.event!=='kill_30')return;
-  const s=state(p);if(++s.kills>=30){s.kills-=30;trigger(p,'kill_30');}
  }
  const reviveTotal=p=>represented(p)&&def(p)?.effect==='indep_mythical_revive'?Math.floor(layers(p)/50)*value(p):0;
  function hurt(p){
@@ -142,11 +142,11 @@ G.SquadTraits=(()=>{
    indep_legendary_all:'自身每有10层已激活的羁绊总数，双攻、双防及生命提高'+n+'%，体型增大'+n+'%',
    indep_mythical_revive:'自身每有50层已激活的羁绊总数，每场获得'+n+'次死亡3秒后满血复活的机会',
    bond_self:'自身已激活羁绊层数+'+n,bond_adjacent:'编队前后宝可梦已激活羁绊层数+'+n,bond_max_type:'层数最多的已激活属性羁绊层数+'+n,
-   heal_captain:'恢复队长'+n+'%最大生命',stat_atk_spa:'编队前后宝可梦物攻及特攻永久+'+n,stat_agi_sta:'编队前后宝可梦敏捷和耐力永久+'+n,stat_crit:'编队前后宝可梦暴击率永久+'+n+'%',gold:'获得'+n+'金币',mon_xp:'获得'+n+'点宝可梦经验',free_refresh:'获得'+n+'次商店免费刷新'};
-  const en={indep_heal_allies:'On cast, heal the preceding and following allies for '+n+'% of own maximum HP.',indep_bond_type_atk:'For every 10 own active type-bond stacks, physical and special attack +'+n+'%.',indep_bond_type_def:'For every 10 own active type-bond stacks, both defenses +'+n+'%.',indep_bond_class_stat:'For every 10 own active class-bond stacks, agility and stamina +'+n+'%.',indep_legendary_all:'For every 10 own active bond stacks, Attack, Sp. Atk, Defense, Sp. Def, HP, and body size +'+n+'%.',indep_mythical_revive:'For every 50 own active bond stacks, gain '+n+' full-HP revivals per battle, three seconds after defeat.',bond_self:'Own active bonds +'+n+' stacks.',bond_adjacent:'Preceding and following allies’ active bonds +'+n+' stacks.',bond_max_type:'The active type bond with the most stacks gains '+n+'.',heal_captain:'Restore '+n+'% of captain maximum HP.',stat_atk_spa:'Preceding and following allies permanently gain '+n+' physical and special attack.',stat_agi_sta:'Preceding and following allies permanently gain '+n+' agility and stamina.',stat_crit:'Preceding and following allies permanently gain '+n+'% critical chance.',gold:'Gain '+n+' gold.',mon_xp:'Gain '+n+' Pokémon XP.',free_refresh:'Gain '+n+' free shop refreshes.'};
-  const es={indep_heal_allies:'Al lanzar, cura al aliado anterior y posterior por '+n+'% de los PS máximos propios.',indep_bond_type_atk:'Por cada 10 capas propias de tipo activas, ambos ataques +'+n+'%.',indep_bond_type_def:'Por cada 10 capas propias de tipo activas, ambas defensas +'+n+'%.',indep_bond_class_stat:'Por cada 10 capas propias de oficio activas, agilidad y aguante +'+n+'%.',indep_legendary_all:'Por cada 10 capas propias activas, ambos ataques, ambas defensas, PS y tamaño +'+n+'%.',indep_mythical_revive:'Por cada 50 capas propias activas, obtiene '+n+' resurrecciones por combate con PS completos tras tres segundos.',bond_self:'Vínculos propios activos +'+n+' capas.',bond_adjacent:'Vínculos activos de aliados anterior y posterior +'+n+' capas.',bond_max_type:'El vínculo de tipo activo con más capas recibe '+n+'.',heal_captain:'Recupera '+n+'% de los PS máximos del capitán.',stat_atk_spa:'Aliados anterior y posterior ganan permanentemente '+n+' en ambos ataques.',stat_agi_sta:'Aliados anterior y posterior ganan permanentemente '+n+' de agilidad y aguante.',stat_crit:'Aliados anterior y posterior ganan permanentemente '+n+'% de probabilidad crítica.',gold:'Obtiene '+n+' de oro.',mon_xp:'Obtiene '+n+' EXP Pokémon.',free_refresh:'Obtiene '+n+' renovaciones gratuitas de tienda.'};
+   heal_captain:'恢复队长'+n+'%最大生命',stat_atk_spa:'编队前后宝可梦物攻及特攻永久+'+n,stat_agi_sta:'编队前后宝可梦敏捷和耐力永久+'+n,stat_crit:'编队前后宝可梦暴击率永久+'+n+'%',gold:'获得'+n+'金币',mon_xp:'获得'+n+'点宝可梦经验',free_refresh:'下'+n+'次商店刷新价格-1金币'};
+  const en={indep_heal_allies:'On cast, heal the preceding and following allies for '+n+'% of own maximum HP.',indep_bond_type_atk:'For every 10 own active type-bond stacks, physical and special attack +'+n+'%.',indep_bond_type_def:'For every 10 own active type-bond stacks, both defenses +'+n+'%.',indep_bond_class_stat:'For every 10 own active class-bond stacks, agility and stamina +'+n+'%.',indep_legendary_all:'For every 10 own active bond stacks, Attack, Sp. Atk, Defense, Sp. Def, HP, and body size +'+n+'%.',indep_mythical_revive:'For every 50 own active bond stacks, gain '+n+' full-HP revivals per battle, three seconds after defeat.',bond_self:'Own active bonds +'+n+' stacks.',bond_adjacent:'Preceding and following allies’ active bonds +'+n+' stacks.',bond_max_type:'The active type bond with the most stacks gains '+n+'.',heal_captain:'Restore '+n+'% of captain maximum HP.',stat_atk_spa:'Preceding and following allies permanently gain '+n+' physical and special attack.',stat_agi_sta:'Preceding and following allies permanently gain '+n+' agility and stamina.',stat_crit:'Preceding and following allies permanently gain '+n+'% critical chance.',gold:'Gain '+n+' gold.',mon_xp:'Gain '+n+' Pokémon XP.',free_refresh:'The next '+n+' shop refreshes cost 1 less gold each.'};
+  const es={indep_heal_allies:'Al lanzar, cura al aliado anterior y posterior por '+n+'% de los PS máximos propios.',indep_bond_type_atk:'Por cada 10 capas propias de tipo activas, ambos ataques +'+n+'%.',indep_bond_type_def:'Por cada 10 capas propias de tipo activas, ambas defensas +'+n+'%.',indep_bond_class_stat:'Por cada 10 capas propias de oficio activas, agilidad y aguante +'+n+'%.',indep_legendary_all:'Por cada 10 capas propias activas, ambos ataques, ambas defensas, PS y tamaño +'+n+'%.',indep_mythical_revive:'Por cada 50 capas propias activas, obtiene '+n+' resurrecciones por combate con PS completos tras tres segundos.',bond_self:'Vínculos propios activos +'+n+' capas.',bond_adjacent:'Vínculos activos de aliados anterior y posterior +'+n+' capas.',bond_max_type:'El vínculo de tipo activo con más capas recibe '+n+'.',heal_captain:'Recupera '+n+'% de los PS máximos del capitán.',stat_atk_spa:'Aliados anterior y posterior ganan permanentemente '+n+' en ambos ataques.',stat_agi_sta:'Aliados anterior y posterior ganan permanentemente '+n+' de agilidad y aguante.',stat_crit:'Aliados anterior y posterior ganan permanentemente '+n+'% de probabilidad crítica.',gold:'Obtiene '+n+' de oro.',mon_xp:'Obtiene '+n+' EXP Pokémon.',free_refresh:'Las próximas '+n+' renovaciones de tienda cuestan 1 de oro menos cada una.'};
   let text=({zh,en,es}[lang]||en)[d.effect]||'';
-  const event={day_end:L('Al terminar el día: ','On day end: ','每天结束时，'),rest_end:L('Al terminar el descanso: ','On rest end: ','休息结束时，'),xp_gain_3:L('Cada 3 EXP de entrenador obtenida: ','Every 3 trainer XP gained: ','每获得3点训练家经验，'),kill_30:L('Cada 30 derrotas propias: ','Every 30 own kills: ','自身每击败30个宝可梦，'),squad_kill_90:L('Cada 90 derrotas del equipo: ','Every 90 squad kills: ','小队每累计击败90名敌人，'),recruit:L('Al reclutar un Pokémon: ','When recruiting a Pokémon: ','招募宝可梦时，'),captain_lvl_3:L('Cada 3 niveles del capitán: ','Every 3 captain levels: ','队长每提升3次等级，')}[d.event];
+  const event={day_end:L('Al terminar el día: ','On day end: ','每天结束时，'),rest_end:L('Al terminar el descanso: ','On rest end: ','休息结束时，'),xp_gain_3:L('Cada 3 EXP de entrenador obtenida: ','Every 3 trainer XP gained: ','每获得3点训练家经验，'),squad_kill_90:L('Cada 90 derrotas del equipo: ','Every 90 squad kills: ','小队每累计击败90名敌人，'),elite_win:L('Al ganar un combate de élite: ','On elite stage victory: ','精英关卡胜利时，'),recruit_2:L('Cada 2 Pokémon reclutados: ','Every 2 Pokémon recruited: ','每招募2只宝可梦，'),captain_lvl_3:L('Cada 3 niveles del capitán: ','Every 3 captain levels: ','队长每提升3次等级，')}[d.event];
   return event?event+text:text;
  }
  function description(p){
@@ -163,13 +163,13 @@ G.SquadTraits=(()=>{
  }
  function snapshot(actors){
   return {schemaVersion,dayEnds:[...dayEnds],rests:[...rests],xpProgress,squadKillsProgress,recruitProgress,captainLevelProgress,
-   states:actors.map(p=>{const s=state(p);return {kills:s.kills||0,usedRevives:0,reviveWait:null,rankEvents:s.rankEvents?[...s.rankEvents]:[],cache:null};})};
+   states:actors.map(p=>{const s=state(p);return {usedRevives:0,reviveWait:null,rankEvents:s.rankEvents?[...s.rankEvents]:[],cache:null};})};
  }
  function restore(saved,actors){
   records=new WeakMap();dayEnds=new Set(saved?.dayEnds||saved?.battles||[]);rests=new Set(saved?.rests||[]);merges=new WeakSet();
   xpProgress=saved?.xpProgress||0;squadKillsProgress=saved?.squadKillsProgress||0;recruitProgress=saved?.recruitProgress||0;captainLevelProgress=saved?.captainLevelProgress||0;inXpTrigger=false;inCaptainLevelTrigger=false;
   schemaVersion=saved?(saved.schemaVersion||'2.0.0'):(G.SquadTraitDefs?.version||'4.0.0');
-  actors.forEach((p,i)=>{const st=saved?.states?.[i];records.set(p,{kills:st?.kills||0,usedRevives:0,reviveWait:null,rankEvents:new Set(st?.rankEvents||[]),cache:null});});
+  actors.forEach((p,i)=>{const st=saved?.states?.[i];records.set(p,{usedRevives:0,reviveWait:null,rankEvents:new Set(st?.rankEvents||[]),cache:null});});
  }
  const noop=()=>{},neutral=()=>({factor:1,execute:false,contributions:[]});
  return {snapshot,restore,assign,reset,def,state,weight,value,local,activeTags,layers,adjacent,factor,agilityExtra:()=>0,flat,crit,visualScale,sync,trigger,cast,kill,hurt,tick,restEnd,buyXp:noop,trainerXpGained,finishBattle,recruited,captainLevelUp,rankUp,merge,beginBattle,textFor,description,draw,reviveTotal,absorb:(p,n)=>n,shield:()=>0,pendingWageCount:()=>0,get schemaVersion(){return schemaVersion;},get xpProgress(){return xpProgress;},get squadKillsProgress(){return squadKillsProgress;},get recruitProgress(){return recruitProgress;},get captainLevelProgress(){return captainLevelProgress;},

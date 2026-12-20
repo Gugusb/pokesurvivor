@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'data/trait_rework_index.json')),data=JSON.parse(source);
 const ctx=vm.createContext({G:{}});for(const file of ['js/data/pokedex.js','js/data/evolutions.js','js/systems/progression-mon.js','js/data/expedition-quality.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
 const bases={indep_heal_allies:2,indep_bond_type_atk:5,indep_bond_type_def:5,indep_bond_class_stat:5,indep_legendary_all:1,indep_mythical_revive:1,bond_self:2,bond_adjacent:1,bond_max_type:3,heal_captain:20,stat_atk_spa:5,stat_agi_sta:1,stat_crit:1,gold:1,mon_xp:200,free_refresh:1};
-const conditions=new Set(['day_end','rest_end','xp_gain_3','kill_30','squad_kill_90','recruit','captain_lvl_3']),seen=new Set(),roots=new Set();
+const conditions=new Set(['day_end','rest_end','xp_gain_3','elite_win','squad_kill_90','recruit_2','captain_lvl_3']),seen=new Set(),roots=new Set();
 for(const f of data.families){
  assert.ok(!roots.has(f.rootDex),'duplicate root');roots.add(f.rootDex);assert.equal(f.quality,ctx.G.ExpeditionQualityMap[f.rootDex]);
  assert.ok(f.category==='independent'||f.category==='conditional');assert.ok(f.category==='independent'||conditions.has(f.conditionId),'unknown condition '+f.conditionId);
@@ -11,7 +11,7 @@ for(const f of data.families){
  assert.ok(bases[eff]!=null,'unknown effect '+eff);
  if(f.quality===5&&f.category==='conditional')assert.ok(['stat_agi_sta','stat_crit'].includes(eff),'Q5 conditional must remain untouched: '+f.rootDex);
  for(let star=1;star<=3;star++){
-  const n=Math.floor(bases[eff]*(['rest_end','captain_lvl_3'].includes(f.conditionId)?2:1)*data.meta.modifiers.star[star]*data.meta.modifiers.quality[f.quality]+1e-9);
+  const n=Math.floor(bases[eff]*(f.conditionId==='elite_win'?3:['rest_end','captain_lvl_3'].includes(f.conditionId)?2:1)*data.meta.modifiers.star[star]*data.meta.modifiers.quality[f.quality]+1e-9);
   assert.equal(f.values[star-1],n,'star '+star+' mismatch for root '+f.rootDex+' ('+eff+')');assert.ok(f.descriptionsByStar[star]);
  }
  for(const m of f.members){assert.ok(!seen.has(m.dex),'duplicate species');seen.add(m.dex);assert.equal(ctx.G.MonProgression.rootFor(m.dex),f.rootDex);}

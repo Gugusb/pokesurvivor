@@ -8,7 +8,8 @@ G.SquadTraitDefs=(()=>{
  for(const f of index.families){ROOTS[f.rootDex]=f.id;for(const dex of f.members)DEX[dex]=f;BY[f.id]||={...f,base:bases[f.effect]??null};}
  for(const d of Object.values(BY)){
   if(d.id?.startsWith('cond_captain_lvl_3_'))BY[d.id.replace('cond_captain_lvl_3_','cond_star_up_')]=d;
-  if(d.id?.startsWith('cond_recruit_'))BY[d.id.replace('cond_recruit_','cond_recruit_3_')]=d;
+  if(d.event==='recruit_2')for(const old of ['recruit','recruit_3'])BY[d.id.replace('recruit_2',old)]=d;
+  if(d.event==='elite_win')BY[d.id.replace('elite_win','kill_30')]=d;
  }
  for(const [rootStr,oldId]of Object.entries(index.legacyV2||{})){
   const cur=DEX[+rootStr];if(!cur)continue;
@@ -23,7 +24,7 @@ G.SquadTraitDefs=(()=>{
   const rank=Math.max(1,Math.min(3,p.rank||1));
   if(!BY[p.squadTraitOverride])return forDex(p.dex,schemaVersion).values[rank-1];
   const d=BY[p.squadTraitOverride],q=qualityFor(p);
-  return Math.floor((bases[d.effect]||0)*(['rest_end','captain_lvl_3'].includes(d.event)?2:1)*starW(rank)*qualW(q)+1e-9);
+  return Math.floor((bases[d.effect]||0)*(d.event==='elite_win'?3:['rest_end','captain_lvl_3'].includes(d.event)?2:1)*starW(rank)*qualW(q)+1e-9);
  };
  return {LIST:Object.values(BY),BY,ROOTS,forDex,weight,value,weights:index.modifiers.quality,version:index.version,plan:index.plan||null};
 })();

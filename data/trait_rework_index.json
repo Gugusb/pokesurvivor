@@ -127,10 +127,10 @@
         "day_end": 49,
         "squad_kill_90": 49,
         "rest_end": 49,
-        "kill_30": 49,
         "xp_gain_3": 49,
         "captain_lvl_3": 49,
-        "recruit": 49
+        "recruit_2": 49,
+        "elite_win": 49
       },
       "effects": {
         "heal_captain": 16,
@@ -353,20 +353,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_recruit_heal_captain",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_heal_captain",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "heal_captain",
       "values": [
         20,
         30,
         40
       ],
-      "description": "招募宝可梦时，恢复队长20/30/40%最大生命",
+      "description": "每招募2只宝可梦，恢复队长20/30/40%最大生命",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，恢复队长20%最大生命",
-        "2": "招募宝可梦时，恢复队长30%最大生命",
-        "3": "招募宝可梦时，恢复队长40%最大生命"
+        "1": "每招募2只宝可梦，恢复队长20%最大生命",
+        "2": "每招募2只宝可梦，恢复队长30%最大生命",
+        "3": "每招募2只宝可梦，恢复队长40%最大生命"
       },
       "members": [
         {
@@ -539,20 +539,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_self",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_self",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_self",
       "values": [
         2,
         3,
         4
       ],
-      "description": "招募宝可梦时，自身已激活羁绊层数+2/3/4",
+      "description": "每招募2只宝可梦，自身已激活羁绊层数+2/3/4",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，自身已激活羁绊层数+2",
-        "2": "招募宝可梦时，自身已激活羁绊层数+3",
-        "3": "招募宝可梦时，自身已激活羁绊层数+4"
+        "1": "每招募2只宝可梦，自身已激活羁绊层数+2",
+        "2": "每招募2只宝可梦，自身已激活羁绊层数+3",
+        "3": "每招募2只宝可梦，自身已激活羁绊层数+4"
       },
       "members": [
         {
@@ -601,20 +601,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_self",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_self",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_self",
       "values": [
         2,
         3,
         4
       ],
-      "description": "招募宝可梦时，自身已激活羁绊层数+2/3/4",
+      "description": "每招募2只宝可梦，自身已激活羁绊层数+2/3/4",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，自身已激活羁绊层数+2",
-        "2": "招募宝可梦时，自身已激活羁绊层数+3",
-        "3": "招募宝可梦时，自身已激活羁绊层数+4"
+        "1": "每招募2只宝可梦，自身已激活羁绊层数+2",
+        "2": "每招募2只宝可梦，自身已激活羁绊层数+3",
+        "3": "每招募2只宝可梦，自身已激活羁绊层数+4"
       },
       "members": [
         {
@@ -667,20 +667,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_recruit_stat_atk_spa",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_stat_atk_spa",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "stat_atk_spa",
       "values": [
         7,
         11,
         15
       ],
-      "description": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+7/11/15",
+      "description": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+7/11/15",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+7",
-        "2": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+11",
-        "3": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+15"
+        "1": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+7",
+        "2": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+11",
+        "3": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+15"
       },
       "members": [
         {
@@ -733,20 +733,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_max_type",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_max_type",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_max_type",
       "values": [
         3,
         5,
         7
       ],
-      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
-        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+5",
-        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+7"
+        "1": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3",
+        "2": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+5",
+        "3": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+7"
       },
       "members": [
         {
@@ -782,20 +782,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_adjacent",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_adjacent",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_adjacent",
       "values": [
         1,
         1,
         2
       ],
-      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2"
+        "1": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "3": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+2"
       },
       "members": [
         {
@@ -992,20 +992,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_self",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_self",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
+      "description": "每招募2只宝可梦，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，自身已激活羁绊层数+3",
-        "2": "招募宝可梦时，自身已激活羁绊层数+4",
-        "3": "招募宝可梦时，自身已激活羁绊层数+6"
+        "1": "每招募2只宝可梦，自身已激活羁绊层数+3",
+        "2": "每招募2只宝可梦，自身已激活羁绊层数+4",
+        "3": "每招募2只宝可梦，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -1245,20 +1245,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_self",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_self",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
+      "description": "每招募2只宝可梦，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，自身已激活羁绊层数+3",
-        "2": "招募宝可梦时，自身已激活羁绊层数+4",
-        "3": "招募宝可梦时，自身已激活羁绊层数+6"
+        "1": "每招募2只宝可梦，自身已激活羁绊层数+3",
+        "2": "每招募2只宝可梦，自身已激活羁绊层数+4",
+        "3": "每招募2只宝可梦，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -1350,20 +1350,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_free_refresh",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_free_refresh",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "free_refresh",
       "values": [
         1,
         1,
         2
       ],
-      "description": "招募宝可梦时，获得1/1/2次商店免费刷新",
+      "description": "每招募2只宝可梦，下1/1/2次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得1次商店免费刷新",
-        "2": "招募宝可梦时，获得1次商店免费刷新",
-        "3": "招募宝可梦时，获得2次商店免费刷新"
+        "1": "每招募2只宝可梦，下1次商店刷新价格-1金币",
+        "2": "每招募2只宝可梦，下1次商店刷新价格-1金币",
+        "3": "每招募2只宝可梦，下2次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -1468,11 +1468,11 @@
         1,
         2
       ],
-      "description": "每天结束时，获得1/1/2次商店免费刷新",
+      "description": "每天结束时，下1/1/2次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "每天结束时，获得1次商店免费刷新",
-        "2": "每天结束时，获得1次商店免费刷新",
-        "3": "每天结束时，获得2次商店免费刷新"
+        "1": "每天结束时，下1次商店刷新价格-1金币",
+        "2": "每天结束时，下1次商店刷新价格-1金币",
+        "3": "每天结束时，下2次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -1508,20 +1508,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_max_type",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_max_type",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_max_type",
       "values": [
         4,
         6,
         9
       ],
-      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+4/6/9",
+      "description": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+4/6/9",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+4",
-        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+6",
-        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+9"
+        "1": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+4",
+        "2": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+6",
+        "3": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+9"
       },
       "members": [
         {
@@ -1752,20 +1752,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_max_type",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_max_type",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_max_type",
       "values": [
         4,
         7,
         9
       ],
-      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+4/7/9",
+      "description": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+4/7/9",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+4",
-        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+7",
-        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+9"
+        "1": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+4",
+        "2": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+7",
+        "3": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+9"
       },
       "members": [
         {
@@ -1812,20 +1812,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_self",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_self",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_self",
       "values": [
-        3,
-        4,
-        6
+        9,
+        14,
+        19
       ],
-      "description": "自身每击败30个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "精英关卡胜利时，自身已激活羁绊层数+9/14/19",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，自身已激活羁绊层数+3",
-        "2": "自身每击败30个宝可梦，自身已激活羁绊层数+4",
-        "3": "自身每击败30个宝可梦，自身已激活羁绊层数+6"
+        "1": "精英关卡胜利时，自身已激活羁绊层数+9",
+        "2": "精英关卡胜利时，自身已激活羁绊层数+14",
+        "3": "精英关卡胜利时，自身已激活羁绊层数+19"
       },
       "members": [
         {
@@ -1887,11 +1887,11 @@
         2,
         3
       ],
-      "description": "每天结束时，获得1/2/3次商店免费刷新",
+      "description": "每天结束时，下1/2/3次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "每天结束时，获得1次商店免费刷新",
-        "2": "每天结束时，获得2次商店免费刷新",
-        "3": "每天结束时，获得3次商店免费刷新"
+        "1": "每天结束时，下1次商店刷新价格-1金币",
+        "2": "每天结束时，下2次商店刷新价格-1金币",
+        "3": "每天结束时，下3次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -1931,20 +1931,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_stat_agi_sta",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_stat_agi_sta",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "stat_agi_sta",
       "values": [
         1,
         1,
         2
       ],
-      "description": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1/1/2",
+      "description": "每招募2只宝可梦，编队前后宝可梦敏捷和耐力永久+1/1/2",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1",
-        "2": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1",
-        "3": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+2"
+        "1": "每招募2只宝可梦，编队前后宝可梦敏捷和耐力永久+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦敏捷和耐力永久+1",
+        "3": "每招募2只宝可梦，编队前后宝可梦敏捷和耐力永久+2"
       },
       "members": [
         {
@@ -2111,20 +2111,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_free_refresh",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_free_refresh",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "free_refresh",
       "values": [
         1,
         1,
         2
       ],
-      "description": "招募宝可梦时，获得1/1/2次商店免费刷新",
+      "description": "每招募2只宝可梦，下1/1/2次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得1次商店免费刷新",
-        "2": "招募宝可梦时，获得1次商店免费刷新",
-        "3": "招募宝可梦时，获得2次商店免费刷新"
+        "1": "每招募2只宝可梦，下1次商店刷新价格-1金币",
+        "2": "每招募2只宝可梦，下1次商店刷新价格-1金币",
+        "3": "每招募2只宝可梦，下2次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -2418,20 +2418,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_max_type",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_max_type",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_max_type",
       "values": [
-        3,
-        5,
-        7
+        10,
+        16,
+        21
       ],
-      "description": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "精英关卡胜利时，层数最多的已激活属性羁绊层数+10/16/21",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+3",
-        "2": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+5",
-        "3": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+7"
+        "1": "精英关卡胜利时，层数最多的已激活属性羁绊层数+10",
+        "2": "精英关卡胜利时，层数最多的已激活属性羁绊层数+16",
+        "3": "精英关卡胜利时，层数最多的已激活属性羁绊层数+21"
       },
       "members": [
         {
@@ -2784,20 +2784,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_recruit_mon_xp",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_mon_xp",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "mon_xp",
       "values": [
         320,
         480,
         640
       ],
-      "description": "招募宝可梦时，获得320/480/640点宝可梦经验",
+      "description": "每招募2只宝可梦，获得320/480/640点宝可梦经验",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得320点宝可梦经验",
-        "2": "招募宝可梦时，获得480点宝可梦经验",
-        "3": "招募宝可梦时，获得640点宝可梦经验"
+        "1": "每招募2只宝可梦，获得320点宝可梦经验",
+        "2": "每招募2只宝可梦，获得480点宝可梦经验",
+        "3": "每招募2只宝可梦，获得640点宝可梦经验"
       },
       "members": [
         {
@@ -2997,20 +2997,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_adjacent",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_adjacent",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
-        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
+        "1": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+2",
+        "3": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -3197,20 +3197,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_max_type",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_max_type",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_max_type",
       "values": [
-        4,
-        6,
-        9
+        13,
+        20,
+        27
       ],
-      "description": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+4/6/9",
+      "description": "精英关卡胜利时，层数最多的已激活属性羁绊层数+13/20/27",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+4",
-        "2": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+6",
-        "3": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+9"
+        "1": "精英关卡胜利时，层数最多的已激活属性羁绊层数+13",
+        "2": "精英关卡胜利时，层数最多的已激活属性羁绊层数+20",
+        "3": "精英关卡胜利时，层数最多的已激活属性羁绊层数+27"
       },
       "members": [
         {
@@ -3475,11 +3475,11 @@
         3,
         4
       ],
-      "description": "休息结束时，获得2/3/4次商店免费刷新",
+      "description": "休息结束时，下2/3/4次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "休息结束时，获得2次商店免费刷新",
-        "2": "休息结束时，获得3次商店免费刷新",
-        "3": "休息结束时，获得4次商店免费刷新"
+        "1": "休息结束时，下2次商店刷新价格-1金币",
+        "2": "休息结束时，下3次商店刷新价格-1金币",
+        "3": "休息结束时，下4次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -3661,11 +3661,11 @@
         2,
         3
       ],
-      "description": "每天结束时，获得1/2/3次商店免费刷新",
+      "description": "每天结束时，下1/2/3次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "每天结束时，获得1次商店免费刷新",
-        "2": "每天结束时，获得2次商店免费刷新",
-        "3": "每天结束时，获得3次商店免费刷新"
+        "1": "每天结束时，下1次商店刷新价格-1金币",
+        "2": "每天结束时，下2次商店刷新价格-1金币",
+        "3": "每天结束时，下3次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -4119,11 +4119,11 @@
         2,
         3
       ],
-      "description": "每天结束时，获得1/2/3次商店免费刷新",
+      "description": "每天结束时，下1/2/3次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "每天结束时，获得1次商店免费刷新",
-        "2": "每天结束时，获得2次商店免费刷新",
-        "3": "每天结束时，获得3次商店免费刷新"
+        "1": "每天结束时，下1次商店刷新价格-1金币",
+        "2": "每天结束时，下2次商店刷新价格-1金币",
+        "3": "每天结束时，下3次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -4170,20 +4170,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_adjacent",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_adjacent",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_adjacent",
       "values": [
         1,
         1,
         2
       ],
-      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2"
+        "1": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "3": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+2"
       },
       "members": [
         {
@@ -4558,11 +4558,11 @@
         3,
         4
       ],
-      "description": "休息结束时，获得2/3/4次商店免费刷新",
+      "description": "休息结束时，下2/3/4次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "休息结束时，获得2次商店免费刷新",
-        "2": "休息结束时，获得3次商店免费刷新",
-        "3": "休息结束时，获得4次商店免费刷新"
+        "1": "休息结束时，下2次商店刷新价格-1金币",
+        "2": "休息结束时，下3次商店刷新价格-1金币",
+        "3": "休息结束时，下4次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -4609,20 +4609,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_max_type",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_max_type",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_max_type",
       "values": [
         3,
         5,
         7
       ],
-      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
-        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+5",
-        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+7"
+        "1": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3",
+        "2": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+5",
+        "3": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+7"
       },
       "members": [
         {
@@ -4675,20 +4675,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_heal_captain",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_heal_captain",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "heal_captain",
       "values": [
         20,
         30,
         40
       ],
-      "description": "招募宝可梦时，恢复队长20/30/40%最大生命",
+      "description": "每招募2只宝可梦，恢复队长20/30/40%最大生命",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，恢复队长20%最大生命",
-        "2": "招募宝可梦时，恢复队长30%最大生命",
-        "3": "招募宝可梦时，恢复队长40%最大生命"
+        "1": "每招募2只宝可梦，恢复队长20%最大生命",
+        "2": "每招募2只宝可梦，恢复队长30%最大生命",
+        "3": "每招募2只宝可梦，恢复队长40%最大生命"
       },
       "members": [
         {
@@ -4739,20 +4739,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_recruit_gold",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_gold",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "gold",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，获得1/2/3金币",
+      "description": "每招募2只宝可梦，获得1/2/3金币",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得1金币",
-        "2": "招募宝可梦时，获得2金币",
-        "3": "招募宝可梦时，获得3金币"
+        "1": "每招募2只宝可梦，获得1金币",
+        "2": "每招募2只宝可梦，获得2金币",
+        "3": "每招募2只宝可梦，获得3金币"
       },
       "members": [
         {
@@ -4918,20 +4918,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_gold",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_gold",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "gold",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，获得1/2/3金币",
+      "description": "每招募2只宝可梦，获得1/2/3金币",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得1金币",
-        "2": "招募宝可梦时，获得2金币",
-        "3": "招募宝可梦时，获得3金币"
+        "1": "每招募2只宝可梦，获得1金币",
+        "2": "每招募2只宝可梦，获得2金币",
+        "3": "每招募2只宝可梦，获得3金币"
       },
       "members": [
         {
@@ -4967,20 +4967,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_mon_xp",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_mon_xp",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "mon_xp",
       "values": [
         240,
         360,
         480
       ],
-      "description": "招募宝可梦时，获得240/360/480点宝可梦经验",
+      "description": "每招募2只宝可梦，获得240/360/480点宝可梦经验",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得240点宝可梦经验",
-        "2": "招募宝可梦时，获得360点宝可梦经验",
-        "3": "招募宝可梦时，获得480点宝可梦经验"
+        "1": "每招募2只宝可梦，获得240点宝可梦经验",
+        "2": "每招募2只宝可梦，获得360点宝可梦经验",
+        "3": "每招募2只宝可梦，获得480点宝可梦经验"
       },
       "members": [
         {
@@ -5246,11 +5246,11 @@
         1,
         2
       ],
-      "description": "每获得3点训练家经验，获得1/1/2次商店免费刷新",
+      "description": "每获得3点训练家经验，下1/1/2次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "每获得3点训练家经验，获得1次商店免费刷新",
-        "2": "每获得3点训练家经验，获得1次商店免费刷新",
-        "3": "每获得3点训练家经验，获得2次商店免费刷新"
+        "1": "每获得3点训练家经验，下1次商店刷新价格-1金币",
+        "2": "每获得3点训练家经验，下1次商店刷新价格-1金币",
+        "3": "每获得3点训练家经验，下2次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -5478,20 +5478,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_self",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_self",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_self",
       "values": [
-        3,
-        4,
-        6
+        9,
+        14,
+        19
       ],
-      "description": "自身每击败30个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "精英关卡胜利时，自身已激活羁绊层数+9/14/19",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，自身已激活羁绊层数+3",
-        "2": "自身每击败30个宝可梦，自身已激活羁绊层数+4",
-        "3": "自身每击败30个宝可梦，自身已激活羁绊层数+6"
+        "1": "精英关卡胜利时，自身已激活羁绊层数+9",
+        "2": "精英关卡胜利时，自身已激活羁绊层数+14",
+        "3": "精英关卡胜利时，自身已激活羁绊层数+19"
       },
       "members": [
         {
@@ -5620,20 +5620,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_max_type",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_max_type",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_max_type",
       "values": [
-        3,
-        5,
-        7
+        10,
+        16,
+        21
       ],
-      "description": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "精英关卡胜利时，层数最多的已激活属性羁绊层数+10/16/21",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+3",
-        "2": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+5",
-        "3": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+7"
+        "1": "精英关卡胜利时，层数最多的已激活属性羁绊层数+10",
+        "2": "精英关卡胜利时，层数最多的已激活属性羁绊层数+16",
+        "3": "精英关卡胜利时，层数最多的已激活属性羁绊层数+21"
       },
       "members": [
         {
@@ -5669,11 +5669,11 @@
         4,
         6
       ],
-      "description": "队长每提升3次等级，获得3/4/6次商店免费刷新",
+      "description": "队长每提升3次等级，下3/4/6次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "队长每提升3次等级，获得3次商店免费刷新",
-        "2": "队长每提升3次等级，获得4次商店免费刷新",
-        "3": "队长每提升3次等级，获得6次商店免费刷新"
+        "1": "队长每提升3次等级，下3次商店刷新价格-1金币",
+        "2": "队长每提升3次等级，下4次商店刷新价格-1金币",
+        "3": "队长每提升3次等级，下6次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -5905,20 +5905,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_adjacent",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_adjacent",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
-        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
+        "1": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+2",
+        "3": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -6005,20 +6005,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_recruit_gold",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_gold",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "gold",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，获得1/2/3金币",
+      "description": "每招募2只宝可梦，获得1/2/3金币",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得1金币",
-        "2": "招募宝可梦时，获得2金币",
-        "3": "招募宝可梦时，获得3金币"
+        "1": "每招募2只宝可梦，获得1金币",
+        "2": "每招募2只宝可梦，获得2金币",
+        "3": "每招募2只宝可梦，获得3金币"
       },
       "members": [
         {
@@ -6247,11 +6247,11 @@
         3,
         4
       ],
-      "description": "休息结束时，获得2/3/4次商店免费刷新",
+      "description": "休息结束时，下2/3/4次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "休息结束时，获得2次商店免费刷新",
-        "2": "休息结束时，获得3次商店免费刷新",
-        "3": "休息结束时，获得4次商店免费刷新"
+        "1": "休息结束时，下2次商店刷新价格-1金币",
+        "2": "休息结束时，下3次商店刷新价格-1金币",
+        "3": "休息结束时，下4次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -6276,20 +6276,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_max_type",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_max_type",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_max_type",
       "values": [
         3,
         5,
         7
       ],
-      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
-        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+5",
-        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+7"
+        "1": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3",
+        "2": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+5",
+        "3": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+7"
       },
       "members": [
         {
@@ -6976,20 +6976,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_self",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_self",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_self",
       "values": [
-        3,
-        4,
-        6
+        9,
+        13,
+        18
       ],
-      "description": "自身每击败30个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "精英关卡胜利时，自身已激活羁绊层数+9/13/18",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，自身已激活羁绊层数+3",
-        "2": "自身每击败30个宝可梦，自身已激活羁绊层数+4",
-        "3": "自身每击败30个宝可梦，自身已激活羁绊层数+6"
+        "1": "精英关卡胜利时，自身已激活羁绊层数+9",
+        "2": "精英关卡胜利时，自身已激活羁绊层数+13",
+        "3": "精英关卡胜利时，自身已激活羁绊层数+18"
       },
       "members": [
         {
@@ -7150,20 +7150,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_self",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_self",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_self",
       "values": [
         2,
         3,
         4
       ],
-      "description": "招募宝可梦时，自身已激活羁绊层数+2/3/4",
+      "description": "每招募2只宝可梦，自身已激活羁绊层数+2/3/4",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，自身已激活羁绊层数+2",
-        "2": "招募宝可梦时，自身已激活羁绊层数+3",
-        "3": "招募宝可梦时，自身已激活羁绊层数+4"
+        "1": "每招募2只宝可梦，自身已激活羁绊层数+2",
+        "2": "每招募2只宝可梦，自身已激活羁绊层数+3",
+        "3": "每招募2只宝可梦，自身已激活羁绊层数+4"
       },
       "members": [
         {
@@ -7311,11 +7311,11 @@
         3,
         4
       ],
-      "description": "休息结束时，获得2/3/4次商店免费刷新",
+      "description": "休息结束时，下2/3/4次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "休息结束时，获得2次商店免费刷新",
-        "2": "休息结束时，获得3次商店免费刷新",
-        "3": "休息结束时，获得4次商店免费刷新"
+        "1": "休息结束时，下2次商店刷新价格-1金币",
+        "2": "休息结束时，下3次商店刷新价格-1金币",
+        "3": "休息结束时，下4次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -7428,11 +7428,11 @@
         1,
         2
       ],
-      "description": "每天结束时，获得1/1/2次商店免费刷新",
+      "description": "每天结束时，下1/1/2次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "每天结束时，获得1次商店免费刷新",
-        "2": "每天结束时，获得1次商店免费刷新",
-        "3": "每天结束时，获得2次商店免费刷新"
+        "1": "每天结束时，下1次商店刷新价格-1金币",
+        "2": "每天结束时，下1次商店刷新价格-1金币",
+        "3": "每天结束时，下2次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -7789,11 +7789,11 @@
         3,
         4
       ],
-      "description": "休息结束时，获得2/3/4次商店免费刷新",
+      "description": "休息结束时，下2/3/4次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "休息结束时，获得2次商店免费刷新",
-        "2": "休息结束时，获得3次商店免费刷新",
-        "3": "休息结束时，获得4次商店免费刷新"
+        "1": "休息结束时，下2次商店刷新价格-1金币",
+        "2": "休息结束时，下3次商店刷新价格-1金币",
+        "3": "休息结束时，下4次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -7840,20 +7840,20 @@
       "class": "buff",
       "classZh": "辅助",
       "category": "conditional",
-      "traitId": "cond_kill_30_stat_atk_spa",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_stat_atk_spa",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "stat_atk_spa",
       "values": [
-        8,
-        12,
-        16
+        24,
+        36,
+        48
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+8/12/16",
+      "description": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+24/36/48",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+8",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+12",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+16"
+        "1": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+24",
+        "2": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+36",
+        "3": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+48"
       },
       "members": [
         {
@@ -8055,20 +8055,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_gold",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_gold",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "gold",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，获得1/2/3金币",
+      "description": "每招募2只宝可梦，获得1/2/3金币",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得1金币",
-        "2": "招募宝可梦时，获得2金币",
-        "3": "招募宝可梦时，获得3金币"
+        "1": "每招募2只宝可梦，获得1金币",
+        "2": "每招募2只宝可梦，获得2金币",
+        "3": "每招募2只宝可梦，获得3金币"
       },
       "members": [
         {
@@ -8095,20 +8095,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_adjacent",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_adjacent",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_adjacent",
       "values": [
-        1,
-        1,
-        2
+        3,
+        4,
+        6
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+2"
+        "1": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+3",
+        "2": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+4",
+        "3": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+6"
       },
       "members": [
         {
@@ -8780,20 +8780,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_max_type",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_max_type",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_max_type",
       "values": [
-        4,
-        6,
-        9
+        13,
+        20,
+        27
       ],
-      "description": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+4/6/9",
+      "description": "精英关卡胜利时，层数最多的已激活属性羁绊层数+13/20/27",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+4",
-        "2": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+6",
-        "3": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+9"
+        "1": "精英关卡胜利时，层数最多的已激活属性羁绊层数+13",
+        "2": "精英关卡胜利时，层数最多的已激活属性羁绊层数+20",
+        "3": "精英关卡胜利时，层数最多的已激活属性羁绊层数+27"
       },
       "members": [
         {
@@ -8993,11 +8993,11 @@
         1,
         2
       ],
-      "description": "每获得3点训练家经验，获得1/1/2次商店免费刷新",
+      "description": "每获得3点训练家经验，下1/1/2次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "每获得3点训练家经验，获得1次商店免费刷新",
-        "2": "每获得3点训练家经验，获得1次商店免费刷新",
-        "3": "每获得3点训练家经验，获得2次商店免费刷新"
+        "1": "每获得3点训练家经验，下1次商店刷新价格-1金币",
+        "2": "每获得3点训练家经验，下1次商店刷新价格-1金币",
+        "3": "每获得3点训练家经验，下2次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -9309,20 +9309,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_recruit_mon_xp",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_mon_xp",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "mon_xp",
       "values": [
         200,
         300,
         400
       ],
-      "description": "招募宝可梦时，获得200/300/400点宝可梦经验",
+      "description": "每招募2只宝可梦，获得200/300/400点宝可梦经验",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得200点宝可梦经验",
-        "2": "招募宝可梦时，获得300点宝可梦经验",
-        "3": "招募宝可梦时，获得400点宝可梦经验"
+        "1": "每招募2只宝可梦，获得200点宝可梦经验",
+        "2": "每招募2只宝可梦，获得300点宝可梦经验",
+        "3": "每招募2只宝可梦，获得400点宝可梦经验"
       },
       "members": [
         {
@@ -9604,11 +9604,11 @@
         3,
         4
       ],
-      "description": "休息结束时，获得2/3/4次商店免费刷新",
+      "description": "休息结束时，下2/3/4次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "休息结束时，获得2次商店免费刷新",
-        "2": "休息结束时，获得3次商店免费刷新",
-        "3": "休息结束时，获得4次商店免费刷新"
+        "1": "休息结束时，下2次商店刷新价格-1金币",
+        "2": "休息结束时，下3次商店刷新价格-1金币",
+        "3": "休息结束时，下4次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -9850,20 +9850,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_mon_xp",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_mon_xp",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "mon_xp",
       "values": [
         300,
         450,
         600
       ],
-      "description": "招募宝可梦时，获得300/450/600点宝可梦经验",
+      "description": "每招募2只宝可梦，获得300/450/600点宝可梦经验",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得300点宝可梦经验",
-        "2": "招募宝可梦时，获得450点宝可梦经验",
-        "3": "招募宝可梦时，获得600点宝可梦经验"
+        "1": "每招募2只宝可梦，获得300点宝可梦经验",
+        "2": "每招募2只宝可梦，获得450点宝可梦经验",
+        "3": "每招募2只宝可梦，获得600点宝可梦经验"
       },
       "members": [
         {
@@ -10556,20 +10556,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_max_type",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_max_type",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_max_type",
       "values": [
-        4,
-        7,
-        9
+        14,
+        21,
+        28
       ],
-      "description": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+4/7/9",
+      "description": "精英关卡胜利时，层数最多的已激活属性羁绊层数+14/21/28",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+4",
-        "2": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+7",
-        "3": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+9"
+        "1": "精英关卡胜利时，层数最多的已激活属性羁绊层数+14",
+        "2": "精英关卡胜利时，层数最多的已激活属性羁绊层数+21",
+        "3": "精英关卡胜利时，层数最多的已激活属性羁绊层数+28"
       },
       "members": [
         {
@@ -10681,20 +10681,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_adjacent",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_adjacent",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_adjacent",
       "values": [
         1,
         1,
         2
       ],
-      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2"
+        "1": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "3": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+2"
       },
       "members": [
         {
@@ -10797,20 +10797,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_self",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_self",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_self",
       "values": [
-        2,
-        3,
-        4
+        6,
+        9,
+        12
       ],
-      "description": "自身每击败30个宝可梦，自身已激活羁绊层数+2/3/4",
+      "description": "精英关卡胜利时，自身已激活羁绊层数+6/9/12",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，自身已激活羁绊层数+2",
-        "2": "自身每击败30个宝可梦，自身已激活羁绊层数+3",
-        "3": "自身每击败30个宝可梦，自身已激活羁绊层数+4"
+        "1": "精英关卡胜利时，自身已激活羁绊层数+6",
+        "2": "精英关卡胜利时，自身已激活羁绊层数+9",
+        "3": "精英关卡胜利时，自身已激活羁绊层数+12"
       },
       "members": [
         {
@@ -10855,11 +10855,11 @@
         2,
         3
       ],
-      "description": "小队每累计击败90名敌人，获得1/2/3次商店免费刷新",
+      "description": "小队每累计击败90名敌人，下1/2/3次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "小队每累计击败90名敌人，获得1次商店免费刷新",
-        "2": "小队每累计击败90名敌人，获得2次商店免费刷新",
-        "3": "小队每累计击败90名敌人，获得3次商店免费刷新"
+        "1": "小队每累计击败90名敌人，下1次商店刷新价格-1金币",
+        "2": "小队每累计击败90名敌人，下2次商店刷新价格-1金币",
+        "3": "小队每累计击败90名敌人，下3次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -11019,20 +11019,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_adjacent",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_adjacent",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_adjacent",
       "values": [
-        1,
-        2,
-        3
+        4,
+        7,
+        9
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+4/7/9",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+2",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+3"
+        "1": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+4",
+        "2": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+7",
+        "3": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+9"
       },
       "members": [
         {
@@ -11072,20 +11072,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_self",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_self",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
+      "description": "每招募2只宝可梦，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，自身已激活羁绊层数+3",
-        "2": "招募宝可梦时，自身已激活羁绊层数+4",
-        "3": "招募宝可梦时，自身已激活羁绊层数+6"
+        "1": "每招募2只宝可梦，自身已激活羁绊层数+3",
+        "2": "每招募2只宝可梦，自身已激活羁绊层数+4",
+        "3": "每招募2只宝可梦，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -11136,20 +11136,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_kill_30_stat_atk_spa",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_stat_atk_spa",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "stat_atk_spa",
       "values": [
-        7,
-        11,
-        15
+        22,
+        33,
+        45
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+7/11/15",
+      "description": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+22/33/45",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+7",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+11",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+15"
+        "1": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+22",
+        "2": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+33",
+        "3": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+45"
       },
       "members": [
         {
@@ -11227,20 +11227,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_free_refresh",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_free_refresh",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "free_refresh",
       "values": [
         1,
         1,
         2
       ],
-      "description": "招募宝可梦时，获得1/1/2次商店免费刷新",
+      "description": "每招募2只宝可梦，下1/1/2次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得1次商店免费刷新",
-        "2": "招募宝可梦时，获得1次商店免费刷新",
-        "3": "招募宝可梦时，获得2次商店免费刷新"
+        "1": "每招募2只宝可梦，下1次商店刷新价格-1金币",
+        "2": "每招募2只宝可梦，下1次商店刷新价格-1金币",
+        "3": "每招募2只宝可梦，下2次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -11728,20 +11728,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_free_refresh",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_free_refresh",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "free_refresh",
       "values": [
         1,
         1,
         2
       ],
-      "description": "招募宝可梦时，获得1/1/2次商店免费刷新",
+      "description": "每招募2只宝可梦，下1/1/2次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得1次商店免费刷新",
-        "2": "招募宝可梦时，获得1次商店免费刷新",
-        "3": "招募宝可梦时，获得2次商店免费刷新"
+        "1": "每招募2只宝可梦，下1次商店刷新价格-1金币",
+        "2": "每招募2只宝可梦，下1次商店刷新价格-1金币",
+        "3": "每招募2只宝可梦，下2次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -12035,20 +12035,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_max_type",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_max_type",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_max_type",
       "values": [
-        4,
-        6,
-        9
+        13,
+        20,
+        27
       ],
-      "description": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+4/6/9",
+      "description": "精英关卡胜利时，层数最多的已激活属性羁绊层数+13/20/27",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+4",
-        "2": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+6",
-        "3": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+9"
+        "1": "精英关卡胜利时，层数最多的已激活属性羁绊层数+13",
+        "2": "精英关卡胜利时，层数最多的已激活属性羁绊层数+20",
+        "3": "精英关卡胜利时，层数最多的已激活属性羁绊层数+27"
       },
       "members": [
         {
@@ -13068,20 +13068,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_self",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_self",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_self",
       "values": [
-        2,
-        3,
-        4
+        6,
+        9,
+        12
       ],
-      "description": "自身每击败30个宝可梦，自身已激活羁绊层数+2/3/4",
+      "description": "精英关卡胜利时，自身已激活羁绊层数+6/9/12",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，自身已激活羁绊层数+2",
-        "2": "自身每击败30个宝可梦，自身已激活羁绊层数+3",
-        "3": "自身每击败30个宝可梦，自身已激活羁绊层数+4"
+        "1": "精英关卡胜利时，自身已激活羁绊层数+6",
+        "2": "精英关卡胜利时，自身已激活羁绊层数+9",
+        "3": "精英关卡胜利时，自身已激活羁绊层数+12"
       },
       "members": [
         {
@@ -13301,20 +13301,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_kill_30_gold",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_gold",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "gold",
       "values": [
-        1,
-        1,
-        2
+        3,
+        5,
+        7
       ],
-      "description": "自身每击败30个宝可梦，获得1/1/2金币",
+      "description": "精英关卡胜利时，获得3/5/7金币",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得1金币",
-        "2": "自身每击败30个宝可梦，获得1金币",
-        "3": "自身每击败30个宝可梦，获得2金币"
+        "1": "精英关卡胜利时，获得3金币",
+        "2": "精英关卡胜利时，获得5金币",
+        "3": "精英关卡胜利时，获得7金币"
       },
       "members": [
         {
@@ -13399,20 +13399,20 @@
       "class": "summon",
       "classZh": "召唤",
       "category": "conditional",
-      "traitId": "cond_kill_30_heal_captain",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_heal_captain",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "heal_captain",
       "values": [
-        24,
-        36,
-        48
+        72,
+        108,
+        144
       ],
-      "description": "自身每击败30个宝可梦，恢复队长24/36/48%最大生命",
+      "description": "精英关卡胜利时，恢复队长72/108/144%最大生命",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，恢复队长24%最大生命",
-        "2": "自身每击败30个宝可梦，恢复队长36%最大生命",
-        "3": "自身每击败30个宝可梦，恢复队长48%最大生命"
+        "1": "精英关卡胜利时，恢复队长72%最大生命",
+        "2": "精英关卡胜利时，恢复队长108%最大生命",
+        "3": "精英关卡胜利时，恢复队长144%最大生命"
       },
       "members": [
         {
@@ -13777,20 +13777,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_gold",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_gold",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "gold",
       "values": [
-        1,
-        1,
-        2
+        3,
+        4,
+        6
       ],
-      "description": "自身每击败30个宝可梦，获得1/1/2金币",
+      "description": "精英关卡胜利时，获得3/4/6金币",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得1金币",
-        "2": "自身每击败30个宝可梦，获得1金币",
-        "3": "自身每击败30个宝可梦，获得2金币"
+        "1": "精英关卡胜利时，获得3金币",
+        "2": "精英关卡胜利时，获得4金币",
+        "3": "精英关卡胜利时，获得6金币"
       },
       "members": [
         {
@@ -13901,20 +13901,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_free_refresh",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_free_refresh",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "free_refresh",
       "values": [
-        1,
-        2,
-        3
+        4,
+        6,
+        9
       ],
-      "description": "自身每击败30个宝可梦，获得1/2/3次商店免费刷新",
+      "description": "精英关卡胜利时，下4/6/9次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得1次商店免费刷新",
-        "2": "自身每击败30个宝可梦，获得2次商店免费刷新",
-        "3": "自身每击败30个宝可梦，获得3次商店免费刷新"
+        "1": "精英关卡胜利时，下4次商店刷新价格-1金币",
+        "2": "精英关卡胜利时，下6次商店刷新价格-1金币",
+        "3": "精英关卡胜利时，下9次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -13939,20 +13939,20 @@
       "class": "buff",
       "classZh": "辅助",
       "category": "conditional",
-      "traitId": "cond_kill_30_stat_crit",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_stat_crit",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "stat_crit",
       "values": [
-        2,
-        3,
-        4
+        6,
+        9,
+        12
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+2/3/4%",
+      "description": "精英关卡胜利时，编队前后宝可梦暴击率永久+6/9/12%",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+2%",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+3%",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+4%"
+        "1": "精英关卡胜利时，编队前后宝可梦暴击率永久+6%",
+        "2": "精英关卡胜利时，编队前后宝可梦暴击率永久+9%",
+        "3": "精英关卡胜利时，编队前后宝可梦暴击率永久+12%"
       },
       "members": [
         {
@@ -14005,20 +14005,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_max_type",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_max_type",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_max_type",
       "values": [
         4,
         7,
         9
       ],
-      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+4/7/9",
+      "description": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+4/7/9",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+4",
-        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+7",
-        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+9"
+        "1": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+4",
+        "2": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+7",
+        "3": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+9"
       },
       "members": [
         {
@@ -14124,20 +14124,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_adjacent",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_adjacent",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_adjacent",
       "values": [
-        1,
-        2,
-        3
+        4,
+        6,
+        9
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+4/6/9",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+2",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+3"
+        "1": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+4",
+        "2": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+6",
+        "3": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+9"
       },
       "members": [
         {
@@ -14288,20 +14288,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_kill_30_free_refresh",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_free_refresh",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "free_refresh",
       "values": [
-        1,
-        2,
-        3
+        4,
+        7,
+        9
       ],
-      "description": "自身每击败30个宝可梦，获得1/2/3次商店免费刷新",
+      "description": "精英关卡胜利时，下4/7/9次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得1次商店免费刷新",
-        "2": "自身每击败30个宝可梦，获得2次商店免费刷新",
-        "3": "自身每击败30个宝可梦，获得3次商店免费刷新"
+        "1": "精英关卡胜利时，下4次商店刷新价格-1金币",
+        "2": "精英关卡胜利时，下7次商店刷新价格-1金币",
+        "3": "精英关卡胜利时，下9次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -14507,20 +14507,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_adjacent",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_adjacent",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
-        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
+        "1": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+2",
+        "3": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -14670,20 +14670,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_kill_30_free_refresh",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_free_refresh",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "free_refresh",
       "values": [
-        1,
-        2,
-        3
+        4,
+        7,
+        9
       ],
-      "description": "自身每击败30个宝可梦，获得1/2/3次商店免费刷新",
+      "description": "精英关卡胜利时，下4/7/9次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得1次商店免费刷新",
-        "2": "自身每击败30个宝可梦，获得2次商店免费刷新",
-        "3": "自身每击败30个宝可梦，获得3次商店免费刷新"
+        "1": "精英关卡胜利时，下4次商店刷新价格-1金币",
+        "2": "精英关卡胜利时，下7次商店刷新价格-1金币",
+        "3": "精英关卡胜利时，下9次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -14728,11 +14728,11 @@
         1,
         2
       ],
-      "description": "小队每累计击败90名敌人，获得1/1/2次商店免费刷新",
+      "description": "小队每累计击败90名敌人，下1/1/2次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "小队每累计击败90名敌人，获得1次商店免费刷新",
-        "2": "小队每累计击败90名敌人，获得1次商店免费刷新",
-        "3": "小队每累计击败90名敌人，获得2次商店免费刷新"
+        "1": "小队每累计击败90名敌人，下1次商店刷新价格-1金币",
+        "2": "小队每累计击败90名敌人，下1次商店刷新价格-1金币",
+        "3": "小队每累计击败90名敌人，下2次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -15010,11 +15010,11 @@
         3,
         4
       ],
-      "description": "队长每提升3次等级，获得2/3/4次商店免费刷新",
+      "description": "队长每提升3次等级，下2/3/4次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "队长每提升3次等级，获得2次商店免费刷新",
-        "2": "队长每提升3次等级，获得3次商店免费刷新",
-        "3": "队长每提升3次等级，获得4次商店免费刷新"
+        "1": "队长每提升3次等级，下2次商店刷新价格-1金币",
+        "2": "队长每提升3次等级，下3次商店刷新价格-1金币",
+        "3": "队长每提升3次等级，下4次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -15145,20 +15145,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_self",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_self",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_self",
       "values": [
-        3,
-        4,
-        6
+        9,
+        14,
+        19
       ],
-      "description": "自身每击败30个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "精英关卡胜利时，自身已激活羁绊层数+9/14/19",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，自身已激活羁绊层数+3",
-        "2": "自身每击败30个宝可梦，自身已激活羁绊层数+4",
-        "3": "自身每击败30个宝可梦，自身已激活羁绊层数+6"
+        "1": "精英关卡胜利时，自身已激活羁绊层数+9",
+        "2": "精英关卡胜利时，自身已激活羁绊层数+14",
+        "3": "精英关卡胜利时，自身已激活羁绊层数+19"
       },
       "members": [
         {
@@ -15232,11 +15232,11 @@
         1,
         2
       ],
-      "description": "小队每累计击败90名敌人，获得1/1/2次商店免费刷新",
+      "description": "小队每累计击败90名敌人，下1/1/2次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "小队每累计击败90名敌人，获得1次商店免费刷新",
-        "2": "小队每累计击败90名敌人，获得1次商店免费刷新",
-        "3": "小队每累计击败90名敌人，获得2次商店免费刷新"
+        "1": "小队每累计击败90名敌人，下1次商店刷新价格-1金币",
+        "2": "小队每累计击败90名敌人，下1次商店刷新价格-1金币",
+        "3": "小队每累计击败90名敌人，下2次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -15329,20 +15329,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_self",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_self",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
+      "description": "每招募2只宝可梦，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，自身已激活羁绊层数+3",
-        "2": "招募宝可梦时，自身已激活羁绊层数+4",
-        "3": "招募宝可梦时，自身已激活羁绊层数+6"
+        "1": "每招募2只宝可梦，自身已激活羁绊层数+3",
+        "2": "每招募2只宝可梦，自身已激活羁绊层数+4",
+        "3": "每招募2只宝可梦，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -15673,20 +15673,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_self",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_self",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_self",
       "values": [
-        3,
-        4,
-        6
+        9,
+        13,
+        18
       ],
-      "description": "自身每击败30个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "精英关卡胜利时，自身已激活羁绊层数+9/13/18",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，自身已激活羁绊层数+3",
-        "2": "自身每击败30个宝可梦，自身已激活羁绊层数+4",
-        "3": "自身每击败30个宝可梦，自身已激活羁绊层数+6"
+        "1": "精英关卡胜利时，自身已激活羁绊层数+9",
+        "2": "精英关卡胜利时，自身已激活羁绊层数+13",
+        "3": "精英关卡胜利时，自身已激活羁绊层数+18"
       },
       "members": [
         {
@@ -15887,20 +15887,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_max_type",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_max_type",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_max_type",
       "values": [
         3,
         5,
         7
       ],
-      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
-        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+5",
-        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+7"
+        "1": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3",
+        "2": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+5",
+        "3": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+7"
       },
       "members": [
         {
@@ -16782,20 +16782,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_kill_30_free_refresh",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_free_refresh",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "free_refresh",
       "values": [
-        1,
-        2,
-        3
+        4,
+        6,
+        9
       ],
-      "description": "自身每击败30个宝可梦，获得1/2/3次商店免费刷新",
+      "description": "精英关卡胜利时，下4/6/9次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得1次商店免费刷新",
-        "2": "自身每击败30个宝可梦，获得2次商店免费刷新",
-        "3": "自身每击败30个宝可梦，获得3次商店免费刷新"
+        "1": "精英关卡胜利时，下4次商店刷新价格-1金币",
+        "2": "精英关卡胜利时，下6次商店刷新价格-1金币",
+        "3": "精英关卡胜利时，下9次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -17283,20 +17283,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_adjacent",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_adjacent",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_adjacent",
       "values": [
-        1,
-        1,
-        2
+        3,
+        4,
+        6
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+2"
+        "1": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+3",
+        "2": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+4",
+        "3": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+6"
       },
       "members": [
         {
@@ -17679,20 +17679,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_max_type",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_max_type",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_max_type",
       "values": [
-        3,
-        5,
-        7
+        10,
+        16,
+        21
       ],
-      "description": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "精英关卡胜利时，层数最多的已激活属性羁绊层数+10/16/21",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+3",
-        "2": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+5",
-        "3": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+7"
+        "1": "精英关卡胜利时，层数最多的已激活属性羁绊层数+10",
+        "2": "精英关卡胜利时，层数最多的已激活属性羁绊层数+16",
+        "3": "精英关卡胜利时，层数最多的已激活属性羁绊层数+21"
       },
       "members": [
         {
@@ -18005,20 +18005,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_recruit_stat_agi_sta",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_stat_agi_sta",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "stat_agi_sta",
       "values": [
         1,
         1,
         2
       ],
-      "description": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1/1/2",
+      "description": "每招募2只宝可梦，编队前后宝可梦敏捷和耐力永久+1/1/2",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1",
-        "2": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+1",
-        "3": "招募宝可梦时，编队前后宝可梦敏捷和耐力永久+2"
+        "1": "每招募2只宝可梦，编队前后宝可梦敏捷和耐力永久+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦敏捷和耐力永久+1",
+        "3": "每招募2只宝可梦，编队前后宝可梦敏捷和耐力永久+2"
       },
       "members": [
         {
@@ -18220,11 +18220,11 @@
         4,
         6
       ],
-      "description": "队长每提升3次等级，获得3/4/6次商店免费刷新",
+      "description": "队长每提升3次等级，下3/4/6次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "队长每提升3次等级，获得3次商店免费刷新",
-        "2": "队长每提升3次等级，获得4次商店免费刷新",
-        "3": "队长每提升3次等级，获得6次商店免费刷新"
+        "1": "队长每提升3次等级，下3次商店刷新价格-1金币",
+        "2": "队长每提升3次等级，下4次商店刷新价格-1金币",
+        "3": "队长每提升3次等级，下6次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -18673,20 +18673,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_stat_atk_spa",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_stat_atk_spa",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "stat_atk_spa",
       "values": [
         7,
         11,
         15
       ],
-      "description": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+7/11/15",
+      "description": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+7/11/15",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+7",
-        "2": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+11",
-        "3": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+15"
+        "1": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+7",
+        "2": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+11",
+        "3": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+15"
       },
       "members": [
         {
@@ -18774,20 +18774,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_adjacent",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_adjacent",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
-        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
+        "1": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+2",
+        "3": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -18967,20 +18967,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_stat_atk_spa",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_stat_atk_spa",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "stat_atk_spa",
       "values": [
         5,
         7,
         10
       ],
-      "description": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+5/7/10",
+      "description": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+5/7/10",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+5",
-        "2": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+7",
-        "3": "招募宝可梦时，编队前后宝可梦物攻及特攻永久+10"
+        "1": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+5",
+        "2": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+7",
+        "3": "每招募2只宝可梦，编队前后宝可梦物攻及特攻永久+10"
       },
       "members": [
         {
@@ -19106,20 +19106,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_max_type",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_max_type",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_max_type",
       "values": [
         3,
         5,
         7
       ],
-      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/5/7",
+      "description": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
-        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+5",
-        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+7"
+        "1": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3",
+        "2": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+5",
+        "3": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+7"
       },
       "members": [
         {
@@ -19348,20 +19348,20 @@
       "class": "orbit",
       "classZh": "环绕",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_max_type",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_max_type",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_max_type",
       "values": [
-        3,
-        4,
-        6
+        9,
+        13,
+        18
       ],
-      "description": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+3/4/6",
+      "description": "精英关卡胜利时，层数最多的已激活属性羁绊层数+9/13/18",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+3",
-        "2": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+4",
-        "3": "自身每击败30个宝可梦，层数最多的已激活属性羁绊层数+6"
+        "1": "精英关卡胜利时，层数最多的已激活属性羁绊层数+9",
+        "2": "精英关卡胜利时，层数最多的已激活属性羁绊层数+13",
+        "3": "精英关卡胜利时，层数最多的已激活属性羁绊层数+18"
       },
       "members": [
         {
@@ -19551,20 +19551,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_gold",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_gold",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "gold",
       "values": [
-        1,
-        1,
-        2
+        3,
+        5,
+        7
       ],
-      "description": "自身每击败30个宝可梦，获得1/1/2金币",
+      "description": "精英关卡胜利时，获得3/5/7金币",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得1金币",
-        "2": "自身每击败30个宝可梦，获得1金币",
-        "3": "自身每击败30个宝可梦，获得2金币"
+        "1": "精英关卡胜利时，获得3金币",
+        "2": "精英关卡胜利时，获得5金币",
+        "3": "精英关卡胜利时，获得7金币"
       },
       "members": [
         {
@@ -19906,11 +19906,11 @@
         3,
         4
       ],
-      "description": "队长每提升3次等级，获得2/3/4次商店免费刷新",
+      "description": "队长每提升3次等级，下2/3/4次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "队长每提升3次等级，获得2次商店免费刷新",
-        "2": "队长每提升3次等级，获得3次商店免费刷新",
-        "3": "队长每提升3次等级，获得4次商店免费刷新"
+        "1": "队长每提升3次等级，下2次商店刷新价格-1金币",
+        "2": "队长每提升3次等级，下3次商店刷新价格-1金币",
+        "3": "队长每提升3次等级，下4次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -20057,20 +20057,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_self",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_self",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_self",
       "values": [
-        3,
-        4,
-        6
+        9,
+        13,
+        18
       ],
-      "description": "自身每击败30个宝可梦，自身已激活羁绊层数+3/4/6",
+      "description": "精英关卡胜利时，自身已激活羁绊层数+9/13/18",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，自身已激活羁绊层数+3",
-        "2": "自身每击败30个宝可梦，自身已激活羁绊层数+4",
-        "3": "自身每击败30个宝可梦，自身已激活羁绊层数+6"
+        "1": "精英关卡胜利时，自身已激活羁绊层数+9",
+        "2": "精英关卡胜利时，自身已激活羁绊层数+13",
+        "3": "精英关卡胜利时，自身已激活羁绊层数+18"
       },
       "members": [
         {
@@ -20430,20 +20430,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_self",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_self",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
+      "description": "每招募2只宝可梦，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，自身已激活羁绊层数+3",
-        "2": "招募宝可梦时，自身已激活羁绊层数+4",
-        "3": "招募宝可梦时，自身已激活羁绊层数+6"
+        "1": "每招募2只宝可梦，自身已激活羁绊层数+3",
+        "2": "每招募2只宝可梦，自身已激活羁绊层数+4",
+        "3": "每招募2只宝可梦，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -20470,20 +20470,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_kill_30_stat_crit",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_stat_crit",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "stat_crit",
       "values": [
-        2,
-        3,
-        4
+        6,
+        9,
+        12
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+2/3/4%",
+      "description": "精英关卡胜利时，编队前后宝可梦暴击率永久+6/9/12%",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+2%",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+3%",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+4%"
+        "1": "精英关卡胜利时，编队前后宝可梦暴击率永久+6%",
+        "2": "精英关卡胜利时，编队前后宝可梦暴击率永久+9%",
+        "3": "精英关卡胜利时，编队前后宝可梦暴击率永久+12%"
       },
       "members": [
         {
@@ -21237,11 +21237,11 @@
         4,
         6
       ],
-      "description": "队长每提升3次等级，获得3/4/6次商店免费刷新",
+      "description": "队长每提升3次等级，下3/4/6次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "队长每提升3次等级，获得3次商店免费刷新",
-        "2": "队长每提升3次等级，获得4次商店免费刷新",
-        "3": "队长每提升3次等级，获得6次商店免费刷新"
+        "1": "队长每提升3次等级，下3次商店刷新价格-1金币",
+        "2": "队长每提升3次等级，下4次商店刷新价格-1金币",
+        "3": "队长每提升3次等级，下6次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -21290,20 +21290,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_mon_xp",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_mon_xp",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "mon_xp",
       "values": [
         300,
         450,
         600
       ],
-      "description": "招募宝可梦时，获得300/450/600点宝可梦经验",
+      "description": "每招募2只宝可梦，获得300/450/600点宝可梦经验",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得300点宝可梦经验",
-        "2": "招募宝可梦时，获得450点宝可梦经验",
-        "3": "招募宝可梦时，获得600点宝可梦经验"
+        "1": "每招募2只宝可梦，获得300点宝可梦经验",
+        "2": "每招募2只宝可梦，获得450点宝可梦经验",
+        "3": "每招募2只宝可梦，获得600点宝可梦经验"
       },
       "members": [
         {
@@ -21499,20 +21499,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_adjacent",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_adjacent",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_adjacent",
       "values": [
-        1,
-        2,
-        3
+        4,
+        7,
+        9
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+4/7/9",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+2",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+3"
+        "1": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+4",
+        "2": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+7",
+        "3": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+9"
       },
       "members": [
         {
@@ -21780,20 +21780,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_kill_30_gold",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_gold",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "gold",
       "values": [
-        1,
-        1,
-        2
+        3,
+        4,
+        6
       ],
-      "description": "自身每击败30个宝可梦，获得1/1/2金币",
+      "description": "精英关卡胜利时，获得3/4/6金币",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得1金币",
-        "2": "自身每击败30个宝可梦，获得1金币",
-        "3": "自身每击败30个宝可梦，获得2金币"
+        "1": "精英关卡胜利时，获得3金币",
+        "2": "精英关卡胜利时，获得4金币",
+        "3": "精英关卡胜利时，获得6金币"
       },
       "members": [
         {
@@ -21882,20 +21882,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_kill_30_heal_captain",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_heal_captain",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "heal_captain",
       "values": [
-        24,
-        36,
-        48
+        72,
+        108,
+        144
       ],
-      "description": "自身每击败30个宝可梦，恢复队长24/36/48%最大生命",
+      "description": "精英关卡胜利时，恢复队长72/108/144%最大生命",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，恢复队长24%最大生命",
-        "2": "自身每击败30个宝可梦，恢复队长36%最大生命",
-        "3": "自身每击败30个宝可梦，恢复队长48%最大生命"
+        "1": "精英关卡胜利时，恢复队长72%最大生命",
+        "2": "精英关卡胜利时，恢复队长108%最大生命",
+        "3": "精英关卡胜利时，恢复队长144%最大生命"
       },
       "members": [
         {
@@ -21935,20 +21935,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_stat_crit",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_stat_crit",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "stat_crit",
       "values": [
-        1,
-        2,
-        3
+        4,
+        7,
+        9
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+1/2/3%",
+      "description": "精英关卡胜利时，编队前后宝可梦暴击率永久+4/7/9%",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+1%",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+2%",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+3%"
+        "1": "精英关卡胜利时，编队前后宝可梦暴击率永久+4%",
+        "2": "精英关卡胜利时，编队前后宝可梦暴击率永久+7%",
+        "3": "精英关卡胜利时，编队前后宝可梦暴击率永久+9%"
       },
       "members": [
         {
@@ -21984,20 +21984,20 @@
       "class": "chain",
       "classZh": "连锁",
       "category": "conditional",
-      "traitId": "cond_recruit_gold",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_gold",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "gold",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，获得1/2/3金币",
+      "description": "每招募2只宝可梦，获得1/2/3金币",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，获得1金币",
-        "2": "招募宝可梦时，获得2金币",
-        "3": "招募宝可梦时，获得3金币"
+        "1": "每招募2只宝可梦，获得1金币",
+        "2": "每招募2只宝可梦，获得2金币",
+        "3": "每招募2只宝可梦，获得3金币"
       },
       "members": [
         {
@@ -22095,20 +22095,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_stat_crit",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_stat_crit",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "stat_crit",
       "values": [
-        1,
-        2,
-        3
+        4,
+        7,
+        9
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+1/2/3%",
+      "description": "精英关卡胜利时，编队前后宝可梦暴击率永久+4/7/9%",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+1%",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+2%",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦暴击率永久+3%"
+        "1": "精英关卡胜利时，编队前后宝可梦暴击率永久+4%",
+        "2": "精英关卡胜利时，编队前后宝可梦暴击率永久+7%",
+        "3": "精英关卡胜利时，编队前后宝可梦暴击率永久+9%"
       },
       "members": [
         {
@@ -22170,11 +22170,11 @@
         4,
         6
       ],
-      "description": "队长每提升3次等级，获得3/4/6次商店免费刷新",
+      "description": "队长每提升3次等级，下3/4/6次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "队长每提升3次等级，获得3次商店免费刷新",
-        "2": "队长每提升3次等级，获得4次商店免费刷新",
-        "3": "队长每提升3次等级，获得6次商店免费刷新"
+        "1": "队长每提升3次等级，下3次商店刷新价格-1金币",
+        "2": "队长每提升3次等级，下4次商店刷新价格-1金币",
+        "3": "队长每提升3次等级，下6次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -22375,20 +22375,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_stat_crit",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_stat_crit",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "stat_crit",
       "values": [
         1,
         1,
         2
       ],
-      "description": "招募宝可梦时，编队前后宝可梦暴击率永久+1/1/2%",
+      "description": "每招募2只宝可梦，编队前后宝可梦暴击率永久+1/1/2%",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦暴击率永久+1%",
-        "2": "招募宝可梦时，编队前后宝可梦暴击率永久+1%",
-        "3": "招募宝可梦时，编队前后宝可梦暴击率永久+2%"
+        "1": "每招募2只宝可梦，编队前后宝可梦暴击率永久+1%",
+        "2": "每招募2只宝可梦，编队前后宝可梦暴击率永久+1%",
+        "3": "每招募2只宝可梦，编队前后宝可梦暴击率永久+2%"
       },
       "members": [
         {
@@ -23182,20 +23182,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_self",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_self",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_self",
       "values": [
         3,
         4,
         6
       ],
-      "description": "招募宝可梦时，自身已激活羁绊层数+3/4/6",
+      "description": "每招募2只宝可梦，自身已激活羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，自身已激活羁绊层数+3",
-        "2": "招募宝可梦时，自身已激活羁绊层数+4",
-        "3": "招募宝可梦时，自身已激活羁绊层数+6"
+        "1": "每招募2只宝可梦，自身已激活羁绊层数+3",
+        "2": "每招募2只宝可梦，自身已激活羁绊层数+4",
+        "3": "每招募2只宝可梦，自身已激活羁绊层数+6"
       },
       "members": [
         {
@@ -23404,20 +23404,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_adjacent",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_adjacent",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
-        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
+        "1": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+2",
+        "3": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -23519,20 +23519,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_stat_atk_spa",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_stat_atk_spa",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "stat_atk_spa",
       "values": [
-        5,
-        7,
-        10
+        15,
+        22,
+        30
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+5/7/10",
+      "description": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+15/22/30",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+5",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+7",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦物攻及特攻永久+10"
+        "1": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+15",
+        "2": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+22",
+        "3": "精英关卡胜利时，编队前后宝可梦物攻及特攻永久+30"
       },
       "members": [
         {
@@ -23849,11 +23849,11 @@
         2,
         3
       ],
-      "description": "小队每累计击败90名敌人，获得1/2/3次商店免费刷新",
+      "description": "小队每累计击败90名敌人，下1/2/3次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "小队每累计击败90名敌人，获得1次商店免费刷新",
-        "2": "小队每累计击败90名敌人，获得2次商店免费刷新",
-        "3": "小队每累计击败90名敌人，获得3次商店免费刷新"
+        "1": "小队每累计击败90名敌人，下1次商店刷新价格-1金币",
+        "2": "小队每累计击败90名敌人，下2次商店刷新价格-1金币",
+        "3": "小队每累计击败90名敌人，下3次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -23941,11 +23941,11 @@
         2,
         3
       ],
-      "description": "每获得3点训练家经验，获得1/2/3次商店免费刷新",
+      "description": "每获得3点训练家经验，下1/2/3次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "每获得3点训练家经验，获得1次商店免费刷新",
-        "2": "每获得3点训练家经验，获得2次商店免费刷新",
-        "3": "每获得3点训练家经验，获得3次商店免费刷新"
+        "1": "每获得3点训练家经验，下1次商店刷新价格-1金币",
+        "2": "每获得3点训练家经验，下2次商店刷新价格-1金币",
+        "3": "每获得3点训练家经验，下3次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -23983,20 +23983,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_adjacent",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_adjacent",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_adjacent",
       "values": [
-        1,
-        1,
-        2
+        3,
+        5,
+        7
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+2"
+        "1": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+3",
+        "2": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+5",
+        "3": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+7"
       },
       "members": [
         {
@@ -24222,20 +24222,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_kill_30_free_refresh",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_free_refresh",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "free_refresh",
       "values": [
-        1,
-        1,
-        2
+        3,
+        5,
+        7
       ],
-      "description": "自身每击败30个宝可梦，获得1/1/2次商店免费刷新",
+      "description": "精英关卡胜利时，下3/5/7次商店刷新价格-1金币",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得1次商店免费刷新",
-        "2": "自身每击败30个宝可梦，获得1次商店免费刷新",
-        "3": "自身每击败30个宝可梦，获得2次商店免费刷新"
+        "1": "精英关卡胜利时，下3次商店刷新价格-1金币",
+        "2": "精英关卡胜利时，下5次商店刷新价格-1金币",
+        "3": "精英关卡胜利时，下7次商店刷新价格-1金币"
       },
       "members": [
         {
@@ -24315,20 +24315,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_kill_30_mon_xp",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_mon_xp",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "mon_xp",
       "values": [
-        300,
-        450,
-        600
+        900,
+        1350,
+        1800
       ],
-      "description": "自身每击败30个宝可梦，获得300/450/600点宝可梦经验",
+      "description": "精英关卡胜利时，获得900/1350/1800点宝可梦经验",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得300点宝可梦经验",
-        "2": "自身每击败30个宝可梦，获得450点宝可梦经验",
-        "3": "自身每击败30个宝可梦，获得600点宝可梦经验"
+        "1": "精英关卡胜利时，获得900点宝可梦经验",
+        "2": "精英关卡胜利时，获得1350点宝可梦经验",
+        "3": "精英关卡胜利时，获得1800点宝可梦经验"
       },
       "members": [
         {
@@ -24580,20 +24580,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_adjacent",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_adjacent",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_adjacent",
       "values": [
-        1,
-        2,
-        3
+        4,
+        7,
+        9
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+4/7/9",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+2",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+3"
+        "1": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+4",
+        "2": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+7",
+        "3": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+9"
       },
       "members": [
         {
@@ -24659,20 +24659,20 @@
       "class": "beam",
       "classZh": "能量柱",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_adjacent",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_adjacent",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_adjacent",
       "values": [
-        1,
-        1,
-        2
+        3,
+        5,
+        7
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+2"
+        "1": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+3",
+        "2": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+5",
+        "3": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+7"
       },
       "members": [
         {
@@ -24699,20 +24699,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_max_type",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_max_type",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_max_type",
       "values": [
         3,
         4,
         6
       ],
-      "description": "招募宝可梦时，层数最多的已激活属性羁绊层数+3/4/6",
+      "description": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3/4/6",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，层数最多的已激活属性羁绊层数+3",
-        "2": "招募宝可梦时，层数最多的已激活属性羁绊层数+4",
-        "3": "招募宝可梦时，层数最多的已激活属性羁绊层数+6"
+        "1": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+3",
+        "2": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+4",
+        "3": "每招募2只宝可梦，层数最多的已激活属性羁绊层数+6"
       },
       "members": [
         {
@@ -24739,20 +24739,20 @@
       "class": "melee",
       "classZh": "近战",
       "category": "conditional",
-      "traitId": "cond_kill_30_mon_xp",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_mon_xp",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "mon_xp",
       "values": [
-        240,
-        360,
-        480
+        720,
+        1080,
+        1440
       ],
-      "description": "自身每击败30个宝可梦，获得240/360/480点宝可梦经验",
+      "description": "精英关卡胜利时，获得720/1080/1440点宝可梦经验",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得240点宝可梦经验",
-        "2": "自身每击败30个宝可梦，获得360点宝可梦经验",
-        "3": "自身每击败30个宝可梦，获得480点宝可梦经验"
+        "1": "精英关卡胜利时，获得720点宝可梦经验",
+        "2": "精英关卡胜利时，获得1080点宝可梦经验",
+        "3": "精英关卡胜利时，获得1440点宝可梦经验"
       },
       "members": [
         {
@@ -24859,20 +24859,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_kill_30_mon_xp",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_mon_xp",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "mon_xp",
       "values": [
-        200,
-        300,
-        400
+        600,
+        900,
+        1200
       ],
-      "description": "自身每击败30个宝可梦，获得200/300/400点宝可梦经验",
+      "description": "精英关卡胜利时，获得600/900/1200点宝可梦经验",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得200点宝可梦经验",
-        "2": "自身每击败30个宝可梦，获得300点宝可梦经验",
-        "3": "自身每击败30个宝可梦，获得400点宝可梦经验"
+        "1": "精英关卡胜利时，获得600点宝可梦经验",
+        "2": "精英关卡胜利时，获得900点宝可梦经验",
+        "3": "精英关卡胜利时，获得1200点宝可梦经验"
       },
       "members": [
         {
@@ -24939,20 +24939,20 @@
       "class": "chain",
       "classZh": "连锁",
       "category": "conditional",
-      "traitId": "cond_kill_30_gold",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_gold",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "gold",
       "values": [
-        1,
-        1,
-        2
+        3,
+        4,
+        6
       ],
-      "description": "自身每击败30个宝可梦，获得1/1/2金币",
+      "description": "精英关卡胜利时，获得3/4/6金币",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得1金币",
-        "2": "自身每击败30个宝可梦，获得1金币",
-        "3": "自身每击败30个宝可梦，获得2金币"
+        "1": "精英关卡胜利时，获得3金币",
+        "2": "精英关卡胜利时，获得4金币",
+        "3": "精英关卡胜利时，获得6金币"
       },
       "members": [
         {
@@ -24979,20 +24979,20 @@
       "class": "area",
       "classZh": "区域",
       "category": "conditional",
-      "traitId": "cond_kill_30_mon_xp",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_mon_xp",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "mon_xp",
       "values": [
-        200,
-        300,
-        400
+        600,
+        900,
+        1200
       ],
-      "description": "自身每击败30个宝可梦，获得200/300/400点宝可梦经验",
+      "description": "精英关卡胜利时，获得600/900/1200点宝可梦经验",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得200点宝可梦经验",
-        "2": "自身每击败30个宝可梦，获得300点宝可梦经验",
-        "3": "自身每击败30个宝可梦，获得400点宝可梦经验"
+        "1": "精英关卡胜利时，获得600点宝可梦经验",
+        "2": "精英关卡胜利时，获得900点宝可梦经验",
+        "3": "精英关卡胜利时，获得1200点宝可梦经验"
       },
       "members": [
         {
@@ -25124,20 +25124,20 @@
       "class": "bloom",
       "classZh": "绽放",
       "category": "conditional",
-      "traitId": "cond_recruit_bond_adjacent",
-      "condition": "招募宝可梦时",
-      "conditionId": "recruit",
+      "traitId": "cond_recruit_2_bond_adjacent",
+      "condition": "每招募2只宝可梦",
+      "conditionId": "recruit_2",
       "effectId": "bond_adjacent",
       "values": [
         1,
         2,
         3
       ],
-      "description": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1/2/3",
+      "description": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1/2/3",
       "descriptionsByStar": {
-        "1": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+1",
-        "2": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+2",
-        "3": "招募宝可梦时，编队前后宝可梦已激活羁绊层数+3"
+        "1": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+1",
+        "2": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+2",
+        "3": "每招募2只宝可梦，编队前后宝可梦已激活羁绊层数+3"
       },
       "members": [
         {
@@ -25283,20 +25283,20 @@
       "class": "projectile",
       "classZh": "投掷物",
       "category": "conditional",
-      "traitId": "cond_kill_30_mon_xp",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_mon_xp",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "mon_xp",
       "values": [
-        200,
-        300,
-        400
+        600,
+        900,
+        1200
       ],
-      "description": "自身每击败30个宝可梦，获得200/300/400点宝可梦经验",
+      "description": "精英关卡胜利时，获得600/900/1200点宝可梦经验",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，获得200点宝可梦经验",
-        "2": "自身每击败30个宝可梦，获得300点宝可梦经验",
-        "3": "自身每击败30个宝可梦，获得400点宝可梦经验"
+        "1": "精英关卡胜利时，获得600点宝可梦经验",
+        "2": "精英关卡胜利时，获得900点宝可梦经验",
+        "3": "精英关卡胜利时，获得1200点宝可梦经验"
       },
       "members": [
         {
@@ -25323,20 +25323,20 @@
       "class": "chain",
       "classZh": "连锁",
       "category": "conditional",
-      "traitId": "cond_kill_30_bond_adjacent",
-      "condition": "自身每击败30个宝可梦",
-      "conditionId": "kill_30",
+      "traitId": "cond_elite_win_bond_adjacent",
+      "condition": "精英关卡胜利时",
+      "conditionId": "elite_win",
       "effectId": "bond_adjacent",
       "values": [
-        1,
-        1,
-        2
+        3,
+        5,
+        7
       ],
-      "description": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1/1/2",
+      "description": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+3/5/7",
       "descriptionsByStar": {
-        "1": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "2": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+1",
-        "3": "自身每击败30个宝可梦，编队前后宝可梦已激活羁绊层数+2"
+        "1": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+3",
+        "2": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+5",
+        "3": "精英关卡胜利时，编队前后宝可梦已激活羁绊层数+7"
       },
       "members": [
         {

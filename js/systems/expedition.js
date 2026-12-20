@@ -771,6 +771,7 @@ G.Expedition = (() => {
       const cost=G.Economy.refreshCost(run);
       if(run.gold<cost)return false;
       run.gold-=cost;
+      if(run.traitRefreshDiscounts>0)run.traitRefreshDiscounts--;
       run.shopPaidRefreshes=(run.shopPaidRefreshes||0)+1;
     }
     run.shopLocked=false;run.rankRefreshCount=(run.rankRefreshCount||0)+1;G.ExpeditionSupplies?.refreshed(run);rollShop(true,true);shopRefreshAnim=true;renderShop();return true;
@@ -976,7 +977,8 @@ G.Expedition = (() => {
 
     const dockRight=node('div','shop-dock-right');
     const refreshBtn=button(
-      '🔄 '+L('Renovar','Refresh','刷新商品')+' · '+(free?L('Gratis','Free','免费')+' ('+free+')':refreshPrice+' G'),
+      '🔄 '+L('Renovar','Refresh','刷新商品')+' · '+(free?L('Gratis','Free','免费')+' ('+free+')':refreshPrice+' G')+
+      (run.traitRefreshDiscounts>0?' · '+L('Descuento','Discount','折扣')+' -1 G ×'+run.traitRefreshDiscounts:''),
       refreshShop,
       'btn shop-refresh-btn'
     );
