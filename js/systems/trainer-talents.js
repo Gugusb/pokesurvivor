@@ -44,9 +44,11 @@ G.TrainerTalents=(()=>{
   if(odds)return Object.entries(odds).filter(([,v])=>v>0).map(([k])=>k);
   return p.tier?[p.tier]:['silver','great','ultra','master'];
  }
+ // Restrict new offers, keeping talents already earned in earlier saves active.
+ const offerable=(d,s)=>permitted(d,s)&&(!bondUpgrade(d)||(s.captain?.trainerRank||1)>=3);
  function eligible(s,p,tierOverride=null){
   const tiers=tierOverride?[tierOverride]:allowedTiers(p);
-  return catalogue().filter(d=>permitted(d,s)&&tiers.includes(d.tier)&&!p.seen.includes(d.id)&&!has(d.id,s));
+  return catalogue().filter(d=>offerable(d,s)&&tiers.includes(d.tier)&&!p.seen.includes(d.id)&&!has(d.id,s));
  }
  function affinity(d,s){
   const cap=s.captain,types=new Map();for(const p of G.Squad?.actors?.()||[cap])for(const type of p.mon.types)types.set(type,(types.get(type)||0)+1);
@@ -91,7 +93,7 @@ G.TrainerTalents=(()=>{
   s.talentRecentSeen=[...(s.talentRecentSeen||[]),...p.offers.filter(id=>id!=='mega_access')].slice(-9);
   return p.offers.map(by);
  }
- function current(s=run()){ensure(s);while(s?.pendingTalentPicks.length){const p=s.pendingTalentPicks[0];if(p.offers?.some(id=>!permitted(by(id),s)||has(id,s))){p.seen=p.seen.filter(id=>!p.offers.includes(id));p.offers=null;}if(!p.offers&&!deal(s,p)){s.pendingTalentPicks.shift();continue;}return p;}return null;}
+ function current(s=run()){ensure(s);while(s?.pendingTalentPicks.length){const p=s.pendingTalentPicks[0];if(p.offers?.some(id=>!offerable(by(id),s)||has(id,s))){p.seen=p.seen.filter(id=>!p.offers.includes(id));p.offers=null;}if(!p.offers&&!deal(s,p)){s.pendingTalentPicks.shift();continue;}return p;}return null;}
  function canReroll(s=run(),index=0){const p=current(s);return !!p&&s.talentRerolls>0&&eligible(s,p).length>=1&&(index==null||Number.isInteger(index)&&index>=0&&index<(p.offers?.length||0));}
  function reroll(s=run(),serial,index=0,rng=Math.random){if(typeof index==='function'){rng=index;index=0;}const p=current(s);if(!p||p.serial!==serial||!canReroll(s,index))return false;let pool=eligible(s,p);if(!pool.length)return false;const odds=p.mixedTiers&&p.targetLevel?dropOddsFor(p.targetLevel):null;if(odds){const slotTier=rollTier(odds,rng),tierPool=pool.filter(d=>d.tier===slotTier);if(tierPool.length)pool=tierPool;}const others=p.offers.filter((_,i)=>i!==index).map(by).filter(Boolean),card=weighted(pool,s,rng,others);if(!card)return false;p.offers[index]=card.id;p.seen.push(card.id);if(p.mixedTiers){p.tier=p.offers.map(by).filter(Boolean).reduce((best,d)=>(TIER_RANK[d.tier]||0)>(TIER_RANK[best]||0)?d.tier:best,card.tier);}s.talentRecentSeen=[...(s.talentRecentSeen||[]),card.id].slice(-9);s.talentRerolls--;return true;}
  function moveChoices(s=run()){const p=s.captain;return G.Moves.poolFor(p.mon).filter(id=>!p.hasMove(id)&&!p.banned?.has(id));}

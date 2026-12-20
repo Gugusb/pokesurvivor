@@ -121,6 +121,9 @@ test('shop highlightSquad tags mark only tags matching current squad actors with
   const charmander = g.DEX_BY[4];
   const charMove = g.Moves.instance(g.FIXED_SKILLS?.[4] || g.Moves.startFor(charmander), 1);
   const charTags = E.tags({ mon: charmander, dex: 4, rank: 1, moves: [charMove] }, { highlightSquad: true });
+  assert.ok(!charTags.children.some(c=>c.dataset.tagKind==='egg'));
+  const detail=E.tags({mon:charmander,dex:4,rank:1,moves:[charMove]},{highlightSquad:true,detail:true});
+  assert.ok(detail.children.some(c=>c.dataset.tagKind==='egg'));
   const charTypeChip = charTags.children.find(c => c.dataset.tagKind === 'type' && c.dataset.tagId === 'fire');
   assert.ok(charTypeChip, 'fire chip exists');
   assert.equal(charTypeChip.classList.contains('journey-tag-match'), false, 'fire is not in Pikachu-only squad');

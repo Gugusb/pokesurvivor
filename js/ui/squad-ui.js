@@ -294,7 +294,7 @@ G.SquadUI=(()=>{
       identity.append(art,name);
     }
     const info=node('span','squad-card-info'),top=node('span','squad-card-top'),types=node('span','squad-card-types');types.title=p.mon.types.map(t=>T(G.U.TYPE_NAME[t])).join(' / ');for(const type of p.mon.types){const chip=node('span','squad-card-type');chip.innerHTML=G.Icons.html('type:'+type,14);chip.append(node('span','',T(G.U.TYPE_NAME[type])));types.append(chip);}
-    if(bench)top.append(types);else top.append(types,rank);const tags=node('span','squad-card-tags'),t=G.Squad.tags(p);for(const egg of (G.LeagueRank?.allows('eggTags')??true)?t.eggs:[]){const chip=node('span','squad-card-tag egg',G.ExpeditionTerms.egg(egg));chip.dataset.tagCategory='egg';tags.append(chip);}for(const kind of new Set(p.moves.map(m=>G.SquadBonds.group(m.kind)))){const chip=node('span','squad-card-tag skill',G.SquadBonds.label(kind));chip.dataset.tagCategory='skill';tags.append(chip);}info.append(top,tags);pick.append(identity,info);pick.setAttribute('aria-label',T(p.mon.name)+dpText+' · '+rank.textContent+' · '+types.title+' · '+tags.textContent);article.append(pick);article.onclick=e=>{if(!e.target.closest('button,.squad-drag-handle'))choose(p);};if(p===leader())article.append(node('small','squad-captain-label',L('Capitán','Captain','队长')));
+    if(bench)top.append(types);else top.append(types,rank);const tags=node('span','squad-card-tags');for(const kind of new Set(p.moves.map(m=>G.SquadBonds.group(m.kind)))){const chip=node('span','squad-card-tag skill',G.SquadBonds.label(kind));chip.dataset.tagCategory='skill';tags.append(chip);}info.append(top,tags);pick.append(identity,info);pick.setAttribute('aria-label',T(p.mon.name)+dpText+' · '+rank.textContent+' · '+types.title+' · '+tags.textContent);article.append(pick);article.onclick=e=>{if(!e.target.closest('button,.squad-drag-handle'))choose(p);};if(p===leader())article.append(node('small','squad-captain-label',L('Capitán','Captain','队长')));
     if(p.isSquadMember&&canEdit()){const grip=node('span','squad-drag-handle','⠿');grip.title=L('Arrastrar','Drag to move','拖动调整位置');grip.setAttribute('aria-label',grip.title);article.append(grip);}return article;
   }
   function renderList(){
@@ -330,7 +330,7 @@ G.SquadUI=(()=>{
     G.SquadBonds?.refresh();G.SpecialBonds?.refresh?.();bondRevision=G.SquadBonds?.revision??-1;
     if(bondMode!=='special'&&bondMode!=='talents'&&!(G.LeagueRank?.allows(bondMode)??true))bondMode='skill';
     const box=$('squad-bonds'),previous=box.dataset.mode===bondMode?(box.querySelector('.squad-bond-rows')?.scrollTop||0):0;box.dataset.mode=bondMode;box.replaceChildren();box.append(node('h3','',L('Etiquetas del equipo','Squad tags','小队标签')));
-    const tabs=node('div','squad-bond-tabs');for(const [key,name]of [['types',L('Tipo','Type','属性')],['eggs',L('Especie','Species','蛋组')],['skill',L('Oficio','Class','职业')],['special',L('Especiales','Special','特殊羁绊')],['talents',L('Potenciales','Talents','潜能')]].filter(([key])=>key==='special'||key==='talents'||(G.LeagueRank?.allows(key)??true))){const b=button(name,()=>{bondMode=key;renderBonds();},'squad-bond-tab'+(bondMode===key?' on':''));tabs.append(b);}box.append(tabs);
+    const tabs=node('div','squad-bond-tabs');for(const [key,name]of [['types',L('Tipo','Type','属性')],['skill',L('Oficio','Class','职业')],['special',L('Especiales','Special','特殊羁绊')],['talents',L('Potenciales','Talents','潜能')]].filter(([key])=>key==='special'||key==='talents'||(G.LeagueRank?.allows(key)??true))){const b=button(name,()=>{bondMode=key;renderBonds();},'squad-bond-tab'+(bondMode===key?' on':''));tabs.append(b);}box.append(tabs);
     if(bondMode==='talents'){box.append(G.TrainerTalentsUI.ownedPanel(G.Expedition.run));return;}
     if(bondMode==='special'){
       const teamRoots=new Set([leader(),...G.Squad.roster].filter(Boolean).map(p=>G.SpecialBonds?.rootOf?.(p)).filter(Boolean));
@@ -367,14 +367,13 @@ G.SquadUI=(()=>{
       return;
     }
     G.SquadBonds?.refresh();const labels=new Map();
-    for(const p of G.Squad.actors()){const t=G.Squad.tags(p),values=bondMode==='types'?t.types.map(id=>[id,T(G.U.TYPE_NAME[id])]):bondMode==='eggs'?t.eggs.map(id=>[id,G.ExpeditionTerms.egg(id)]):p.moves.map(m=>[G.SquadBonds.group(m.kind),G.SquadBonds.label(m.kind)]);for(const [id,name]of values)labels.set(id,name);}
+    for(const p of G.Squad.actors()){const t=G.Squad.tags(p),values=bondMode==='types'?t.types.map(id=>[id,T(G.U.TYPE_NAME[id])]):p.moves.map(m=>[G.SquadBonds.group(m.kind),G.SquadBonds.label(m.kind)]);for(const [id,name]of values)labels.set(id,name);}
 
     const skillColors={projectile:'#5ab8ff',melee:'#ff7a64',beam:'#c285ff',chain:'#ffd456',area:'#ff9b4a',bloom:'#ff78c4',orbit:'#65e8c2',summon:'#8bd65c',buff:'#7ce0ff'};
-    const eggColors=['#76c893','#6db4ff','#e9a857','#e3768c','#b08eff','#68d8d6','#ffd166','#ef7a68','#8ecae6','#a7c957','#c77dff','#f4a261','#80b918','#98b4d4','#9e95b5'];
     const fillParts=(el,parts)=>{for(const part of parts||[]){if(part.scaled){el.append(node('span','bond-scale-val',part.text));}else{el.append(document.createTextNode(part.text));}}return el;};
     const rows=node('div','squad-bond-rows');for(const [id,name]of [...labels].sort((a,b)=>(G.SquadBonds?.count(bondMode,b[0])||0)-(G.SquadBonds?.count(bondMode,a[0])||0))){
       const count=G.SquadBonds?.count(bondMode,id)||0,isType=bondMode==='types'&&G.TypeBondDefs?.BY[id],designed=isType||bondMode==='skill'&&G.SquadBonds?.KINDS.includes(id),s=isType?G.TypeBonds.state(id):designed?G.SquadBonds.state(id):null,row=node('div','squad-bond-row'+(s?.tier?' active':''));row.dataset.bond=id;
-      const accent=bondMode==='types'?(G.U.TYPE_COLOR[id]||'#65b4ff'):bondMode==='skill'?(skillColors[id]||'#65b4ff'):(eggColors[(Number(id)-1)%eggColors.length]||'#7aa8c8');
+      const accent=bondMode==='types'?(G.U.TYPE_COLOR[id]||'#65b4ff'):(skillColors[id]||'#65b4ff');
       row.style.setProperty('--bond-accent',accent);
       row.append(node('b','',name),node('span','',count+(designed?' / '+(isType?(count<3?3:6):(G.SquadBonds?.thresholds?(([t1,t2])=>count<t1?t1:t2)(G.SquadBonds.thresholds(id)):(count<3?3:id==='buff'?5:G.EconomyConfig.classBonds.thresholds[1]))):'')),node('small','squad-bond-stack',Number((G.SquadBonds?.layer(bondMode,id)??0).toFixed(1))+L(' c',' stacks','层')));
       if(isType&&isType.tiers){
@@ -454,7 +453,7 @@ G.SquadUI=(()=>{
   function renderDetails(){
     if(!all().includes(selected))selected=leader();const p=selected,box=$('squad-detail');box.replaceChildren();stats=[];moves=[];const closeBar=node('div','squad-detail-closebar'),dismiss=button('×',()=>closeDetails(),'btn small');dismiss.id='squad-member-close';dismiss.setAttribute('aria-label',L('Cerrar detalles','Close details','关闭详情'));closeBar.append(dismiss);box.append(closeBar);
     const hero=node('div','squad-hero');const art=portrait(p,144);if(G.ExpeditionQuality){art.style.border='3px solid '+G.ExpeditionQuality.color(p);art.style.borderRadius='14px';}hero.append(art);const title=node('div');title.append(node('small','squad-status',status(p)),node('h3','',T(p.mon.name)),node('p','',L('Nivel','Level','等级')+' '+p.level+(p.isSquadMember?' · '+'★'.repeat(p.rank):'')));
-    health=node('p','squad-health-value');title.append(health);hero.append(title);box.append(hero,G.Expedition.tags(p));
+    health=node('p','squad-health-value');title.append(health);hero.append(title);box.append(hero,G.Expedition.tags(p,{detail:true}));
     const talent=node('section','squad-talent');talent.append(node('h4','',L('Habilidad','Ability','特性')));
     if(p.isSquadMember){const text=node('p','',G.Expedition.talentText(p));text.setAttribute('translate','no');talent.append(text);talent.append(node('small','',L('Activa mientras está vivo y en formación.','Active while alive and deployed.','仅上阵且存活时触发；候补和倒下者不触发。')));}
     else if(G.LeaderAbilities?.definition(p.dex)){talent.append(G.LeaderAbilitiesUI.card(p.dex));}else{const def=G.AbilityDefs.LIST.find(a=>a.ability===p.ability);talent.append(node('p','',def?T(def.name)+' · '+T(def.desc):L('Sin habilidad','No ability','尚未装备特性勋章')));}if(!p.isSquadMember||(G.LeagueRank?.allows('traits')??true))box.append(talent);
@@ -493,7 +492,7 @@ G.SquadUI=(()=>{
     const hero=node('div','squad-hero');const art=portrait(p,144);if(G.ExpeditionQuality){art.style.border='3px solid '+G.ExpeditionQuality.color(p);art.style.borderRadius='14px';}hero.append(art);
     const title=node('div');
     title.append(node('small','squad-status',opts.label||L('Candidato','Candidate','宝可梦详情')),node('h3','',T(p.mon.name)),node('p','',L('Nivel','Level','等级')+' '+p.level+' · '+'★'.repeat(p.rank)),node('p','squad-health-value',Math.ceil(p.hp)+' / '+Math.ceil(p.maxHp)+' HP'));
-    hero.append(title);box.append(hero,G.Expedition.tags(p,opts.highlightSquad?{highlightSquad:true}:{}));
+    hero.append(title);box.append(hero,G.Expedition.tags(p,{detail:true,highlightSquad:opts.highlightSquad}));
     if(G.LeagueRank?.allows('traits')??true){
       const talent=node('section','squad-talent');talent.append(node('h4','',L('Habilidad','Ability','特性')));
       const text=node('p','',G.Expedition.talentText(p));text.setAttribute('translate','no');talent.append(text);

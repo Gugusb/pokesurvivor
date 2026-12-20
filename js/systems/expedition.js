@@ -288,14 +288,6 @@ G.Expedition = (() => {
         for(const k of G.SquadBonds.KINDS.filter(k=>presentSkills.includes(k)))grpSkill.append(new Option(G.SquadBonds.label(k),'skill:'+k));
         tagSel.append(grpSkill);
       }
-      if(G.LeagueRank?.allows('eggTags')??true){
-        const presentEggs=[...new Set(list.flatMap(e=>e.eggs))].sort((a,b)=>a-b);
-        if(presentEggs.length){
-          const grpEgg=document.createElement('optgroup');grpEgg.label=L('Grupo huevo / Especie','Egg group','蛋组／种族');
-          for(const eg of presentEggs)grpEgg.append(new Option(G.ExpeditionTerms.egg(eg),'egg:'+eg));
-          tagSel.append(grpEgg);
-        }
-      }
       if(![...tagSel.querySelectorAll('option')].some(o=>o.value===tagFilter))tagFilter='all';
       tagSel.value=tagFilter;
 
@@ -335,7 +327,6 @@ G.Expedition = (() => {
         const chips=node('div','pool-mon-chips');
         for(const t of entry.types){const c=node('span','pool-chip pool-chip-type',T(G.U.TYPE_NAME[t]||t));chips.append(c);}
         if(entry.skillGroup)chips.append(node('span','pool-chip pool-chip-skill',G.SquadBonds.label(entry.skillGroup)));
-        if(G.LeagueRank?.allows('eggTags')??true){for(const eg of entry.eggs)chips.append(node('span','pool-chip pool-chip-egg',G.ExpeditionTerms.egg(eg)));}
         info.append(chips);
         if(entry.isRecruit){
           info.append(node('p','pool-mon-move',(entry.move?T(entry.move.name)+' · '+G.Moves.kindLabel(entry.move):'')+' · '+L('Tienda','Shop','商店')));
@@ -529,7 +520,7 @@ G.Expedition = (() => {
     if(opts.highlightSquad){
       G.SquadBonds?.refresh?.();
       wrap.classList.add('journey-tags-split');
-      const allowEggs=G.LeagueRank?.allows('eggTags')??true;
+      const allowEggs=opts.detail&&(G.LeagueRank?.allows('eggTags')??true);
       const chip=(kind,id,text,title,category)=>{
         const s=node('span','',text);
         s.title=title;s.dataset.tagKind=kind;s.dataset.tagId=String(id);
@@ -545,7 +536,7 @@ G.Expedition = (() => {
       return wrap;
     }
     const groups=[[L('Tipo','Type','属性'),t.types.map(x=>T(G.U.TYPE_NAME[x]||x))], [L('Talento de especie','Species talent','种族天赋'),t.eggs.map(x=>G.ExpeditionTerms.egg(x))], [L('Vínculo de oficio','Class bond','职业羁绊'),[G.SquadBonds.label(t.skill)]]];
-    for(const [label,names]of groups.filter((_,i)=>i!==1||(G.LeagueRank?.allows('eggTags')??true))){const s=node('span','',names.join(' / '));s.title=label;wrap.append(s);}return wrap;
+    for(const [label,names]of groups.filter((_,i)=>i!==1||opts.detail&&(G.LeagueRank?.allows('eggTags')??true))){const s=node('span','',names.join(' / '));s.title=label;wrap.append(s);}return wrap;
   }
   function talentText(p){
     if(G.LeagueRank&&!G.LeagueRank.allows('traits'))return '';

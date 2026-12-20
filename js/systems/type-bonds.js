@@ -124,14 +124,15 @@ G.TypeBonds = (() => {
   const near = (x, y, r) => G.EnemyMgr.queryCircle(x, y, r).filter(e => !e.dead);
 
   function iconPop(x, y, type, scale = 1, ringR = 0) {
-    const key = type + ':' + Math.round(x / 32) + ':' + Math.round(y / 32);
+    const key = (ringR ? 'burst:' : 'mark:') + type + ':' + Math.round(x / 32) + ':' + Math.round(y / 32);
     if (time - (lastPopAt.get(key) ?? -1) < 0.14) return;
     lastPopAt.set(key, time);
     if (lastPopAt.size > 96) lastPopAt.clear();
-    iconPops.push({ x, y, type, t: 0, dur: 0.55, scale });
-    if (iconPops.length > 40) iconPops.shift();
-    if (ringR > 0 && G.FX?.ring) {
-      G.FX.ring(x, y, Math.max(6, ringR * 0.15), ringR, G.U.TYPE_COLOR[type] || '#fff', 0.35, 2.5);
+    iconPops.push({ x, y, type, t: 0, dur: ringR ? 0.68 : 0.52, scale, ringR });
+    // A swarm of status marks must not evict a fresh area effect.
+    if (iconPops.length > 40) {
+      const i = iconPops.findIndex(pop => !pop.ringR);
+      iconPops.splice(Math.max(0, i), 1);
     }
   }
 
@@ -462,6 +463,7 @@ G.TypeBonds = (() => {
         s.normal = false;
         iconPop(e.x, e.y - (e.bodyH || 16), 'normal', 1.15, 45);
       } else if (Math.random() < 0.2) {
+        if (!s.normal) iconPop(e.x, e.y - (e.bodyH || 16), 'normal', 0.85);
         s.normal = true;
       }
     }
@@ -479,6 +481,7 @@ G.TypeBonds = (() => {
 
     // Water 3: 20% chance to soak for 5s.
     if (ready(p, 'water', 3) && Math.random() < 0.2) {
+      if (!s.wet) iconPop(e.x, e.y - (e.bodyH || 16), 'water', 0.85);
       s.wet = 5;
     }
 
@@ -488,12 +491,14 @@ G.TypeBonds = (() => {
         s.parasite.n++;
         s.parasite.p = p;
       } else {
+        if (!s.parasite) iconPop(e.x, e.y - (e.bodyH || 16), 'grass', 0.85);
         s.parasite = { n: 1, left: 5, p };
       }
     }
 
     // Electric 3: 20% chance to shock for 5s.
     if (ready(p, 'electric', 3) && Math.random() < 0.2) {
+      if (!s.shock) iconPop(e.x, e.y - (e.bodyH || 16), 'electric', 0.85);
       s.shock = 5;
       s.shockOwner = p;
     }
@@ -525,6 +530,7 @@ G.TypeBonds = (() => {
     // Poison 3: 20% chance to stack Toxic (max 20 stacks, 5s).
     if (ready(p, 'poison', 3) && Math.random() < 0.2) {
       const old = s.poison;
+      if (!s.poison) iconPop(e.x, e.y - (e.bodyH || 16), 'poison', 0.85);
       s.poison = {
         n: Math.min(20, (old && old.left > 0 ? old.n : 0) + 1),
         left: 5,
@@ -535,11 +541,13 @@ G.TypeBonds = (() => {
 
     // Flying 3: 20% chance to apply Weightless (5s).
     if (ready(p, 'flying', 3) && Math.random() < 0.2) {
+      if (!s.weightless) iconPop(e.x, e.y - (e.bodyH || 16), 'flying', 0.85);
       s.weightless = 5;
     }
 
     // Psychic 3/6: +1 mark (+2 at Psychic 6).
     if (ready(p, 'psychic', 3)) {
+      if (!s.psychic) iconPop(e.x, e.y - (e.bodyH || 16), 'psychic', 0.85);
       s.psychic = (s.psychic || 0) + (state('psychic').tier >= 6 ? 2 : 1);
     }
 
@@ -711,6 +719,7 @@ G.TypeBonds = (() => {
     // Dragon 3: accumulate permanent Dragon Roar stacks on KO.
     if (state('dragon').tier >= 3 && (!p || team().includes(p))) {
       dragonRoar++;
+      if (dragonRoar % 50 === 0 && captain()) iconPop(captain().x, captain().y, 'dragon', 1.2, 66);
     }
 
     // Fairy 3: KO heals lowest-HP-ratio alive ally for [1%/2%/5%] max HP.
@@ -752,7 +761,7 @@ G.TypeBonds = (() => {
     if (time < rockAtkUntil && state('rock').tier >= 6) badges.push(['rock', Math.ceil(rockAtkUntil - time) + 's']);
     if (dragonRoar >= 50 && state('dragon').tier >= 3) badges.push(['dragon', Math.floor(dragonRoar / 50) + '%']);
 
-    if (!badges.length && !iconPops.length) return;
+    if (!badges.length) return;
     ctx.save();
     if (cap && badges.length) {
       ctx.font = 'bold 10px monospace';
@@ -766,16 +775,91 @@ G.TypeBonds = (() => {
         ctx.fillText(String(lbl), bx + 15, y + 11);
       });
     }
-    for (const pop of iconPops) {
-      const k = pop.t / pop.dur;
-      const sz = Math.round(16 * pop.scale * (0.9 + 0.35 * k));
-      ctx.globalAlpha = Math.max(0, 1 - k) * (G.Settings?.get?.('calm') ? 0.45 : 0.92);
-      G.Icons.draw(ctx, 'type:' + pop.type, pop.x - sz * 0.5, pop.y - k * 24 - sz * 0.5, sz);
+    ctx.restore();
+  }
+
+  // Render in world space above the actors. No random draws from the combat RNG.
+  function burst(ctx, pop, k, calm) {
+    const fire = pop.type === 'fire', pull = pop.type === 'dark';
+    const color = fire ? '#ff561d' : pull ? '#955bf5' : G.U.TYPE_COLOR[pop.type] || '#fff';
+    const light = fire ? '#ffdf65' : pull ? '#e7bcff' : '#f8ffff';
+    const expand = 1 - Math.pow(1 - Math.min(1, k * 1.75), 3);
+    const radius = pop.ringR * (pull ? 1 - 0.9 * k : 0.16 + 0.84 * expand);
+    const tau = 2 * Math.PI;
+    ctx.save();
+    ctx.translate(pop.x, pop.y);
+    const alpha = ctx.globalAlpha;
+    const fill = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+    fill.addColorStop(0, fire ? '#fff3a0' : color);
+    fill.addColorStop(0.7, color);
+    fill.addColorStop(1, 'transparent');
+    ctx.fillStyle = fill;
+    ctx.globalAlpha = alpha * (fire ? 0.76 : 0.42) * (1 - k);
+    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, tau);
+    ctx.lineWidth = fire ? 8 : 5;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = light;
+    ctx.stroke();
+    if (!calm) {
+      ctx.lineCap = 'round';
+      const n = fire ? 16 : 9;
+      for (let i = 0; i < n; i++) {
+        ctx.rotate(tau / n + (fire ? 0.12 * Math.sin(i * 4) : 0));
+        const d = radius * (0.62 + (i * 7 % 5) * 0.095);
+        const size = Math.min(16, radius * 0.22) * (1 - k);
+        if (fire) {
+          const length = size * (2.4 + (i * 3 % 7) / 3);
+          const base = d - length * 0.66;
+          // A curling flame with a shorter incandescent core and a drifting ember.
+          for (const core of [false, true]) {
+            const w = size * (core ? 0.52 : 1.12), h = length * (core ? 0.67 : 1);
+            ctx.fillStyle = core ? '#ffed83' : i % 2 ? '#ff8614' : '#ff4216';
+            ctx.beginPath();
+            ctx.moveTo(base, -w);
+            ctx.quadraticCurveTo(base + h * 0.5, -w * 1.2, base + h, w * 0.45);
+            ctx.quadraticCurveTo(base + h * 0.52, 0, base + h * 0.25, w * 1.1);
+            ctx.bezierCurveTo(base - w, w, base - w, -w, base, -w);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#ffdf65';
+          ctx.fillRect(base + length + k * 35, -size, 4, 4);
+          continue;
+        }
+        ctx.strokeStyle = i % 2 ? light : '#fff';
+        ctx.lineWidth = 2 + 2 * (1 - k);
+        ctx.beginPath();
+        ctx.moveTo(d - size * 1.6, 0);
+        ctx.lineTo(d + size, pull ? size * 1.8 : 0);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
 
-  function drawAir() {}
+  function drawAir(ctx) {
+    if (!active() || !iconPops.length) return;
+    const calm = G.Settings?.get?.('calm');
+    ctx.save();
+    const alpha = ctx.globalAlpha * (calm ? 0.55 : 1);
+    for (const pop of iconPops) {
+      const k = pop.t / pop.dur;
+      ctx.globalAlpha = alpha * Math.min(1, 2 * (1 - k));
+      if (pop.ringR) burst(ctx, pop, k, calm);
+      const sz = Math.round(19 * pop.scale * (1 + 0.16 * Math.sin(Math.PI * k)));
+      const y = pop.y - (pop.ringR ? 24 : 8) - k * (calm ? 10 : 30);
+      ctx.fillStyle = 'rgba(16,22,42,0.78)';
+      ctx.beginPath();
+      ctx.arc(pop.x, y, sz * 0.55, 0, 2 * Math.PI);
+      ctx.fill();
+      G.Icons.draw(ctx, 'type:' + pop.type, pop.x - sz / 2, y - sz / 2, sz);
+    }
+    ctx.restore();
+  }
 
   function drawEnemy(ctx, e) {
     if (!active() || !e.typeBondState || e.dead) return;
