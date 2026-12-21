@@ -1,7 +1,6 @@
 /* ============ auto-mode.js — 队长自动模式 ============
  * 开启后：
- * 1. 队长宝可梦自动释放当前选中的技能栏招式；
- * 2. 每 1 秒做一次移动方向决策：
+ * 仅控制队长移动，招式沿用原释放设置。 每 1 秒做一次移动方向决策：
  *    - 75% 概率选择当前最能规避伤害的最优方向；
  *    - 15% 概率保持上一次移动方向；
  *    - 10% 概率选择随机可通行方向。
@@ -60,12 +59,6 @@ G.AutoMode = (() => {
 
   function reset(p) {
     if (p) stateMap.delete(p);
-  }
-
-  function wants(p, m) {
-    if (!isOn() || !p || p.isSquadMember || p.dead) return false;
-    const activeGroup = p.slots?.[p.active];
-    return Array.isArray(activeGroup) && activeGroup.includes(m);
   }
 
   function walkableAt(p, x, y) {
@@ -225,7 +218,6 @@ G.AutoMode = (() => {
     set,
     toggle,
     reset,
-    wants,
     steer,
     chooseDecision,
     evaluatePosition,

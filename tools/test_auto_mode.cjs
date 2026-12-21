@@ -17,22 +17,33 @@ function setup() {
   return { ...s, g, cap, shots };
 }
 
-test('AutoMode auto-casts selected active slot even in click/toggle modes while leaving manual triggers independent', () => {
+test('Auto movement preserves click, toggle and automatic casting', () => {
   const { g, cap } = setup();
   cap.addMove('ember');
   cap.addMove('tackle');
   cap.setActive(0);
+  const m = cap.slots[0][0], control = g.MoveControl;
   g.Settings.set('castMode', 'click');
-
-  g.AutoMode.set(false);
-  assert.equal(g.MoveControl.wants(cap, cap.slots[0][0]), false);
-
   g.AutoMode.set(true);
-  assert.equal(g.MoveControl.wants(cap, cap.slots[0][0]), true, 'active slot auto-casts when AutoMode is on');
-  assert.equal(g.MoveControl.wants(cap, cap.slots[1][0]), false, 'inactive slot respects click castMode');
-
+  assert.equal(control.releasing(cap, m), false);
+  control.input(cap, 0);
+  g.AutoMode.set(false);
+  assert.equal(control.wants(cap, m), true);
+  control.cast(cap, m);
+  g.AutoMode.set(true);
+  assert.equal(control.wants(cap, m), false);
   cap.setActive(1);
-  assert.equal(g.MoveControl.wants(cap, cap.slots[1][0]), true, 'newly selected slot auto-casts');
+  assert.equal(control.wants(cap, cap.slots[1][0]), false);
+  g.Settings.set('castMode', 'toggle');
+  cap.setActive(0);
+  control.input(cap, 0);
+  for (const on of [true, false, true]) {
+    g.AutoMode.set(on);
+    assert.equal(control.wants(cap, m), false);
+    assert.equal(control.wants(cap, cap.slots[1][0]), true);
+  }
+  g.Settings.set('castMode', 'auto');
+  assert.equal(control.wants(cap, m), true);
 });
 
 test('AutoMode updates movement once per 1.0s with 75% optimal, 15% keep, 10% random distribution', () => {
