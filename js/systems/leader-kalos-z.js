@@ -16,7 +16,7 @@
    const before=e.dead;total+=Z.direct(p,e,n,type,m);
    if(a.resetOnExecute&&!before&&e.hp<=0&&!e.boss&&!e.elite&&!uReset()){K.s().executeReset=K.s().token;for(const move of p.moves)move.t=0;}
   }
-  if(a.stun)stun(e,a.stun);if(a.nonBossStun&&!e.boss)stun(e,a.nonBossStun);if(a.freeze)e.freezeT=Math.max(e.freezeT||0,a.freeze*(e.boss?.5:1));if(a.slow)e.applySlow(a.slow,3);if(a.burn)e.applyBurn(a.burn,p,true);if(a.poison)e.applyPoison(a.poison,p,true);if(a.armor){e.leaderArmor=Math.max(e.leaderArmor||0,a.armor);e.leaderArmorUntil=K.now()+(a.armorDuration||3);}if(a.vulnerable){e.leaderVulnerable=Math.max(e.leaderVulnerable||0,a.vulnerable);e.leaderVulnerableUntil=K.now()+(a.vulnerableDuration||4);}if(a.attackDown){e.leaderDamage=1-a.attackDown;e.leaderDamageUntil=K.now()+3;}
+  if(a.stun)stun(e,a.stun);if(a.nonBossStun&&!e.boss)stun(e,a.nonBossStun);if(a.freeze)G.Enemy.control(e,'freeze',a.freeze*(e.boss?.5:1));if(a.slow)e.applySlow(a.slow,3);if(a.burn)e.applyBurn(a.burn,p,true);if(a.poison)e.applyPoison(a.poison,p,true);if(a.armor){e.leaderArmor=Math.max(e.leaderArmor||0,a.armor);e.leaderArmorUntil=K.now()+(a.armorDuration||3);}if(a.vulnerable){e.leaderVulnerable=Math.max(e.leaderVulnerable||0,a.vulnerable);e.leaderVulnerableUntil=K.now()+(a.vulnerableDuration||4);}if(a.attackDown){e.leaderDamage=1-a.attackDown;e.leaderDamageUntil=K.now()+3;}
   return total;
  }
  function utility(p,a){
@@ -41,7 +41,7 @@
    Z.clearShots(p.x,p.y,a.clear===true||a.reflect?Z.screenRadius():a.clear,!!a.reflect);
    if(a.reflect)for(const shot of shots)if(shot.friendly&&shot.owner===p){shot.dmg=Math.min(shot.dmg,budget(p)*.03);shot.specMove={...shot.specMove,kalosZ:true,leaderGenerated:true};}
   }
-  for(const e of enemies()){if(a.globalDebuff){e.leaderDamage=1-a.globalDebuff;e.leaderDamageUntil=K.now()+3;}if(a.silence)e.leaderSilenceUntil=K.now()+a.silence*(e.boss?.5:1);}
+  for(const e of enemies()){if(a.globalDebuff){e.leaderDamage=1-a.globalDebuff;e.leaderDamageUntil=K.now()+3;}if(a.silence)G.Enemy.silence(e,K.now(),a.silence*(e.boss?.5:1));}
   if(a.acid)field(p,'kalosAcid',p.x,p.y,180,4,budget(p)*.005,'poison',{kalosZ:true,slow:.5,poison:1});
  }
  function execute(p,d){

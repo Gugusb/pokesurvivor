@@ -12,7 +12,7 @@
    case 'hoenn270': G.Weather.force('rain',12);break;
    case 'hoenn280': for(const p of actors())G.MovePP.add(p,p.moves,2);break;
    case 'hoenn287': s().slackPower=true;break;
-   case 'hoenn293': if(hf.boomburstArmor)for(const e of enemies().filter(e=>e.boss)){e.hoennSoft=hf.boomburstArmor;e.hoennSoftUntil=H.now()+4;e.leaderSilenceUntil=H.now()+3;}break;
+   case 'hoenn293': if(hf.boomburstArmor)for(const e of enemies().filter(e=>e.boss)){e.hoennSoft=hf.boomburstArmor;e.hoennSoftUntil=H.now()+4;G.Enemy.silence(e,H.now(),3);}break;
    case 'hoenn300': s().paydayCrit=true;break;
    case 'hoenn314': H.cleanse();break;
    case 'hoenn316': if(hf.acidPoison)for(const e of enemies().filter(e=>e.poison>0))res.hitCap(e,res.bz*.2,res.bz*1.1);break;

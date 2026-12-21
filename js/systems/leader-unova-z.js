@@ -32,7 +32,7 @@
   if(a.kickFrenzy)u.kickUntil=U.now()+4;
   if(a.leafDodge)for(const ally of actors())U.q(ally).leafDodgeUntil=U.now()+5;
   if(a.thunderWeb)for(const e of enemies())e.unovaWebUntil=U.now()+4;
-  if(a.mindWipe)for(const e of enemies()){if(e.boss||e.elite)e.leaderSilenceUntil=U.now()+3*(e.boss?.5:1);else Z.stun(e,2.5);}
+  if(a.mindWipe)for(const e of enemies()){if(e.boss||e.elite)G.Enemy.silence(e,U.now(),3*(e.boss?.5:1));else Z.stun(e,2.5);}
   if(a.antPhysicalVulnerable)for(const e of enemies())if(e.elite||e.boss){e.unovaPhysicalVulnerable=.35;e.unovaPhysicalUntil=U.now()+5;}
   if(a.fireResonance&&actors().some(ally=>ally.moves.some(m=>m.type==='fire')))for(const e of enemies()){e.unovaConduct=.5;e.unovaConductUntil=U.now()+5;}
 

@@ -413,7 +413,7 @@ G.Combat = (() => {
       if (!e.dead) {
         const stunBase = bc.tier2StunSeconds ?? 2;
         const stunDur = stunBase * (e.boss ? (G.EconomyConfig?.classBonds?.bossStunFactor ?? 0.5) : 1);
-        e.classStunT = Math.max(e.classStunT || 0, stunDur);
+        G.Enemy.control(e,'stun',stunDur);
       }
       if (depth < 3) {
         const spreadR = bc.spreadRadius || 200;

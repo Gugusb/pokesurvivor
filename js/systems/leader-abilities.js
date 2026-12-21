@@ -183,7 +183,7 @@ G.LeaderAbilities=(()=>{
   if(n>0){s.healBudget+=n;p.heal(n);}return Math.max(0,p.hp-before);
  }
  function healTeam(amount,missing=false){for(const p of actors())heal(p,missing?(p.maxHp-p.hp)*amount:p.maxHp*amount);}
- function stun(e,seconds){if(e.dead)return;const t=seconds*(e.boss?.5:1);e.classStunT=Math.max(e.classStunT||0,t);}
+ function stun(e,seconds){if(e.dead)return;const t=seconds*(e.boss?.5:1);return G.Enemy.control(e,'stun',t);}
  function vulnerable(e,value,duration=3){e.leaderVulnerable=Math.max(e.leaderVulnerable||0,value);e.leaderVulnerableUntil=state().time+duration;}
  function pull(e,x,y,distance){if(e.boss||e.dead)return;const d=Math.hypot(x-e.x,y-e.y)||1;e.kx=(e.kx||0)+(x-e.x)/d*distance;e.ky=(e.ky||0)+(y-e.y)/d*distance;}
  function clearShots(x=captain().x,y=captain().y,r=screenRadius(),reflect=false){
@@ -202,7 +202,7 @@ G.LeaderAbilities=(()=>{
   G.FX.ring(x,y,8,r,G.U.TYPE_COLOR[type]||'#dcf4ff',.45,4);
   for(const e of G.EnemyMgr.queryCircle(x,y,r)){if(e.dead)continue;direct(p,e,damage,type,opts);if(opts.stun)stun(e,opts.stun);if(opts.slow)e.applySlow(opts.slow,2);if(opts.poison)e.applyPoison(opts.poison,p);if(opts.burn)e.applyBurn(opts.burn,p);if(opts.pull)pull(e,x,y,opts.pull);if(opts.vulnerable)vulnerable(e,opts.vulnerable);if(opts.breakShield)e.shield=0;}
  }
- function percent(p,e,part,missing=false){return Math.min((missing?Math.max(0,e.maxHp-e.hp):e.hp)*part,(e.boss||e.elite)?budget(p)*.3:Infinity);}
+ function percent(p,e,part,missing=false){return G.Enemy.fractionDamage(e,Math.min((missing?Math.max(0,e.maxHp-e.hp):e.hp)*part,(e.boss||e.elite)?budget(p)*.3:Infinity));}
  function budget(p){const m=p.activeMove?.()||p.moves?.[0];return Math.max(1,(m?.dmg||1)*(m?p.attackFor(m):p.atk)*10/Math.max(.8,m?.cd||2));}
  function field(p,kind,x,y,r,seconds,power,type,opts={}){if(fields.length>=64)return;fields.push({p,kind,x,y,r,left:seconds,wait:0,power,type,opts,suppressed:chargeSuppressed>0});}
  function schedule(delay,fn){if(jobs.length<240){const suppressed=chargeSuppressed;jobs.push({at:state().time+delay,fn:suppressed?()=>withoutCharge(fn):fn});}}
@@ -385,7 +385,7 @@ G.LeaderAbilities=(()=>{
   if(m.kind==='aura'&&f.auraSlow)e.applySlow(f.auraSlow,1);
   if(m.kind==='beam'&&f.beamFreeze){e.applySlow(f.beamFreeze,1);if(Math.random()<.15){stun(e,.7);event('freeze');}}
   if(m.kind==='cone'&&f.acidDefense){e.leaderArmor=f.acidDefense;e.leaderArmorUntil=s.time+3;}
-  if(f.trapSilence&&['mine','trail'].includes(m.kind)){e.applySlow(.7,f.trapSilence);e.leaderSilenceUntil=s.time+f.trapSilence;}
+  if(f.trapSilence&&['mine','trail'].includes(m.kind)){e.applySlow(.7,f.trapSilence);G.Enemy.silence(e,s.time,f.trapSilence);}
   if(f.parasiticMines&&m.kind==='mine'){e.leaderParasite=4;e.leaderParasiteOwner=p;event('spore');if(f.parasiteVulnerable)vulnerable(e,f.parasiteVulnerable,4);}
   if(f.moves?.orbit?.poisonChance&&m.kind==='orbit'&&Math.random()<f.moves.orbit.poisonChance)e.applyPoison(1,p);
   if(f.critVenom&&critical&&m.kind==='melee'){e.leaderVenom=(e.leaderVenom||0)+dealt*f.critVenom;e.leaderVenomOwner=p;e.leaderVenomLeft=4;}
@@ -414,7 +414,7 @@ G.LeaderAbilities=(()=>{
   if(e.poison>0){event('poisonHit',dt/.6);if(f.poisonRate&&G.U.dist2(e.x,e.y,captain().x,captain().y)<=(180+e.r)**2)e.poisonTick-=dt*(f.poisonRate-1);}
   if(e.burn>0)event('burnHit',dt/.5);
   if((f.pressure||f.globalPressure)&&(!f.pressure||Math.hypot(e.x-captain().x,e.y-captain().y)<250)){e.shotCd+=dt*(f.pressure||f.globalPressure);e.skillCd+=dt*(f.pressure||f.globalPressure);}
-  if(e.leaderParasite>0){e.leaderParasite-=dt;direct(e.leaderParasiteOwner||captain(),e,Math.min(e.maxHp*.015,budget(captain())*.025)*dt,'poison');}
+  if(e.leaderParasite>0){e.leaderParasite-=dt;direct(e.leaderParasiteOwner||captain(),e,G.Enemy.fractionDamage(e,Math.min(e.maxHp*.015,budget(captain())*.025)*dt),'poison');}
   if(e.leaderVenomLeft>0){const d=Math.min(e.leaderVenom,e.leaderVenom/Math.max(dt,e.leaderVenomLeft)*dt);e.leaderVenom-=d;e.leaderVenomLeft-=dt;direct(e.leaderVenomOwner||captain(),e,d,'poison');}
  }
  function beforeHurt(p,type,source){

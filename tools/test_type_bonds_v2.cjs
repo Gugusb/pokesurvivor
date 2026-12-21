@@ -90,6 +90,7 @@ function createHarness() {
     isLiquid: () => false,
     liquidEffect: () => ({})
   };
+  load('js/entities/enemy.js');
   ctx.G.EnemyMgr = {
     _list: [],
     all() { return this._list; },
@@ -147,6 +148,7 @@ function createHarness() {
       hurtCalls: [],
       hurt(amount, color, dx, dy, knock, eff, attacker, attack = {}) {
         if (this.dead) return 0;
+        if (attack.typeBondFraction) amount = ctx.G.Enemy.fractionDamage(this, amount);
         const dealt = Math.max(1, Math.round(amount));
         this.hurtCalls.push({ amount, dealt, attacker, attack });
         this.hp = Math.max(0, this.hp - dealt);
@@ -423,7 +425,7 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   G.TypeBonds.onRockDestroyed();
   assert.ok(Math.abs(team[0].attackParts('atk').typeBond - 1.5) < 1e-6);
 
-  // 14. Ghost: 5-stack Fear immobile + Boss -75% drain + Ghost 6 phaseWalls
+  // 14. Ghost: 5-stack Fear immobile + Boss 15% drain + Ghost 6 phaseWalls
   setupType('ghost', 0);
   const eGho = makeEnemy({ hp: 1000, maxHp: 1000, boss: true });
   eGho.typeBondState = { nightmare: 4 };
@@ -432,8 +434,8 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   Math.random = origRand;
   assert.equal(G.TypeBonds.immobile(eGho), true);
   G.TypeBonds.enemyTick(eGho, 1.0);
-  // Boss drain = 1000 * 0.02 * 0.25 = 5
-  assert.equal(eGho.hurtCalls[0].dealt, 5);
+  // Boss drain = 1000 * 0.02 * 0.15 = 3
+  assert.equal(eGho.hurtCalls[0].dealt, 3);
   assert.ok(!eGho.hurtCalls[0].attack.typeBondDirect);
   assert.equal(G.TypeBonds.move(team[0], { id: 'shadowball', kind: 'projectile' }).phaseWalls, true);
 

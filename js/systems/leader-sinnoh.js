@@ -14,7 +14,7 @@ G.LeaderSinnoh=(()=>{
  function burst(p,n){if(!p.dead&&n>0)p.heal(Math.min(n,p.maxHp-p.hp));}
  function teamHeal(n,missing=false){for(const p of actors())burst(p,(missing?p.maxHp-p.hp:p.maxHp)*n);}
  function cleanse(){for(const p of actors())G.ActorStatus.clear(p);}
- const fraction=(p,e,n)=>Math.min(e.maxHp*n,e.boss||e.elite?budget(p)*.3:Infinity);
+ const fraction=(p,e,n)=>G.Enemy.fractionDamage(e,Math.min(e.maxHp*n,e.boss||e.elite?budget(p)*.3:Infinity));
  function secondary(p,e,n,type,opts={}){return direct(p,e,n,type,{sinnohSecondary:true,...opts});}
  function armor(e,n,dur=0,kind='both'){if(kind!=='both'){const key=kind==='physical'?'sinnohPhysicalArmor':'sinnohSpecialArmor';e[key]=Math.max(e[key]||0,n);e[key+'Until']=dur?now()+dur:0;return;}if(dur){e.sinnohSoft=Math.max(e.sinnohSoft||0,n);e.sinnohSoftUntil=now()+dur;}else e.sinnohArmor=Math.max(e.sinnohArmor||0,n);}
  function formPick(options,previous){const counts=options.map(o=>actors().reduce((n,p)=>n+p.moves.filter(m=>o.types.includes(m.type)).length,0)),max=Math.max(...counts),ties=options.filter((o,i)=>counts[i]===max);return (ties.find(o=>o.id===previous)||ties[0]).id;}
@@ -223,7 +223,7 @@ G.LeaderSinnoh=(()=>{
   if(a.bleed&&m.kind==='melee'&&critical){e.sinnohBleedUntil=now()+4;e.sinnohBleedOwner=p;}
   if(a.hitSlow)e.applySlow(a.hitSlow,2);
   if(a.breakAllShields)e.shield=0;
-  if(a.superFang&&m.kind==='melee'&&eproc(e,'fang',1))secondary(p,e,Math.min(e.hp*a.superFang,e.boss||e.elite?budget(p)*.3:Infinity),'normal');
+  if(a.superFang&&m.kind==='melee'&&eproc(e,'fang',1))secondary(p,e,G.Enemy.fractionDamage(e,Math.min(e.hp*a.superFang,e.boss||e.elite?budget(p)*.3:Infinity)),'normal');
   if(a.darkPoison&&m.type==='dark')e.sinnohDarkUntil=now()+5;
   if(a.soundEcho&&tag(m,'sound')&&proc(p,'soundEcho',.3))secondary(p,e,dealt*a.soundEcho,'normal');
   if(a.soundDeflect&&tag(m,'sound'))e.sinnohSoundUntil=now()+3;
@@ -233,7 +233,7 @@ G.LeaderSinnoh=(()=>{
   if(a.sandMark&&m.type==='ground')e.sinnohSandUntil=now()+3;
   if(a.critArmor&&critical)armor(e,a.critArmor,0,'physical');
   if(a.beamArmor&&m.kind==='beam')armor(e,a.beamArmor,0,'special');
-  if(a.appliance&&u.form==='frost'&&m.type==='ice'&&Math.random()<.35&&eproc(e,'applianceFreeze',1))e.freezeT=Math.max(e.freezeT||0,1*(e.boss?.5:1));
+  if(a.appliance&&u.form==='frost'&&m.type==='ice'&&Math.random()<.35&&eproc(e,'applianceFreeze',1))G.Enemy.control(e,'freeze',1*(e.boss?.5:1));
   if(a.iceBreak&&frozen(e)&&eproc(e,'iceBreak',1))for(const other of G.EnemyMgr.queryCircle(e.x,e.y,90))secondary(p,other,fraction(p,other,a.iceBreak),'ice');
   if(a.holyWater&&m.type==='water'&&!e.types.includes('water')&&eproc(e,'holyWater',.3))secondary(p,e,dealt*a.holyWater,'water');
   if(a.airFlinch&&tag(m,'air')&&Math.random()<a.airFlinch&&eproc(e,'airFlinch',1))stun(e,.8);
@@ -248,7 +248,7 @@ G.LeaderSinnoh=(()=>{
   if(a.emotions){u.emotions=u.emotionUntil>now()?Math.min(3,(u.emotions||0)+1):1;u.emotionUntil=now()+5;}
   if(a.hurtGuard)b.hurtGuardUntil=now()+2;
   if(a.contactSlow&&!['weather','environment','status'].includes(src.kind)&&src.enemy)src.enemy.applySlow(a.contactSlow,2);
-  if(a.contactSeal&&src.kind==='contact'&&src.enemy&&Math.random()<a.contactSeal){stun(src.enemy,2);src.enemy.leaderSilenceUntil=now()+2;}
+  if(a.contactSeal&&src.kind==='contact'&&src.enemy&&Math.random()<a.contactSeal){stun(src.enemy,2);G.Enemy.silence(src.enemy,now(),2);}
   if((a.roughSkin||a.quakeReflect)&&src.enemy&&src.kind==='contact'&&proc(p,'reflect',.75))secondary(p,src.enemy,a.quakeReflect?n:fraction(p,src.enemy,a.roughSkinAdvance||a.roughSkin),'ground');
   if(a.toxicExplosion&&n>p.maxHp*.2&&proc(p,'heavyPoison',1.5))for(const e of G.EnemyMgr.queryCircle(p.x,p.y,160))secondary(p,e,fraction(p,e,a.toxicExplosion),'poison');
   if(a.aftermath&&src.kind==='contact'&&proc(p,'aftermath',.75))for(const e of G.EnemyMgr.queryCircle(p.x,p.y,160))secondary(p,e,fraction(p,e,a.aftermath),'ghost');
@@ -319,7 +319,7 @@ G.LeaderSinnoh=(()=>{
    if(a.magmaAura&&dist<a.magmaAura)secondary(c,e,20,'fire');
    if(a.ghostTrail&&u.trails?.some(v=>Math.hypot(v.x-e.x,v.y-e.y)<80))e.applySlow(.4,.6);
    if(a.revealDamage&&(e.flying||e.hidden)){e.sinnohRevealed=true;e.hidden=false;}
-   if(a.shadowAnchor&&dist<250){pull(e,c.x,c.y,20);e.leaderSilenceUntil=now()+.7;}
+   if(a.shadowAnchor&&dist<250){pull(e,c.x,c.y,20);G.Enemy.silence(e,now(),.7);}
   }
   for(const shot of [...G.Projectiles.all()])if(!shot.friendly){
    const dist=Math.hypot(shot.x-c.x,shot.y-c.y),from=shot.owner||shot.source||enemies().find(e=>e.id===shot.sourceId);
@@ -331,9 +331,9 @@ G.LeaderSinnoh=(()=>{
   }
  }
  function enemyTick(e,dt){if(!active()||e.dead)return;const a=f();
-  if(a.chronoSlow)e.applySlow(a.chronoSlow,.2);if(frozenSource({enemy:e}))e.classStunT=Math.max(e.classStunT||0,s().freezeStart+s().freezeDuration*(e.boss?.5:1)-now()+dt);
+  if(a.chronoSlow)e.applySlow(a.chronoSlow,.2);if(frozenSource({enemy:e}))G.Enemy.control(e,'stun',s().freezeStart+s().freezeDuration*(e.boss?.5:1)-now()+dt);
   if(a.pressure){e.shotCd+=dt*a.pressure;e.skillCd+=dt*a.pressure;}
-  if(a.nightmare&&(frozen(e)||e.slowT>0||e.sinnohNightmareUntil>now())&&eproc(e,'nightmare',1)){e.sinnohNightmareUntil=now()+1.1;secondary(captain(),e,Math.min(e.maxHp*a.nightmare,e.boss||e.elite?budget(captain())*.1:Infinity),'dark',{sinnohNightmare:true});}
+  if(a.nightmare&&(frozen(e)||e.slowT>0||e.sinnohNightmareUntil>now())&&eproc(e,'nightmare',1)){e.sinnohNightmareUntil=now()+1.1;secondary(captain(),e,G.Enemy.fractionDamage(e,Math.min(e.maxHp*a.nightmare,e.boss||e.elite?budget(captain())*.1:Infinity)),'dark',{sinnohNightmare:true});}
   if(e.sinnohBleedUntil>now()&&eproc(e,'bleed',1))secondary(e.sinnohBleedOwner||captain(),e,a.bleed||30,'normal');
  }
  function freeze(seconds){const u=s();u.freezeStart=now();u.freezeDuration=seconds;for(const e of enemies())stun(e,seconds);}

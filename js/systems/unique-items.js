@@ -445,7 +445,7 @@ G.UniqueItems = (() => {
     // S28: Dash hit stuns for 0.6s (half on Boss).
     if (k === 'dash' && !suppress && has(p, 'u_shock_spur')) {
       const dur = e.boss ? 0.3 : 0.6;
-      e.classStunT = Math.max(e.classStunT || 0, dur);
+      G.Enemy.control(e,'stun',dur);
     }
     // S38: Chain hit applies 20% slow (2s).
     if (k === 'chain' && !suppress && has(p, 'u_numb_electrode')) {
@@ -467,7 +467,7 @@ G.UniqueItems = (() => {
     // S62: Mine hit stuns 1s (half on Boss).
     if (k === 'mine' && !suppress && has(p, 'u_concussion_fuse')) {
       const dur = e.boss ? 0.5 : 1.0;
-      e.classStunT = Math.max(e.classStunT || 0, dur);
+      G.Enemy.control(e,'stun',dur);
     }
   }
 

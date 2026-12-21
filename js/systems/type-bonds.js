@@ -516,7 +516,7 @@ G.TypeBonds = (() => {
       iconPop(next.x, next.y - (next.bodyH || 16), 'electric', 0.85);
       deal(next, dmg, p, 'electric', { typeBondDirect: true, noShock: true, jump: i });
       if (!next.dead && Math.random() < 0.3 + 0.3 * item('electric_amber')) {
-        next.freezeT = Math.max(next.freezeT || 0, paraDur);
+        G.Enemy.control(next, 'paralyze', paraDur);
       }
       cur = next;
     }
@@ -599,6 +599,7 @@ G.TypeBonds = (() => {
     if (ready(p, 'water', 3) && Math.random() < 0.2 + 0.2 * item('water_cloud')) {
       if (!s.wet) iconPop(e.x, e.y - (e.bodyH || 16), 'water', 0.85);
       s.wet = 5;
+      if (e.boss && G.Enemy.acceptControl(e, 'wetSlow', 5)) s.wetSlow = 5;
     }
 
     // Grass 3: 20% chance to stack Parasite (5s, stacking does NOT refresh timer).
@@ -625,11 +626,12 @@ G.TypeBonds = (() => {
       if (s.frost >= 3) {
         s.frost = 0;
         const dur = controlDuration('freeze', value('ice', 'freeze') + item('ice_icicle') - 0.5 * item('ice_globe'));
-        s.frostOwner = p;
-        if (!(s.frozen > 0)) s.chillTick = 1;
-        s.frozen = Math.max(s.frozen || 0, dur);
-        e.freezeT = Math.max(e.freezeT || 0, dur);
-        iconPop(e.x, e.y - (e.bodyH || 16), 'ice', 1.15, 40);
+        if (G.Enemy.control(e, 'freeze', dur)) {
+          s.frostOwner = p;
+          if (!(s.frozen > 0)) s.chillTick = 1;
+          s.frozen = Math.max(s.frozen || 0, dur);
+          iconPop(e.x, e.y - (e.bodyH || 16), 'ice', 1.15, 40);
+        }
       }
     }
 
@@ -640,9 +642,10 @@ G.TypeBonds = (() => {
         s.stunStack = 0;
         const dur = controlDuration('stun', value('fighting', 'stun') + item('fighting_glove')
           + (e.boss || e.legend ? 1.5 * item('fighting_hammer') : 0));
-        s.stun = Math.max(s.stun || 0, dur);
-        e.classStunT = Math.max(e.classStunT || 0, dur);
-        iconPop(e.x, e.y - (e.bodyH || 16), 'fighting', 1.15, 42);
+        if (G.Enemy.control(e, 'stun', dur)) {
+          s.stun = Math.max(s.stun || 0, dur);
+          iconPop(e.x, e.y - (e.bodyH || 16), 'fighting', 1.15, 42);
+        }
       }
     }
 
@@ -666,7 +669,8 @@ G.TypeBonds = (() => {
     if (ready(p, 'flying', 3) && Math.random() < 0.2 + 0.15 * item('flying_feather')) {
       if (!s.weightless) iconPop(e.x, e.y - (e.bodyH || 16), 'flying', 0.85);
       s.weightless = item('flying_mill') ? 3 : 5;
-      s.root = Math.max(s.root || 0, 0.6 * item('flying_anchor') + 1.2 * item('flying_mill'));
+      const duration = 0.6 * item('flying_anchor') + 1.2 * item('flying_mill');
+      if (G.Enemy.acceptControl(e, 'root', duration)) s.root = Math.max(s.root || 0, duration);
     }
 
     // Psychic 3/6: +1 mark (+2 at Psychic 6).
@@ -681,8 +685,10 @@ G.TypeBonds = (() => {
       if (s.nightmare >= 5) {
         s.nightmare = 0;
         const dur = controlDuration('fear', 5 + 2 * item('ghost_candle'));
-        s.fear = { left: dur, tick: 1, p };
-        iconPop(e.x, e.y - (e.bodyH || 16), 'ghost', 1.2, 46);
+        if (G.Enemy.acceptControl(e, 'fear', dur)) {
+          s.fear = { left: dur, tick: 1, p };
+          iconPop(e.x, e.y - (e.bodyH || 16), 'ghost', 1.2, 46);
+        }
       }
     }
 
@@ -693,7 +699,7 @@ G.TypeBonds = (() => {
         s.dark = 0;
         const pullR = 240 + 80 * item('dark_void');
         const pulled = near(e.x, e.y, pullR);
-        if (item('dark_chain')) for (const foe of pulled) foe.classStunT = Math.max(foe.classStunT || 0, 0.8);
+        if (item('dark_chain')) for (const foe of pulled) G.Enemy.control(foe, 'stun', 0.8);
         for (const foe of pulled) {
           if (foe === e || foe.dead) continue;
           const dx = e.x - foe.x, dy = e.y - foe.y;
@@ -775,7 +781,7 @@ G.TypeBonds = (() => {
     if (s.root > 0 || (s.fear && s.fear.left > 0) || s.stun > 0) return 0;
     const frostSlow = s.frost ? Math.max(0.25, 1 - 0.1 * s.frost) : 1;
     let speed = frostSlow;
-    if (s.wet > 0) speed *= Math.max(0.05, 1 - value('water', 'slow'));
+    if ((e.boss ? s.wetSlow : s.wet) > 0) speed *= Math.max(0.05, 1 - value('water', 'slow'));
     if (s.normal && item('normal_shell')) speed *= 0.7;
     if (s.psychic && item('psychic_bell')) speed *= 0.8;
     if (s.poison && item('poison_web')) speed *= 1 - Math.min(0.5, s.poison.n * 0.02);
@@ -791,6 +797,7 @@ G.TypeBonds = (() => {
     const s = e.typeBondState;
     if (!s || !active() || e.dead) return;
     if (s.seed > 0) s.seed = Math.max(0, s.seed - dt);
+    if (s.wetSlow > 0) s.wetSlow = Math.max(0, s.wetSlow - dt);
     if (s.wet > 0) s.wet = Math.max(0, s.wet - dt);
     if (s.shock > 0) s.shock = Math.max(0, s.shock - dt);
     if (s.frozen > 0) {
@@ -800,7 +807,7 @@ G.TypeBonds = (() => {
         s.chillTick -= step;
         while (s.chillTick <= 1e-8 && !e.dead) {
           s.chillTick += 1;
-          deal(e, e.hp * (e.boss || e.legend ? 0.005 : 0.02), s.frostOwner, 'ice', { typeBondDot: true, typeBondFraction: true });
+          deal(e, e.hp * (e.legend && !e.boss ? 0.005 : 0.02), s.frostOwner, 'ice', { typeBondDot: true, typeBondFraction: true });
         }
       }
       if (!s.frozen && !e.dead && s.frostOwner && item('ice_bomb')) {
@@ -825,7 +832,7 @@ G.TypeBonds = (() => {
         iconPop(e.x, e.y - (e.bodyH || 16), 'grass', 1.35, burstR);
         for (const foe of near(e.x, e.y, burstR)) {
           deal(foe, dmg, par.p, 'grass', { typeBondDirect: true, noParasite: true });
-          if (!foe.dead) es(foe).root = Math.max(es(foe).root || 0, rootDur);
+          if (!foe.dead && G.Enemy.acceptControl(foe, 'root', rootDur)) es(foe).root = Math.max(es(foe).root || 0, rootDur);
         }
       }
     }
@@ -845,7 +852,7 @@ G.TypeBonds = (() => {
       if (d.left <= 0) s.poison = null;
     }
 
-    // Ghost 3: Fear drain (current HP %/s, -75% vs Boss; frequency boosted by Poison 6 >100).
+    // Ghost 3: Fear drain (current HP %/s, 15% vs Boss; frequency boosted by Poison 6 >100).
     if (s.fear && s.fear.left > 0 && !e.dead) {
       const d = s.fear;
       const step = Math.min(dt, d.left);
@@ -853,7 +860,7 @@ G.TypeBonds = (() => {
       d.tick -= step * dotRate('fear');
       while (d.tick <= 1e-8 && !e.dead) {
         d.tick += 1;
-        const amount = e.hp * (value('ghost', 'drain') + 0.02 * item('ghost_fang')) * ((e.boss || e.legend) ? 0.25 : 1);
+        const amount = e.hp * (value('ghost', 'drain') + 0.02 * item('ghost_fang')) * ((e.legend && !e.boss) ? 0.25 : 1);
         deal(e, amount, d.p, 'ghost', { typeBondDot: true, typeBondFraction: true });
       }
       d.left = remaining;

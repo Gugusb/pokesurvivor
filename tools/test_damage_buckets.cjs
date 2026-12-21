@@ -419,7 +419,7 @@ test('Mine skill fires a zero-damage carrier projectile that deploys count mines
   assert.equal(G.Combat.fieldCount, 3, 'Deploys 3 mines when carrier reaches max distance');
 });
 
-test('Poison DoT is tagged as status/fraction damage and capped at 200% of captain Atk+SpAtk sum', () => {
+test('Boss poison retains its status row and applies 15% after the captain attack cap', () => {
   const { s, G, cap } = setupDamage();
   s.load('js/systems/expedition-damage.js');
   G.Game.st.pl = cap;
@@ -428,7 +428,7 @@ test('Poison DoT is tagged as status/fraction damage and capped at 200% of capta
 
   const atkSum = G.Enemy.captainAttackSum(cap);
   assert.ok(atkSum > 50, 'captainAttackSum returns displayed Atk + Sp.Atk');
-  const expectedCap = Math.round(atkSum * 2);
+  const expectedCap = Math.round(atkSum * 2 * .15);
 
   // Extreme Boss with 500,000 HP, 3 stacks of poison, +100% outgoing bonus, and Dark bond dotAmp x4
   const boss = s.enemy();
@@ -451,7 +451,7 @@ test('Poison DoT is tagged as status/fraction damage and capped at 200% of capta
 
   boss.update(0.05, cap);
   const dealt = 500000 - boss.hp;
-  assert.equal(dealt, expectedCap, 'Single poison tick cannot exceed 200% of captain Atk+SpAtk');
+  assert.equal(dealt, expectedCap, 'Boss poison scales after the cap');
 
   // Verify ExpeditionDamage tracks poison independently from the Pokémon
   const rows = G.ExpeditionDamage.snapshot('battle');
@@ -462,7 +462,7 @@ test('Poison DoT is tagged as status/fraction damage and capped at 200% of capta
   assert.equal(capRow.damage, 0, 'Poison DoT is not attributed to the Pokémon row');
 });
 
-test('Bad Dreams (Nightmare) caps Boss single-tick damage at 200% of captain Atk+SpAtk while preserving non-Boss 5% HP drain', () => {
+test('Bad Dreams scales capped Boss damage to 15% while preserving non-Boss 5% HP drain', () => {
   const { s, G, cap } = setupDamage();
   s.load('js/systems/expedition-damage.js');
   cap.ability = 'baddreams';
@@ -470,7 +470,7 @@ test('Bad Dreams (Nightmare) caps Boss single-tick damage at 200% of captain Atk
   G.Expedition = { run: { day: 1, phase: 'combat' } };
   G.ExpeditionDamage.beginBattle(1);
 
-  const expectedCap = Math.round(G.Enemy.captainAttackSum(cap) * 2);
+  const expectedCap = Math.round(G.Enemy.captainAttackSum(cap) * 2 * .15);
 
   const boss = s.enemy();
   boss.boss = true;
@@ -478,7 +478,7 @@ test('Bad Dreams (Nightmare) caps Boss single-tick damage at 200% of captain Atk
   boss.slow = 0.3; boss.slowT = 5;
   boss.nightmareTick = 0.05;
   G.Abilities.enemyTick(boss, 0.1);
-  assert.equal(500000 - boss.hp, expectedCap, 'Nightmare on Boss is capped at 200% captain Atk+SpAtk');
+  assert.equal(500000 - boss.hp, expectedCap, 'Nightmare scales after the cap');
 
   const mob = s.enemy();
   mob.boss = false;

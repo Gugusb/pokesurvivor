@@ -292,9 +292,9 @@ G.LeaderUnova=(()=>{
    if(a.ownHpPoisonReflect&&proc(p,'poisonReflect',.75))areaEcho(p,p.x,p.y,100,p.maxHp*a.ownHpPoisonReflect,'poison');
    if(a.contactPoison)e.applyPoison(a.contactPoison,p,true);
    if(a.contactBurn&&Math.random()<a.contactBurn)e.applyBurn(2,p,true);
-   if(a.contactParalysis&&Math.random()<a.contactParalysis){e.unovaPermanentSlow=.3;e.unovaParalyzedUntil=now()+1200;e.applySlow(.3,1200);}
+   if(a.contactParalysis&&Math.random()<a.contactParalysis){if(e.applySlow(.3,1200)!==false){e.unovaPermanentSlow=.3;e.unovaParalyzedUntil=now()+1200;}}
    if(a.contactCharm&&Math.random()<a.contactCharm)stun(e,2);
-   if(a.contactSpore){const roll=Math.floor(Math.random()*3);if(roll===0)e.applyPoison(3,p,true);else if(roll===1){e.applySlow(.5,3);e.unovaParalyzedUntil=now()+3;}else stun(e,2);}
+   if(a.contactSpore){const roll=Math.floor(Math.random()*3);if(roll===0)e.applyPoison(3,p,true);else if(roll===1){if(e.applySlow(.5,3)!==false)e.unovaParalyzedUntil=now()+3;}else stun(e,2);}
    if(a.contactCounter&&Math.random()<a.contactCounter&&proc(p,'dogCounter',1))synthetic(p,'melee',{type:'normal',dmg:.5,radius:120});
    if(a.mummy){e.skillAttackBuff=e.skillSpeedBuff=1;e.skillReduction=0;e.shield=0;}
   }
@@ -342,7 +342,7 @@ G.LeaderUnova=(()=>{
   if(a.needleArmor&&(needle(m)||stream(m)))H.armor(e,a.needleArmor,4,'physical');
   if(a.thunderWeb&&m.id==='thunder'&&e.unovaWebUntil>now()&&proc(p,'webThunder',.5))echo(p,e,dealt*.8,'electric');
   if(a.darkFlinch&&m.type==='dark'&&Math.random()<a.darkFlinch&&eproc(e,'darkFlinch',1))stun(e,1);
-  if(a.electricParalysis&&m.type==='electric'&&eproc(e,'electricParalysis',1)){stun(e,.6);e.unovaParalyzedUntil=now()+3;}
+  if(a.electricParalysis&&m.type==='electric'&&eproc(e,'electricParalysis',1)){if(stun(e,.6)!==false)e.unovaParalyzedUntil=now()+3;}
   if(a.stenchChance&&Math.random()<a.stenchChance&&eproc(e,'stench',1))stun(e,.5);
 
   if(a.grassFruit&&m.type==='grass'&&Math.random()<a.grassFruit&&proc(p,'food',2))u.fruit=Math.min(4,(u.fruit||0)+1);
@@ -421,7 +421,7 @@ G.LeaderUnova=(()=>{
    if(a.globalSlow)e.applySlow(a.globalSlow,.7);
    if(a.dreamAura&&Math.hypot(e.x-cp.x,e.y-cp.y)<a.dreamAura&&Math.random()<a.dreamChance&&eproc(e,'dreamAura',1))stun(e,2);
    if(a.poisonAura&&Math.hypot(e.x-cp.x,e.y-cp.y)<a.poisonAura){e.applySlow(.35,.6);echo(cp,e,a.poisonAuraFlat*.5,'poison');}
-   if(a.freezeDuration&&e.freezeT>0&&!e.unovaExtendedFreeze){e.unovaExtendedFreeze=true;e.freezeT*=a.freezeDuration;}if(e.freezeT<=0)e.unovaExtendedFreeze=false;
+   if(a.freezeDuration&&e.freezeT>0&&!e.unovaExtendedFreeze){e.unovaExtendedFreeze=true;const extra=e.freezeT*(a.freezeDuration-1);e.freezeT+=extra;if(e.boss&&e.controlResistance?.has('freeze'))e.controlResistance.set('freeze',e.controlResistance.get('freeze')+2*extra);}if(e.freezeT<=0)e.unovaExtendedFreeze=false;
    if(e.freezeT>0){u.freezeAt=now();if(root()===582&&eproc(e,'freezeCharge',2))charge();}
    if(e.unovaDotUntil>now()&&eproc(e,'dot',.5))echo(cp,e,Math.min(e.unovaDotPower*.5,e.boss||e.elite?budget(cp)*.05:Infinity),e.unovaDotType||'fire');
    if(e.unovaMoveShockUntil>now()&&Math.hypot(e.x-(e.unovaShockX??e.x),e.y-(e.unovaShockY??e.y))>4&&eproc(e,'moveShock',.5))echo(cp,e,budget(cp)*.04,'electric');e.unovaShockX=e.x;e.unovaShockY=e.y;

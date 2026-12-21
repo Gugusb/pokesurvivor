@@ -67,7 +67,7 @@ G.SquadBonds=(()=>{
   function afterHit(p,e,m,dealt){
     if(!(dealt>0)||!applies(p,m))return;
     if(group(m.kind)==='melee'&&isTier2(stats(p,m)))p.heal(dealt*crowd(p)*cfg().melee.lifestealPerEnemy);
-    if(m.bondStun&&!e.dead&&Math.random()<(m.bondStunChance??1)){const baseStun=m.bondStun*(e.boss?cfg().bossStunFactor:1),adjStun=G.TypeBonds?.controlDuration?.('stun',baseStun)??baseStun;e.classStunT=Math.max(e.classStunT||0,adjStun);G.FX.ring(e.x,e.y,e.r,e.r+8,m.bondColor||'#fff',.18,2);}
+    if(m.bondStun&&!e.dead&&Math.random()<(m.bondStunChance??1)){const baseStun=m.bondStun*(e.boss?cfg().bossStunFactor:1),adjStun=G.TypeBonds?.controlDuration?.('stun',baseStun)??baseStun;G.Enemy.control(e,'stun',adjStun);G.FX.ring(e.x,e.y,e.r,e.r+8,m.bondColor||'#fff',.18,2);}
     if(m.bondSlow&&!e.dead)e.applySlow(m.bondSlow,2.5);
   }
   function onPierce(p){

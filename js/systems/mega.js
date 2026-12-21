@@ -170,7 +170,7 @@ G.Mega = (() => {
       e.kx = (e.kx || 0) + nx * SHOCKWAVE_KNOCK;
       e.ky = (e.ky || 0) + ny * SHOCKWAVE_KNOCK;
       const stunDur = e.boss ? SHOCKWAVE_BOSS_STUN : SHOCKWAVE_STUN;
-      e.classStunT = Math.max(e.classStunT || 0, stunDur);
+      G.Enemy.control(e,'stun',stunDur);
       affected++;
     }
     G.FX?.ring?.(p.x, p.y, 14, SHOCKWAVE_RADIUS, ending ? '#60a5fa' : '#7c6cff', 0.55, 6);

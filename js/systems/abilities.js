@@ -168,10 +168,10 @@ G.Abilities = (() => {
   }
   function applyEffect(e, kind, value, owner = null) {
     if (!e || e.dead) return;
-    if (kind === 'static') e.staticT = 2;
+    if (kind === 'static' && G.Enemy.acceptControl(e, 'static', 2)) e.staticT = 2;
     if (kind === 'unnerve') e.unnerveT = 3;
     if (kind === 'fear') e.fearT = 3;
-    if (kind === 'repel') e.repelT = 3;
+    if (kind === 'repel' && G.Enemy.acceptControl(e, 'repel', 3)) e.repelT = 3;
     if (kind === 'slow') e.applySlow(0.2, 3);
     if (kind === 'burn') e.applyBurn(1, owner);
     if (kind === 'poison') e.applyPoison(1, owner);

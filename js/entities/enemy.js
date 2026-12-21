@@ -78,6 +78,35 @@
   }
 
   class Enemy {
+    // One window per boss and control kind. A rejected attempt never extends either timer.
+    static acceptControl(e, kind, duration) {
+      if (!(duration > 0)) return false;
+      if (!e.boss) return true;
+      const timers = e.controlResistance ||= new Map();
+      if (timers.has(kind)) return false;
+      timers.set(kind, duration * 2);
+      return true;
+    }
+    static tickResistance(e, dt) {
+      if (!e.controlResistance?.size) return;
+      for (const [kind, left] of e.controlResistance) {
+        if (left <= dt + 1e-8) e.controlResistance.delete(kind);
+        else e.controlResistance.set(kind, left - dt);
+      }
+    }
+    static control(e, kind, duration) {
+      if (!Enemy.acceptControl(e, kind, duration)) return false;
+      const key = kind === 'stun' ? 'classStunT' : 'freezeT';
+      e[key] = Math.max(e[key] || 0, duration);
+      return true;
+    }
+    static silence(e, now, duration) {
+      if (Enemy.acceptControl(e, 'silence', duration)) e.leaderSilenceUntil = now + duration;
+    }
+    static fractionDamage(e, amount) {
+      return e.boss ? amount * 0.15 : amount;
+    }
+
     constructor(def, x, y, sc, boss = false) {
       this.id = nextId++;
       this.def = def;
@@ -160,7 +189,7 @@
       this.lavaTick = 0; this.kx = 0; this.ky = 0; this.touchCd = 0;
       this.staticT = 0; this.unnerveT = 0; this.fearT = 0; this.repelT = 0;
       this.abilityBurn = null; this.nightmareTick = 1;
-      this.freezeT = 0; this.classStunT = 0;
+      this.freezeT = 0; this.classStunT = 0; this.controlResistance = null;
       delete this.typeBondState; delete this.typeBondDeathDone;
       this.leaderSilenceUntil = 0; this.leaderParasite = 0; this.leaderVenom = 0; this.leaderVenomLeft = 0;
       this.shield = 0; this.shieldT = 0;
@@ -241,6 +270,7 @@
       if(attack.unovaZ)amount=G.LeaderUnova?.zBudget(this,amount,attack)??amount;
       if(attack.kalosZ)amount=G.LeaderKalos?.zBudget(this,amount,attack)??amount;
       if(attack.statusCap>0)amount=Math.min(amount,attack.statusCap);
+      if (attack.typeBondFraction) amount = Enemy.fractionDamage(this, amount);
       if(!(amount>0))return 0;const d = Math.max(1, Math.round(amount));
       // Copia de un enemigo del anfitrión: el golpe se le manda a él, que es
       // quien decide si cae. Aquí sólo se ve (número, destello y animación).
@@ -299,8 +329,11 @@
 
     applySlow(factor, dur = 1.2) {
       if (this.remote) { G.Coop.status(this, 's', factor, dur); return; }
+      dur = G.TypeBonds?.controlDuration?.('slow', dur) ?? dur;
+      if (!Enemy.acceptControl(this, 'slow', dur)) return false;
       this.slow = Math.max(this.slow, factor);
-      this.slowT = Math.max(this.slowT, G.TypeBonds?.controlDuration?.('slow', dur) ?? dur);
+      this.slowT = Math.max(this.slowT, dur);
+      return true;
     }
     applyBurn(stacks = 1, owner = null, generated = false) {
       if (this.remote) { G.Coop.status(this, 'b', stacks); return; }
@@ -446,6 +479,7 @@
       try{this.updateAI(dt,pl);}finally{if(locked&&!this.dead){this.x=x;this.y=y;this.kx=this.ky=0;}}
     }
     updateAI(dt, pl) {
+      Enemy.tickResistance(this, dt);
       // Fuera de pantalla no hace falta animar (sí moverse y pensar).
       const seen = G.Camera.sees(this.x, this.y, 120);
       if (seen || this.dead) this.anim.update(dt);
@@ -490,7 +524,7 @@
       }
       if (this.dead) return;
 
-      if(this.classStunT>0){this.classStunT=Math.max(0,this.classStunT-dt);this.kx=this.ky=0;this.anim.loop('Idle');return;}
+      if(this.classStunT>0){if(this.boss && this.freezeT>0)this.freezeT=Math.max(0,this.freezeT-dt);this.classStunT=Math.max(0,this.classStunT-dt);this.kx=this.ky=0;this.anim.loop('Idle');return;}
 
       // --- terreno ---
       let terrainMul = 1;
@@ -499,7 +533,7 @@
         const le = G.World.liquidEffect(this.types);
         if (le.dmg) {
           this.lavaTick -= dt;
-          if (this.lavaTick <= 0) { this.lavaTick = le.every; this.hurt(6 + this.maxHp * 0.04, le.color); }
+          if (this.lavaTick <= 0) { this.lavaTick = le.every; this.hurt(6 + Enemy.fractionDamage(this, this.maxHp * 0.04), le.color); }
           if (this.dead) return;
         } else if (le.slow) terrainMul = le.slow < 0.5 ? 0.45 : 0.55;
       }

@@ -314,6 +314,6 @@ G.LeaderJohto=(()=>{
  function guarded(p,source){if(has(p)&&f().dodgeHeal&&p.dashGuardT>0&&source.kind==='ranged'&&proc(p,'dodge',1))healAll(f().dodgeHeal,true);}
  function anchored(e){return active()&&e.johtoAnchoredUntil>now();}
  function damp(){return active()&&!!f().damp;}
- function extendStun(e,seconds){if(!e.dead)e.classStunT=Math.min(e.boss?2.5:5,(e.classStunT||0)+seconds*(e.boss?.5:1));}
+ function extendStun(e,seconds){if(e.dead)return;if(e.boss)G.Enemy.control(e,'stun',Math.min(2.5,seconds*.5));else e.classStunT=Math.min(5,(e.classStunT||0)+seconds);}
  return {active,f,q,has,root,proc,burst,healAll,cleanse,poisonHeal,status,canCast,typeFactor,now,path,attack,wrap,allows,guarded,dashed,effectChance,knockImmune,weatherImmune,floating,guts,anchored,damp,extendStun};
 })();

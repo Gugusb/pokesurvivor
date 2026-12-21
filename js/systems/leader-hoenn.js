@@ -220,7 +220,7 @@ G.LeaderHoenn=(()=>{
   if(a.venom&&['melee','cone','boomerang','projectile'].includes(m.kind)){e.hoennVenom=(e.hoennVenom||0)+1;e.hoennVenomOwner=p;event('poisonStack');}
   if(a.firstBossWeaken&&e.boss&&m.kind==='melee'&&!u.firstBoss){u.firstBoss=true;e.leaderDamage=1-a.firstBossWeaken;e.leaderDamageUntil=now()+5;}
   if(a.thornVulnerable&&m.kind==='melee'){e.leaderVulnerable=a.thornVulnerable;e.leaderVulnerableUntil=now()+3;}
-  if(a.iceFreeze&&m.type==='ice'&&Math.random()<a.iceFreeze&&enemyProc(e,'freeze',1)){e.freezeT=Math.max(e.freezeT||0,.6*(e.boss?.5:1));event('freeze');}
+  if(a.iceFreeze&&m.type==='ice'&&Math.random()<a.iceFreeze&&enemyProc(e,'freeze',1)){G.Enemy.control(e,'freeze',.6*(e.boss?.5:1));event('freeze');}
   if(a.rolling&&m.kind==='dash'&&b.rollHit!==b.rollCast){b.rollHit=b.rollCast;b.roll=Math.min(5,(b.roll||0)+1);}
   if(a.critDance&&critical)u.danceStacks=Math.min(10,(u.danceStacks||0)+1);
   if(a.rend&&m.kind==='melee'&&Math.random()<a.rend&&enemyProc(e,'rend',1))e.hoennRendUntil=now()+3;
@@ -242,7 +242,7 @@ G.LeaderHoenn=(()=>{
   if(a.roughSkin&&src.enemy&&src.kind==='contact')direct(p,src.enemy,n*a.roughSkin,'normal');
   if(a.percentReflect&&src.enemy&&src.kind==='contact')direct(p,src.enemy,fraction(p,src.enemy,a.percentReflect),'grass');
   if(a.curseReflect){const target=enemies().sort((a,b)=>b.hp-a.hp)[0];if(target)direct(p,target,n*a.curseReflect,'ghost');}
-  if(a.curseSeal&&src.enemy&&Math.random()<.3)src.enemy.leaderSilenceUntil=now()+3;
+  if(a.curseSeal&&src.enemy&&Math.random()<.3)G.Enemy.silence(src.enemy,now(),3);
   if(a.marvel&&p===captain()){u.beauty=(u.beauty||0)+1;if(u.beauty>=10)beauty();}
   if(a.colorChange&&type){b.nativeTypes||=[...p.mon.types];p.mon={...p.mon,types:[type]};}
   if(a.dna&&s().form==='defense'&&src.enemy)direct(p,src.enemy,n*.5,'psychic');
@@ -268,7 +268,7 @@ G.LeaderHoenn=(()=>{
  function canCast(p){return !has(p)||!f().slack||p!==captain()||t()%6<4;}
  function weatherType(){return {sun:'fire',rain:'water',snow:'ice'}[wx()]||null;}
  function conditionSand(p){return wx()==='sand'||G.World.propsInCircle(p.x,p.y,80).some(x=>x.solid);}
- function fraction(p,e,n,missing=false){return Math.min((missing?Math.max(0,e.maxHp-e.hp):e.maxHp)*n,e.boss||e.elite?budget(p)*.3:Infinity);}
+ function fraction(p,e,n,missing=false){return G.Enemy.fractionDamage(e,Math.min((missing?Math.max(0,e.maxHp-e.hp):e.maxHp)*n,e.boss||e.elite?budget(p)*.3:Infinity));}
  function start(){if(!active())return;const old=s(),a=f();state().hoenn={start:now(),kills:0,elite:0,armored:0,shieldKills:0,intercepts:0,gems:0,weatherKinds:[],casts:0,shellRefills:0,battle:(old.battle||0)+1,beautyDone:captain().dex===350,form:'normal',formAt:now(),pearlRounds:G.Expedition.run.hoennMarket?.pearlRounds||0};
   for(const p of actors()){p.hoennState={lastHurt:now(),received:0,shells:a.emptyShell||0,combo:0,boost:0,cast:0,roll:0};if(a.mudShield||a.primalShield)shield(p,p.maxHp*(a.mudShield||a.primalShield));}
   if(a.openingRain)G.Weather.force('rain',a.openingRain);if(a.randomWeather)G.Weather.force(['sun','rain','snow','sand'][Math.floor(Math.random()*4)],G.Expedition.run.wave.duration+2);if(a.delta)G.Weather.clear();
@@ -307,7 +307,7 @@ G.LeaderHoenn=(()=>{
    if(a.desolate)e.applyBurn(1,c,true);
    if(e.hoennVenom>0){const amount=e.hoennVenom*7.5;direct(e.hoennVenomOwner||c,e,Math.min(amount,e.boss||e.elite?budget(c)*.15:Infinity),'poison',{hoennVenom:true});}
    if(a.dnaPressure){e.applySlow(a.dnaPressure,1);e.shotCd+=.125;e.skillCd+=.125;}
-   if(zOn()&&a.zSilence){e.applySlow(.5,1);e.leaderSilenceUntil=now()+1;}
+   if(zOn()&&a.zSilence){e.applySlow(.5,1);G.Enemy.silence(e,now(),1);}
    if(zOn()&&root()===327){pull(e,c.x,c.y,-35);e.applySlow(.6,1);if(a.enemyCollision&&enemyProc(e,'collision',1))direct(c,e,budget(c)*.015,'normal');}
   }
   if(a.cleanseEvery&&t()>=(u.cleanseNext??a.cleanseEvery)){u.cleanseNext=t()+a.cleanseEvery;cleanse();if(a.endTickHeal)teamHeal(a.endTickHeal);}
