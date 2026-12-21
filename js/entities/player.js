@@ -17,6 +17,7 @@ G.Player = class Player {
     this.shiny = shiny && G.Sprites.hasShiny(mon.dex);
     this.anim = new G.Sprites.Animator(mon.dex, 1, this.shiny);
     this.x = 0; this.y = 0;
+    this.hitKnockback = null;
     this.r = G.Sprites.bodyRadius(mon.dex);
     this.bodyH = G.Sprites.bodyHeight(mon.dex);
 
@@ -529,9 +530,13 @@ G.Player = class Player {
     G.UniqueItems?.afterHurt?.(this,hpLost);
     this.flash = 0.14;
     G.Audio.sfx('hurt');
-    if(this===G.Game?.player){
-      G.Camera.kick(0.38);
-      if(!['environment','weather'].includes(source.kind))G.Game.hitStop?.();
+    const impact = source.enemy || Number.isFinite(source.impactX)
+      || ['contact', 'melee', 'ranged', 'projectile', 'beam', 'attack'].includes(source.kind);
+    const impactSeverity = Math.min(1, hpLost / (this.maxHp * 0.25));
+    if (impact) this.startHitKnockback(source, impactSeverity);
+    if (this === G.Game?.player) {
+      G.Camera.kick(impact ? 0.8 + 0.32 * impactSeverity : 0.38);
+      if (!['environment', 'weather'].includes(source.kind) || impact) G.Game.hitStop?.();
     }
     G.FX.dmgText(this.x, this.y - this.bodyH - 4, '-' + Math.max(1,Math.round(finalDamage)), eff === 'super' ? '#ff3048' : eff === 'weak' ? '#c9a0a8' : '#ff6b7a', eff === 'super');
     G.FX.burst(this.x, this.y - this.bodyH * 0.5, '#ff5f6d', 6, 90);
@@ -547,6 +552,7 @@ G.Player = class Player {
     if(this.hp<=0)G.TypeBonds?.rescue?.(this);
     if (this.hp <= 0) {
       this.hp = 0; this.dead = true;
+      this.hitKnockback = null;
       this.anim.play('Faint', { hold: true });
       G.Projectiles.clearOrbs(this);
       this.reviveT = 0;
@@ -626,6 +632,46 @@ G.Player = class Player {
     b.t = G.Abilities.buffDuration(this, dur)*(1+.1*G.Items.count(this,'lightclay'));
   }
 
+  startHitKnockback(source, severity) {
+    let dx = source.impactVx ?? 0, dy = source.impactVy ?? 0;
+    if (Math.hypot(dx, dy) < 0.001 && Number.isFinite(source.impactX)) {
+      dx = this.x - source.impactX;
+      dy = this.y - source.impactY;
+    }
+    if (Math.hypot(dx, dy) < 0.001 && source.enemy) {
+      dx = this.x - source.enemy.x;
+      dy = this.y - source.enemy.y;
+    }
+    if (Math.hypot(dx, dy) < 0.001) {
+      dx = -Math.cos(this.aim);
+      dy = -Math.sin(this.aim);
+    }
+    const distance = 24 + 16 * severity;
+    const [nx, ny] = G.U.norm(dx, dy);
+    this.hitKnockback = { dx: nx * distance, dy: ny * distance, progress: 0 };
+  }
+
+  moveHitKnockback(dt) {
+    const hit = this.hitKnockback;
+    if (!hit) return false;
+    const progress = Math.min(1, hit.progress + dt / 0.16);
+    const fraction = (1 - hit.progress) ** 2 - (1 - progress) ** 2;
+    const steps = Math.max(1, Math.ceil(Math.hypot(hit.dx, hit.dy) * fraction / 4));
+    for (let i = 0; i < steps; i++) {
+      const x = this.x + hit.dx * fraction / steps;
+      const y = this.y + hit.dy * fraction / steps;
+      if (G.World.arenaContains?.(x, y, this.r) === false || G.World.isFree?.(x, y, this.r, true) === false) {
+        this.hitKnockback = null;
+        return true;
+      }
+      this.x = x;
+      this.y = y;
+    }
+    hit.progress = progress;
+    if (progress >= 1) this.hitKnockback = null;
+    return true;
+  }
+
   // ---------------- ciclo ----------------
   update(dt) {
     this.difficultyCurseT=Math.max(0,(this.difficultyCurseT||0)-dt);
@@ -656,15 +702,17 @@ G.Player = class Player {
     // --- movimiento con colisiones ---
     // (En cooperativo la pausa no para el juego: sólo te quedas quieto.)
     const zDash = G.ZMoves && G.ZMoves.dashing(this);
-    let [ax, ay] = this.frozen || zDash ? [0, 0] : G.Input.axis();
-    if (!this.frozen && !zDash && G.AutoMode) [ax, ay] = G.AutoMode.steer(this, ax, ay, dt);
-    if(G.LeaderUnova)[ax,ay]=G.LeaderUnova.steer(this,ax,ay,dt);
+    const knockedBack = this.moveHitKnockback(dt);
+    let [ax, ay] = this.frozen || zDash || knockedBack ? [0, 0] : G.Input.axis();
+    if (!this.frozen && !zDash && !knockedBack && G.AutoMode) [ax, ay] = G.AutoMode.steer(this, ax, ay, dt);
+    if (G.LeaderUnova && !knockedBack) [ax, ay] = G.LeaderUnova.steer(this, ax, ay, dt);
     this.walking = ax !== 0 || ay !== 0;
     const s = this.spd;
     // Hielo: resbalas (la velocidad cambia despacio).
     const slide = !(G.ZMoves && G.ZMoves.busy(this)) && this.inLiquid && G.World.liquidEffect(this.mon.types).slide;
     this.svx = slide ? G.U.damp(this.svx || 0, ax * s * 1.15, 1.6, dt) : ax * s;
     this.svy = slide ? G.U.damp(this.svy || 0, ay * s * 1.15, 1.6, dt) : ay * s;
+    if (knockedBack) this.svx = this.svy = 0;
     this.x += this.svx * dt;
     this.y += this.svy * dt;
     if (!zDash) G.World.collide(this);
@@ -716,6 +764,7 @@ G.Player = class Player {
 
   /** Vuelve a levantarse (lo revive un compañero en cooperativo). */
   revive(frac = 0.5) {
+    this.hitKnockback = null;
     this.dead = false;
     this.hp = Math.max(1, this.maxHp * frac);
     this.invuln = 2;

@@ -78,6 +78,8 @@
   }
 
   class Enemy {
+    static BASE_DAMAGE_MULTIPLIER = 2.5;
+
     // One window per boss and control kind. A rejected attempt never extends either timer.
     static acceptControl(e, kind, duration) {
       if (!(duration > 0)) return false;
@@ -127,7 +129,9 @@
       this.maxHp = Math.max(1, Math.round(def.hp * sc.hp * difficulty.hp));
       this.hp = this.maxHp;
       this.spd = def.spd * sc.spd * (difficulty.spd || 1);
-      this.dmg = def.dmg * sc.dmg * difficulty.dmg;
+      // Remote enemies already carry the host's scaled damage.
+      const baseDamageMultiplier = def.networkStats ? 1 : Enemy.BASE_DAMAGE_MULTIPLIER;
+      this.dmg = def.dmg * baseDamageMultiplier * sc.dmg * difficulty.dmg;
       this.defense = G.DEX_BY[this.dex]?.defense || 1;
       this.spdef = G.DEX_BY[this.dex]?.spdef || 1;
       this.xp = def.xp;

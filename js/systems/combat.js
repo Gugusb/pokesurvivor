@@ -1120,7 +1120,9 @@ G.Combat = (() => {
         }
         const victim=(G.Squad?.active?G.Squad.actors():[pl]).find(o=>!o.dead&&G.U.dist2(p.x,p.y,o.x,o.y)<(p.r+o.r)**2);
         if (victim) {
-          victim.hurt(p.dmg, p.mtype, false, { kind: 'ranged', enemy: p.sourceId && G.EnemyMgr.get(p.sourceId) });
+          victim.hurt(p.dmg, p.mtype, false, {
+            kind: 'ranged', enemy: p.sourceId && G.EnemyMgr.get(p.sourceId), impactVx: p.vx, impactVy: p.vy
+          });
           G.FX.burst(p.x, p.y - G.LIFT, p.color, 7, 110);
           G.Projectiles.remove(p);
         }

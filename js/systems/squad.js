@@ -174,7 +174,7 @@ G.Squad = (() => {
     else if(d>=3){const steps=Math.ceil(d/3);for(let n=1;n<=steps;n++)trail.unshift({x:last.x+(captain.x-last.x)*n/steps,y:last.y+(captain.y-last.y)*n/steps});trail.length=Math.min(trail.length,1200);}
     const front=deployed();for(let i=0;i<front.length;i++){
       const p=front[i];p.level=captain.level;
-      if(p.dead){p.walking=false;p.update(dt);continue;}
+      if(p.dead || p.moveHitKnockback(dt)){p.walking=false;p.update(dt);continue;}
       const desired=(i+1)*34;let walked=0,point=trail[trail.length-1];
       for(let j=1;j<trail.length;j++){walked+=Math.hypot(trail[j].x-trail[j-1].x,trail[j].y-trail[j-1].y);if(walked>=desired){point=trail[j];break;}}
       let pace=Math.max(100,captain.spd*1.35);
@@ -216,7 +216,7 @@ G.Squad = (() => {
     // Reserves share level, but contribute neither attacks nor support talents.
     for(const p of roster)p.level=captain.level;
   }
-  function recover(){for(const p of roster){p.level=captain.level;G.SquadAssault?.reset(p);p.dead=false;p.walking=false;p.walkGrace=0;p.followSpeed=0;p.hp=p.maxHp;p.invuln=1;G.MovePP?.restore(p,p.moves);p.anim._start?.('Idle',false);G.Projectiles.clearOrbs(p);}trail=[{x:captain.x,y:captain.y}];resetFollow();for(const p of roster){p.x=captain.x;p.y=captain.y;}}
+  function recover(){captain.hitKnockback=null;for(const p of roster){p.hitKnockback=null;p.level=captain.level;G.SquadAssault?.reset(p);p.dead=false;p.walking=false;p.walkGrace=0;p.followSpeed=0;p.hp=p.maxHp;p.invuln=1;G.MovePP?.restore(p,p.moves);p.anim._start?.('Idle',false);G.Projectiles.clearOrbs(p);}trail=[{x:captain.x,y:captain.y}];resetFollow();for(const p of roster){p.x=captain.x;p.y=captain.y;}}
   function tags(p){return {types:p.mon.types,eggs:G.EGG_GROUPS[p.dex]||[15],skill:G.SquadBonds.group(p.moves[0]?.kind)};}
   function talent(p){if(G.SquadTraits){const d=G.SquadTraits.def(p);return {...d,name:'',description:G.SquadTraits.description(p)};}const [key,value,name]=support[p.mon.types[0]]||support.normal;return {key,value:value*p.rank,name};}
   function restore(members,slots,savedLevel){roster=members;formation=slots.map(id=>members.find(p=>p.squadId===id)||null);level=savedLevel;nextId=Math.max(0,...members.map(p=>p.squadId))+1;trail=[{x:captain.x,y:captain.y}];syncActorCaches();resetFollow();}

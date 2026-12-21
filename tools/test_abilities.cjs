@@ -539,7 +539,7 @@ test('combat contact honors Fear, and teammate visual projectiles never damage o
   G.World.propsInCircle=()=>[];G.World.projectileBlock=()=>null;
   const hp=e.hp;s.random([0,5.1/6]);G.Combat.resolve(.1,p,1);assert.equal(e.hp,hp);assert.equal(e.fearT,undefined);
   e.x=p.x;e.y=p.y;e.fearT=3;e.touchCd=0;const before=p.hp;
-  G.Combat.resolve(.1,p,2);approx(p.hp,before-8*G.DEX_BY[e.dex].atk/Math.max(G.DEX_BY[e.dex].atk,G.DEX_BY[e.dex].spa));
+  G.Combat.resolve(.1,p,2);approx(p.hp,before-20*G.DEX_BY[e.dex].atk/Math.max(G.DEX_BY[e.dex].atk,G.DEX_BY[e.dex].spa));
 });
 
 test('co-op host validates weather requests, applies melee Repel and credits the actual peer killer', () => {
@@ -741,7 +741,7 @@ test('flame body snapshots one fireball, deals five ticks, does not copy origina
   p.hurt(10, null, false, { kind: 'contact', enemy: e }); assert.ok(e.abilityBurn);
   const expected = Math.round(G.Abilities.fireballDamage(p) / 5) * 5, before = e.hp;
   G.Abilities.enemyTick(e, .99); assert.equal(e.hp, before);
-  G.Abilities.enemyTick(e, 4.01); assert.equal(e.hp, before - expected); assert.equal(e.abilityBurn, null); assert.equal(e.dmg, 10);
+  G.Abilities.enemyTick(e, 4.01); assert.equal(e.hp, before - expected); assert.equal(e.abilityBurn, null); assert.equal(e.dmg, 25);
   G.Abilities.enemyTick(e, 5); assert.equal(e.hp, before - expected);
 });
 test('unnerve halves healing for three seconds and refreshes on hit', () => {
