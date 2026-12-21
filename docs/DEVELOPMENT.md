@@ -34,6 +34,13 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.171 — 2026-12-21
+
+- 在 [js/systems/combat.js](js/systems/combat.js) 中新增 `moveKnock(m)` 统一按技能类别赋予基础击退（覆盖全部公有及生得技能，并修复能量柱原先硬编码 `0` 的问题）：
+  - 保持 0 击退：`nova`（新星）、`chain`（连锁）、`trail`（路径）、`buff`（辅助）。
+  - 梯度排序：近战 `melee`（≥100）/ 冲刺 `dash`（≥95）> 环绕 `orbit`（72）> 陨石 `meteor`（60）/ 地雷 `mine`（58）/ 光环 `aura`（52）/ 能量柱 `beam`（50）/ 炮台 `turret`（48）> 回旋镖 `boomerang`（34）/ 扇形 `cone`（32）/ 投射物 `projectile`（30）；命中后继续叠加 `×2.5` 击退倍率。
+- 有限场地与战斗单元测试 5/5 通过（含全部 15 类技能击退梯度断言）；标准构建、数据导出、Python 3.14 SEO 页面生成通过。未进行公网联机测试。
+
 ### v0.43.0-alpha.170 — 2026-12-21
 
 - 毒系羁绊剧毒移除持续时间倒计时（`left`），施加后持续存在至目标阵亡或阶段结束；同步更新状态图标判定与三语羁绊说明。

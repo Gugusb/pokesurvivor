@@ -330,8 +330,15 @@ G.Combat = (() => {
     return 520;
   }
 
+  const ZERO_KNOCK_KINDS = new Set(['nova', 'chain', 'trail', 'buff']);
+  const DEFAULT_KNOCK = { melee: 100, dash: 95, orbit: 72, meteor: 60, mine: 58, aura: 52, beam: 50, turret: 48, boomerang: 34, cone: 32, projectile: 30 };
+  function moveKnock(m) {
+    if (!m || ZERO_KNOCK_KINDS.has(m.kind)) return 0;
+    const base = DEFAULT_KNOCK[m.kind] || 0;
+    return (m.kind === 'melee' || m.kind === 'dash') ? Math.max(m.knock || 0, base) : base;
+  }
   function payload(m) {
-    return { burn: m.burn || 0, poison: m.poison || 0, slow: m.slow || 0, knock: m.knock || 0, mtype: m.type, moveKind: m.kind, moveId: m.id, damageClass:m.damageClass, evolved:!!m.evolved, phaseWalls:!!m.phaseWalls,leaderBounce:m.leaderBounce||0, specMove:m,homingTarget:m.homingTarget,sinnohSoul:!!m.sinnohSoul,bondPierceGrowth:m.bondPierceGrowth||0,bondRecall:!!m.bondRecall,bondDamageContributions:m.bondDamageContributions,visualScale:m.visualScale||m.bondVisualScale,zFx:!!m.zFx,bondScale:m.bondScale||1,typeCastId:m.typeCastId||0 };
+    return { burn: m.burn || 0, poison: m.poison || 0, slow: m.slow || 0, knock: moveKnock(m), mtype: m.type, moveKind: m.kind, moveId: m.id, damageClass:m.damageClass, evolved:!!m.evolved, phaseWalls:!!m.phaseWalls,leaderBounce:m.leaderBounce||0, specMove:m,homingTarget:m.homingTarget,sinnohSoul:!!m.sinnohSoul,bondPierceGrowth:m.bondPierceGrowth||0,bondRecall:!!m.bondRecall,bondDamageContributions:m.bondDamageContributions,visualScale:m.visualScale||m.bondVisualScale,zFx:!!m.zFx,bondScale:m.bondScale||1,typeCastId:m.typeCastId||0 };
   }
 
   /** Tabla de tipos × clima para un ataque de tipo `type` contra `e`. */
@@ -524,7 +531,7 @@ G.Combat = (() => {
     const near=G.EnemyMgr.queryCircle(pl.x,pl.y,m.radius).filter(e=>!e.dead);
     for (const e of near) {
       if (!inArc(pl.x, pl.y, e.x, e.y, pl.aim, half)) continue;
-      hit(pl, e, m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col, e.x - pl.x, e.y - pl.y, m.knock || 0, m);
+      hit(pl, e, m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col, e.x - pl.x, e.y - pl.y, moveKnock(m), m);
     }
     for (const p of G.World.propsInCircle(pl.x, pl.y, m.radius)) {
       if (inArc(pl.x, pl.y, p.x, p.y, pl.aim, half)) G.World.damageProp(p, m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col);
@@ -559,7 +566,7 @@ G.Combat = (() => {
       return Math.abs(-px * sa + py * ca) <= w / 2 + r;
     };
     let beamTargets=0;for (const e of G.EnemyMgr.queryCircle(mx, my, len / 2 + w).sort((a,b)=>G.U.dist2(pl.x,pl.y,a.x,a.y)-G.U.dist2(pl.x,pl.y,b.x,b.y))) {
-      if (onBeam(e.x, e.y, e.r)) hit(pl, e, (1+Math.min(.4,beamTargets++*(m.leaderBeamRamp||0)))*m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col, ca, sa, 0, m);
+      if (onBeam(e.x, e.y, e.r)) hit(pl, e, (1+Math.min(.4,beamTargets++*(m.leaderBeamRamp||0)))*m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col, ca, sa, moveKnock(m), m);
     }
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
       if (onBeam(p.x, p.y, p.r)) G.World.damageProp(p, m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col);
@@ -746,7 +753,7 @@ G.Combat = (() => {
     const w = m.width || 34;
     const mx = sx + ca * len / 2, my = sy + sa * len / 2;
     for (const e of G.EnemyMgr.queryCircle(mx, my, len / 2 + w)) {
-      if (segDist2(sx, sy, pl.x, pl.y, e.x, e.y) <= (w / 2 + e.r) ** 2) hit(pl, e, m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col, ca, sa, m.knock || 0, m);
+      if (segDist2(sx, sy, pl.x, pl.y, e.x, e.y) <= (w / 2 + e.r) ** 2) hit(pl, e, m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col, ca, sa, moveKnock(m), m);
     }
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
       if (segDist2(sx, sy, pl.x, pl.y, p.x, p.y) <= (w / 2 + p.r) ** 2) G.World.damageProp(p, m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk), col);
@@ -801,7 +808,7 @@ G.Combat = (() => {
   function blast(f, r, k = 1) {
     if (f.ghost) return;
     const pl = f.owner, m = f.m;
-    for (const e of G.EnemyMgr.queryCircle(f.x, f.y, r)) hit(pl, e, f.dmg * k, f.col, e.x - f.x, e.y - f.y, m.knock || 0, m);
+    for (const e of G.EnemyMgr.queryCircle(f.x, f.y, r)) hit(pl, e, f.dmg * k, f.col, e.x - f.x, e.y - f.y, moveKnock(m), m);
     for (const p of G.World.propsInCircle(f.x, f.y, r)) G.World.damageProp(p, f.dmg * k, f.col);
   }
 
@@ -887,7 +894,7 @@ G.Combat = (() => {
           for (const e of G.EnemyMgr.queryCircle(f.x, f.y, f.curR)) {
             if (e.dead || f.hitSet.has(e.id)) continue;
             f.hitSet.add(e.id);
-            hit(f.owner, e, f.dmg, f.col, e.x - f.x, e.y - f.y, f.m.knock || 0, f.m);
+            hit(f.owner, e, f.dmg, f.col, e.x - f.x, e.y - f.y, moveKnock(f.m), f.m);
             if (f.m.drain) f.healed += f.m.drain;
             if (!e.dead) f.hitList.push(e);
           }
@@ -1258,8 +1265,8 @@ G.Combat = (() => {
     }
   }
 
-  return { METEOR_BASE_FALL, MINE_ARM_TIME, deployMines, onEnemyBloomDeath, resolveMove, reach, tick, cooldownSpeedParts, cooldownSpeed, effectiveCooldown, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
+  return { METEOR_BASE_FALL, MINE_ARM_TIME, moveKnock, deployMines, onEnemyBloomDeath, resolveMove, reach, tick, cooldownSpeedParts, cooldownSpeed, effectiveCooldown, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
            leaderCast(pl,m){run(pl,m,Math.max(.15,m.cd||1));},
-           zHit(pl, e, dmg, m) { hit(pl,e,dmg,moveColor(m),e.x-pl.x,e.y-pl.y,m.knock||0,{...m,zMove:true}); },
+           zHit(pl, e, dmg, m) { hit(pl,e,dmg,moveColor(m),e.x-pl.x,e.y-pl.y,moveKnock(m),{...m,zMove:true}); },
            get fieldCount() { return fields.length; } };
 })();

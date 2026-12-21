@@ -266,4 +266,27 @@ test('Player knockback immunity lasts 2x invuln and player skill knockback on en
   foe.hp = foe.maxHp = 500;
   foe.hurt(20, '#fff', 1, 0, 100, null, pl, { kind: 'projectile', id: 'ember' });
   assert.ok(Math.abs(foe.kx - 250) < 1e-6, `skill knockback should be 250 (2.5x 100), got ${foe.kx}`);
+
+  // Tiered knockback by skill kind: nova/chain/trail/buff = 0; melee/dash > orbit > meteor/mine/aura/beam/turret > boomerang/cone/projectile > 0
+  s.load('js/systems/combat.js');
+  const mk = s.G.Combat.moveKnock;
+  for (const k of ['nova', 'chain', 'trail', 'buff']) {
+    assert.equal(mk({ kind: k, knock: 50 }), 0, `${k} must have 0 knockback`);
+  }
+  const kMelee = mk({ kind: 'melee', knock: 0 });
+  const kDash = mk({ kind: 'dash', knock: 0 });
+  const kOrbit = mk({ kind: 'orbit', knock: 0 });
+  const kMeteor = mk({ kind: 'meteor', knock: 0 });
+  const kMine = mk({ kind: 'mine', knock: 0 });
+  const kAura = mk({ kind: 'aura', knock: 0 });
+  const kBeam = mk({ kind: 'beam', knock: 0 });
+  const kTurret = mk({ kind: 'turret', knock: 0 });
+  const kBoom = mk({ kind: 'boomerang', knock: 0 });
+  const kCone = mk({ kind: 'cone', knock: 0 });
+  const kProj = mk({ kind: 'projectile', knock: 0 });
+  assert.ok(kMelee > kOrbit && kDash > kOrbit, 'melee/dash > orbit');
+  for (const mid of [kMeteor, kMine, kAura, kBeam, kTurret]) {
+    assert.ok(mid < kOrbit && mid > kBoom && mid > kCone && mid > kProj, 'middle kinds strictly between orbit and projectile');
+  }
+  assert.ok(kProj > 0 && kCone > 0 && kBoom > 0, 'projectile kinds have positive light knockback');
 });
