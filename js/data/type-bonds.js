@@ -1,4 +1,4 @@
-/* Attribute bonds (Sheet2 A1:E19). Thresholds: 3 / 6 species. Anchors: bond stacks 0 / 100 / 300. */
+/* Attribute bonds (Sheet2 A1:E19). Thresholds: 3 / 6 species. Anchors: bond stacks 0 / 400 / 800 (25% avg slope after 800). */
 G.TypeBondDefs = (() => {
   const META = {
     mark:       { unit: '%', label: ['Marca', 'Mark vuln.', '标记易伤'] },
@@ -36,9 +36,9 @@ G.TypeBondDefs = (() => {
 
   function interpolate(nodes, level) {
     const l = Math.max(0, Number(level) || 0);
-    return l <= 100
-      ? nodes[0] + (nodes[1] - nodes[0]) * l / 100
-      : nodes[1] + (nodes[2] - nodes[1]) * (l - 100) / 200;
+    if (l <= 400) return nodes[0] + (nodes[1] - nodes[0]) * l / 400;
+    if (l <= 800) return nodes[1] + (nodes[2] - nodes[1]) * (l - 400) / 400;
+    return nodes[2] + ((nodes[2] - nodes[0]) / 800) * 0.25 * (l - 800);
   }
 
   function evalKey(key, nodes, level) {
@@ -63,9 +63,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害20%标记敌人，被标记的敌人受到下次一般系伤害提高{mark}',
        '20% on hit to mark enemies; marked enemies take {mark} more damage from the next Normal hit',
        '20% al golpear de marcar enemigos; el siguiente golpe Normal inflige {mark} más daño'],
-      ['一般系宝可梦的最大生命提高{hp}（层数>100时对所有队员生效）',
-       'Normal Pokémon gain {hp} Max HP (applies to all allies above 100 stacks)',
-       'Los Pokémon Normal ganan {hp} de PS máx. (se aplica a todo el equipo con >100 capas)'],
+      ['一般系宝可梦的最大生命提高{hp}（层数>240时对所有队员生效）',
+       'Normal Pokémon gain {hp} Max HP (applies to all allies above 240 stacks)',
+       'Los Pokémon Normal ganan {hp} de PS máx. (se aplica a todo el equipo con >240 capas)'],
       { tier2Keys: ['hp'], over100: true }
     ],
     ['fire',
@@ -73,9 +73,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害10%施加火种，被重复施加火种时敌人会爆炸并造成{blast}伤害',
        '10% on hit to apply Ember; re-applying Ember detonates the enemy for {blast} damage',
        '10% al golpear de aplicar chispa; al repetirla explota e inflige {blast} de daño'],
-      ['火系宝可梦的暴击伤害提高{critDmg}（层数>100时对所有队员生效）',
-       'Fire Pokémon gain {critDmg} Crit Damage (applies to all allies above 100 stacks)',
-       'Los Pokémon Fuego ganan {critDmg} de daño crítico (todo el equipo con >100 capas)'],
+      ['火系宝可梦的暴击伤害提高{critDmg}（层数>240时对所有队员生效）',
+       'Fire Pokémon gain {critDmg} Crit Damage (applies to all allies above 240 stacks)',
+       'Los Pokémon Fuego ganan {critDmg} de daño crítico (todo el equipo con >240 capas)'],
       { tier2Keys: ['critDmg'], over100: true }
     ],
     ['water',
@@ -83,9 +83,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害20%施加潮湿，减速{slow}；对潮湿敌人造成伤害时，5%几率返还PP',
        '20% on hit to soak enemies, slowing them by {slow}; hitting soaked enemies has a 5% chance to refund PP',
        '20% al golpear de empapar y frenar un {slow}; golpear empapados tiene 5% de devolver PP'],
-      ['水系宝可梦每秒回复已损生命的{regen}（层数>100时对所有队员生效）',
-       'Water Pokémon restore {regen} of missing HP per second (applies to all allies above 100 stacks)',
-       'Los Pokémon Agua recuperan {regen} de PS perdidos/s (todo el equipo con >100 capas)'],
+      ['水系宝可梦每秒回复已损生命的{regen}（层数>240时对所有队员生效）',
+       'Water Pokémon restore {regen} of missing HP per second (applies to all allies above 240 stacks)',
+       'Los Pokémon Agua recuperan {regen} de PS perdidos/s (todo el equipo con >240 capas)'],
       { tier2Keys: ['regen'], over100: true }
     ],
     ['grass',
@@ -93,9 +93,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害20%施加可叠加的寄生；寄生结束时，向周围爆发一次荆棘造成{thorn}+[50%*层数]伤害并造成定身',
        '20% on hit to stack Parasite; when it expires, thorns burst around for {thorn}+[50%*stacks] damage and root enemies',
        '20% al golpear de acumular Parásito; al terminar, estallan espinas por {thorn}+[50%*capas] e inmovilizan'],
-      ['草系宝可梦的双防提高{def}（层数>100时对所有队员生效）',
-       'Grass Pokémon gain {def} Defense and Sp. Defense (applies to all allies above 100 stacks)',
-       'Los Pokémon Planta ganan {def} de Def. y Def. Esp. (todo el equipo con >100 capas)'],
+      ['草系宝可梦的双防提高{def}（层数>240时对所有队员生效）',
+       'Grass Pokémon gain {def} Defense and Sp. Defense (applies to all allies above 240 stacks)',
+       'Los Pokémon Planta ganan {def} de Def. y Def. Esp. (todo el equipo con >240 capas)'],
       { tier2Keys: ['def'], over100: true }
     ],
     ['electric',
@@ -103,9 +103,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害20%施加感电；感电目标受到伤害时释放5次弹跳闪电链，造成{chain}伤害并有30%几率麻痹',
        '20% on hit to shock enemies; damaged shocked enemies release a 5-jump lightning chain dealing {chain} damage with 30% chance to paralyze',
        '20% al golpear de electrocutar; al recibir daño salta un rayo 5 veces por {chain} de daño con 30% de parálisis'],
-      ['电系宝可梦的敏捷提高{agility}（层数>100时对所有队员生效）',
-       'Electric Pokémon gain {agility} Agility (applies to all allies above 100 stacks)',
-       'Los Pokémon Eléctrico ganan {agility} de Agilidad (todo el equipo con >100 capas)'],
+      ['电系宝可梦的敏捷提高{agility}（层数>240时对所有队员生效）',
+       'Electric Pokémon gain {agility} Agility (applies to all allies above 240 stacks)',
+       'Los Pokémon Eléctrico ganan {agility} de Agilidad (todo el equipo con >240 capas)'],
       { tier2Keys: ['agility'], over100: true }
     ],
     ['ice',
@@ -113,9 +113,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害20%施加冰霜，叠满3层冻结{freeze}；攻击冻结目标必暴且暴击伤害提高{critDmg}',
        '20% on hit to apply Frost; 3 stacks freeze for {freeze}. Hits on frozen enemies always crit with {critDmg} bonus Crit Damage',
        '20% al golpear de aplicar Escarcha; 3 capas congelan {freeze}. Golpear congelados siempre es crítico con {critDmg} daño crítico extra'],
-      ['冻结的控制时间延长{controlExt}（层数>100时对所有控制效果生效）',
-       'Freeze duration is extended by {controlExt} (applies to all crowd-control effects above 100 stacks)',
-       'La duración de congelación aumenta {controlExt} (todo efecto de control con >100 capas)'],
+      ['冻结的控制时间延长{controlExt}（层数>240时对所有控制效果生效）',
+       'Freeze duration is extended by {controlExt} (applies to all crowd-control effects above 240 stacks)',
+       'La duración de congelación aumenta {controlExt} (todo efecto de control con >240 capas)'],
       { tier2Keys: ['controlExt'], over100: true }
     ],
     ['fighting',
@@ -123,9 +123,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害20%施加击晕，叠满5层眩晕{stun}；攻击眩晕目标时基础敏捷提高100%',
        '20% on hit to apply Daze; 5 stacks stun for {stun}. Hitting stunned enemies boosts Agility by 100%',
        '20% al golpear de aplicar Aturdir; 5 capas aturden {stun}. Golpear aturdidos aumenta la Agilidad 100%'],
-      ['格斗系宝可梦的耐力提高{stamina}（层数>100时对所有队员生效）',
-       'Fighting Pokémon gain {stamina} Stamina (applies to all allies above 100 stacks)',
-       'Los Pokémon Lucha ganan {stamina} de Aguante (todo el equipo con >100 capas)'],
+      ['格斗系宝可梦的耐力提高{stamina}（层数>240时对所有队员生效）',
+       'Fighting Pokémon gain {stamina} Stamina (applies to all allies above 240 stacks)',
+       'Los Pokémon Lucha ganan {stamina} de Aguante (todo el equipo con >240 capas)'],
       { tier2Keys: ['stamina'], over100: true }
     ],
     ['poison',
@@ -133,9 +133,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害20%施加可叠加的剧毒（上限20层），每秒每层造成{dot}伤害',
        '20% on hit to stack Toxic (up to 20 stacks), dealing {dot} damage per stack every second',
        '20% al golpear de acumular Veneno (máx. 20 capas), infligiendo {dot} de daño por capa cada segundo'],
-      ['中毒的触发频率提高{freq}（层数>100时对所有持续伤害生效）',
-       'Poison triggers {freq} faster (applies to all damage-over-time effects above 100 stacks)',
-       'El veneno se activa {freq} más rápido (todo daño continuo con >100 capas)'],
+      ['中毒的触发频率提高{freq}（层数>240时对所有持续伤害生效）',
+       'Poison triggers {freq} faster (applies to all damage-over-time effects above 240 stacks)',
+       'El veneno se activa {freq} más rápido (todo daño continuo con >240 capas)'],
       { tier2Keys: ['freq'], over100: true }
     ],
     ['ground',
@@ -143,9 +143,9 @@ G.TypeBondDefs = (() => {
       ['释放技能20%为小队叠加岩屑（基础上限5层）；存在岩屑时全队获得{reduction}伤害减免，受击失去1层',
        '20% on cast to stack Debris (base cap 5); while Debris remains, the squad gains {reduction} damage reduction (loses 1 stack when hit)',
        '20% al lanzar de acumular Escombros (límite base 5); mientras haya capas el equipo gana {reduction} de reducción (pierde 1 al recibir golpe)'],
-      ['地面系宝可梦的双防提高{def}（层数>100时对所有队员生效）',
-       'Ground Pokémon gain {def} Defense and Sp. Defense (applies to all allies above 100 stacks)',
-       'Los Pokémon Tierra ganan {def} de Def. y Def. Esp. (todo el equipo con >100 capas)'],
+      ['地面系宝可梦的双防提高{def}（层数>240时对所有队员生效）',
+       'Ground Pokémon gain {def} Defense and Sp. Defense (applies to all allies above 240 stacks)',
+       'Los Pokémon Tierra ganan {def} de Def. y Def. Esp. (todo el equipo con >240 capas)'],
       { tier2Keys: ['def'], over100: true }
     ],
     ['flying',
@@ -153,9 +153,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害20%施加失重，失重目标受到的近战伤害提高{meleeVuln}且被击退更远',
        '20% on hit to apply Weightless; affected enemies take {meleeVuln} more melee damage and stronger knockback',
        '20% al golpear de aplicar Ingravidez; reciben {meleeVuln} más daño cuerpo a cuerpo y mayor empuje'],
-      ['飞行系宝可梦的技能弹丸大小提高{projSize}（层数>100时对所有队员生效）',
-       'Flying Pokémon projectiles grow {projSize} larger (applies to all allies above 100 stacks)',
-       'Los proyectiles de Pokémon Volador crecen un {projSize} (todo el equipo con >100 capas)'],
+      ['飞行系宝可梦的技能弹丸大小提高{projSize}（层数>240时对所有队员生效）',
+       'Flying Pokémon projectiles grow {projSize} larger (applies to all allies above 240 stacks)',
+       'Los proyectiles de Pokémon Volador crecen un {projSize} (todo el equipo con >240 capas)'],
       { tier2Keys: ['projSize'], over100: true }
     ],
     ['psychic',
@@ -163,9 +163,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害附加1层超能印记，每层使目标受到的超能系伤害提高{vuln}',
        'Hits add 1 Psychic mark; each stack increases Psychic damage taken by {vuln}',
        'Al golpear añade 1 marca Psíquica; cada capa aumenta el daño Psíquico recibido un {vuln}'],
-      ['造成伤害额外附加1层超能印记（层数>100时对所有属性伤害生效）',
-       'Hits add 1 extra Psychic mark (boosts all elemental damage above 100 stacks)',
-       'Añade 1 marca Psíquica adicional por golpe (potencia todos los tipos con >100 capas)'],
+      ['造成伤害额外附加1层超能印记（层数>240时对所有属性伤害生效）',
+       'Hits add 1 extra Psychic mark (boosts all elemental damage above 240 stacks)',
+       'Añade 1 marca Psíquica adicional por golpe (potencia todos los tipos con >240 capas)'],
       { tier2Keys: [], over100: true }
     ],
     ['bug',
@@ -193,9 +193,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害20%施加噩梦，叠满5层触发5秒恐惧：无法移动并每秒流失{drain}当前生命（BOSS仅生效15%）',
        '20% on hit to apply Nightmare; 5 stacks inflict 5s Fear, rooting enemies and draining {drain} current HP/s (15% effectiveness vs Bosses)',
        '20% al golpear de aplicar Pesadilla; 5 capas aterran 5 s: inmoviliza y drena {drain} PS actuales/s (15% de eficacia en Jefes)'],
-      ['幽灵系技能不会受到障碍物阻挡（层数>100时对所有队员生效）',
-       'Ghost moves pass freely through obstacles (applies to all allies above 100 stacks)',
-       'Los movimientos Fantasma atraviesan obstáculos (todo el equipo con >100 capas)'],
+      ['幽灵系技能不会受到障碍物阻挡（层数>240时对所有队员生效）',
+       'Ghost moves pass freely through obstacles (applies to all allies above 240 stacks)',
+       'Los movimientos Fantasma atraviesan obstáculos (todo el equipo con >240 capas)'],
       { tier2Keys: [], over100: true }
     ],
     ['dragon',
@@ -203,9 +203,9 @@ G.TypeBondDefs = (() => {
       ['击败敌人为小队叠加龙吟（战斗后保留），每50层使全队获得1%无视双防',
        'Defeating enemies stacks Dragon Roar (persists across battles); every 50 stacks grants the squad 1% Defense & Sp. Defense penetration',
        'Derrotar enemigos acumula Rugido (se conserva entre batallas); cada 50 capas el equipo gana 1% de penetración'],
-      ['龙系宝可梦的双攻、双防与最大生命提高{allStats}（层数>100时对所有队员生效）',
-       'Dragon Pokémon gain {allStats} Attack, Sp. Attack, Defense, Sp. Defense, and Max HP (applies to all allies above 100 stacks)',
-       'Los Pokémon Dragón ganan {allStats} en ataques, defensas y PS máx. (todo el equipo con >100 capas)'],
+      ['龙系宝可梦的双攻、双防与最大生命提高{allStats}（层数>240时对所有队员生效）',
+       'Dragon Pokémon gain {allStats} Attack, Sp. Attack, Defense, Sp. Defense, and Max HP (applies to all allies above 240 stacks)',
+       'Los Pokémon Dragón ganan {allStats} en ataques, defensas y PS máx. (todo el equipo con >240 capas)'],
       { tier2Keys: ['allStats'], over100: true }
     ],
     ['dark',
@@ -213,9 +213,9 @@ G.TypeBondDefs = (() => {
       ['造成伤害20%施加暗黑，叠满3层重置并将周围大范围敌人拖拽至身旁，造成{burst}伤害',
        '20% on hit to apply Dark; 3 stacks reset, pull nearby enemies inward, and deal {burst} damage',
        '20% al golpear de aplicar Oscuridad; 3 capas atraen a los enemigos cercanos e infligen {burst} de daño'],
-      ['恶系宝可梦的双攻提高{atk}（层数>100时对所有队员生效）',
-       'Dark Pokémon gain {atk} Attack and Sp. Attack (applies to all allies above 100 stacks)',
-       'Los Pokémon Siniestro ganan {atk} de Ataque y At. Esp. (todo el equipo con >100 capas)'],
+      ['恶系宝可梦的双攻提高{atk}（层数>240时对所有队员生效）',
+       'Dark Pokémon gain {atk} Attack and Sp. Attack (applies to all allies above 240 stacks)',
+       'Los Pokémon Siniestro ganan {atk} de Ataque y At. Esp. (todo el equipo con >240 capas)'],
       { tier2Keys: ['atk'], over100: true }
     ],
     ['steel',
@@ -223,9 +223,9 @@ G.TypeBondDefs = (() => {
       ['释放技能20%为小队全体队员施加{shield}平均防御的护盾',
        '20% on cast to grant the whole squad a shield equal to {shield} average Defense',
        '20% al lanzar de otorgar a todo el equipo un escudo del {shield} de la Defensa media'],
-      ['钢系宝可梦的最大PP提高{pp}点（层数>100时对所有队员生效）',
-       'Steel Pokémon gain {pp} Max PP (applies to all allies above 100 stacks)',
-       'Los Pokémon Acero ganan {pp} de PP máx. (todo el equipo con >100 capas)'],
+      ['钢系宝可梦的最大PP提高{pp}点（层数>240时对所有队员生效）',
+       'Steel Pokémon gain {pp} Max PP (applies to all allies above 240 stacks)',
+       'Los Pokémon Acero ganan {pp} de PP máx. (todo el equipo con >240 capas)'],
       { tier2Keys: ['pp'], over100: true }
     ],
     ['fairy',
@@ -233,9 +233,9 @@ G.TypeBondDefs = (() => {
       ['击败敌人后恢复小队血量比例最低角色{heal}最大生命',
        'Defeating enemies heals the ally with the lowest HP ratio for {heal} of their Max HP',
        'Al derrotar enemigos, cura al aliado con menos porcentaje de PS un {heal} de sus PS máx.'],
-      ['妖精系宝可梦阵亡时以50%生命复活，每场战斗最多{revives}次（层数>100时对所有队员生效）',
-       'Fairy Pokémon revive at 50% HP upon fainting, up to {revives} time(s) per battle (applies to all allies above 100 stacks)',
-       'Los Pokémon Hada reviven con 50% de PS al caer, hasta {revives} vez/veces por combate (todo el equipo con >100 capas)'],
+      ['妖精系宝可梦阵亡时以50%生命复活，每场战斗最多{revives}次（层数>240时对所有队员生效）',
+       'Fairy Pokémon revive at 50% HP upon fainting, up to {revives} time(s) per battle (applies to all allies above 240 stacks)',
+       'Los Pokémon Hada reviven con 50% de PS al caer, hasta {revives} vez/veces por combate (todo el equipo con >240 capas)'],
       { tier2Keys: ['revives'], over100: true }
     ]
   ];

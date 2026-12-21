@@ -30,7 +30,7 @@ G.SquadBonds=(()=>{
   const scale=n=>1+.25*Math.log2(Math.max(1,n));
   function value(id,stat,n=layer('skill',id)){
     const v=cfg()[group(id)]?.[stat];if(!Array.isArray(v))return v||0;const [a,b,c]=cfg().layerNodes;
-    return n<=b?v[0]+(v[1]-v[0])*(n-a)/(b-a):n<=c?v[1]+(v[2]-v[1])*(n-b)/(c-b):v[2]+(v[2]-v[1])*(n-c)/(c-b)*cfg().after500SlopeFactor;
+    return n<=b?v[0]+(v[1]-v[0])*(n-a)/(b-a):n<=c?v[1]+(v[2]-v[1])*(n-b)/(c-b):v[2]+(v[2]-v[0])/(c-a)*(n-c)*cfg().after500SlopeFactor;
   }
   function thresholds(kind){kind=group(kind);const t=cfg()[kind]?.thresholds||cfg().thresholds||[3,7];return [t[0]??3,t[1]??7];}
   function state(kind){kind=group(kind);const n=count('skill',kind),l=layer('skill',kind),[t1,t2]=thresholds(kind);return {kind,count:n,layers:l,tier:!KINDS.includes(kind)?0:n>=t2?t2:n>=t1?t1:0,scale:scale(l)};}

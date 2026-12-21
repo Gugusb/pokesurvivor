@@ -202,8 +202,8 @@ test('Original poison uses 1s tick, 30% captain Atk+Sp.Atk cap, and ignores Pois
   const pl = s.player(25);
   const e = s.enemy();
   e.maxHp = e.hp = 50000;
-  e.applyPoison(5, pl);
-  assert.equal(e.poison, 5);
+  e.applyPoison(8, pl);
+  assert.equal(e.poison, 5, 'original poison must cap at 5 stacks');
 
   // Mock Poison 6 at level <= 100: dotRate('legacy_poison') returns 1, dotRate('poison') returns 2
   g.TypeBonds = {

@@ -957,7 +957,7 @@ G.DexCatalog = (() => {
       </div>
       ${b.subs?.length ? `<div class="dex-types-row">${b.subs.map(sn => `<span class="dex-type-badge" style="background:rgba(15,20,36,.5);">${sn}</span>`).join('')}</div>` : ''}
       <p class="dex-catalog-hero-lead">${b.cat === 'type'
-        ? L('Cuenta especies distintas de este tipo desplegadas en expedición (+Emblemas de Jefe). Escala con capas en 0 / 100 / 300.', 'Counts distinct deployed species of this type (+Boss Emblems). Scales across 0 / 100 / 300 stacks.', '统计远征上阵队伍中该属性的不同宝可梦数（叠加首领徽章）；数值按 0 / 100 / 300 羁绊层数线性插值。')
+        ? L('Cuenta especies distintas de este tipo desplegadas en expedición (+Emblemas de Jefe). Escala con capas en 0 / 400 / 800.', 'Counts distinct deployed species of this type (+Boss Emblems). Scales across 0 / 400 / 800 stacks.', '统计远征上阵队伍中该属性的不同宝可梦数（叠加首领徽章）；数值按 0 / 400 / 800 羁绊层数线性插值。')
         : b.cat === 'class'
           ? L('Cuenta especies distintas con movimientos de este oficio. Escala con capas en 0 / 200 / 500 (mitad de pendiente >500).', 'Counts distinct deployed species with moves in this class. Scales across 0 / 200 / 500 stacks (half slope above 500).', '统计远征上阵队伍中拥有该职业招式的不同宝可梦数；数值按 0 / 200 / 500 羁绊层数插值（500 层后斜率减半）。')
           : b.cat === 'special'
@@ -978,7 +978,7 @@ G.DexCatalog = (() => {
     const catNames = { combat: L('Combate', 'Combat', '战斗加成'), econ: L('Economía', 'Economy', '经济辅助'), hybrid: L('Híbrido', 'Hybrid', '战经混合') };
     sideKv.innerHTML = b.cat === 'type'
       ? `<div><small>${L('Activación', 'Thresholds', '激活门槛')}</small><b>3 / 6 ${L('especies', 'species', '名伙伴')}</b></div>
-         <div><small>${L('Nodos de capas', 'Stack nodes', '层数插值节点')}</small><b>0 / 100 / 300</b></div>
+         <div><small>${L('Nodos de capas', 'Stack nodes', '层数插值节点')}</small><b>0 / 400 / 800</b></div>
          <div><small>${L('Especies compatibles', 'Matching Pokémon', '图鉴关联宝可梦')}</small><b>${matches.length}</b></div>`
       : b.cat === 'class'
         ? `<div><small>${L('Activación', 'Thresholds', '激活门槛')}</small><b>${b.thresholds.join(' / ')} ${L('especies', 'species', '名伙伴')}</b></div>
@@ -1032,7 +1032,7 @@ G.DexCatalog = (() => {
 
         const simCard = document.createElement('div');
         simCard.className = 'dex-card dex-bond-slider-card';
-        const presets = [0, 50, 100, 200, 300];
+        const presets = [0, 200, 400, 600, 800];
         const metaMap = G.TypeBondDefs.META || {};
         const paintPreview = () => {
           const lv = Math.max(0, Math.min(500, st.layers | 0));
@@ -1079,7 +1079,7 @@ G.DexCatalog = (() => {
       } else if (b.cat === 'class') {
         const descCard = document.createElement('div');
         descCard.className = 'dex-card';
-        const presets = [0, 100, 200, 500, 800];
+        const presets = [0, 200, 400, 800, 1200];
         const paintClassPreview = () => {
           const lv = Math.max(0, Math.min(1000, st.layers | 0));
           const tiers = G.SquadBonds.tiersFor?.(b.rawId, lv) || [];

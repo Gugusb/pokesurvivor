@@ -44,13 +44,13 @@ G.TypeBonds = (() => {
 
   const ready = (p, type, minTier = 3) => belongs(p, type) && state(type).tier >= minTier;
 
-  // Tier 2 (6-species) buffs apply to matching-type members, or all deployed members when bond stacks > 100.
+  // Tier 2 (6-species) buffs apply to matching-type members, or all deployed members when bond stacks > 240.
   function tier2Eligible(p, type) {
     if (!active() || !p || !team().includes(p)) return false;
     const s = state(type);
     if (s.tier < 6) return false;
     const def = G.TypeBondDefs?.BY?.[type];
-    return has(p, type) || (!!def?.over100 && s.level > 100);
+    return has(p, type) || (!!def?.over100 && s.level > 240);
   }
 
   // Star weight correction: 1★=1, 2★=3, 3★=9.
@@ -198,7 +198,7 @@ G.TypeBonds = (() => {
     if (!active() || !(dur > 0)) return dur;
     const s = state('ice');
     if (s.tier < 6) return dur;
-    if (kind === 'freeze' || s.level > 100) {
+    if (kind === 'freeze' || s.level > 240) {
       return dur * (1 + value('ice', 'controlExt'));
     }
     return dur;
@@ -209,7 +209,7 @@ G.TypeBonds = (() => {
     if (!active()) return 1;
     const s = state('poison');
     if (s.tier < 6) return 1;
-    if (kind === 'poison' || s.level > 100) {
+    if (kind === 'poison' || s.level > 240) {
       return 1 + value('poison', 'freq');
     }
     return 1;
@@ -457,7 +457,7 @@ G.TypeBonds = (() => {
     // Psychic 3/6: Psychic marks boost Psychic damage (or all elemental damage when stacks > 100 and tier >= 6).
     if (s.psychic > 0 && state('psychic').tier >= 3) {
       const psySt = state('psychic');
-      const allElem = psySt.tier >= 6 && psySt.level > 100;
+      const allElem = psySt.tier >= 6 && psySt.level > 240;
       if (allElem || a.type === 'psychic') {
         const psVal = s.psychic * value('psychic', 'vuln');
         ctx.bonuses.push(psVal);
@@ -748,7 +748,7 @@ G.TypeBonds = (() => {
     if (!active() || !p || p.hp > 0) return false;
     if (!tier2Eligible(p, 'fairy')) return false;
     const limit = Math.max(1, Math.floor(value('fairy', 'revives'))) + item('fairy_wings')
-      + (state('fairy').level > 100 ? 2 * item('fairy_halo') : 0);
+      + (state('fairy').level > 240 ? 2 * item('fairy_halo') : 0);
     if (fairyRevivesUsed >= limit) return false;
     fairyRevivesUsed++;
     p.hp = Math.max(1, p.maxHp * 0.5);

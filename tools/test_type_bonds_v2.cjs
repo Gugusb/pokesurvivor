@@ -180,9 +180,19 @@ test('Sheet2 definitions: all 18 types use 3/6 thresholds and tierParts highligh
     assert.ok(anyScaled, `${def.id} should have at least one highlighted scaling token`);
     for (const [k, nodes] of Object.entries(def.values)) {
       const sNum = G.TypeBondDefs.formatKey(k, nodes[1]);
-      const sArr = G.TypeBondDefs.formatKey(k, nodes, 100);
+      const sArr = G.TypeBondDefs.formatKey(k, nodes, 400);
       assert.ok(!sNum.includes('NaN'), `${def.id}.${k} numeric formatKey must not be NaN: ${sNum}`);
-      assert.equal(sNum, sArr, `${def.id}.${k} numeric vs array formatKey should match`);
+      assert.equal(sNum, sArr, `${def.id}.${k} numeric vs array formatKey should match at 400 stacks`);
+      // Verify 800 anchor and 25% of 0-800 avg slope past 800
+      const v0 = G.TypeBondDefs.interpolate(nodes, 0);
+      const v400 = G.TypeBondDefs.interpolate(nodes, 400);
+      const v800 = G.TypeBondDefs.interpolate(nodes, 800);
+      const v1600 = G.TypeBondDefs.interpolate(nodes, 1600);
+      assert.ok(Math.abs(v0 - nodes[0]) < 1e-9);
+      assert.ok(Math.abs(v400 - nodes[1]) < 1e-9);
+      assert.ok(Math.abs(v800 - nodes[2]) < 1e-9);
+      const expected1600 = nodes[2] + (nodes[2] - nodes[0]) * 0.25;
+      assert.ok(Math.abs(v1600 - expected1600) < 1e-9, `${def.id}.${k} 1600-stack post-800 slope mismatch`);
     }
   }
   // Class bonds also emit highlighted scaling tokens
@@ -245,14 +255,14 @@ test('Independent additive TypeBond stat multiplier pool & >100 global expansion
   assert.ok(Math.abs(hpParts.typeBond - 1.55) < 1e-6, `expected typeBond 1.55, got ${hpParts.typeBond}`);
   assert.ok(Math.abs(hpParts.total - 232.5) < 1e-6, `expected independent HP 232.5, got ${hpParts.total}`);
 
-  // At 100 stacks (not >100), Water ally gets NO Normal 6 / Dragon 6 stat bonus
-  G.SquadBonds.setLayer('types', 'normal', 100);
-  G.SquadBonds.setLayer('types', 'dragon', 100);
+  // At 240 stacks (not >240), Water ally gets NO Normal 6 / Dragon 6 stat bonus
+  G.SquadBonds.setLayer('types', 'normal', 240);
+  G.SquadBonds.setLayer('types', 'dragon', 240);
   assert.equal(waterAlly.maxHpParts().typeBond, 1);
 
-  // At 101 stacks (>100), Water ally receives BOTH Normal 6 & Dragon 6 additively inside typeBond!
-  G.SquadBonds.setLayer('types', 'normal', 101);
-  G.SquadBonds.setLayer('types', 'dragon', 101);
+  // At 241 stacks (>240), Water ally receives BOTH Normal 6 & Dragon 6 additively inside typeBond!
+  G.SquadBonds.setLayer('types', 'normal', 241);
+  G.SquadBonds.setLayer('types', 'dragon', 241);
   const expected = 1 + G.TypeBonds.value('normal', 'hp') + G.TypeBonds.value('dragon', 'allStats');
   assert.ok(Math.abs(waterAlly.maxHpParts().typeBond - expected) < 1e-6);
 });
@@ -348,7 +358,9 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   assert.equal(G.TypeBonds.forceCrit(team[0], eIce), true);
   assert.ok(Math.abs(G.TypeBonds.critBonus(team[0], eIce) - 0.5) < 1e-6);
   assert.equal(G.TypeBonds.controlDuration('stun', 2), 2);
-  G.SquadBonds.setLayer('types', 'ice', 150);
+  G.SquadBonds.setLayer('types', 'ice', 240);
+  assert.equal(G.TypeBonds.controlDuration('stun', 2), 2);
+  G.SquadBonds.setLayer('types', 'ice', 241);
   assert.ok(G.TypeBonds.controlDuration('stun', 2) > 2);
 
   // 7. Fighting: 5-stack stun -> hitting stunned gives +100% Agility + Fighting 6 Stamina
@@ -376,7 +388,9 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   assert.ok(ePoi.hurtCalls[0].attack.typeBondDot && !ePoi.hurtCalls[0].attack.typeBondDirect);
   assert.ok(Math.abs(G.TypeBonds.dotRate('poison') - 1.5) < 1e-6);
   assert.equal(G.TypeBonds.dotRate('burn'), 1);
-  G.SquadBonds.setLayer('types', 'poison', 150);
+  G.SquadBonds.setLayer('types', 'poison', 240);
+  assert.equal(G.TypeBonds.dotRate('burn'), 1);
+  G.SquadBonds.setLayer('types', 'poison', 241);
   assert.ok(G.TypeBonds.dotRate('burn') > 1.5);
 
   // 9. Ground: cast Debris -> team DR + decrement on hit + Ground 6 Def
@@ -402,13 +416,15 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   const proj = G.Projectiles.spawn({ owner: team[0], friendly: true, r: 10, specMove: flyMove });
   assert.ok(Math.abs(proj.r - 14) < 1e-6);
 
-  // 11. Psychic: +2 marks at 6, >100 amplifies all elemental moves
+  // 11. Psychic: +2 marks at 6, >240 amplifies all elemental moves
   setupType('psychic', 0);
   const ePsy = makeEnemy();
   G.TypeBonds.afterHit(team[0], ePsy, { type: 'psychic' }, 10, {});
   assert.equal(ePsy.typeBondState.psychic, 2);
   assert.equal(G.TypeBonds.beforeHit(team[0], ePsy, { type: 'fire' }).bonuses.length, 0);
-  G.SquadBonds.setLayer('types', 'psychic', 150);
+  G.SquadBonds.setLayer('types', 'psychic', 240);
+  assert.equal(G.TypeBonds.beforeHit(team[0], ePsy, { type: 'fire' }).bonuses.length, 0);
+  G.SquadBonds.setLayer('types', 'psychic', 241);
   assert.ok(G.TypeBonds.beforeHit(team[0], ePsy, { type: 'fire' }).bonuses[0] > 0);
 
   // 12. Bug: Swarm inheritance + >90 sacrifice + 15% maxHP/s regen
@@ -584,7 +600,7 @@ test('Passive, status, resource, sacrifice and altar item effects',()=>{
   assert.equal(xp,20);assert.equal(r.p.hp,18);assert.equal(r.B.statFactor(r.p,'defense'),1.75);
   const f=bondRun('fairy','wings','halo','ribbon');f.G.U.pick=a=>a[0];f.G.Interact={POWERS:[{}]};
   let dur=0;f.p.addPower=(_,n)=>dur=n;f.B.death({lastAttacker:f.p,elite:true});assert.equal(dur,25);
-  f.G.SquadBonds.setLayer('types','fairy',120);
+  f.G.SquadBonds.setLayer('types','fairy',250);
   const limit=Math.floor(f.B.value('fairy','revives'))+3;
   for(let i=0;i<=limit;i++){f.p.hp=0;assert.equal(f.B.rescue(f.p),i<limit)}
   const bug=bondRun('bug','honey','silk');for(let i=0;i<32;i++)bug.B.cast(bug.p,{});

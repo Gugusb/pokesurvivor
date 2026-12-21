@@ -409,10 +409,10 @@
   "classBonds": {
     "layerNodes": [
       0,
-      200,
-      500
+      400,
+      800
     ],
-    "after500SlopeFactor": 0.5,
+    "after500SlopeFactor": 0.25,
     "bossStunFactor": 0.5,
     "projectile": {
       "thresholds": [

@@ -347,7 +347,7 @@
     }
     applyPoison(stacks = 1, owner = null, generated = false) {
       if (this.remote) { G.Coop.status(this, 'p', stacks); return; }
-      const before=this.poison;this.poison = Math.min(8, this.poison + stacks);G.LeaderAbilities?.statusApplied(this,'poison',owner,this.poison-before,generated); this.poisonT = 4;
+      const before=this.poison;this.poison = Math.min(5, this.poison + stacks);G.LeaderAbilities?.statusApplied(this,'poison',owner,this.poison-before,generated); this.poisonT = 4;
       if (owner) this.poisonOwner = owner;
     }
 

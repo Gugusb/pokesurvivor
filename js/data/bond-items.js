@@ -107,7 +107,7 @@
     ["fairy","clover","utility","祈愿草","Wish Clover","Trébol del deseo","全队击败敌人有1%概率给队长随机祭坛效果8秒","Each allied KO has 1% chance to give captain a random altar power for 8s","Cada baja aliada tiene 1% de dar al capitán un poder de altar 8 s","pixel:485225","clover"],
     ["fairy","ribbon","utility","祝祭缎带","Festival Ribbon","Cinta festiva","妖精伙伴击败精英或首领给队长随机祭坛效果25秒","Fairy elite or boss KOs grant captain a random altar power for 25s","Aliados Hada al vencer élites o jefes dan poder de altar al capitán 25 s","pixel:563704","pink ribbon"],
     ["fairy","wings","survival","晨曦双翼","Dawn Wings","Alas del alba","妖精系六人羁绊激活时，每战复活次数+1","Fairy 6 grants 1 extra revive per battle","Hada 6 da 1 reanimación extra por combate","pixel:157634","wings"],
-    ["fairy","halo","survival","月晕光环","Moon Halo","Halo lunar","妖精系六人羁绊激活且超过100层时，每战复活次数+2","Fairy 6 above 100 stacks grants 2 extra revives per battle","Hada 6 con más de 100 cargas da 2 reanimaciones extra","pixel:1155132","halo"],
+    ["fairy","halo","survival","月晕光环","Moon Halo","Halo lunar","妖精系六人羁绊激活且超过240层时，每战复活次数+2","Fairy 6 above 240 stacks grants 2 extra revives per battle","Hada 6 con más de 240 cargas da 2 reanimaciones extra","pixel:1155132","halo"],
     ["fairy","dust","utility","星屑粉","Stardust Pouch","Polvo de estrellas","每战小队前30次击杀各有5%概率使队长获得随机祭坛效果，持续12秒","First 30 allied KOs per battle have 5% chance of a 12s altar power for captain","Primeras 30 bajas aliadas por combate tienen 5% de dar poder de altar al capitán 12 s","pixel:386596","dust"]
   ];
   const en = {}, zh = {};

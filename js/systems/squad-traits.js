@@ -28,10 +28,10 @@ G.SquadTraits=(()=>{
   const s=state(p),d=def(p),stamp=schemaVersion+':'+d.id+':'+p.dex+':'+p.rank+':'+G.SquadBonds.revision;
   if(s.cache?.stamp===stamp)return s.cache;
   const n=value(p)/100,v={stamp,all:0,atk:0,defense:0,agility:0};
-  if(d.effect==='indep_bond_type_atk')v.atk=Math.floor(layers(p,'types')/10)*n;
-  if(d.effect==='indep_bond_type_def')v.defense=Math.floor(layers(p,'types')/10)*n;
-  if(d.effect==='indep_bond_class_stat')v.agility=Math.floor(layers(p,'skill')/10)*n;
-  if(d.effect==='indep_legendary_all')v.all=Math.floor(layers(p)/10)*n;
+  if(d.effect==='indep_bond_type_atk')v.atk=Math.floor(layers(p,'types')/25)*n;
+  if(d.effect==='indep_bond_type_def')v.defense=Math.floor(layers(p,'types')/25)*n;
+  if(d.effect==='indep_bond_class_stat')v.agility=Math.floor(layers(p,'skill')/25)*n;
+  if(d.effect==='indep_legendary_all')v.all=Math.floor(layers(p)/25)*n;
   return s.cache=v;
  }
  const LEGENDARY_STATS=new Set(['hp','atk','spa','defense','spdef']);
@@ -117,7 +117,7 @@ G.SquadTraits=(()=>{
   squadKillsProgress++;
   while(squadKillsProgress>=90){squadKillsProgress-=90;emit('squad_kill_90');}
  }
- const reviveTotal=p=>represented(p)&&def(p)?.effect==='indep_mythical_revive'?Math.floor(layers(p)/50)*value(p):0;
+ const reviveTotal=p=>represented(p)&&def(p)?.effect==='indep_mythical_revive'?Math.floor(layers(p)/125)*value(p):0;
  function hurt(p){
   if(run()?.phase!=='combat'||!represented(p)||!p.dead||def(p)?.effect!=='indep_mythical_revive')return;const s=state(p);if(s.reviveWait==null&&s.usedRevives<reviveTotal(p)){s.usedRevives++;s.reviveWait=3;}
  }
@@ -136,15 +136,15 @@ G.SquadTraits=(()=>{
  function textFor(d,n){
   if(!d)return '';const lang=G.I18n.lang,zh={
    indep_heal_allies:'触发技能时，恢复编队前后宝可梦生命，数值为自身最大生命的'+n+'%',
-   indep_bond_type_atk:'自身每有10层已激活的属性羁绊，物攻及特攻提高'+n+'%',
-   indep_bond_type_def:'自身每有10层已激活的属性羁绊，物防及特防提高'+n+'%',
-   indep_bond_class_stat:'自身每有10层已激活的职业羁绊，敏捷和耐力提高'+n+'%',
-   indep_legendary_all:'自身每有10层已激活的羁绊总数，双攻、双防及生命提高'+n+'%，体型增大'+n+'%',
-   indep_mythical_revive:'自身每有50层已激活的羁绊总数，每场获得'+n+'次死亡3秒后满血复活的机会',
+   indep_bond_type_atk:'自身每有25层已激活的属性羁绊，物攻及特攻提高'+n+'%',
+   indep_bond_type_def:'自身每有25层已激活的属性羁绊，物防及特防提高'+n+'%',
+   indep_bond_class_stat:'自身每有25层已激活的职业羁绊，敏捷和耐力提高'+n+'%',
+   indep_legendary_all:'自身每有25层已激活的羁绊总数，双攻、双防及生命提高'+n+'%，体型增大'+n+'%',
+   indep_mythical_revive:'自身每有125层已激活的羁绊总数，每场获得'+n+'次死亡3秒后满血复活的机会',
    bond_self:'自身已激活羁绊层数+'+n,bond_adjacent:'编队前后宝可梦已激活羁绊层数+'+n,bond_max_type:'层数最多的已激活属性羁绊层数+'+n,
    heal_captain:'恢复队长'+n+'%最大生命',stat_atk_spa:'编队前后宝可梦物攻及特攻永久+'+n,stat_agi_sta:'编队前后宝可梦敏捷和耐力永久+'+n,stat_crit:'编队前后宝可梦暴击率永久+'+n+'%',gold:'获得'+n+'金币',mon_xp:'获得'+n+'点宝可梦经验',free_refresh:'下'+n+'次商店刷新价格-1金币'};
-  const en={indep_heal_allies:'On cast, heal the preceding and following allies for '+n+'% of own maximum HP.',indep_bond_type_atk:'For every 10 own active type-bond stacks, physical and special attack +'+n+'%.',indep_bond_type_def:'For every 10 own active type-bond stacks, both defenses +'+n+'%.',indep_bond_class_stat:'For every 10 own active class-bond stacks, agility and stamina +'+n+'%.',indep_legendary_all:'For every 10 own active bond stacks, Attack, Sp. Atk, Defense, Sp. Def, HP, and body size +'+n+'%.',indep_mythical_revive:'For every 50 own active bond stacks, gain '+n+' full-HP revivals per battle, three seconds after defeat.',bond_self:'Own active bonds +'+n+' stacks.',bond_adjacent:'Preceding and following allies’ active bonds +'+n+' stacks.',bond_max_type:'The active type bond with the most stacks gains '+n+'.',heal_captain:'Restore '+n+'% of captain maximum HP.',stat_atk_spa:'Preceding and following allies permanently gain '+n+' physical and special attack.',stat_agi_sta:'Preceding and following allies permanently gain '+n+' agility and stamina.',stat_crit:'Preceding and following allies permanently gain '+n+'% critical chance.',gold:'Gain '+n+' gold.',mon_xp:'Gain '+n+' Pokémon XP.',free_refresh:'The next '+n+' shop refreshes cost 1 less gold each.'};
-  const es={indep_heal_allies:'Al lanzar, cura al aliado anterior y posterior por '+n+'% de los PS máximos propios.',indep_bond_type_atk:'Por cada 10 capas propias de tipo activas, ambos ataques +'+n+'%.',indep_bond_type_def:'Por cada 10 capas propias de tipo activas, ambas defensas +'+n+'%.',indep_bond_class_stat:'Por cada 10 capas propias de oficio activas, agilidad y aguante +'+n+'%.',indep_legendary_all:'Por cada 10 capas propias activas, ambos ataques, ambas defensas, PS y tamaño +'+n+'%.',indep_mythical_revive:'Por cada 50 capas propias activas, obtiene '+n+' resurrecciones por combate con PS completos tras tres segundos.',bond_self:'Vínculos propios activos +'+n+' capas.',bond_adjacent:'Vínculos activos de aliados anterior y posterior +'+n+' capas.',bond_max_type:'El vínculo de tipo activo con más capas recibe '+n+'.',heal_captain:'Recupera '+n+'% de los PS máximos del capitán.',stat_atk_spa:'Aliados anterior y posterior ganan permanentemente '+n+' en ambos ataques.',stat_agi_sta:'Aliados anterior y posterior ganan permanentemente '+n+' de agilidad y aguante.',stat_crit:'Aliados anterior y posterior ganan permanentemente '+n+'% de probabilidad crítica.',gold:'Obtiene '+n+' de oro.',mon_xp:'Obtiene '+n+' EXP Pokémon.',free_refresh:'Las próximas '+n+' renovaciones de tienda cuestan 1 de oro menos cada una.'};
+  const en={indep_heal_allies:'On cast, heal the preceding and following allies for '+n+'% of own maximum HP.',indep_bond_type_atk:'For every 25 own active type-bond stacks, physical and special attack +'+n+'%.',indep_bond_type_def:'For every 25 own active type-bond stacks, both defenses +'+n+'%.',indep_bond_class_stat:'For every 25 own active class-bond stacks, agility and stamina +'+n+'%.',indep_legendary_all:'For every 25 own active bond stacks, Attack, Sp. Atk, Defense, Sp. Def, HP, and body size +'+n+'%.',indep_mythical_revive:'For every 125 own active bond stacks, gain '+n+' full-HP revivals per battle, three seconds after defeat.',bond_self:'Own active bonds +'+n+' stacks.',bond_adjacent:'Preceding and following allies’ active bonds +'+n+' stacks.',bond_max_type:'The active type bond with the most stacks gains '+n+'.',heal_captain:'Restore '+n+'% of captain maximum HP.',stat_atk_spa:'Preceding and following allies permanently gain '+n+' physical and special attack.',stat_agi_sta:'Preceding and following allies permanently gain '+n+' agility and stamina.',stat_crit:'Preceding and following allies permanently gain '+n+'% critical chance.',gold:'Gain '+n+' gold.',mon_xp:'Gain '+n+' Pokémon XP.',free_refresh:'The next '+n+' shop refreshes cost 1 less gold each.'};
+  const es={indep_heal_allies:'Al lanzar, cura al aliado anterior y posterior por '+n+'% de los PS máximos propios.',indep_bond_type_atk:'Por cada 25 capas propias de tipo activas, ambos ataques +'+n+'%.',indep_bond_type_def:'Por cada 25 capas propias de tipo activas, ambas defensas +'+n+'%.',indep_bond_class_stat:'Por cada 25 capas propias de oficio activas, agilidad y aguante +'+n+'%.',indep_legendary_all:'Por cada 25 capas propias activas, ambos ataques, ambas defensas, PS y tamaño +'+n+'%.',indep_mythical_revive:'Por cada 125 capas propias activas, obtiene '+n+' resurrecciones por combate con PS completos tras tres segundos.',bond_self:'Vínculos propios activos +'+n+' capas.',bond_adjacent:'Vínculos activos de aliados anterior y posterior +'+n+' capas.',bond_max_type:'El vínculo de tipo activo con más capas recibe '+n+'.',heal_captain:'Recupera '+n+'% de los PS máximos del capitán.',stat_atk_spa:'Aliados anterior y posterior ganan permanentemente '+n+' en ambos ataques.',stat_agi_sta:'Aliados anterior y posterior ganan permanentemente '+n+' de agilidad y aguante.',stat_crit:'Aliados anterior y posterior ganan permanentemente '+n+'% de probabilidad crítica.',gold:'Obtiene '+n+' de oro.',mon_xp:'Obtiene '+n+' EXP Pokémon.',free_refresh:'Las próximas '+n+' renovaciones de tienda cuestan 1 de oro menos cada una.'};
   let text=({zh,en,es}[lang]||en)[d.effect]||'';
   const event={day_end:L('Al terminar el día: ','On day end: ','每天结束时，'),rest_end:L('Al terminar el descanso: ','On rest end: ','休息结束时，'),xp_gain_3:L('Cada 3 EXP de entrenador obtenida: ','Every 3 trainer XP gained: ','每获得3点训练家经验，'),squad_kill_90:L('Cada 90 derrotas del equipo: ','Every 90 squad kills: ','小队每累计击败90名敌人，'),elite_win:L('Al ganar un combate de élite: ','On elite stage victory: ','精英关卡胜利时，'),recruit_2:L('Cada 2 Pokémon reclutados: ','Every 2 Pokémon recruited: ','每招募2只宝可梦，'),captain_lvl_3:L('Cada 3 niveles del capitán: ','Every 3 captain levels: ','队长每提升3次等级，')}[d.event];
   return event?event+text:text;

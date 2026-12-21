@@ -1078,7 +1078,7 @@ G.Combat = (() => {
     if (!ghost) pl.onDealt(dealt);
     pl.dmgDealt += dealt;
     if (m.burn) e.applyBurn(m.burn, pl,!!m.leaderGenerated);
-    if (m.poison) e.applyPoison(m.poison, pl,!!m.leaderGenerated);
+    if (m.poison && Math.random() < 0.25) e.applyPoison(m.poison, pl,!!m.leaderGenerated);
     if (m.slow) e.applySlow(m.slow, m.zMove ? 2 : 1.2);if(m.leaderStun){G.LeaderAbilities?._z.stun(e,m.leaderStun);}if(m.johtoExtendStun)G.LeaderJohto?.extendStun(e,m.johtoExtendStun);if(m.johtoSmash)e.shield=0;
     if(!ghost)G.SquadBonds?.afterHit(pl,e,m,dealt);
   }
@@ -1218,7 +1218,7 @@ G.Combat = (() => {
         owner.dmgDealt += dealt;
         owner.onDealt(dealt);G.LeaderGalarZ?.projectileHit(owner,e,p.specMove);G.LeaderPaldeaZ?.projectileHit(owner,e,p.specMove);
         if (p.burn) e.applyBurn(p.burn, owner,!!p.specMove?.leaderGenerated);
-        if (p.poison) e.applyPoison(p.poison, owner,!!p.specMove?.leaderGenerated);
+        if (p.poison && Math.random() < 0.25) e.applyPoison(p.poison, owner,!!p.specMove?.leaderGenerated);
         if (p.slow) e.applySlow(p.slow);if(p.specMove?.leaderStun)G.LeaderAbilities?._z.stun(e,p.specMove.leaderStun);if(p.specMove?.johtoExtendStun)G.LeaderJohto?.extendStun(e,p.specMove.johtoExtendStun);if(p.specMove?.johtoSmash)e.shield=0;
         G.SquadBonds?.afterHit(owner,e,p.specMove||{kind:p.moveKind},dealt);if(p.back&&p.specMove?.leaderReturnPull&&!e.boss){const dx=owner.x-e.x,dy=owner.y-e.y,d=Math.hypot(dx,dy)||1;e.kx+=dx/d*100;e.ky+=dy/d*100;}
 
