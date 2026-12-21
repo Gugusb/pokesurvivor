@@ -487,3 +487,107 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   team[0].hp = 0;
   assert.equal(G.TypeBonds.rescue(team[0]), false);
 });
+
+test('Elemental item catalogue, unique rewards, icons and effect hooks cover all types',()=>{
+  const G={Icons:{UI:{}},Expedition:{active:true,run:{}}};
+  for(const file of ['items','bond-items','bond-item-icons'])vm.runInNewContext(fs.readFileSync(path.join(ROOT,'js/data/'+file+'.js'),'utf8'),{G});
+  const rows=G.BOND_ITEMS;
+  assert.equal(rows.length,108);
+  for(const k of ['id','name','zh','en','icon'])assert.equal(new Set(rows.map(r=>r[k])).size,rows.length,k);
+  const groups=Object.groupBy(rows,r=>r.type);
+  assert.equal(Object.keys(groups).length,18);
+  for(const a of Object.values(groups))assert.ok(a.length>=5);
+  const source=fs.readFileSync(path.join(ROOT,'js/systems/type-bonds.js'),'utf8');
+  const cap=G.Expedition.run.captain={};
+  for(const it of rows){
+    assert.ok(source.includes("'"+it.id.slice(5)+"'"),it.id);
+    assert.ok(it.tags.includes(it.type)&&it.desc&&it.descZh&&it.descEn);
+    const sprite=G.Icons.UI[it.icon];
+    assert.ok(sprite.rows.length===16&&sprite.rows.every(row=>row.length===16));
+    assert.ok(G.Items.permitted(it)&&G.Items.gain(cap,it.id));
+    assert.ok(!G.Items.permitted(it)&&!G.Items.gain(cap,it.id));
+  }
+});
+
+function bondRun(type,...keys){
+  const h=createHarness(),{G,team,makeMember}=h,B=G.TypeBonds;
+  const p=makeMember({name:'Test',types:[type],isSquadMember:false});
+  team.push(p);
+  G.Expedition.run.captain=p;
+  G.Expedition.run.emblems[type]=5;
+  G.Items.count=(owner,id)=>owner.specialItems[id]||0;
+  p.specialItems=Object.fromEntries(keys.map(k=>['bond_'+type+'_'+k,1]));
+  p.heal=n=>{p.hp=Math.min(p.maxHp,p.hp+n)};
+  G.SquadBonds.refresh();B.beginStage();
+  return {...h,p,B};
+}
+
+test('Debris base cap, stacked containers, regeneration and snapshot bounds',()=>{
+  for(const [keys,max] of [[[],5],[['bag'],10],[['bag','chest','pot','oasis','stone'],20]]){
+    const {B,p}=bondRun('ground',...keys);
+    assert.equal(B.groundChips,max===20?2:0);
+    const old=Math.random;
+    try{Math.random=()=>0;for(let i=0;i<40;i++)B.cast(p,{})}finally{Math.random=old}
+    assert.equal(B.groundChips,max);
+    B.restore({...B.snapshot(),groundChips:30});
+    assert.equal(B.groundChips,max);
+    if(max===20){assert.equal(B.regen(p),11);assert.equal(B.defenseBonus(p),.4)}
+  }
+});
+
+test('Item-specific direct modifiers, stack caps, ice expiry and chained hits',()=>{
+  const old=Math.random;
+  try{
+    Math.random=()=>0.2;
+    const fire=bondRun('fire','powder','ruby','lance','flare');
+    const {B,G,p,makeEnemy}=fire,enemy=makeEnemy(),edge=makeEnemy({x:210});
+    G.EnemyMgr._list.push(enemy,edge);enemy.typeBondState={seed:2};
+    let first=true;Math.random=()=>{if(first){first=false;return 0}return .2};
+    B.afterHit(p,enemy,{type:'fire'},1,{});
+    assert.ok(Math.abs(edge.hurtCalls[0].amount-B.avgAttack('fire')*3.5*1.8*1.5/.65)<1e-6);
+    Math.random=()=>0;
+    const poison=bondRun('poison','mushroom','barrel','brew','web'),target=poison.makeEnemy({hp:1e9});
+    poison.G.EnemyMgr._list.push(target);
+    for(let i=0;i<36;i++)poison.B.afterHit(poison.p,target,{},1,{});
+    assert.equal(target.typeBondState.poison.n,30);assert.equal(target.hurtCalls.length,1);
+    assert.equal(poison.B.enemySpeed(target),.5);
+    const ice=bondRun('ice','bomb','icicle','flake'),foe=ice.makeEnemy({hp:1e9});
+    ice.G.EnemyMgr._list.push(foe);
+    for(let i=0;i<3;i++)ice.B.afterHit(ice.p,foe,{},1,{});
+    assert.equal(foe.typeBondState.frozen,3);
+    ice.B.enemyTick(foe,3);ice.B.enemyTick(foe,1);
+    assert.equal(foe.hurtCalls.filter(h=>h.attack.typeBondDirect).length,1);
+    assert.equal(foe.hurtCalls.filter(h=>h.attack.typeBondFraction).length,3);
+    const electric=bondRun('electric','link','rune','coil');
+    const foes=Array.from({length:6},(_,i)=>electric.makeEnemy({x:i*25}));
+    electric.G.EnemyMgr._list.push(...foes);
+    foes[0].typeBondState={shockOwner:electric.p,shock:3};
+    Math.random=()=>0.9;
+    electric.B.afterHit(electric.p,foes[0],{},1,{shock:true});
+    assert.equal(foes.filter(e=>e.hurtCalls.length).length,3);
+    assert.equal(foes[3].hurtCalls[0].amount,electric.B.avgAttack('electric')*3);
+  }finally{Math.random=old}
+});
+
+test('Passive, status, resource, sacrifice and altar item effects',()=>{
+  const n=bondRun('normal','pillow','ink','target','shell','crack'),e=n.makeEnemy();
+  assert.equal(n.B.baseBonus(n.p,'hp'),100);
+  e.typeBondState={normal:true};
+  assert.equal(n.B.moveCrit(e),.2);assert.equal(n.B.beforeHit(n.p,e,{kind:'melee'}).defenseFactor,.75);
+  assert.equal(n.B.enemySpeed(e),.7);
+  const w=bondRun('water','melon','lotus','pearl');w.p.hp=1;
+  assert.equal(w.B.regen(w.p),17);assert.equal(w.B.ppFlat(w.p),3);
+  const r=bondRun('rock','helm','armor','bread','goldpick','fossil');
+  let xp=0;r.G.Game={expeditionGainXp:n=>xp+=n};r.p.hp=1;r.B.onRockDestroyed();
+  assert.equal(xp,20);assert.equal(r.p.hp,18);assert.equal(r.B.statFactor(r.p,'defense'),1.75);
+  const f=bondRun('fairy','wings','halo','ribbon');f.G.U.pick=a=>a[0];f.G.Interact={POWERS:[{}]};
+  let dur=0;f.p.addPower=(_,n)=>dur=n;f.B.death({lastAttacker:f.p,elite:true});assert.equal(dur,25);
+  f.G.SquadBonds.setLayer('types','fairy',120);
+  const limit=Math.floor(f.B.value('fairy','revives'))+3;
+  for(let i=0;i<=limit;i++){f.p.hp=0;assert.equal(f.B.rescue(f.p),i<limit)}
+  const bug=bondRun('bug','honey','silk');for(let i=0;i<32;i++)bug.B.cast(bug.p,{});
+  assert.equal(bug.B.cluster,64);assert.equal(bug.B.ascended,false);bug.B.cast(bug.p,{});assert.equal(bug.B.ascended,true);
+  const dragon=bondRun('dragon','horn','claw','heart','scales');
+  for(let i=0;i<50;i++)dragon.B.death({lastAttacker:dragon.p});
+  assert.equal(dragon.B.dragonRoar,100);assert.equal(dragon.B.statFactor(dragon.p,'atk'),1.31);
+});

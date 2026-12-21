@@ -59,7 +59,7 @@ G.Abilities = (() => {
   const enemyDamage = (e, dmg, kind='contact') => {
     const mon=e && G.DEX_BY[e.dex], max=mon && Math.max(mon.atk,mon.spa??mon.atk);
     const power=max>0?(kind==='contact'||kind==='melee'?mon.atk:(mon.spa??mon.atk))/max:1;
-    return dmg * power * (e && e.repelT > 0 ? 0.75 : e && e.fearT > 0 ? 0.8 : 1);
+    return dmg * power * (G.TypeBonds?.enemyAttack?.(e) ?? 1) * (e && e.repelT > 0 ? 0.75 : e && e.fearT > 0 ? 0.8 : 1);
   };
   const critMultiplier = p => has(p, 'airlock') && !(G.Weather.hasWeather && G.Weather.hasWeather()) ? 2.25 : 1.5;
   function canCast(p) {

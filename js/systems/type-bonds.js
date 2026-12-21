@@ -12,6 +12,15 @@ G.TypeBonds = (() => {
   let hpOwner = null, hpAdded = 0;
   let iconPops = [], lastPopAt = new Map();
 
+  // Shared run inventory. A member's own type determines eligibility.
+  function item(key) {
+    const cap = G.Expedition?.run?.captain, id = 'bond_' + key;
+    return cap?.specialItems?.[id] && G.Items.count(cap, id) ? 1 : 0;
+  }
+  const debrisCap = () => 5 + 5 * item('ground_bag') + 10 * item('ground_chest');
+  const toxicCap = () => 20 + 15 * item('poison_mushroom') - 5 * item('poison_brew');
+  const swarmThreshold = () => 90 - 25 * item('bug_silk') + 30 * item('bug_moth');
+  let fairyKills = 0, rockGuardUntil = 0;
   const active = () => !!G.Squad?.active && (G.LeagueRank?.allows('types') ?? true);
   const team = () => (active() ? G.Squad.actors() : []);
   const alive = () => team().filter(p => p && !p.dead);
@@ -140,16 +149,37 @@ G.TypeBonds = (() => {
   const DIRECT_CRIT_CHANCE = 0.05, DIRECT_CRIT_MULT = 1.5, DIRECT_PENETRATION = 0;
   function directFactor(p, e, attack, crit) {
     const fruit = G.ExpeditionGrowth?.typeFruitBonus?.(p) || 0;
-    const item = G.Items?.typeBonus?.(p, attack) || 0;
+    const typeBonus = G.Items?.typeBonus?.(p, attack) || 0;
+    let penetration = DIRECT_PENETRATION, boost = 1;
+    if (attack.type === 'fire') {
+      penetration += 0.35 * item('fire_lance');
+      boost += 0.8 * item('fire_powder') + item('fire_lava');
+    } else if (attack.type === 'grass') {
+      penetration += 0.3 * item('grass_briar');
+      boost += 0.6 * item('grass_cactus');
+    } else if (attack.type === 'electric') {
+      boost += 0.5 * item('electric_bolt') + 0.25 * attack.jump * item('electric_coil');
+      if (item('electric_ball')) boost *= 0.7;
+    }
     const defense = ((e.defense || 1) + (e.spdef || 1)) * 0.5;
-    return G.Types.mult(attack.type, e.types) * (1 + fruit + item)
-      * (crit ? DIRECT_CRIT_MULT : 1) / (defense * (1 - DIRECT_PENETRATION));
+    return G.Types.mult(attack.type, e.types) * (1 + fruit + typeBonus) * boost
+      * (crit ? DIRECT_CRIT_MULT : 1) / (defense * (1 - penetration));
+  }
+
+  function directCritBonus(type) {
+    switch (type) {
+      case 'fire': return 0.3 * item('fire_ruby');
+      case 'grass': return 0.25 * item('grass_rose');
+      case 'electric': return 0.25 * item('electric_spark');
+      case 'dark': return 0.3 * item('dark_gem');
+      default: return 0;
+    }
   }
 
   function deal(e, amount, p, type, options = {}) {
     if (!e || e.dead || !p || !(amount > 0)) return 0;
     const attack = { id: 'typebond-' + type, type, kind: 'typebond', typeBondSecondary: true, ...options };
-    const crit = attack.typeBondDirect && Math.random() < DIRECT_CRIT_CHANCE;
+    const crit = attack.typeBondDirect && Math.random() < DIRECT_CRIT_CHANCE + directCritBonus(type);
     const k = attack.typeBondDirect ? directFactor(p, e, attack, crit)
       : options.typeBondFraction ? 1 : (G.Abilities.outgoingType(p, type, e.types) * G.Weather.mult(type));
     const d = e.hurt(amount * k, G.U.TYPE_COLOR[type], e.x - p.x, e.y - p.y, options.knock || 0, crit ? 'crit' : null, p, attack) || 0;
@@ -200,7 +230,8 @@ G.TypeBonds = (() => {
     const bugSt = state('bug');
     if (bugSt.tier >= 3 || bug.ascended) {
       const sums = bug.ascended ? bug.inherited : rawBugStats();
-      const factor = bug.ascended ? value('bug', 'inherit') : bug.stacks * value('bug', 'cluster');
+      const factor = bug.ascended ? value('bug', 'inherit') * (1 + 0.6 * item('bug_moth'))
+        : bug.stacks * value('bug', 'cluster') * (1 + 0.5 * item('bug_queen'));
       bug.bonus = Object.fromEntries(Object.entries(sums).map(([k, v]) => [k, v * factor]));
     } else {
       bug.bonus = {};
@@ -214,6 +245,7 @@ G.TypeBonds = (() => {
 
   function reset() {
     const prev = hpOwner;
+    fairyKills = rockGuardUntil = 0;
     time = 0; nextCast = 1;
     groundChips = 0; dragonRoar = 0; rockAtkUntil = 0; fairyRevivesUsed = 0;
     records = new WeakMap(); shields = new WeakMap();
@@ -224,7 +256,8 @@ G.TypeBonds = (() => {
   }
 
   function beginStage() {
-    groundChips = 0; rockAtkUntil = 0; fairyRevivesUsed = 0;
+    fairyKills = rockGuardUntil = 0;
+    groundChips = item('ground_chest') && state('ground').tier >= 3 ? 2 : 0; rockAtkUntil = 0; fairyRevivesUsed = 0;
     records = new WeakMap(); shields = new WeakMap();
     bug = { stacks: 0, ascended: false, bonus: {}, inherited: {} };
     iconPops = []; lastPopAt = new Map();
@@ -234,7 +267,8 @@ G.TypeBonds = (() => {
   }
 
   // Bug 3 / 6 flat base stat inheritance for captain.
-  const baseBonus = (p, key) => (p === captain() ? (bug.bonus[key] || 0) : 0);
+  const baseBonus = (p, key) => (p === captain() ? (bug.bonus[key] || 0) : 0)
+    + (key === 'hp' && has(p, 'normal') ? 100 * item('normal_pillow') : 0);
 
   // Independent additive Type-Bond stat multiplier pool (Rule 4):
   // Returns additive sum `bonus` so callers multiply by `(1 + bonus)`.
@@ -242,20 +276,26 @@ G.TypeBonds = (() => {
     if (!active() || !p || !team().includes(p)) return 0;
     let sum = 0;
     if (key === 'hp') {
+      if (item('dragon_heart')) sum += Math.min(0.8, Math.floor(dragonRoar / 50) * 0.04);
       if (tier2Eligible(p, 'normal')) sum += value('normal', 'hp');
       if (tier2Eligible(p, 'dragon')) sum += value('dragon', 'allStats');
     } else if (key === 'atk' || key === 'spa') {
+      if (item('dragon_claw')) sum += Math.min(0.6, Math.floor(dragonRoar / 50) * 0.03);
+      if (item('dragon_scales') && has(p, 'dragon')) sum += Math.min(1, Math.floor(dragonRoar / 100) * 0.1);
       if (tier2Eligible(p, 'dark')) sum += value('dark', 'atk');
       if (tier2Eligible(p, 'dragon')) sum += value('dragon', 'allStats');
       if (time < rockAtkUntil && has(p, 'rock') && state('rock').tier >= 6) sum += value('rock', 'rockAtk');
     } else if (key === 'defense' || key === 'spdef') {
+      if (has(p, 'grass')) sum += 0.3 * item('grass_bark');
+      if (time < rockGuardUntil - 2) sum += 0.25 * item('rock_armor');
+      if (time < rockGuardUntil && has(p, 'rock')) sum += 0.5 * item('rock_helm');
       if (tier2Eligible(p, 'grass')) sum += value('grass', 'def');
       if (tier2Eligible(p, 'ground')) sum += value('ground', 'def');
       if (tier2Eligible(p, 'dragon')) sum += value('dragon', 'allStats');
     } else if (key === 'agility') {
       if (tier2Eligible(p, 'electric')) sum += value('electric', 'agility');
       const rec = records.get(p);
-      if (rec && time < rec.fightAgiUntil) sum += 1;
+      if (rec && time < rec.fightAgiUntil) sum += 1 + 0.6 * item('fighting_band');
     } else if (key === 'stamina') {
       if (tier2Eligible(p, 'fighting')) sum += value('fighting', 'stamina');
     }
@@ -268,15 +308,25 @@ G.TypeBonds = (() => {
   const agilityPct = () => 0;
   const agility = () => 1;
   const agilityFlat = () => 0;
-  const speed = () => 1;
-  const regen = p => (p === captain() && bug.ascended ? p.maxHp * 0.15 : 0);
+  const speed = p => time < records.get(p)?.hasteUntil ? 1.35 : 1;
+  function regen(p) {
+    let n = p === captain() && bug.ascended ? p.maxHp * 0.15 : 0;
+    if (has(p, 'water')) {
+      n += 5 * item('water_melon');
+      if (p.hp < p.maxHp / 2) n += 12 * item('water_lotus');
+    }
+    if (groundChips) n += 3 * item('ground_pot') + Math.min(8, groundChips) * item('ground_oasis');
+    return n;
+  }
   const missingHpRegen = p => (tier2Eligible(p, 'water') ? value('water', 'regen') : 0);
-  const ppFlat = p => (tier2Eligible(p, 'steel') ? Math.max(1, Math.floor(value('steel', 'pp'))) : 0);
+  const ppFlat = p => (tier2Eligible(p, 'steel') ? Math.max(1, Math.floor(value('steel', 'pp'))) : 0)
+    + (has(p, 'water') ? 3 * item('water_pearl') : 0)
+    + (shields.get(p) > 0 ? 4 * item('steel_jewel') : 0);
 
   // Ground 3: while Debris stacks > 0, whole squad gains DR bonus.
   function defenseBonus(p) {
     if (!active() || !p || !team().includes(p)) return 0;
-    return groundChips > 0 && state('ground').tier >= 3 ? value('ground', 'reduction') : 0;
+    return groundChips > 0 && state('ground').tier >= 3 ? value('ground', 'reduction') + 0.2 * item('ground_stone') : 0;
   }
   const defense = p => 1 / (1 + defenseBonus(p));
 
@@ -290,9 +340,14 @@ G.TypeBonds = (() => {
 
   // Flying 6 (projectile size) & Ghost 6 (ignore obstacle collision).
   function move(p, m) {
-    if (!active() || !p || !m || !team().includes(p) || m.kind === 'buff') return m;
+    if (!active() || !p || !m || !team().includes(p)) return m;
     let v = m;
     const ensureCopy = () => { if (v === m) v = { ...m }; };
+    if (has(p, 'flying')) {
+      if (m.speed > 0 && item('flying_arrow')) { ensureCopy(); v.speed *= 1.4; }
+      if (m.dur > 0 && item('flying_plume')) { ensureCopy(); v.dur *= 1.35; }
+    }
+    if (m.kind === 'buff') return v;
     if (tier2Eligible(p, 'flying')) {
       const k = 1 + value('flying', 'projSize');
       ensureCopy();
@@ -310,8 +365,8 @@ G.TypeBonds = (() => {
     if (!active() || !p || !team().includes(p)) return 0;
     const id = nextCast++;
     if (ready(p, 'bug', 3) && !bug.ascended) {
-      bug.stacks++;
-      if (state('bug').tier >= 6 && bug.stacks > 90) {
+      bug.stacks += 1 + item('bug_honey') + (item('bug_beetle') && Math.random() < 0.3 ? 3 : 0);
+      if (state('bug').tier >= 6 && bug.stacks > swarmThreshold()) {
         bug.inherited = rawBugStats(true);
         bug.ascended = true;
         for (const q of alive().filter(q => q !== captain() && has(q, 'bug'))) {
@@ -326,20 +381,39 @@ G.TypeBonds = (() => {
       syncStats();
     }
     if (ready(p, 'ground', 3) && Math.random() < 0.2) {
-      groundChips = Math.min(30, groundChips + 1);
+      groundChips = Math.min(debrisCap(), groundChips + 1);
       iconPop(p.x, p.y - (p.bodyH || 16), 'ground', 0.95);
     }
-    if (ready(p, 'steel', 3) && Math.random() < 0.2) {
-      const amt = avgDefense('steel') * value('steel', 'shield');
+    if (ready(p, 'steel', 3) && Math.random() < 0.2 + 0.15 * item('steel_ingot')) {
+      const amt = avgDefense('steel') * value('steel', 'shield') * (1 + 0.6 * item('steel_plate'));
       if (amt > 0) {
         for (const ally of alive()) {
           const cur = shields.get(ally) || 0;
           shields.set(ally, Math.max(cur, amt));
+          if (item('steel_gear') && time >= (ps(ally).gearAt || 0)) {
+            G.MovePP.add(ally, ally.moves, 1);
+            ps(ally).gearAt = time + 3;
+          }
         }
         iconPop(p.x, p.y - (p.bodyH || 16), 'steel', 1.15, 60);
       }
     }
     return id;
+  }
+
+  // Only ordinary moves benefit from mark debuffs and general crit modifiers.
+  function moveCrit(e) {
+    const s = e?.typeBondState;
+    if (!active() || !s) return 0;
+    let n = s.normal ? 0.2 * item('normal_target') : 0;
+    if (s.stun > 0 || e.classStunT > 0) n += 0.25 * item('fighting_belt');
+    if (s.psychic) n += 0.1 * item('psychic_eye') + Math.min(0.2, s.psychic * 0.01) * item('psychic_prism');
+    return n;
+  }
+
+  function enemyAttack(e) {
+    const marks = e?.typeBondState?.psychic;
+    return marks && active() ? 1 - 0.15 * item('psychic_orb') - Math.min(0.25, marks * 0.01) * item('psychic_book') : 1;
   }
 
   function beforeHit(p, e, a = {}) {
@@ -355,6 +429,16 @@ G.TypeBonds = (() => {
     if (!active() || !p) return ctx;
     if (a.typeBondFraction || a.typeBondDirect) return ctx;
 
+    if (direct && a.kind) {
+      if (s.normal && item('normal_crack')) ctx.defenseFactor = 0.75;
+      if (ctx.frozen && item('ice_pick')) ctx.penetration = 0.25;
+      if (shields.get(p) > 0 && item('steel_sword')) ctx.bonuses.push(0.35);
+      if (a.type === 'flying' && item('flying_wing')) ctx.bonuses.push(0.4);
+      if (has(p, 'ghost') && item('ghost_scope')) {
+        ctx.bonuses.push(Math.min(6, Math.floor(Math.hypot(p.x - e.x, p.y - e.y) / 100)) * 0.1);
+      }
+    }
+
     // Normal 3: marked enemy takes bonus damage from next Normal-type hit (consumed in afterHit).
     if (direct && state('normal').tier >= 3 && s.normal && a.type === 'normal' && has(p, 'normal')) {
       const nm = value('normal', 'mark');
@@ -365,7 +449,7 @@ G.TypeBonds = (() => {
 
     // Flying 3: Weightless enemies take bonus melee damage.
     if (direct && state('flying').tier >= 3 && s.weightless > 0 && (a.kind === 'melee' || a.kind === 'dash')) {
-      const fl = value('flying', 'meleeVuln');
+      const fl = value('flying', 'meleeVuln') + 0.5 * item('flying_fan');
       ctx.bonuses.push(fl);
       ctx.contributions.push(['flying', 1 + fl]);
     }
@@ -402,7 +486,7 @@ G.TypeBonds = (() => {
     if (!active() || !p) return 0;
     let bonus = 0;
     if (tier2Eligible(p, 'fire')) bonus += value('fire', 'critDmg');
-    if (e && forceCrit(p, e)) bonus += value('ice', 'critDmg');
+    if (e && forceCrit(p, e)) bonus += value('ice', 'critDmg') + item('ice_axe') + 1.5 * item('ice_globe');
     return bonus;
   }
 
@@ -417,10 +501,10 @@ G.TypeBonds = (() => {
     const s = es(e);
     const p = s.shockOwner;
     if (!p || a.noShock) return;
-    const jumps = 5;
+    const jumps = 5 + 3 * item('electric_rod') - 2 * item('electric_link') + 5 * item('electric_ball');
     const done = new Set([e.id]);
     let cur = e;
-    const dmg = avgAttack('electric') * value('electric', 'chain');
+    const dmg = avgAttack('electric') * (value('electric', 'chain') + 0.5 * item('electric_rune')) * (1 + item('electric_link'));
     const paraDur = controlDuration('paralyze', 1.5);
     for (let i = 0; i < jumps; i++) {
       const next = near(cur.x, cur.y, 240)
@@ -430,8 +514,8 @@ G.TypeBonds = (() => {
       done.add(next.id);
       G.FX.beam(cur.x, cur.y - G.LIFT, Math.atan2(next.y - cur.y, next.x - cur.x), Math.hypot(next.x - cur.x, next.y - cur.y), 7, G.U.TYPE_COLOR.electric, G.VFX.forType('electric'));
       iconPop(next.x, next.y - (next.bodyH || 16), 'electric', 0.85);
-      deal(next, dmg, p, 'electric', { typeBondDirect: true, noShock: true });
-      if (!next.dead && Math.random() < 0.3) {
+      deal(next, dmg, p, 'electric', { typeBondDirect: true, noShock: true, jump: i });
+      if (!next.dead && Math.random() < 0.3 + 0.3 * item('electric_amber')) {
         next.freezeT = Math.max(next.freezeT || 0, paraDur);
       }
       cur = next;
@@ -450,8 +534,28 @@ G.TypeBonds = (() => {
     if (a.typeBondSecondary) return;
     if (!p || !team().includes(p)) return;
 
+    if (has(p, 'fire')) {
+      if (a.leaderCrit && item('fire_boots')) ps(p).hasteUntil = time + 3;
+      if (e.hp > 0 && item('fire_wick') && Math.random() < 0.15) e.applyBurn(1, p);
+    }
+    if (ctx.wet && has(p, 'water') && item('water_spring') && time >= (ps(p).springAt || 0)) {
+      p.heal(10);
+      ps(p).springAt = time + 1;
+    }
+    if (ctx.stunned && has(p, 'fighting')) {
+      const rec = ps(p);
+      if (item('fighting_tonic') && time >= (rec.tonicAt || 0)) {
+        p.heal(8);
+        rec.tonicAt = time + 0.5;
+      }
+      if (item('fighting_fist') && time >= (rec.fistAt || 0)) {
+        p.heal(p.maxHp * 0.03);
+        rec.fistAt = time + 2;
+      }
+    }
+
     // Water 3: hitting Wet foe has 5% chance to refund 1 PP (max once per cast).
-    if (ready(p, 'water', 3) && ctx.wet && a.typeCastId && !ps(p).refunds.has(a.typeCastId) && Math.random() < 0.05) {
+    if (ready(p, 'water', 3) && ctx.wet && a.typeCastId && !ps(p).refunds.has(a.typeCastId) && Math.random() < 0.05 + 0.1 * item('water_flask')) {
       const m = p.moves.find(mv => mv.id === a.id);
       if (m) {
         G.MovePP.add(p, [m], 1);
@@ -474,7 +578,7 @@ G.TypeBonds = (() => {
       if (ctx.normal) {
         s.normal = false;
         iconPop(e.x, e.y - (e.bodyH || 16), 'normal', 1.15, 45);
-      } else if (Math.random() < 0.2) {
+      } else if (Math.random() < 0.2 + 0.2 * item('normal_ink')) {
         if (!s.normal) iconPop(e.x, e.y - (e.bodyH || 16), 'normal', 0.85);
         s.normal = true;
       }
@@ -484,7 +588,7 @@ G.TypeBonds = (() => {
     if (ready(p, 'fire', 3) && !a.noSeed && Math.random() < 0.1) {
       if (s.seed > 0) {
         s.seed = 0;
-        area(e.x, e.y, 120, p, 'fire', avgAttack('fire') * value('fire', 'blast'), { typeBondDirect: true, noSeed: true });
+        area(e.x, e.y, 120 + 60 * item('fire_flare') - 30 * item('fire_lava'), p, 'fire', avgAttack('fire') * value('fire', 'blast'), { typeBondDirect: true, noSeed: true });
       } else {
         s.seed = 3;
         iconPop(e.x, e.y - (e.bodyH || 16), 'fire', 0.9);
@@ -492,24 +596,24 @@ G.TypeBonds = (() => {
     }
 
     // Water 3: 20% chance to soak for 5s.
-    if (ready(p, 'water', 3) && Math.random() < 0.2) {
+    if (ready(p, 'water', 3) && Math.random() < 0.2 + 0.2 * item('water_cloud')) {
       if (!s.wet) iconPop(e.x, e.y - (e.bodyH || 16), 'water', 0.85);
       s.wet = 5;
     }
 
     // Grass 3: 20% chance to stack Parasite (5s, stacking does NOT refresh timer).
-    if (ready(p, 'grass', 3) && !a.noParasite && Math.random() < 0.2) {
+    if (ready(p, 'grass', 3) && !a.noParasite && Math.random() < 0.2 + 0.15 * item('grass_seeds')) {
       if (s.parasite && s.parasite.left > 0) {
         s.parasite.n++;
         s.parasite.p = p;
       } else {
         if (!s.parasite) iconPop(e.x, e.y - (e.bodyH || 16), 'grass', 0.85);
-        s.parasite = { n: 1, left: 5, p };
+        s.parasite = { n: 1, left: 5 - 2 * item('grass_sand') + 3 * item('grass_clock'), p };
       }
     }
 
     // Electric 3: 20% chance to shock for 5s.
-    if (ready(p, 'electric', 3) && Math.random() < 0.2) {
+    if (ready(p, 'electric', 3) && Math.random() < 0.2 + 0.15 * item('electric_cell')) {
       if (!s.shock) iconPop(e.x, e.y - (e.bodyH || 16), 'electric', 0.85);
       s.shock = 5;
       s.shockOwner = p;
@@ -520,7 +624,9 @@ G.TypeBonds = (() => {
       s.frost = (s.frost || 0) + 1;
       if (s.frost >= 3) {
         s.frost = 0;
-        const dur = controlDuration('freeze', value('ice', 'freeze'));
+        const dur = controlDuration('freeze', value('ice', 'freeze') + item('ice_icicle') - 0.5 * item('ice_globe'));
+        s.frostOwner = p;
+        if (!(s.frozen > 0)) s.chillTick = 1;
         s.frozen = Math.max(s.frozen || 0, dur);
         e.freezeT = Math.max(e.freezeT || 0, dur);
         iconPop(e.x, e.y - (e.bodyH || 16), 'ice', 1.15, 40);
@@ -532,7 +638,8 @@ G.TypeBonds = (() => {
       s.stunStack = (s.stunStack || 0) + 1;
       if (s.stunStack >= 5) {
         s.stunStack = 0;
-        const dur = controlDuration('stun', value('fighting', 'stun'));
+        const dur = controlDuration('stun', value('fighting', 'stun') + item('fighting_glove')
+          + (e.boss || e.legend ? 1.5 * item('fighting_hammer') : 0));
         s.stun = Math.max(s.stun || 0, dur);
         e.classStunT = Math.max(e.classStunT || 0, dur);
         iconPop(e.x, e.y - (e.bodyH || 16), 'fighting', 1.15, 42);
@@ -540,21 +647,26 @@ G.TypeBonds = (() => {
     }
 
     // Poison 3: 20% chance to stack Toxic (max 20 stacks, 5s).
-    if (ready(p, 'poison', 3) && Math.random() < 0.2) {
+    if (ready(p, 'poison', 3) && Math.random() < 0.2 + 0.15 * item('poison_vial')) {
       const old = s.poison;
       if (!s.poison) iconPop(e.x, e.y - (e.bodyH || 16), 'poison', 0.85);
       s.poison = {
-        n: Math.min(20, (old && old.left > 0 ? old.n : 0) + 1),
+        n: Math.min(toxicCap(), (old && old.left > 0 ? old.n : 0) + 1),
         left: 5,
         tick: old && old.left > 0 ? old.tick : 1,
         p
       };
+      if (item('poison_barrel') && s.poison.n === toxicCap() && (!old || old.left <= 0 || old.n < toxicCap())) {
+        area(e.x, e.y, 110, p, 'poison', avgAttack('poison') * 3, { typeBondDirect: true });
+        if (e.dead) return;
+      }
     }
 
     // Flying 3: 20% chance to apply Weightless (5s).
-    if (ready(p, 'flying', 3) && Math.random() < 0.2) {
+    if (ready(p, 'flying', 3) && Math.random() < 0.2 + 0.15 * item('flying_feather')) {
       if (!s.weightless) iconPop(e.x, e.y - (e.bodyH || 16), 'flying', 0.85);
-      s.weightless = 5;
+      s.weightless = item('flying_mill') ? 3 : 5;
+      s.root = Math.max(s.root || 0, 0.6 * item('flying_anchor') + 1.2 * item('flying_mill'));
     }
 
     // Psychic 3/6: +1 mark (+2 at Psychic 6).
@@ -564,23 +676,24 @@ G.TypeBonds = (() => {
     }
 
     // Ghost 3: 20% chance to add Nightmare; at 5 stacks remove and Fear 5s.
-    if (ready(p, 'ghost', 3) && Math.random() < 0.2) {
-      s.nightmare = (s.nightmare || 0) + 1;
+    if (ready(p, 'ghost', 3) && Math.random() < 0.2 + 0.15 * item('ghost_mask')) {
+      s.nightmare = (s.nightmare || 0) + 1 + item('ghost_dream');
       if (s.nightmare >= 5) {
         s.nightmare = 0;
-        const dur = controlDuration('fear', 5);
+        const dur = controlDuration('fear', 5 + 2 * item('ghost_candle'));
         s.fear = { left: dur, tick: 1, p };
         iconPop(e.x, e.y - (e.bodyH || 16), 'ghost', 1.2, 46);
       }
     }
 
     // Dark 3: 20% chance to stack Dark; at 3 stacks reset, pull large-area foes in, deal AoE damage.
-    if (ready(p, 'dark', 3) && !a.noDark && Math.random() < 0.2) {
+    if (ready(p, 'dark', 3) && !a.noDark && Math.random() < 0.2 + 0.15 * item('dark_orb')) {
       s.dark = (s.dark || 0) + 1;
       if (s.dark >= 3) {
         s.dark = 0;
-        const pullR = 240;
+        const pullR = 240 + 80 * item('dark_void');
         const pulled = near(e.x, e.y, pullR);
+        if (item('dark_chain')) for (const foe of pulled) foe.classStunT = Math.max(foe.classStunT || 0, 0.8);
         for (const foe of pulled) {
           if (foe === e || foe.dead) continue;
           const dx = e.x - foe.x, dy = e.y - foe.y;
@@ -595,7 +708,7 @@ G.TypeBonds = (() => {
             }
           }
         }
-        area(e.x, e.y, pullR, p, 'dark', avgAttack('dark') * value('dark', 'burst'), { typeBondDirect: true, noDark: true });
+        area(e.x, e.y, pullR, p, 'dark', avgAttack('dark') * (value('dark', 'burst') + 1.5 * item('dark_knife')), { typeBondDirect: true, noDark: true });
       }
     }
   }
@@ -628,7 +741,8 @@ G.TypeBonds = (() => {
   function rescue(p) {
     if (!active() || !p || p.hp > 0) return false;
     if (!tier2Eligible(p, 'fairy')) return false;
-    const limit = Math.max(1, Math.floor(value('fairy', 'revives')));
+    const limit = Math.max(1, Math.floor(value('fairy', 'revives'))) + item('fairy_wings')
+      + (state('fairy').level > 100 ? 2 * item('fairy_halo') : 0);
     if (fairyRevivesUsed >= limit) return false;
     fairyRevivesUsed++;
     p.hp = Math.max(1, p.maxHp * 0.5);
@@ -641,7 +755,12 @@ G.TypeBonds = (() => {
 
   // Rock 6: destroying a map rock grants +[50%/100%/150%] Rock attack for 3s.
   function onRockDestroyed() {
-    if (!active() || state('rock').tier < 6) return;
+    if (!active()) return;
+    rockGuardUntil = time + 6;
+    if (item('rock_bread')) for (const ally of alive()) ally.heal(12);
+    if (item('rock_fossil') && captain() && !captain().dead) captain().heal(captain().maxHp * 0.05);
+    if (item('rock_goldpick')) G.Game.expeditionGainXp(20);
+    if (state('rock').tier < 6) return;
     rockAtkUntil = time + 3;
     const cap = captain();
     if (cap) iconPop(cap.x, cap.y - (cap.bodyH || 16), 'rock', 1.15, 50);
@@ -655,7 +774,12 @@ G.TypeBonds = (() => {
     if (!s) return 1;
     if (s.root > 0 || (s.fear && s.fear.left > 0) || s.stun > 0) return 0;
     const frostSlow = s.frost ? Math.max(0.25, 1 - 0.1 * s.frost) : 1;
-    return s.wet > 0 ? frostSlow * Math.max(0.05, 1 - value('water', 'slow')) : frostSlow;
+    let speed = frostSlow;
+    if (s.wet > 0) speed *= Math.max(0.05, 1 - value('water', 'slow'));
+    if (s.normal && item('normal_shell')) speed *= 0.7;
+    if (s.psychic && item('psychic_bell')) speed *= 0.8;
+    if (s.poison && item('poison_web')) speed *= 1 - Math.min(0.5, s.poison.n * 0.02);
+    return speed;
   }
 
   const enemyRate = e => {
@@ -669,7 +793,21 @@ G.TypeBonds = (() => {
     if (s.seed > 0) s.seed = Math.max(0, s.seed - dt);
     if (s.wet > 0) s.wet = Math.max(0, s.wet - dt);
     if (s.shock > 0) s.shock = Math.max(0, s.shock - dt);
-    if (s.frozen > 0) s.frozen = Math.max(0, s.frozen - dt);
+    if (s.frozen > 0) {
+      const step = Math.min(s.frozen, dt);
+      s.frozen = Math.max(0, s.frozen - dt);
+      if (s.frostOwner && item('ice_flake')) {
+        s.chillTick -= step;
+        while (s.chillTick <= 1e-8 && !e.dead) {
+          s.chillTick += 1;
+          deal(e, e.hp * (e.boss || e.legend ? 0.005 : 0.02), s.frostOwner, 'ice', { typeBondDot: true, typeBondFraction: true });
+        }
+      }
+      if (!s.frozen && !e.dead && s.frostOwner && item('ice_bomb')) {
+        area(e.x, e.y, 100, s.frostOwner, 'ice', avgAttack('ice') * 1.5, { typeBondDirect: true });
+      }
+      if (e.dead) return;
+    }
     if (s.stun > 0) s.stun = Math.max(0, s.stun - dt);
     if (s.root > 0) s.root = Math.max(0, s.root - dt);
     if (s.weightless > 0) s.weightless = Math.max(0, s.weightless - dt);
@@ -680,9 +818,9 @@ G.TypeBonds = (() => {
       if (s.parasite.left <= 0) {
         const par = s.parasite;
         s.parasite = null;
-        const mult = value('grass', 'thorn') + 0.5 * par.n;
+        const mult = value('grass', 'thorn') + 1.5 * item('grass_thorn') + (0.5 + 0.3 * item('grass_whip')) * par.n;
         const dmg = avgAttack('grass') * mult;
-        const rootDur = controlDuration('root', 1.5);
+        const rootDur = controlDuration('root', 1.5 + item('grass_roots'));
         const burstR = 115;
         iconPop(e.x, e.y - (e.bodyH || 16), 'grass', 1.35, burstR);
         for (const foe of near(e.x, e.y, burstR)) {
@@ -700,7 +838,7 @@ G.TypeBonds = (() => {
       d.tick -= step * dotRate('poison');
       while (d.tick <= 1e-8 && !e.dead) {
         d.tick += 1;
-        const amount = avgAttack('poison') * value('poison', 'dot') * d.n;
+        const amount = avgAttack('poison') * (value('poison', 'dot') + 0.05 * item('poison_skull') + 0.1 * item('poison_brew')) * d.n;
         deal(e, amount, d.p, 'poison', { typeBondDot: true, poisonDot: true, statusKind: 'poison' });
       }
       d.left = remaining;
@@ -715,7 +853,7 @@ G.TypeBonds = (() => {
       d.tick -= step * dotRate('fear');
       while (d.tick <= 1e-8 && !e.dead) {
         d.tick += 1;
-        const amount = e.hp * value('ghost', 'drain') * ((e.boss || e.legend) ? 0.25 : 1);
+        const amount = e.hp * (value('ghost', 'drain') + 0.02 * item('ghost_fang')) * ((e.boss || e.legend) ? 0.25 : 1);
         deal(e, amount, d.p, 'ghost', { typeBondDot: true, typeBondFraction: true });
       }
       d.left = remaining;
@@ -730,8 +868,23 @@ G.TypeBonds = (() => {
 
     // Dragon 3: accumulate permanent Dragon Roar stacks on KO.
     if (state('dragon').tier >= 3 && (!p || team().includes(p))) {
-      dragonRoar++;
-      if (dragonRoar % 50 === 0 && captain()) iconPop(captain().x, captain().y, 'dragon', 1.2, 66);
+      const previous = Math.floor(dragonRoar / 50);
+      dragonRoar += 1 + item('dragon_horn') + (item('dragon_egg') && Math.random() < 0.2 ? 5 : 0);
+      if (Math.floor(dragonRoar / 50) > previous && captain()) iconPop(captain().x, captain().y, 'dragon', 1.2, 66);
+    }
+
+    if (p && team().includes(p) && captain() && !captain().dead) {
+      fairyKills++;
+      let duration = 0;
+      if (item('fairy_clover') && Math.random() < 0.01) duration = 8;
+      if (has(p, 'fairy') && item('fairy_wand') && Math.random() < 0.03) duration = 10;
+      if (fairyKills <= 30 && item('fairy_dust') && Math.random() < 0.05) duration = 12;
+      if (has(p, 'fairy') && (e.elite || e.boss) && item('fairy_ribbon')) duration = 25;
+      if (duration && G.Interact?.POWERS?.length) {
+        const cap = captain();
+        cap.addPower(G.U.pick(G.Interact.POWERS), duration);
+        iconPop(cap.x, cap.y, 'fairy', 1.2, 60);
+      }
     }
 
     // Fairy 3: KO heals lowest-HP-ratio alive ally for [1%/2%/5%] max HP.
@@ -905,14 +1058,16 @@ G.TypeBonds = (() => {
   }
 
   function snapshot() {
-    return { time, nextCast, groundChips, dragonRoar, rockAtkUntil, fairyRevivesUsed, bug, hpAdded };
+    return { time, nextCast, fairyKills, rockGuardUntil, groundChips, dragonRoar, rockAtkUntil, fairyRevivesUsed, bug, hpAdded };
   }
 
   function restore(s) {
     if (!s) return;
     time = s.time || 0;
     nextCast = s.nextCast || 1;
-    groundChips = s.groundChips || 0;
+    fairyKills = s.fairyKills || 0;
+    rockGuardUntil = s.rockGuardUntil || 0;
+    groundChips = Math.min(debrisCap(), s.groundChips || 0);
     dragonRoar = s.dragonRoar || 0;
     rockAtkUntil = s.rockAtkUntil || 0;
     fairyRevivesUsed = s.fairyRevivesUsed || 0;
@@ -939,7 +1094,7 @@ G.TypeBonds = (() => {
     reset, beginStage, baseBonus, statBonus, statFactor,
     agility, agilityPct, agilityFlat, speed, regen, missingHpRegen, ppFlat,
     defense, defenseBonus, penetration, damageMultiplier, move, cast,
-    beforeHit, afterHit, forceCrit, critBonus, knock, absorb, onDamage, rescue, onRockDestroyed,
+    beforeHit, afterHit, moveCrit, enemyAttack, forceCrit, critBonus, knock, absorb, onDamage, rescue, onRockDestroyed,
     controlDuration, dotRate, block, contact, enemySpeed, enemyRate, enemyTick, death, tick,
     drawGround, drawAir, drawEnemy,
     immobile: e => {

@@ -232,7 +232,7 @@
       amount*=Math.max(0,1+outBonus)*outPenalty;
       if (!directBond && !this.remote && attack.damageClass&&!attack.leaderTrue) {
         const rawDefense=attack.damageClass==='special'?this.spdef:this.defense,defense=G.LeaderUnova?.enemyDefense(attacker,this,attack,rawDefense)??rawDefense;
-        amount /= (defense || 1)*(1-Math.min(0.8,(G.LeaderAbilities?.penetration(attacker,this,attack)||0)+(G.UniqueItems?.penetration?.(attacker,this,attack)||0)+(G.TypeBonds?.penetration?.(attacker)||0)));
+        amount /= (defense || 1)*(bond?.defenseFactor||1)*(1-Math.min(0.8,(bond?.penetration||0)+(G.LeaderAbilities?.penetration(attacker,this,attack)||0)+(G.UniqueItems?.penetration?.(attacker,this,attack)||0)+(G.TypeBonds?.penetration?.(attacker)||0)));
       }
       if (!this.remote && this.mega&&!attack.typeBondFraction&&(directBond||!(G.LeaderUnova?.has(attacker)&&G.LeaderUnova.f().moldBreaker))) amount /= 1.3;
       if(bond?.execute||terminal?.execute)amount=Math.max(amount,this.hp+(this.shield||0)+1);
