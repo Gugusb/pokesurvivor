@@ -649,17 +649,16 @@ G.TypeBonds = (() => {
       }
     }
 
-    // Poison 3: 20% chance to stack Toxic (max 20 stacks, 8s; +50% damage at full stacks).
+    // Poison 3: 20% chance to stack permanent Toxic (max 20 stacks; +50% damage at full stacks).
     if (ready(p, 'poison', 3) && Math.random() < 0.2 + 0.15 * item('poison_vial')) {
       const old = s.poison;
       if (!s.poison) iconPop(e.x, e.y - (e.bodyH || 16), 'poison', 0.85);
       s.poison = {
-        n: Math.min(toxicCap(), (old && old.left > 0 ? old.n : 0) + 1),
-        left: 8,
-        tick: old && old.left > 0 ? old.tick : 1,
+        n: Math.min(toxicCap(), (old && old.n > 0 ? old.n : 0) + 1),
+        tick: old && old.n > 0 ? old.tick : 1,
         p
       };
-      if (item('poison_barrel') && s.poison.n === toxicCap() && (!old || old.left <= 0 || old.n < toxicCap())) {
+      if (item('poison_barrel') && s.poison.n === toxicCap() && (!old || old.n < toxicCap())) {
         area(e.x, e.y, 110, p, 'poison', avgAttack('poison') * 3, { typeBondDirect: true });
         if (e.dead) return;
       }
@@ -837,20 +836,16 @@ G.TypeBonds = (() => {
       }
     }
 
-    // Poison 3/6: Toxic DoT (frequency boosted by Poison 6).
-    if (s.poison && s.poison.left > 0) {
+    // Poison 3/6: Permanent Toxic DoT (frequency boosted by Poison 6).
+    if (s.poison && s.poison.n > 0) {
       const d = s.poison;
-      const step = Math.min(dt, d.left);
-      const remaining = Math.max(0, d.left - dt);
-      d.tick -= step * dotRate('poison');
+      d.tick -= dt * dotRate('poison');
       while (d.tick <= 1e-8 && !e.dead) {
         d.tick += 1;
         const fullBonus = d.n >= toxicCap() ? 1.5 : 1;
         const amount = avgAttack('poison') * (value('poison', 'dot') + 0.03 * item('poison_skull') + 0.05 * item('poison_brew')) * d.n * fullBonus;
         deal(e, amount, d.p, 'poison', { typeBondDot: true, poisonDot: true, statusKind: 'poison' });
       }
-      d.left = remaining;
-      if (d.left <= 0) s.poison = null;
     }
 
     // Ghost 3: Fear drain (current HP %/s, 15% vs Boss; frequency boosted by Poison 6 >100).
@@ -1045,7 +1040,7 @@ G.TypeBonds = (() => {
     if (s.shock > 0) icons.push(['electric', '']);
     if (s.frost > 0 || s.frozen > 0) icons.push(['ice', s.frozen > 0 ? '' : s.frost]);
     if (s.stunStack > 0 || s.stun > 0) icons.push(['fighting', s.stun > 0 ? '' : s.stunStack]);
-    if (s.poison && s.poison.left > 0) icons.push(['poison', s.poison.n]);
+    if (s.poison && s.poison.n > 0) icons.push(['poison', s.poison.n]);
     if (s.weightless > 0) icons.push(['flying', '']);
     if (s.psychic > 0) icons.push(['psychic', s.psychic]);
     if (s.nightmare > 0 || (s.fear && s.fear.left > 0)) icons.push(['ghost', s.fear?.left > 0 ? '' : s.nightmare]);
