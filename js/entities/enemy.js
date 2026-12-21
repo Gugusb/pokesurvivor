@@ -650,7 +650,7 @@
       this.x += vx * dt; this.y += vy * dt;
 
       const want = Math.hypot(vx, vy) * dt;
-      const collided = !this.flying && G.World.collide(this);
+      const collided = this.flying ? !!G.World.clampToArena?.(this) : G.World.collide(this);
       const got = Math.hypot(this.x - ox, this.y - oy);
       if (collided) {
         // ¿Ha avanzado bastante menos de lo que quería?
@@ -962,7 +962,7 @@
       this.anim.dir = G.Sprites.dirFromAngle(Math.atan2(j.ty - j.sy, j.tx - j.sx));
       if (k >= 1) {
         this.jump = null; this.jumpLift = 0;
-        if (!this.flying) G.World.collide(this);
+        if (!this.flying) G.World.collide(this); else G.World.clampToArena?.(this);
         this.anim.play('Attack', { speed: 1.4 });
       }
     }
@@ -1277,7 +1277,7 @@
           const hold=e.contactHold>0?.05:1;
           e.x += px * 42 * dt*hold;
           e.y += py * 42 * dt*hold;
-          if (!e.flying) G.World.collide(e);
+          if (!e.flying) G.World.collide(e); else G.World.clampToArena?.(e);
         }
       }
     }
@@ -1396,12 +1396,12 @@
       for (let i = 0; i < 24; i++) {
         const a = Math.random() * Math.PI * 2, d = 100 + Math.sqrt(Math.random()) * maxR;
         const px = anchor.x + Math.cos(a) * d, py = anchor.y + Math.sin(a) * d;
-        if (!G.World.isFree || G.World.isFree(px, py, radius)) return [px, py];
+        if ((!G.World.isFree || G.World.isFree(px, py, radius)) && (!G.World.arenaContains || G.World.arenaContains(px, py, radius + 16))) return [px, py];
       }
       for (let r = 100; r <= maxR + 180; r += 40) {
         for (let j = 0; j < 32; j++) {
           const a = j * Math.PI / 16, px = anchor.x + Math.cos(a) * r, py = anchor.y + Math.sin(a) * r;
-          if (!G.World.isFree || G.World.isFree(px, py, radius)) return [px, py];
+          if ((!G.World.isFree || G.World.isFree(px, py, radius)) && (!G.World.arenaContains || G.World.arenaContains(px, py, radius + 16))) return [px, py];
         }
       }
       return [anchor.x, anchor.y];

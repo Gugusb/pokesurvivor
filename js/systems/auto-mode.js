@@ -140,6 +140,17 @@ G.AutoMode = (() => {
       score -= Math.min(90, (nearest - 185) * 0.18);
     }
 
+    // 6. 有限矩形场地：轻微回避贴墙与四角，避免把自己逼入墙角
+    if (G.World?.arena?.shape === 'rect') {
+      const ts = G.World.TS || 32;
+      const hw = G.World.arena.halfW * ts, hh = G.World.arena.halfH * ts;
+      const dxEdge = hw - Math.abs(x), dyEdge = hh - Math.abs(y);
+      const pad = 96;
+      if (dxEdge < pad) score -= (pad - dxEdge) * 2.2;
+      if (dyEdge < pad) score -= (pad - dyEdge) * 2.2;
+      if (dxEdge < pad && dyEdge < pad) score -= ((pad - dxEdge) + (pad - dyEdge)) * 2.5;
+    }
+
     return score;
   }
 
