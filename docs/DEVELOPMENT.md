@@ -34,6 +34,11 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.172 — 2026-12-21
+
+- 修复残血时严重掉帧问题：移除 [js/game.js](js/game.js) 中重复调用的第二遍 `hurtEdge()`，并将残血红幕（`hurtEdge`）、最后 20 秒倒计时红幕（`battleTimerEdge`）、雾气暗角与 [js/world/world.js](js/world/world.js) 环境暗角（`drawVignette`）全部改为一次性预烘焙 `128 × 72` 离屏画布，每帧以单次 `drawImage` 拉伸绘制，避免非等比缩放径向渐变的全屏高开销光栅化。
+- 标准构建、数据导出、Python 3.14 SEO 页面生成与隔离 Edge 浏览器 `/`、`/dev.html`（含低血量与暗角渲染）回归核对通过，0 报错。未进行公网联机测试。
+
 ### v0.43.0-alpha.171 — 2026-12-21
 
 - 在 [js/systems/combat.js](js/systems/combat.js) 中新增 `moveKnock(m)` 统一按技能类别赋予基础击退（覆盖全部公有及生得技能，并修复能量柱原先硬编码 `0` 的问题）：

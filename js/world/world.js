@@ -1008,16 +1008,25 @@ G.World = (() => {
 
   let vigW = 0, vigH = 0, vigG = null;
   /** Viñeta en coordenadas de pantalla. */
+  let vigTex = null;
   function drawVignette(ctx, w, h) {
     if (G.Settings?.get?.('reduceEnvFx')) return;
-    if (w !== vigW || h !== vigH || !vigG) {
-      vigW = w; vigH = h;
-      vigG = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34, w / 2, h / 2, Math.max(w, h) * 0.78);
-      vigG.addColorStop(0, 'rgba(0,0,0,0)');
-      vigG.addColorStop(1, 'rgba(0,0,0,.5)');
+    if (!vigTex && typeof document !== 'undefined') {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 72;
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(64, 36, 72 * 0.34, 64, 36, 128 * 0.78);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(1, 'rgba(0,0,0,.5)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 128, 72);
+      vigTex = c;
     }
-    ctx.fillStyle = vigG;
-    ctx.fillRect(0, 0, w, h);
+    if (!vigTex) return;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(vigTex, 0, 0, w, h);
+    ctx.restore();
   }
 
   function setRectArena(opts = {}) {

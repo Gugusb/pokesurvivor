@@ -50,7 +50,7 @@ G.Game = (() => {
     w = cv.clientWidth; h = cv.clientHeight;
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
-    G.Camera.resize(w, h, dpr); fogG = null;
+    G.Camera.resize(w, h, dpr);
   }
 
   /** Pausa sola (sólo en solitario: en grupo los demás siguen). */
@@ -769,21 +769,39 @@ G.Game = (() => {
 
   let frameDt = 0, speedK = 1, runSpeed = 1, speedBonus = 0, hitStopUntil = 0;
   function hitStop(duration=35){if(state==='playing'&&!G.Settings.get('calm'))hitStopUntil=Math.max(hitStopUntil,performance.now()+Math.max(0,Math.min(35,duration)));}
-  let hurtGrad = null, timerWarnGrad = null, lastTimerWarnSec = -1, fogW = 0, fogH = 0, fogG = null;
+  let hurtTex = null, timerWarnTex = null, lastTimerWarnSec = -1, fogTex = null;
+  function bakeVignette(innerR, stopMid, rgbaEdge, outerR = 1) {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 72;
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(64, 36);
+    g.scale(64, 36);
+    const gr = g.createRadialGradient(0, 0, innerR, 0, 0, outerR);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    if (stopMid > 0) gr.addColorStop(stopMid, 'rgba(0,0,0,0)');
+    gr.addColorStop(1, rgbaEdge);
+    g.fillStyle = gr;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
+    return c;
+  }
+  function drawVignetteTex(tex, alpha) {
+    if (!tex || !(alpha > 0.002)) return;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(tex, 0, 0, w, h);
+    ctx.restore();
+  }
   function hurtEdge(){
     if(state!=='playing'||!pl||pl.dead||!(pl.maxHp>0)||pl.hp>=pl.maxHp*.5)return;
     const severity=Math.max(0,Math.min(1,1-pl.hp/(pl.maxHp*.5))),calm=G.Settings.get('calm');
     const pulse=calm?0:.5+.5*Math.sin(performance.now()/1000*Math.PI*2);
-    const alpha=(.08+.25*severity)* (calm?.35:.65+.35*pulse);
-    if (!hurtGrad) {
-      hurtGrad = ctx.createRadialGradient(0, 0, .2, 0, 0, 1);
-      hurtGrad.addColorStop(0, 'rgba(180,0,24,0)');
-      hurtGrad.addColorStop(.72, 'rgba(180,0,24,0)');
-      hurtGrad.addColorStop(1, 'rgba(220,0,35,1)');
-    }
-    ctx.save();ctx.translate(w/2,h/2);ctx.scale(w/2,h/2);
-    ctx.globalAlpha=alpha;
-    ctx.fillStyle=hurtGrad;ctx.fillRect(-1,-1,2,2);ctx.restore();
+    const alpha=(.08+.25*severity)*(calm?.35:.65+.35*pulse);
+    if (!hurtTex) hurtTex = bakeVignette(0.2, 0.72, 'rgba(220,0,35,1)', 1);
+    drawVignetteTex(hurtTex, alpha);
   }
   function battleTimerEdge(){
     const run=G.Expedition?.inCombat?G.Expedition.run:null;
@@ -797,16 +815,8 @@ G.Game = (() => {
     const urgency=is10?(10-rem)/10:(20-rem)/10;
     const pulse=calm?.4:.5+.5*Math.sin(now*Math.PI*(is10?3.4:1.7));
     const alpha=is10?(.22+.32*urgency)*(.68+.32*pulse):(.09+.14*urgency)*(.65+.35*pulse);
-    if(!timerWarnGrad){
-      timerWarnGrad=ctx.createRadialGradient(0,0,.28,0,0,1);
-      timerWarnGrad.addColorStop(0,'rgba(200,15,28,0)');
-      timerWarnGrad.addColorStop(.62,'rgba(200,15,28,0)');
-      timerWarnGrad.addColorStop(1,'rgba(225,20,38,1)');
-    }
-    ctx.save();
-    ctx.translate(w/2,h/2);ctx.scale(w/2,h/2);
-    ctx.globalAlpha=alpha;ctx.fillStyle=timerWarnGrad;ctx.fillRect(-1,-1,2,2);
-    ctx.restore();
+    if(!timerWarnTex) timerWarnTex = bakeVignette(0.28, 0.62, 'rgba(225,20,38,1)', 1);
+    drawVignetteTex(timerWarnTex, alpha);
     if(is10){
       ctx.save();
       ctx.strokeStyle=`rgba(255,68,78,${(.32+.45*pulse).toFixed(3)})`;
@@ -1108,19 +1118,9 @@ G.Game = (() => {
     // Niebla: la viñeta se cierra un poco (sin tapar el centro).
     const fog = G.Weather.vignette;
     if (fog > 0) {
-      if (fogW !== w || fogH !== h || !fogG) {
-        fogW = w; fogH = h;
-        fogG = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.max(w, h) * 0.62);
-        fogG.addColorStop(0, 'rgba(200,205,220,0)');
-        fogG.addColorStop(1, 'rgba(200,205,220,0.45)');
-      }
-      ctx.save();
-      ctx.globalAlpha = fog * (G.Settings?.get?.('reduceEnvFx') ? 0.35 : 1);
-      ctx.fillStyle = fogG;
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
+      if (!fogTex) fogTex = bakeVignette(0.55, 0, 'rgba(200,205,220,0.45)', 1.24);
+      drawVignetteTex(fogTex, fog * (G.Settings?.get?.('reduceEnvFx') ? 0.35 : 1));
     }
-    hurtEdge();
     hurtEdge();
     battleTimerEdge();
     G.Expedition?.drawEnemyPointers(ctx,w,h);
