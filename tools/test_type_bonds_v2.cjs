@@ -379,13 +379,20 @@ test('Core mechanics across all 18 Sheet2 Type Bonds', () => {
   // 8. Poison: 20-stack cap + Poison 6 dotRate (>100 applies to burn)
   setupType('poison', 0);
   const ePoi = makeEnemy();
-  ePoi.typeBondState = { poison: { n: 20, left: 5, tick: 0.5, p: team[0] } };
+  ePoi.typeBondState = { poison: { n: 20, left: 8, tick: 0.5, p: team[0] } };
   Math.random = () => 0.01;
   G.TypeBonds.afterHit(team[0], ePoi, { type: 'poison' }, 10, {});
   Math.random = origRand;
   assert.equal(ePoi.typeBondState.poison.n, 20);
+  assert.equal(ePoi.typeBondState.poison.left, 8);
   G.TypeBonds.enemyTick(ePoi,0.5);
   assert.ok(ePoi.hurtCalls[0].attack.typeBondDot && !ePoi.hurtCalls[0].attack.typeBondDirect);
+  // Verify full-stack +50% bonus: 20 stacks (full) deals 1.5x per-stack rate compared to 10 stacks (not full)
+  const fullDmg = ePoi.hurtCalls[0].amount;
+  const ePoiHalf = makeEnemy();
+  ePoiHalf.typeBondState = { poison: { n: 10, left: 8, tick: 0.5, p: team[0] } };
+  G.TypeBonds.enemyTick(ePoiHalf, 0.5);
+  assert.ok(Math.abs(fullDmg / ePoiHalf.hurtCalls[0].amount - 3.0) < 1e-6, 'full-stack 20 Toxic should deal 2x1.5=3x of 10-stack Toxic');
   assert.ok(Math.abs(G.TypeBonds.dotRate('poison') - 1.5) < 1e-6);
   assert.equal(G.TypeBonds.dotRate('burn'), 1);
   G.SquadBonds.setLayer('types', 'poison', 240);

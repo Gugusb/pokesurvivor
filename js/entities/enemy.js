@@ -35,45 +35,27 @@
     return Math.max(0, atkVal + spaVal);
   }
 
-  const bloomMarkSpriteCache = new Map();
-  function bloomMarkSprite(marks, col) {
-    const key = marks + ':' + col;
-    let c = bloomMarkSpriteCache.get(key);
-    if (c) return c;
+  let bloomStaticIconCanvas = null;
+  function bloomStaticIcon() {
+    if (bloomStaticIconCanvas) return bloomStaticIconCanvas;
     if (typeof document === 'undefined') return null;
-    if (bloomMarkSpriteCache.size >= 128) bloomMarkSpriteCache.clear();
-    const sz = 22, half = 11, pr = 6.5;
-    c = document.createElement('canvas');
+    const sz = 14, half = 7, pr = 4.6;
+    const c = document.createElement('canvas');
     c.width = sz; c.height = sz;
     const g = c.getContext('2d');
     g.translate(half, half);
-    // Faint 10-slot guide ring
-    g.globalAlpha = 0.28;
-    g.strokeStyle = '#fff3d6';
+    g.fillStyle = '#ff8bc7';
+    g.strokeStyle = '#3a1026';
     g.lineWidth = 1;
-    g.beginPath(); g.arc(0, 0, pr * 0.92, 0, Math.PI * 2); g.stroke();
-    // Draw exactly `marks` crisp lightweight petals in a single batched path
-    g.globalAlpha = 0.94;
-    g.fillStyle = col;
-    g.beginPath();
-    for (let i = 0; i < marks; i++) {
-      const a = i * (Math.PI * 2 / 10) - Math.PI / 2;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      const px = -sa * pr * 0.26, py = ca * pr * 0.26;
-      const bx = ca * pr * 0.22, by = sa * pr * 0.22;
-      const mx = ca * pr * 0.68, my = sa * pr * 0.68;
-      const tx = ca * pr * 1.24, ty = sa * pr * 1.24;
-      g.moveTo(bx, by);
-      g.lineTo(mx + px, my + py);
-      g.lineTo(tx, ty);
-      g.lineTo(mx - px, my - py);
-      g.closePath();
+    for (let i = 0; i < 5; i++) {
+      const a = i * (Math.PI * 2 / 5) - Math.PI / 2;
+      g.beginPath();
+      g.arc(Math.cos(a) * pr * 0.65, Math.sin(a) * pr * 0.65, pr * 0.56, 0, Math.PI * 2);
+      g.fill(); g.stroke();
     }
-    g.fill();
-    // Bright golden core
-    g.fillStyle = marks >= 7 ? '#fffbe0' : '#ffe680';
-    g.beginPath(); g.arc(0, 0, marks >= 7 ? 2.5 : 2.0, 0, Math.PI * 2); g.fill();
-    bloomMarkSpriteCache.set(key, c);
+    g.fillStyle = '#ffe985';
+    g.beginPath(); g.arc(0, 0, 2.2, 0, Math.PI * 2); g.fill();
+    bloomStaticIconCanvas = c;
     return c;
   }
 
@@ -274,8 +256,13 @@
       if((attack.sinnohZ||attack.sinnohSoul)&&(this.boss||this.elite)&&G.LeaderSinnoh?.has(attacker))amount=Math.min(amount,G.LeaderAbilities._z.budget(attacker)*.3);
       if(attack.unovaZ)amount=G.LeaderUnova?.zBudget(this,amount,attack)??amount;
       if(attack.kalosZ)amount=G.LeaderKalos?.zBudget(this,amount,attack)??amount;
-      if(attack.statusCap>0)amount=Math.min(amount,attack.statusCap);
-      if (attack.typeBondFraction) amount = Enemy.fractionDamage(this, amount);
+      if (attack.fractionBeforeCap) {
+        if (attack.typeBondFraction) amount = Enemy.fractionDamage(this, amount);
+        if (attack.statusCap > 0) amount = Math.min(amount, attack.statusCap);
+      } else {
+        if(attack.statusCap>0)amount=Math.min(amount,attack.statusCap);
+        if (attack.typeBondFraction) amount = Enemy.fractionDamage(this, amount);
+      }
       if(!(amount>0))return 0;const d = Math.max(1, Math.round(amount));
       // Copia de un enemigo del anfitrión: el golpe se le manda a él, que es
       // quien decide si cae. Aquí sólo se ve (número, destello y animación).
@@ -520,8 +507,8 @@
           const capSum = captainAttackSum(this.poisonOwner || pl);
           const capLimit = capSum > 0 ? capSum * 0.3 : 0;
           const rawPoison = this.maxHp * 0.012 * this.poison + 1;
-          this.hurt(capLimit > 0 ? Math.min(rawPoison, capLimit) : rawPoison, '#d47cf0', 0, 0, 0, null, this.poisonOwner, {
-            typeBondSecondary: true, typeBondDot: true, typeBondFraction: true, poisonDot: true, statusKind: 'poison',
+          this.hurt(rawPoison, '#d47cf0', 0, 0, 0, null, this.poisonOwner, {
+            typeBondSecondary: true, typeBondDot: true, typeBondFraction: true, fractionBeforeCap: true, poisonDot: true, statusKind: 'poison',
             ...(capLimit > 0 ? { statusCap: capLimit } : {})
           });
         }
@@ -1049,14 +1036,20 @@
       if(this.classStunT>0){const t=performance.now()/1000;for(let i=0;i<3;i++){const a=t*4+i*Math.PI*2/3;G.VFX.draw(ctx,'star','class:bloom',this.x+Math.cos(a)*this.r,this.y-this.bodyH-8+Math.sin(a)*3,{scale:.65,frame:(t*12)|0});}}
       if (this.bloomMarks > 0) {
         const marks = Math.min(10, this.bloomMarks | 0);
-        const col = this.bloomMarkCol || '#ff8bc7';
-        const spr = bloomMarkSprite(marks, col);
+        const icon = bloomStaticIcon();
         const bx = this.x, by = this.y - this.bodyH - (this.boss ? 20 : 12);
-        if (spr) {
-          const sc = this.boss ? 1.35 : 1;
-          const sz = spr.width * sc;
-          ctx.drawImage(spr, (bx - sz * 0.5) | 0, (by - sz * 0.5) | 0, sz, sz);
-        }
+        const sz = this.boss ? 16 : 13;
+        if (icon) ctx.drawImage(icon, (bx - sz - 1) | 0, (by - sz * 0.5) | 0, sz, sz);
+        ctx.save();
+        ctx.font = this.boss ? '700 11px system-ui,sans-serif' : '700 10px system-ui,sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#240818';
+        ctx.strokeText(String(marks), bx + 1, by);
+        ctx.fillStyle = '#ffd9ee';
+        ctx.fillText(String(marks), bx + 1, by);
+        ctx.restore();
       }
 
       // Escudo: burbuja azul.

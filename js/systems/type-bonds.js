@@ -649,13 +649,13 @@ G.TypeBonds = (() => {
       }
     }
 
-    // Poison 3: 20% chance to stack Toxic (max 20 stacks, 4s).
+    // Poison 3: 20% chance to stack Toxic (max 20 stacks, 8s; +50% damage at full stacks).
     if (ready(p, 'poison', 3) && Math.random() < 0.2 + 0.15 * item('poison_vial')) {
       const old = s.poison;
       if (!s.poison) iconPop(e.x, e.y - (e.bodyH || 16), 'poison', 0.85);
       s.poison = {
         n: Math.min(toxicCap(), (old && old.left > 0 ? old.n : 0) + 1),
-        left: 4,
+        left: 8,
         tick: old && old.left > 0 ? old.tick : 1,
         p
       };
@@ -845,7 +845,8 @@ G.TypeBonds = (() => {
       d.tick -= step * dotRate('poison');
       while (d.tick <= 1e-8 && !e.dead) {
         d.tick += 1;
-        const amount = avgAttack('poison') * (value('poison', 'dot') + 0.05 * item('poison_skull') + 0.1 * item('poison_brew')) * d.n;
+        const fullBonus = d.n >= toxicCap() ? 1.5 : 1;
+        const amount = avgAttack('poison') * (value('poison', 'dot') + 0.03 * item('poison_skull') + 0.05 * item('poison_brew')) * d.n * fullBonus;
         deal(e, amount, d.p, 'poison', { typeBondDot: true, poisonDot: true, statusKind: 'poison' });
       }
       d.left = remaining;
