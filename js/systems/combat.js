@@ -162,6 +162,10 @@ G.Combat = (() => {
     cur = step(cur, G.LeaderAbilities, 'b1', 'add');
     cur = step(cur, G.UniqueItems, 'b1', 'add');
     cur = step(cur, G.SpecialBonds, 'b1', 'add');
+    // Flat body allowance after range modifiers, shared by previews, AI and hits.
+    if (cur.kind === 'melee' && cur.radius > 0 && pl?.r > 14) {
+      cur = { ...cur, radius: cur.radius + Math.min(12, (pl.r - 14) * 0.5) };
+    }
     return cur;
   }
 

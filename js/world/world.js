@@ -6,7 +6,7 @@
  *   liquid  agua (ralentiza) o lava en el volcán (quema)
  *
  * Objetos del escenario (props), dibujados ordenados por Y con las entidades:
- *   tree    bloquea, indestructible (cobertura)
+ *   tree    bloquea proyectiles, indestructible (cobertura)
  *   rock    bloquea, se rompe; puede soltar experiencia, monedas o bayas
  *   chest   bloquea, se rompe; suelta un buen botín
  *   grass   hierba alta, no bloquea; se corta con cualquier ataque
@@ -245,12 +245,13 @@ G.World = (() => {
   }
 
   /** ¿Se puede pasar por esta casilla andando? (pathing.js) */
+  const blocksMovement = p => p && p.solid && p.type !== 'tree';
   function walkable(tx, ty) {
     const t = terrainAt(tx, ty);
     if (t === WALL) return false;
     if (t === LIQUID && (LIQ[liquidKind()] || {}).dmg) return false;   // lava, veneno, descarga
     const p = propAtTile(tx, ty);
-    return !(p && p.solid);
+    return !blocksMovement(p);
   }
 
   /** ¿Hay sitio para que algo de radio r esté aquí? */
@@ -260,7 +261,7 @@ G.World = (() => {
       const t = terrainAt(tx, ty);
       if (t === WALL || (!allowLiquid && t === LIQUID)) return false;
       const p = propAtTile(tx, ty);
-      if (p && G.U.dist2(x, y, p.x, p.y) < (r + p.r) ** 2) return false;
+      if (blocksMovement(p) && G.U.dist2(x, y, p.x, p.y) < (r + p.r) ** 2) return false;
     }
     return true;
   }
@@ -356,7 +357,7 @@ G.World = (() => {
           }
         }
         const p = c.solidAt[idx];
-        if (p) {
+        if (blocksMovement(p)) {
           const dx = e.x - p.x, dy = e.y - p.y;
           const min = r + p.r, d2 = dx * dx + dy * dy;
           if (d2 < min * min) {
@@ -379,7 +380,7 @@ G.World = (() => {
         if ((x - qx) ** 2 + (y - qy) ** 2 < r * r) return true;
       }
       const p = propAtTile(tx, ty);
-      if (p && p.solid && G.U.dist2(x, y, p.x, p.y) < (r + p.r) ** 2) return true;
+      if (blocksMovement(p) && G.U.dist2(x, y, p.x, p.y) < (r + p.r) ** 2) return true;
     }
     return false;
   }

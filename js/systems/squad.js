@@ -192,7 +192,7 @@ G.Squad = (() => {
         point=p.idleTarget||{x:captain.x,y:captain.y};
         if(Math.hypot(p.x-captain.x,p.y-captain.y)<Math.max(100,front.length*13+30))pace=30+i%3*5;
       }
-      const sortie=G.SquadAssault?.plan(p,captain,point);if(sortie){point=sortie.point;pace=sortie.pace;}
+      const sortie=G.SquadAssault?.plan(p,captain,point,dt);if(sortie){point=sortie.point;pace=sortie.pace;}
       let dx=point.x-p.x,dy=point.y-p.y,len=Math.hypot(dx,dy);
       if(gathering&&len>120&&!sortie){const dir=G.Path.dirFor(p,captain);if(dir){dx=dir[0];dy=dir[1];}}
       const angle=Math.atan2(dy,dx),step=Math.min(len,pace*(p.slowT>0?.5:1)*dt),ox=p.x,oy=p.y;
