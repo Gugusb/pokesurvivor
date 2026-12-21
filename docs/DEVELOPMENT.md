@@ -34,6 +34,17 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.173 — 2026-12-21
+
+- 全面优化战斗渲染与每帧 GC 热点：
+  - [js/systems/expedition.js](js/systems/expedition.js)：刷怪地面预警按档位（普通/精英/首领）预烘焙 `64 × 64` 光晕与虚线环贴图，移除逐预警 `createRadialGradient`、`setLineDash` 与 `measureText`，四角刻度合并为单次路径绘制。
+  - [js/systems/type-bonds.js](js/systems/type-bonds.js)：属性羁绊爆发（火爆/暗黑聚怪等）按颜色缓存 `64 × 64` 径向光晕贴图，移除逐帧 `createRadialGradient`。
+  - [js/entities/enemy.js](js/entities/enemy.js)：绽放印记 `1–10` 层预烘焙为 10 张「静态花朵图标 + 层数数字」离屏徽章（每怪每帧仅 1 次 `drawImage`，彻底移除 `strokeText`/`fillText`）；BOSS 生得护盾改为预烘焙光晕贴图 + 分段弧线，移除逐帧 `createRadialGradient` 与 `setLineDash`。
+  - [js/systems/judgment.js](js/systems/judgment.js)：移除全部 3 处 `ctx.shadowBlur`，预烘焙战斗红色暗角贴图并将 16 道射线渐变提升到循环外复用。
+  - [js/entities/player.js](js/entities/player.js) 与 [js/ui/hud.js](js/ui/hud.js)：传送光柱与核心渐变预烘焙为 `8 × 64` 离屏贴图；HUD 顶部经验条渐变按窗口宽度缓存。
+  - [js/game.js](js/game.js) 与 [js/world/world.js](js/world/world.js)：`drawScene` 深度排序改用模块级 `drawItems` + `drawPool` 对象池，`visibleProps` 复用数组并将视口裁剪边距从 `70` 收紧至 `48`，减少外围密集树林引发的每帧临时分配。
+- 单元测试（有限场地、属性羁绊、首领抗性、受击击退共 17/17）通过；标准构建、数据导出、Python 3.14 SEO 页面生成与隔离 Edge 浏览器 `/`、`/dev.html` 实测通过，0 报错。未进行公网联机测试。
+
 ### v0.43.0-alpha.172 — 2026-12-21
 
 - 修复残血时严重掉帧问题：移除 [js/game.js](js/game.js) 中重复调用的第二遍 `hurtEdge()`，并将残血红幕（`hurtEdge`）、最后 20 秒倒计时红幕（`battleTimerEdge`）、雾气暗角与 [js/world/world.js](js/world/world.js) 环境暗角（`drawVignette`）全部改为一次性预烘焙 `128 × 72` 离屏画布，每帧以单次 `drawImage` 拉伸绘制，避免非等比缩放径向渐变的全屏高开销光栅化。

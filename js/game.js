@@ -1056,6 +1056,7 @@ G.Game = (() => {
 
   // ---------------- dibujo ----------------
 
+  const drawItems = [], drawPool = [];
   function drawScene(cam, extra) {
     const t = performance.now() / 1000;
     G.World.drawGround(ctx, cam);G.Expedition?.drawWarnings(ctx);G.EnemyMgr?.drawWarnings?.(ctx);
@@ -1071,19 +1072,26 @@ G.Game = (() => {
     G.Pickups.draw(ctx);
     G.Capture?.draw(ctx);
 
-    // Todo lo que tiene "pies" se ordena por Y: objetos, enemigos, jugador.
-    const items = [];
-    // Los planos (manantiales, trampas) siempre debajo de todo lo demás.
-    for (const p of G.World.visibleProps(cam)) items.push({ y: p.flat ? p.y - 4000 : p.y, prop: p });
-    for (const e of G.EnemyMgr.drawables(cam)) items.push({ y: e.y, ent: e });
-    for (const e of extra) items.push({ y: e.y, ent: e });
+    // Todo lo que tiene "pies" se ordena por Y (reusable pooled array to avoid per-frame GC).
+    let nItems = 0;
+    const pushItem = (y, prop, ent) => {
+      let slot = drawPool[nItems];
+      if (!slot) slot = drawPool[nItems] = { y: 0, prop: null, ent: null };
+      slot.y = y; slot.prop = prop; slot.ent = ent;
+      drawItems[nItems++] = slot;
+    };
+    for (const p of G.World.visibleProps(cam)) pushItem(p.flat ? p.y - 4000 : p.y, p, null);
+    for (const e of G.EnemyMgr.drawables(cam)) pushItem(e.y, null, e);
+    for (const e of extra) pushItem(e.y, null, e);
     const rift = G.Rift.drawable();
-    if (rift) items.push({ y: rift.y, ent: rift });
+    if (rift) pushItem(rift.y, null, rift);
     const arceus = pl && state !== 'ui' ? G.Judgment.drawable() : null;
-    if (arceus) items.push({ y: arceus.y, ent: arceus });
-    if (pl && state !== 'ui') for (const d of G.Events.drawables()) items.push({ y: d.y, ent: d });
-    items.sort((a, b) => a.y - b.y);
-    for (const it of items) {
+    if (arceus) pushItem(arceus.y, null, arceus);
+    if (pl && state !== 'ui') for (const d of G.Events.drawables()) pushItem(d.y, null, d);
+    drawItems.length = nItems;
+    drawItems.sort((a, b) => a.y - b.y);
+    for (let i = 0; i < nItems; i++) {
+      const it = drawItems[i];
       if (it.prop) G.World.drawProp(ctx, it.prop, t);
       else it.ent.draw(ctx);
     }

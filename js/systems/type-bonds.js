@@ -946,6 +946,27 @@ G.TypeBonds = (() => {
     ctx.restore();
   }
 
+  const burstGlowCache = new Map();
+  function getBurstGlow(color, fire) {
+    const key = (fire ? 'F:' : 'C:') + color;
+    let c = burstGlowCache.get(key);
+    if (c) return c;
+    if (typeof document === 'undefined') return null;
+    if (burstGlowCache.size >= 32) burstGlowCache.clear();
+    c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext && c.getContext('2d');
+    if (!g) return null;
+    const fill = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    fill.addColorStop(0, fire ? '#fff3a0' : color);
+    fill.addColorStop(0.7, color);
+    fill.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = fill;
+    g.fillRect(0, 0, 64, 64);
+    burstGlowCache.set(key, c);
+    return c;
+  }
+
   // Render in world space above the actors. No random draws from the combat RNG.
   function burst(ctx, pop, k, calm) {
     const fire = pop.type === 'fire', pull = pop.type === 'dark';
@@ -957,13 +978,12 @@ G.TypeBonds = (() => {
     ctx.save();
     ctx.translate(pop.x, pop.y);
     const alpha = ctx.globalAlpha;
-    const fill = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
-    fill.addColorStop(0, fire ? '#fff3a0' : color);
-    fill.addColorStop(0.7, color);
-    fill.addColorStop(1, 'transparent');
-    ctx.fillStyle = fill;
-    ctx.globalAlpha = alpha * (fire ? 0.76 : 0.42) * (1 - k);
-    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+    const glow = getBurstGlow(color, fire);
+    if (glow) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.globalAlpha = alpha * (fire ? 0.76 : 0.42) * (1 - k);
+      ctx.drawImage(glow, -radius, -radius, radius * 2, radius * 2);
+    }
     ctx.globalAlpha = alpha;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, tau);

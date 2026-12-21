@@ -835,18 +835,16 @@ G.Player = class Player {
       const bh = 180 + ease * 110;
       ctx.save();
       if (beamAlpha > 0.01) {
-        const grad = ctx.createLinearGradient(this.x, this.y + 6, this.x, this.y - bh);
-        grad.addColorStop(0, `rgba(120,235,255,${(0.72 * beamAlpha).toFixed(3)})`);
-        grad.addColorStop(0.55, `rgba(180,248,255,${(0.45 * beamAlpha).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(this.x - bw, this.y - bh, bw * 2, bh + 6);
+        if (!Player._tpBeamTex && typeof document !== 'undefined') {
+          const mk = (stops) => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 64, 0, 0); for (const [p, col] of stops) gr.addColorStop(p, col); g.fillStyle = gr; g.fillRect(0, 0, 8, 64); return c; };
+          Player._tpBeamTex = mk([[0, 'rgba(120,235,255,0.72)'], [0.55, 'rgba(180,248,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
+          Player._tpCoreTex = mk([[0, 'rgba(255,255,255,0.92)'], [1, 'rgba(255,255,255,0)']]);
+        }
+        ctx.globalAlpha = beamAlpha;
+        if (Player._tpBeamTex) ctx.drawImage(Player._tpBeamTex, this.x - bw, this.y - bh, bw * 2, bh + 6);
         const coreW = bw * 0.42;
-        const coreGrad = ctx.createLinearGradient(this.x, this.y + 4, this.x, this.y - bh * 0.85);
-        coreGrad.addColorStop(0, `rgba(255,255,255,${(0.92 * beamAlpha).toFixed(3)})`);
-        coreGrad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = coreGrad;
-        ctx.fillRect(this.x - coreW, this.y - bh * 0.85, coreW * 2, bh * 0.85 + 4);
+        if (Player._tpCoreTex) ctx.drawImage(Player._tpCoreTex, this.x - coreW, this.y - bh * 0.85, coreW * 2, bh * 0.85 + 4);
+        ctx.globalAlpha = 1;
         ctx.strokeStyle = `rgba(155,245,255,${(0.85 * beamAlpha).toFixed(3)})`;
         ctx.lineWidth = 2.5;
         ctx.beginPath();

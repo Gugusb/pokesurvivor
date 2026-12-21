@@ -421,8 +421,9 @@ G.Judgment = (() => {
     ctx.translate(x, y);
     ctx.rotate(rot);
     ctx.globalAlpha = alpha;
+    ctx.strokeStyle = 'rgba(255,207,74,0.28)'; ctx.lineWidth = Math.max(6, R * 0.19);
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.2832); ctx.stroke();
     ctx.strokeStyle = GOLD; ctx.lineWidth = Math.max(2, R * 0.07);
-    ctx.shadowColor = '#ffcf4a'; ctx.shadowBlur = R * 0.3;
     ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.2832); ctx.stroke();
     ctx.lineWidth = Math.max(1, R * 0.025);
     ctx.beginPath(); ctx.arc(0, 0, R * 0.82, 0, 6.2832); ctx.stroke();
@@ -492,11 +493,12 @@ G.Judgment = (() => {
       ctx.translate(cx, cy);
       ctx.rotate(t * 0.18);
       ctx.globalAlpha = a * 0.35;
+      const rayLen = Math.max(w, h);
+      const rayG = ctx.createLinearGradient(0, 0, rayLen, 0);
+      rayG.addColorStop(0, 'rgba(255,214,110,0.9)'); rayG.addColorStop(1, 'rgba(255,214,110,0)');
+      ctx.fillStyle = rayG;
       for (let i = 0; i < 16; i++) {
         ctx.rotate(6.2832 / 16);
-        const g = ctx.createLinearGradient(0, 0, Math.max(w, h), 0);
-        g.addColorStop(0, 'rgba(255,214,110,0.9)'); g.addColorStop(1, 'rgba(255,214,110,0)');
-        ctx.fillStyle = g;
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.max(w, h), -R * 0.16); ctx.lineTo(Math.max(w, h), R * 0.16); ctx.closePath(); ctx.fill();
       }
       ctx.restore();
@@ -510,7 +512,7 @@ G.Judgment = (() => {
         const rise = (1 - G.U.clamp((t - T_TITLE + 0.3) / 0.8, 0, 1)) * R * 0.3;
         ctx.save();
         ctx.globalAlpha = a * 0.85;
-        ctx.shadowColor = '#ffcf4a'; ctx.shadowBlur = 40;
+        ctx.fillStyle = 'rgba(255,207,74,0.22)'; ctx.beginPath(); ctx.arc(cx, cy + rise, R * 0.72, 0, 6.2832); ctx.fill();
         cineAnim.draw(ctx, cx, cy + body * cineAnim.scale * 0.5 + rise, { flash: true });
         ctx.restore();
       }
@@ -575,10 +577,8 @@ G.Judgment = (() => {
     ctx.strokeText(s, x, y);
     const g = ctx.createLinearGradient(0, y - size * 0.8, 0, y + size * 0.1);
     g.addColorStop(0, '#fff8d8'); g.addColorStop(0.5, '#ffd25e'); g.addColorStop(1, '#c7771a');
-    ctx.shadowColor = '#ffcf4a'; ctx.shadowBlur = size * 0.4;
     ctx.fillStyle = g;
     ctx.fillText(s, x, y);
-    ctx.shadowBlur = 0;
   }
 
   /** Título que aparece letra a letra (cada una cae y se asienta). */
@@ -608,13 +608,17 @@ G.Judgment = (() => {
   }
 
   /** Pelea: cielo rojizo, ceniza, flecha a Arceus y el contador. */
+  let fightVigTex = null;
   function drawFight(ctx, w, h) {
     ctx.save();
-    const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
-    g.addColorStop(0, 'rgba(120,40,10,0)');
-    g.addColorStop(1, 'rgba(120,40,10,0.35)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
+    if (!fightVigTex && typeof document !== 'undefined') {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 72;
+      const cg = c.getContext('2d');
+      const g = cg.createRadialGradient(64, 36, 72 * 0.3, 64, 36, 128 * 0.75);
+      g.addColorStop(0, 'rgba(120,40,10,0)'); g.addColorStop(1, 'rgba(120,40,10,0.35)');
+      cg.fillStyle = g; cg.fillRect(0, 0, 128, 72); fightVigTex = c;
+    }
+    if (fightVigTex) { ctx.imageSmoothingEnabled = true; ctx.drawImage(fightVigTex, 0, 0, w, h); }
     for (const e of embers) {
       ctx.globalAlpha = Math.min(1, e.life) * e.a;
       ctx.fillStyle = e.c;

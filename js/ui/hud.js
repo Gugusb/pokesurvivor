@@ -25,6 +25,7 @@ G.HUD = (() => {
     }
   }
 
+  let xpGrad = null, xpGradW = 0;
   function draw(ctx, w, h, pl, st) {
     ctx.save();
     ctx.textBaseline = 'alphabetic';
@@ -37,9 +38,12 @@ G.HUD = (() => {
     const xpH = compact ? 5 : 7;
     ctx.fillStyle = 'rgba(0,0,0,.5)';
     ctx.fillRect(0, 0, w, xpH);
-    const g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, '#4fd1ff'); g.addColorStop(1, '#a98bff');
-    ctx.fillStyle = g;
+    if (xpGradW !== w || !xpGrad) {
+      xpGradW = w;
+      xpGrad = ctx.createLinearGradient(0, 0, w, 0);
+      xpGrad.addColorStop(0, '#4fd1ff'); xpGrad.addColorStop(1, '#a98bff');
+    }
+    ctx.fillStyle = xpGrad;
     ctx.fillRect(0, 0, w * G.U.clamp(xpF, 0, 1), xpH);
 
     // ---------- vida + nivel ----------

@@ -1209,34 +1209,54 @@ G.Expedition = (() => {
       if(cleared||run.elapsed>=run.wave.duration){if(!G.Capture?.hasActive())beginBattleOutro(cleared);}
     }else if(run.bossDead&&!G.EnemyMgr.all().some(e=>e.boss&&!e.dead)){if(!G.Capture?.hasActive())beginBattleOutro(true);}else if(run.elapsed>=run.wave.duration){if(run.kind==='rift')G.UI.toast(L('¡Se acabó el tiempo! Expulsado de la grieta.','Time up! Expelled from the rift.','时间到！你被驱逐出了裂隙区域。'),3500);beginBattleOutro(false);}else if(!run.spawned){if(spawn(true))run.spawned=1;}
   }
+  const warnSpriteCache = {};
+  function getWarnSprites(tier, col) {
+    if (warnSpriteCache[tier]) return warnSpriteCache[tier];
+    if (typeof document === 'undefined') return null;
+    const sz = 64, half = 32, r = 24;
+    const halo = document.createElement('canvas');
+    halo.width = sz; halo.height = sz;
+    const hg = halo.getContext && halo.getContext('2d');
+    if (!hg) return null;
+    const g = hg.createRadialGradient(half, half, r * 0.15, half, half, r * 1.18);
+    g.addColorStop(0, col + '55');
+    g.addColorStop(0.7, col + '24');
+    g.addColorStop(1, col + '00');
+    hg.fillStyle = g;
+    hg.beginPath(); hg.arc(half, half, r * 1.18, 0, Math.PI * 2); hg.fill();
+
+    const ring = document.createElement('canvas');
+    ring.width = sz; ring.height = sz;
+    const rg = ring.getContext('2d');
+    rg.strokeStyle = col;
+    rg.lineWidth = tier === 'boss' ? 2.8 : 2.2;
+    rg.setLineDash([7, 5]);
+    rg.beginPath(); rg.arc(half, half, r, 0, Math.PI * 2); rg.stroke();
+    return (warnSpriteCache[tier] = { halo, ring });
+  }
   function drawWarnings(ctx){
     if(!run||run.phase!=='combat'||!(run.pendingSpawns?.length))return;
     ctx.save();
     for(const w of run.pendingSpawns){
-      const e=w.enemy,r=e.boss?58:e.elite?34:24;
+      const e=w.enemy,tier=e.boss?'boss':e.elite?'elite':'normal',r=e.boss?58:e.elite?34:24;
       const k=G.U.clamp(1-w.left/2,0,1),ease=k*k*(3-2*k);
       const col=e.boss?'#ff3b5c':e.elite?'#ffaa2c':'#ff5c93';
       const rim=e.boss?'#ffe27a':e.elite?'#fff2b2':'#ffd4e6';
       const urgent=w.left<0.38?0.5+0.5*Math.sin(w.left*38):0;
+      const spr=getWarnSprites(tier,col);
+      const drawR=r*(32/24);
       ctx.save();
       ctx.translate(e.x,e.y);
       ctx.scale(1,0.68);
-      // Soft outer halo
-      const g=ctx.createRadialGradient(0,0,r*0.15,0,0,r*1.18);
-      g.addColorStop(0,col+'55');
-      g.addColorStop(0.7,col+'24');
-      g.addColorStop(1,col+'00');
-      ctx.fillStyle=g;
-      ctx.beginPath();ctx.arc(0,0,r*1.18,0,Math.PI*2);ctx.fill();
-      // Rotating outer dashed summoning ring
-      ctx.save();
-      ctx.rotate(k*Math.PI*1.35);
-      ctx.strokeStyle=col;
-      ctx.globalAlpha=0.55+0.35*k;
-      ctx.lineWidth=e.boss?3:2;
-      ctx.setLineDash([e.boss?12:7,e.boss?7:5]);
-      ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
-      ctx.restore();
+      if(spr){
+        ctx.imageSmoothingEnabled=true;
+        ctx.drawImage(spr.halo,-drawR,-drawR,drawR*2,drawR*2);
+        ctx.save();
+        ctx.rotate(k*Math.PI*1.35);
+        ctx.globalAlpha=0.55+0.35*k;
+        ctx.drawImage(spr.ring,-drawR,-drawR,drawR*2,drawR*2);
+        ctx.restore();
+      }
       // Expanding inner charge disk + crisp rim
       const ir=r*(0.16+0.84*ease);
       ctx.globalAlpha=0.18+0.28*ease+0.16*urgent;
@@ -1246,17 +1266,17 @@ G.Expedition = (() => {
       ctx.strokeStyle=rim;
       ctx.lineWidth=e.boss?2.6:1.6;
       ctx.beginPath();ctx.arc(0,0,ir,0,Math.PI*2);ctx.stroke();
-      // 4 converging cardinal ticks
+      // 4 converging cardinal ticks (single batched path)
       const tickR=r*(1.22-0.36*ease),tickLen=e.boss?8:5;
       ctx.strokeStyle=rim;ctx.lineWidth=e.boss?2.4:1.5;ctx.globalAlpha=0.45+0.5*k;
+      ctx.beginPath();
       for(let a=0;a<4;a++){
         const ang=a*Math.PI/2+Math.PI/4;
         const c0=Math.cos(ang),s0=Math.sin(ang);
-        ctx.beginPath();
         ctx.moveTo(c0*(tickR+tickLen),s0*(tickR+tickLen));
         ctx.lineTo(c0*tickR,s0*tickR);
-        ctx.stroke();
       }
+      ctx.stroke();
       // Subtle center core beacon
       ctx.globalAlpha=0.65+0.35*urgent;
       ctx.fillStyle=rim;
@@ -1266,9 +1286,9 @@ G.Expedition = (() => {
         ctx.save();
         ctx.textAlign='center';ctx.textBaseline='middle';
         ctx.font=e.boss?'700 13px system-ui,sans-serif':'700 11px system-ui,sans-serif';
-        ctx.fillStyle='#160a14cc';
         const txt=Math.max(0,w.left).toFixed(1)+'s';
-        const tw=ctx.measureText(txt).width+10;
+        const tw=e.boss?42:34;
+        ctx.fillStyle='#160a14cc';
         ctx.fillRect(e.x-tw/2,e.y-10,tw,18);
         ctx.strokeStyle=rim;ctx.lineWidth=1.2;ctx.strokeRect(e.x-tw/2,e.y-10,tw,18);
         ctx.fillStyle=rim;ctx.fillText(txt,e.x,e.y-1);

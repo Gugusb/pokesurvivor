@@ -910,12 +910,13 @@ G.World = (() => {
   }
 
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
+  const visPropsOut = [];
   function visibleProps(cam) {
-    const out = [];
-    for (const [cx, cy] of visibleChunks(cam, 60)) {
-      for (const p of chunkData(cx, cy).props) if (cam.sees(p.x, p.y, 70)) out.push(p);
+    visPropsOut.length = 0;
+    for (const [cx, cy] of visibleChunks(cam, 48)) {
+      for (const p of chunkData(cx, cy).props) if (cam.sees(p.x, p.y, 48)) visPropsOut.push(p);
     }
-    return out;
+    return visPropsOut;
   }
 
   function drawProp(ctx, p, t) {

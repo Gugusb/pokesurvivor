@@ -35,15 +35,17 @@
     return Math.max(0, atkVal + spaVal);
   }
 
-  let bloomStaticIconCanvas = null;
-  function bloomStaticIcon() {
-    if (bloomStaticIconCanvas) return bloomStaticIconCanvas;
+  const bloomBadgeCache = new Array(11);
+  function bloomBadge(marks) {
+    const n = Math.max(1, Math.min(10, marks | 0));
+    if (bloomBadgeCache[n]) return bloomBadgeCache[n];
     if (typeof document === 'undefined') return null;
-    const sz = 14, half = 7, pr = 4.6;
     const c = document.createElement('canvas');
-    c.width = sz; c.height = sz;
+    c.width = 30; c.height = 16;
     const g = c.getContext('2d');
-    g.translate(half, half);
+    g.save();
+    g.translate(8, 8);
+    const pr = 4.6;
     g.fillStyle = '#ff8bc7';
     g.strokeStyle = '#3a1026';
     g.lineWidth = 1;
@@ -55,8 +57,29 @@
     }
     g.fillStyle = '#ffe985';
     g.beginPath(); g.arc(0, 0, 2.2, 0, Math.PI * 2); g.fill();
-    bloomStaticIconCanvas = c;
-    return c;
+    g.restore();
+    g.font = '700 10px system-ui,sans-serif';
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = '#240818';
+    g.fillText(String(n), 17, 9);
+    g.fillStyle = '#ffd9ee';
+    g.fillText(String(n), 16, 8);
+    return (bloomBadgeCache[n] = c);
+  }
+  let innateShieldTex = null;
+  function getInnateShieldTex() {
+    if (innateShieldTex) return innateShieldTex;
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 8, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(99,224,255,0.04)');
+    gr.addColorStop(0.7, 'rgba(99,224,255,0.22)');
+    gr.addColorStop(1, 'rgba(180,245,255,0.45)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(32, 32, 32, 0, Math.PI * 2); g.fill();
+    return (innateShieldTex = c);
   }
 
   class Enemy {
@@ -1035,21 +1058,12 @@
 
       if(this.classStunT>0){const t=performance.now()/1000;for(let i=0;i<3;i++){const a=t*4+i*Math.PI*2/3;G.VFX.draw(ctx,'star','class:bloom',this.x+Math.cos(a)*this.r,this.y-this.bodyH-8+Math.sin(a)*3,{scale:.65,frame:(t*12)|0});}}
       if (this.bloomMarks > 0) {
-        const marks = Math.min(10, this.bloomMarks | 0);
-        const icon = bloomStaticIcon();
-        const bx = this.x, by = this.y - this.bodyH - (this.boss ? 20 : 12);
-        const sz = this.boss ? 16 : 13;
-        if (icon) ctx.drawImage(icon, (bx - sz - 1) | 0, (by - sz * 0.5) | 0, sz, sz);
-        ctx.save();
-        ctx.font = this.boss ? '700 11px system-ui,sans-serif' : '700 10px system-ui,sans-serif';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = '#240818';
-        ctx.strokeText(String(marks), bx + 1, by);
-        ctx.fillStyle = '#ffd9ee';
-        ctx.fillText(String(marks), bx + 1, by);
-        ctx.restore();
+        const badge = bloomBadge(this.bloomMarks);
+        if (badge) {
+          const sc = this.boss ? 1.2 : 1;
+          const bw = badge.width * sc, bh = badge.height * sc;
+          ctx.drawImage(badge, (this.x - bw * 0.5) | 0, (this.y - this.bodyH - (this.boss ? 20 : 12) - bh * 0.5) | 0, bw, bh);
+        }
       }
 
       // Escudo: burbuja azul.
@@ -1071,23 +1085,26 @@
         ctx.save();
         if (is.state === 'active') {
           const pulse = 0.75 + Math.sin(t * 4) * 0.14;
-          const grad = ctx.createRadialGradient(cx, cy, rx * 0.25, cx, cy, rx * 1.15);
-          grad.addColorStop(0, 'rgba(99,224,255,0.04)');
-          grad.addColorStop(0.7, 'rgba(99,224,255,0.2)');
-          grad.addColorStop(1, 'rgba(180,245,255,0.45)');
-          ctx.fillStyle = grad;
-          ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+          const tex = getInnateShieldTex();
+          if (tex) { ctx.imageSmoothingEnabled = true; ctx.drawImage(tex, cx - rx, cy - ry, rx * 2, ry * 2); }
           ctx.strokeStyle = '#79ebff'; ctx.lineWidth = 2.6; ctx.globalAlpha = pulse;
           ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.setLineDash([7, 5]); ctx.lineDashOffset = -t * 28;
           ctx.strokeStyle = '#ffe999'; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.85;
-          ctx.beginPath(); ctx.ellipse(cx, cy, rx + 5, ry + 5, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.setLineDash([]);
+          const rot = -t * 0.9;
+          ctx.beginPath();
+          for (let seg = 0; seg < 8; seg++) {
+            const a0 = rot + seg * (Math.PI / 4);
+            ctx.ellipse(cx, cy, rx + 5, ry + 5, 0, a0, a0 + 0.45);
+          }
+          ctx.stroke();
         } else if (is.state === 'stunned') {
           ctx.strokeStyle = '#ff9843'; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.45 + Math.sin(t * 8) * 0.25;
-          ctx.setLineDash([4, 6]);
-          ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.beginPath();
+          for (let seg = 0; seg < 8; seg++) {
+            const a0 = seg * (Math.PI / 4);
+            ctx.ellipse(cx, cy, rx, ry, 0, a0, a0 + 0.35);
+          }
+          ctx.stroke();
         } else if (is.state === 'charging') {
           const frac = Math.max(0, Math.min(1, is.charge / is.max));
           ctx.strokeStyle = 'rgba(185,147,255,0.3)'; ctx.lineWidth = 2;
