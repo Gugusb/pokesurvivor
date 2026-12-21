@@ -41,6 +41,6 @@ test('only fractional damage on bosses scales after caps, including real poison 
   G.Enemy.control(e,'stun',2);
   const initial=e.hp;
   e.update(.1,p);
-  assert.equal(initial-e.hp,18);
+  assert.equal(initial-e.hp,4);
   assert.equal(e.controlResistance.get('stun'),3.9);
 });

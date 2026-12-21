@@ -82,6 +82,7 @@ G.Player = class Player {
     this.dmgDealt = 0;
 
     this.invuln = 0;
+    this.kbImmune = 0;
     this.dashGuardT = 0;
     this.flash = 0;
     this.aim = Math.PI / 2;
@@ -525,7 +526,11 @@ G.Player = class Player {
     G.Abilities.onDamage(this);
     G.Abilities.afterHurt(this, source, type);
     if(d>0&&G.Difficulty)G.Difficulty.onHurt(this);
-    if(source.kind!=='status')this.invuln = 0.45*(source.kind==='contact'?(G.LeaderAbilities?.profile()?.contactIFrames||1):1);
+    const canKnock = !(this.kbImmune > 0);
+    if(source.kind!=='status'){
+      this.invuln = 0.45*(source.kind==='contact'?(G.LeaderAbilities?.profile()?.contactIFrames||1):1);
+      this.kbImmune = Math.max(this.kbImmune || 0, this.invuln * 2);
+    }
     G.BreakItems?.afterHurt(this,source);
     G.UniqueItems?.afterHurt?.(this,hpLost);
     this.flash = 0.14;
@@ -533,7 +538,7 @@ G.Player = class Player {
     const impact = source.enemy || Number.isFinite(source.impactX)
       || ['contact', 'melee', 'ranged', 'projectile', 'beam', 'attack'].includes(source.kind);
     const impactSeverity = Math.min(1, hpLost / (this.maxHp * 0.25));
-    if (impact) this.startHitKnockback(source, impactSeverity);
+    if (impact && canKnock) this.startHitKnockback(source, impactSeverity);
     if (this === G.Game?.player) {
       G.Camera.kick(impact ? 0.8 + 0.32 * impactSeverity : 0.38);
       if (!['environment', 'weather'].includes(source.kind) || impact) G.Game.hitStop?.();
@@ -543,7 +548,7 @@ G.Player = class Player {
     G.LeaderAbilities?.hurt(this,hpLost,type,source);if (this.hp <= 0) {G.LeaderAbilities?.rescue(this);G.Abilities.saveLethal(this);}
     // Cada Banda Focus evita un golpe mortal y se consume.
     if(this.hp<=0&&this.hasItem('focussash')){
-      G.Items.remove(this,'focussash');this.hp=1;this.invuln=1.2;
+      G.Items.remove(this,'focussash');this.hp=1;this.invuln=1.2;this.kbImmune=Math.max(this.kbImmune||0,this.invuln*2);
       G.FX.dmgText(this.x,this.y-this.bodyH-16,'¡Banda Focus!','#ff9a3d',true);
       G.FX.ring(this.x,this.y,6,70,'#ff9a3d',.5,4);
     }
@@ -686,6 +691,7 @@ G.Player = class Player {
     this.attackDebuffT = Math.max(0, this.attackDebuffT - dt);
     if (!this.attackDebuffT || G.Abilities.has(this, 'defiant') || G.Abilities.debuffImmune(this)) this.attackDebuff = this.attackDebuffT = 0;
     if (this.invuln > 0) this.invuln -= dt;
+    if (this.kbImmune > 0) this.kbImmune = Math.max(0, this.kbImmune - dt);
     this.dashGuardT = Math.max(0, this.dashGuardT - dt);
     if (this.flash > 0) this.flash -= dt;
     if (this.attackFace > 0) this.attackFace -= dt;
@@ -716,6 +722,7 @@ G.Player = class Player {
     this.x += this.svx * dt;
     this.y += this.svy * dt;
     if (!zDash) G.World.collide(this);
+    else G.World.clampToArena?.(this);
     if (this.walking) this.moveAngle = Math.atan2(ay, ax);
 
     // --- terreno líquido ---

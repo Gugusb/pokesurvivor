@@ -649,13 +649,13 @@ G.TypeBonds = (() => {
       }
     }
 
-    // Poison 3: 20% chance to stack Toxic (max 20 stacks, 5s).
+    // Poison 3: 20% chance to stack Toxic (max 20 stacks, 4s).
     if (ready(p, 'poison', 3) && Math.random() < 0.2 + 0.15 * item('poison_vial')) {
       const old = s.poison;
       if (!s.poison) iconPop(e.x, e.y - (e.bodyH || 16), 'poison', 0.85);
       s.poison = {
         n: Math.min(toxicCap(), (old && old.left > 0 ? old.n : 0) + 1),
-        left: 5,
+        left: 4,
         tick: old && old.left > 0 ? old.tick : 1,
         p
       };

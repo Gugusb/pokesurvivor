@@ -85,8 +85,8 @@ G.World = (() => {
     // 1. Sparse internal WALL pillars (small 2x2 or 2x1 cover blocks, wide corridors guaranteed)
     const pillars = [];
     const targetPillars = th.pillars > 0
-      ? Math.min(5, Math.max(3, Math.round(3 + th.pillars * 25)))
-      : 2;
+      ? Math.min(6, Math.max(3, Math.round(3 + th.pillars * 28)))
+      : 3;
     const wallTiles = [];
     const wallClear = (tx, ty, pw, ph, minGap) => {
       if (tx < -a.halfW + 5 || tx + pw - 1 > a.halfW - 6 || ty < -a.halfH + 5 || ty + ph - 1 > a.halfH - 6) return false;
@@ -119,7 +119,7 @@ G.World = (() => {
     if (th.pools > 0) {
       const maxLiquid = Math.floor(W * Hh * 0.065);
       let liquidCount = 0;
-      const poolTarget = th.pools >= 0.28 ? 3 : 2;
+      const poolTarget = th.pools >= 0.25 ? 4 : 3;
       const poolCenters = [];
       for (let attempt = 0; attempt < 120 && poolCenters.length < poolTarget && liquidCount < maxLiquid; attempt++) {
         const cx = -a.halfW + 4 + Math.floor(rng() * (W - 8));
@@ -179,11 +179,11 @@ G.World = (() => {
       }
     };
 
-    // Destructible rocks (6-9 per arena for Rock 3/6 bond without cluttering movement)
-    placeSolid('rock', 8);
-    // 1-2 small destructible chests
-    placeSolid('chest', rng() < 0.55 ? 2 : 1);
-    // 1 interactive altar or spring + 1 trap/bigchest
+    // Destructible rocks (10-11 per 60x40 arena for Rock 3/6 bond without cluttering movement)
+    placeSolid('rock', 11);
+    // 2-3 small destructible chests
+    placeSolid('chest', rng() < 0.6 ? 3 : 2);
+    // 1 interactive altar or spring + 1 trap/bigchest + occasional bonus non-solid special
     if (rng() < 0.5) {
       placeSolid('altar', 1, () => Math.floor(rng() * 4));
     } else {
@@ -206,9 +206,18 @@ G.World = (() => {
         break;
       }
     }
+    if (rng() < 0.55) {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const tx = -a.halfW + 4 + Math.floor(rng() * (W - 8));
+        const ty = -a.halfH + 4 + Math.floor(rng() * (Hh - 8));
+        if (Math.hypot(tx + 0.5, ty + 0.5) < 6 || terr[idxOf(tx, ty)] !== FLOOR || propPlan.has(keyOf(tx, ty))) continue;
+        propPlan.set(keyOf(tx, ty), { type: rng() < 0.5 ? 'spring' : 'trap', kind: Math.floor(rng() * 3) });
+        break;
+      }
+    }
 
-    // Trees (movement-passable projectile cover, 6-12)
-    const treeTarget = Math.min(12, Math.max(6, Math.round(6 + (th.props?.tree || 0.02) * 120)));
+    // Trees (movement-passable projectile cover, 10-18)
+    const treeTarget = Math.min(18, Math.max(10, Math.round(10 + (th.props?.tree || 0.02) * 160)));
     let treesPlaced = 0;
     for (let attempt = 0; attempt < treeTarget * 30 && treesPlaced < treeTarget; attempt++) {
       const tx = -a.halfW + 2 + Math.floor(rng() * (W - 4));
@@ -224,8 +233,8 @@ G.World = (() => {
       treesPlaced++;
     }
 
-    // Light decorative grass clusters (non-solid)
-    const grassTarget = Math.min(70, Math.max(36, Math.round(42 + (th.props?.grass || 0.05) * 260)));
+    // Decorative grass clusters (non-solid, 62-110)
+    const grassTarget = Math.min(110, Math.max(62, Math.round(68 + (th.props?.grass || 0.05) * 340)));
     let grassPlaced = 0;
     for (let attempt = 0; attempt < grassTarget * 12 && grassPlaced < grassTarget; attempt++) {
       const tx = -a.halfW + 1 + Math.floor(rng() * (W - 2));
@@ -372,7 +381,8 @@ G.World = (() => {
 
   function terrainRaw(tx, ty) {
     if (arena?.shape === 'rect') {
-      if (!rectInsideTile(arena, tx, ty)) return WALL;
+      // Keep ground continuous under the dense outer forest border; hard air wall is enforced by arenaContains/clampToArena.
+      if (!rectInsideTile(arena, tx, ty)) return FLOOR;
       return arena.terr[(ty + arena.halfH) * arena.width + (tx + arena.halfW)];
     }
     const ad = arenaDist(tx, ty);
@@ -447,7 +457,33 @@ G.World = (() => {
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         if (c.terr[j * N + i] !== FLOOR) continue;
         const tx = c.cx * N + i, ty = c.cy * N + j;
-        if (!rectInsideTile(arena, tx, ty)) continue;
+        if (!rectInsideTile(arena, tx, ty)) {
+          // Dense randomized forest framing the rectangular arena outside the air wall
+          const outX = tx < -arena.halfW ? -arena.halfW - tx : (tx >= arena.halfW ? tx - arena.halfW + 1 : 0);
+          const outY = ty < -arena.halfH ? -arena.halfH - ty : (ty >= arena.halfH ? ty - arena.halfH + 1 : 0);
+          const outD = Math.max(outX, outY);
+          if (outD < 1 || outD > 14) continue;
+          const h = H(tx, ty, (arena.seed | 0) + 7123);
+          const density = outD === 1 ? 0.94 : outD === 2 ? 0.90 : 0.84;
+          if (h < density) {
+            const p = makeProp('tree', tx, ty, 0);
+            const jx = (H(tx, ty, (arena.seed | 0) + 7129) - 0.5) * (outD === 1 ? 10 : 18);
+            const jy = (H(tx, ty, (arena.seed | 0) + 7133) - 0.5) * (outD === 1 ? 10 : 18);
+            const pushX = outD === 1 ? (tx < -arena.halfW ? -4 : tx >= arena.halfW ? 4 : 0) : 0;
+            const pushY = outD === 1 ? (ty < -arena.halfH ? -4 : ty >= arena.halfH ? 4 : 0) : 0;
+            p.x += jx + pushX;
+            p.y += jy + pushY;
+            p.borderForest = true;
+            c.props.push(p);
+            c.propAt.set(tx + ',' + ty, p);
+            c.solidAt[j * N + i] = p;
+          } else if (outD >= 2 && h > 0.94) {
+            const g = makeProp('grass', tx, ty, 0);
+            g.borderForest = true;
+            c.props.push(g);
+          }
+          continue;
+        }
         const k = tx + ',' + ty;
         if (broken.has(k)) continue;
         const spec = arena.propPlan?.get(k);
@@ -574,6 +610,7 @@ G.World = (() => {
 
   /** ¿Hay sitio para que algo de radio r esté aquí? */
   function isFree(x, y, r = 12, allowLiquid = false) {
+    if (arena?.shape === 'rect' && !arenaContains(x, y, r)) return false;
     const t0x = tileOf(x - r), t1x = tileOf(x + r), t0y = tileOf(y - r), t1y = tileOf(y + r);
     for (let ty = t0y; ty <= t1y; ty++) for (let tx = t0x; tx <= t1x; tx++) {
       const t = terrainAt(tx, ty);
@@ -984,8 +1021,8 @@ G.World = (() => {
   }
 
   function setRectArena(opts = {}) {
-    const halfW = Math.max(8, Math.floor(opts.halfW || 24));
-    const halfH = Math.max(8, Math.floor(opts.halfH || 16));
+    const halfW = Math.max(8, Math.floor(opts.halfW || 30));
+    const halfH = Math.max(8, Math.floor(opts.halfH || 20));
     const type = G.Tiles?.ARENA_THEMES?.[opts.type] ? opts.type : 'normal';
     const aSeed = ((opts.seed | 0) || 1);
     const a = {

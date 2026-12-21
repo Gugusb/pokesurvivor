@@ -477,7 +477,7 @@ G.Expedition = (() => {
       box.append(scrollBody,footer);G.UI.show('scr-journey');
     };render();
   }
-  const ARENA_HALF_W=24,ARENA_HALF_H=16;
+  const ARENA_HALF_W=30,ARENA_HALF_H=20;
   function initCycleMap(s,freshSeed=true){
     if(!s)return null;
     const prevSeed=s.cycleMap?.seed||1;
@@ -1087,7 +1087,21 @@ G.Expedition = (() => {
     applyCycleMap(run,true);run.captain.x=0;run.captain.y=0;run.captain.vx=0;run.captain.vy=0;if(G.Camera){G.Camera.x=0;G.Camera.y=0;}G.Squad.recover();
     G.ExpeditionDamage?.beginBattle(run.day);G.TypeBonds?.beginStage();G.SquadTraits?.beginBattle();G.TrainerTalents?.beginBattle(run);G.SquadSupport?.beginBattle();G.LeaderAbilities?.beginBattle();G.ExpeditionGrowth?.beginBattle();G.ExpeditionRecorder?.beginBattle(run);G.UniqueItems?.beginBattle?.(G.Squad.actors());
     for(const p of G.Squad.actors())G.Abilities.resetStage(p,run.day);
-    if(kind==='boss'||kind==='rift')run.spawned=spawn(true)?1:0;
+    if(kind==='boss'||kind==='rift'){
+      run.waveSchedule=null;
+      run.spawned=spawn(true)?1:0;
+    }else{
+      const total=Math.max(3,run.wave.count||3);
+      const c1=Math.max(1,Math.round(total*0.4));
+      const c2=Math.max(1,Math.round(total*0.3));
+      const c3=Math.max(1,total-c1-c2);
+      run.waveSchedule=[
+        {index:1,startAt:2,duration:3,baseTarget:c1,target:c1,spawned:0,earlyBoosted:false},
+        {index:2,startAt:12,duration:3,baseTarget:c2,target:c2,spawned:0,earlyBoosted:false},
+        {index:3,startAt:22,duration:3,baseTarget:c3,target:c3,spawned:0,earlyBoosted:false}
+      ];
+      run.wave.count=c1+c2+c3;
+    }
     G.UI.hideAll();G.Touch.reset();G.Game.expeditionResume();G.Audio.sfx('confirm');
   }
   function spawn(boss=false){
@@ -1168,16 +1182,99 @@ G.Expedition = (() => {
     }
     applyPressure();
     if(run.kind!=='boss'&&run.kind!=='rift'){
-      // Fixed total and an absolute schedule: surviving enemies never delay later spawns.
-      const due=Math.min(run.wave.count,Math.floor(run.wave.count*run.elapsed/run.wave.spawnDuration+1e-8));
-      while(run.spawned<due){if(!spawn())break;run.spawned++;}
+      const sched=run.waveSchedule;
+      if(sched&&sched.length){
+        const fieldEmpty=G.EnemyMgr.count===0&&!(run.pendingSpawns?.length)&&!G.EnemyMgr.all().some(e=>!e.dead);
+        for(let i=0;i<sched.length-1;i++){
+          const cur=sched[i],next=sched[i+1];
+          if(cur.spawned>=cur.target&&next.spawned===0&&run.elapsed<next.startAt&&fieldEmpty){
+            next.startAt=run.elapsed;
+            next.earlyBoosted=true;
+            next.target=Math.max(next.baseTarget+1,Math.round(next.baseTarget*1.25));
+            run.wave.count=sched.reduce((sum,w)=>sum+w.target,0);
+            break;
+          }
+        }
+        for(const w of sched){
+          if(run.elapsed<w.startAt||w.spawned>=w.target)continue;
+          const prog=Math.min(1,Math.max(0,(run.elapsed-w.startAt)/w.duration));
+          const due=prog>=1?w.target:Math.min(w.target,Math.floor(w.target*prog)+1);
+          while(w.spawned<due){if(!spawn())break;w.spawned++;run.spawned++;}
+        }
+      }else{
+        const due=Math.min(run.wave.count,Math.floor(run.wave.count*run.elapsed/run.wave.spawnDuration+1e-8));
+        while(run.spawned<due){if(!spawn())break;run.spawned++;}
+      }
       const cleared=run.spawned>=run.wave.count&&G.EnemyMgr.count===0&&!run.pendingSpawns?.length&&!G.EnemyMgr.all().some(e=>!e.dead);
       if(cleared||run.elapsed>=run.wave.duration){if(!G.Capture?.hasActive())beginBattleOutro(cleared);}
     }else if(run.bossDead&&!G.EnemyMgr.all().some(e=>e.boss&&!e.dead)){if(!G.Capture?.hasActive())beginBattleOutro(true);}else if(run.elapsed>=run.wave.duration){if(run.kind==='rift')G.UI.toast(L('¡Se acabó el tiempo! Expulsado de la grieta.','Time up! Expelled from the rift.','时间到！你被驱逐出了裂隙区域。'),3500);beginBattleOutro(false);}else if(!run.spawned){if(spawn(true))run.spawned=1;}
   }
   function drawWarnings(ctx){
-    if(!run||run.phase!=='combat')return;ctx.save();ctx.textAlign='center';ctx.font='bold 15px sans-serif';
-    for(const w of run.pendingSpawns||[]){const e=w.enemy,r=e.boss?65:30,k=1-w.left/2;ctx.globalAlpha=.55+.35*Math.sin(k*Math.PI*8)**2;ctx.fillStyle='#571438';ctx.strokeStyle='#fff494';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(e.x,e.y,r,r*.7,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillText('! '+Math.max(0,w.left).toFixed(1),e.x,e.y+5);}
+    if(!run||run.phase!=='combat'||!(run.pendingSpawns?.length))return;
+    ctx.save();
+    for(const w of run.pendingSpawns){
+      const e=w.enemy,r=e.boss?58:e.elite?34:24;
+      const k=G.U.clamp(1-w.left/2,0,1),ease=k*k*(3-2*k);
+      const col=e.boss?'#ff3b5c':e.elite?'#ffaa2c':'#ff5c93';
+      const rim=e.boss?'#ffe27a':e.elite?'#fff2b2':'#ffd4e6';
+      const urgent=w.left<0.38?0.5+0.5*Math.sin(w.left*38):0;
+      ctx.save();
+      ctx.translate(e.x,e.y);
+      ctx.scale(1,0.68);
+      // Soft outer halo
+      const g=ctx.createRadialGradient(0,0,r*0.15,0,0,r*1.18);
+      g.addColorStop(0,col+'55');
+      g.addColorStop(0.7,col+'24');
+      g.addColorStop(1,col+'00');
+      ctx.fillStyle=g;
+      ctx.beginPath();ctx.arc(0,0,r*1.18,0,Math.PI*2);ctx.fill();
+      // Rotating outer dashed summoning ring
+      ctx.save();
+      ctx.rotate(k*Math.PI*1.35);
+      ctx.strokeStyle=col;
+      ctx.globalAlpha=0.55+0.35*k;
+      ctx.lineWidth=e.boss?3:2;
+      ctx.setLineDash([e.boss?12:7,e.boss?7:5]);
+      ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+      // Expanding inner charge disk + crisp rim
+      const ir=r*(0.16+0.84*ease);
+      ctx.globalAlpha=0.18+0.28*ease+0.16*urgent;
+      ctx.fillStyle=col;
+      ctx.beginPath();ctx.arc(0,0,ir,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=0.72+0.28*urgent;
+      ctx.strokeStyle=rim;
+      ctx.lineWidth=e.boss?2.6:1.6;
+      ctx.beginPath();ctx.arc(0,0,ir,0,Math.PI*2);ctx.stroke();
+      // 4 converging cardinal ticks
+      const tickR=r*(1.22-0.36*ease),tickLen=e.boss?8:5;
+      ctx.strokeStyle=rim;ctx.lineWidth=e.boss?2.4:1.5;ctx.globalAlpha=0.45+0.5*k;
+      for(let a=0;a<4;a++){
+        const ang=a*Math.PI/2+Math.PI/4;
+        const c0=Math.cos(ang),s0=Math.sin(ang);
+        ctx.beginPath();
+        ctx.moveTo(c0*(tickR+tickLen),s0*(tickR+tickLen));
+        ctx.lineTo(c0*tickR,s0*tickR);
+        ctx.stroke();
+      }
+      // Subtle center core beacon
+      ctx.globalAlpha=0.65+0.35*urgent;
+      ctx.fillStyle=rim;
+      ctx.beginPath();ctx.arc(0,0,e.boss?4.5:2.6,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+      if(e.boss||e.elite){
+        ctx.save();
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.font=e.boss?'700 13px system-ui,sans-serif':'700 11px system-ui,sans-serif';
+        ctx.fillStyle='#160a14cc';
+        const txt=Math.max(0,w.left).toFixed(1)+'s';
+        const tw=ctx.measureText(txt).width+10;
+        ctx.fillRect(e.x-tw/2,e.y-10,tw,18);
+        ctx.strokeStyle=rim;ctx.lineWidth=1.2;ctx.strokeRect(e.x-tw/2,e.y-10,tw,18);
+        ctx.fillStyle=rim;ctx.fillText(txt,e.x,e.y-1);
+        ctx.restore();
+      }
+    }
     ctx.restore();
   }
   function drawEnemyPointers(ctx,w,h){

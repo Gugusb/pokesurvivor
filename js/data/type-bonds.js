@@ -129,7 +129,7 @@ G.TypeBondDefs = (() => {
       { tier2Keys: ['stamina'], over100: true }
     ],
     ['poison',
-      { dot: [0.1, 0.2, 0.3], freq: [0.5, 1.0, 1.5] },
+      { dot: [0.03, 0.06, 0.10], freq: [0.5, 1.0, 1.5] },
       ['造成伤害20%施加可叠加的剧毒（上限20层），每秒每层造成{dot}伤害',
        '20% on hit to stack Toxic (up to 20 stacks), dealing {dot} damage per stack every second',
        '20% al golpear de acumular Veneno (máx. 20 capas), infligiendo {dot} de daño por capa cada segundo'],

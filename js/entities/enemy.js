@@ -243,6 +243,7 @@
       const bond=!this.remote&&!settledKalos?G.TypeBonds?.beforeHit(attacker,this,attack):null;
       const terminal=!directBond&&!settledKalos?G.SquadTraits?.beforeHit(attacker,this,attack):null;
       const damageContext={contributions:[...(bond?.contributions||[]),...(terminal?.contributions||[])],execute:!!(bond?.execute||terminal?.execute),executionSource:terminal?.execute?terminal.executionSource:'fairy'};
+      if (knock > 0 && (attack?.kind || attack?.moveId || attack?.id || attack?.zMove)) knock *= 2.5;
       if(G.TypeBonds)knock*=G.TypeBonds.knock(attacker,attack,this);
       // Merge C3 (leader outgoing) + C4 (unpacked type bonds) + C5 (abilities/items) + C6 (talents) + C7 (expedition fruits) into one additive bucket; <1 penalties multiply independently.
       let outBonus=0,outPenalty=1;
@@ -513,11 +514,11 @@
         if (this.burnT <= 0) this.burn = 0;
       }
       if (this.poison > 0) {
-        this.poisonT -= dt; this.poisonTick -= dt * (G.TypeBonds?.dotRate?.('poison') || 1);
+        this.poisonT -= dt; this.poisonTick -= dt * (G.TypeBonds?.dotRate?.('legacy_poison') || 1);
         if (this.poisonTick <= 0) {
-          this.poisonTick = 0.6;
+          this.poisonTick = 1.0;
           const capSum = captainAttackSum(this.poisonOwner || pl);
-          const capLimit = capSum > 0 ? capSum * 2 : 0;
+          const capLimit = capSum > 0 ? capSum * 0.3 : 0;
           const rawPoison = this.maxHp * 0.012 * this.poison + 1;
           this.hurt(capLimit > 0 ? Math.min(rawPoison, capLimit) : rawPoison, '#d47cf0', 0, 0, 0, null, this.poisonOwner, {
             typeBondSecondary: true, typeBondDot: true, typeBondFraction: true, poisonDot: true, statusKind: 'poison',

@@ -37,6 +37,7 @@ test('damaging hits shake and push away, blocked hits have no impulse and walls 
   p.hurt(1, null, true, { kind: 'environment' });
   assert.equal(p.hitKnockback, null);
   p.invuln = 0;
+  p.kbImmune = 0;
   p.hurt(1, null, true, { kind: 'ranged', enemy, impactVx: -20, impactVy: 0 });
   const start = p.x;
   p.moveHitKnockback(.16);
