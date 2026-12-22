@@ -84,8 +84,64 @@
     return (innateShieldTex = c);
   }
 
+  let icePrisonTex = null;
+  function getIcePrisonTex() {
+    if (icePrisonTex) return icePrisonTex;
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 96;
+    const g = c.getContext && c.getContext('2d');
+    if (!g) return null;
+    const poly = [[48, 6], [84, 24], [88, 64], [70, 90], [26, 90], [8, 64], [12, 24]];
+    g.save();
+    g.beginPath();
+    g.moveTo(poly[0][0], poly[0][1]);
+    for (let i = 1; i < poly.length; i++) g.lineTo(poly[i][0], poly[i][1]);
+    g.closePath();
+    const grad = g.createLinearGradient(14, 8, 82, 90);
+    grad.addColorStop(0, 'rgba(225, 252, 255, 0.72)');
+    grad.addColorStop(0.38, 'rgba(116, 224, 255, 0.48)');
+    grad.addColorStop(0.75, 'rgba(66, 178, 245, 0.52)');
+    grad.addColorStop(1, 'rgba(182, 244, 255, 0.66)');
+    g.fillStyle = grad;
+    g.fill();
+    g.clip();
+    g.fillStyle = 'rgba(255, 255, 255, 0.36)';
+    g.beginPath();
+    g.moveTo(16, 20); g.lineTo(48, 6); g.lineTo(54, 46); g.lineTo(22, 58);
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    g.beginPath();
+    g.moveTo(56, 12); g.lineTo(74, 20); g.lineTo(34, 86); g.lineTo(18, 80);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(230, 253, 255, 0.62)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(48, 6); g.lineTo(52, 46); g.lineTo(88, 64);
+    g.moveTo(52, 46); g.lineTo(26, 90);
+    g.moveTo(12, 24); g.lineTo(52, 46);
+    g.stroke();
+    g.restore();
+    g.beginPath();
+    g.moveTo(poly[0][0], poly[0][1]);
+    for (let i = 1; i < poly.length; i++) g.lineTo(poly[i][0], poly[i][1]);
+    g.closePath();
+    g.strokeStyle = '#dffbff';
+    g.lineWidth = 3.2;
+    g.lineJoin = 'round';
+    g.stroke();
+    g.strokeStyle = '#4cc8ff';
+    g.lineWidth = 1.4;
+    g.stroke();
+    return (icePrisonTex = c);
+  }
+
   class Enemy {
     static BASE_DAMAGE_MULTIPLIER = 2.5;
+    static BASE_DAMAGE_REDUCTION = 0.10;
+    static BASE_RESISTANCE = 0;
 
     // One window per boss and control kind. A rejected attempt never extends either timer.
     static acceptControl(e, kind, duration) {
@@ -141,6 +197,11 @@
       this.dmg = def.dmg * baseDamageMultiplier * sc.dmg * difficulty.dmg;
       this.defense = G.DEX_BY[this.dex]?.defense || 1;
       this.spdef = G.DEX_BY[this.dex]?.spdef || 1;
+      // 怪物防守机制：取消双防结算，改用「减伤率（累乘）」与「抗性（累加固定减伤）」。
+      this.baseDamageReduction = Enemy.BASE_DAMAGE_REDUCTION;
+      this.baseResistance = Enemy.BASE_RESISTANCE;
+      this.drMods = [];
+      this.resMods = [];
       this.xp = def.xp;
       this.behavior = def.behavior;
 
@@ -237,6 +298,79 @@
       this.xp *= 2;
     }
 
+    /** 为怪物添加减伤率（同名/多项效果按 remain *= (1 - rate) 累乘）。 */
+    addDamageReduction(rate, dur = 0, id = null) {
+      if (!(rate > 0)) return;
+      const r = G.U.clamp(rate, 0, 0.9999);
+      const until = dur > 0 ? performance.now() / 1000 + dur : 0;
+      this.drMods ||= [];
+      if (id) {
+        const cur = this.drMods.find(m => m.id === id);
+        if (cur) { cur.rate = Math.max(cur.rate, r); cur.until = until > 0 ? Math.max(cur.until || 0, until) : 0; return; }
+      }
+      this.drMods.push({ id, rate: r, until });
+    }
+    removeDamageReduction(id) {
+      if (!id || !this.drMods) return;
+      this.drMods = this.drMods.filter(m => m.id !== id);
+    }
+    /** 计算怪物当前总减伤率（初始 10% 与所有附加减伤率累乘：1 - Π(1 - r_i)）。 */
+    damageReductionRate(extraRates = null, now = performance.now() / 1000) {
+      let remain = 1 - G.U.clamp(this.baseDamageReduction ?? Enemy.BASE_DAMAGE_REDUCTION, 0, 0.9999);
+      if (this.drMods && this.drMods.length) {
+        for (let i = this.drMods.length - 1; i >= 0; i--) {
+          const m = this.drMods[i];
+          if (m.until > 0 && now >= m.until) { this.drMods.splice(i, 1); continue; }
+          if (m.rate > 0) remain *= (1 - G.U.clamp(m.rate, 0, 0.9999));
+        }
+      }
+      if (extraRates && extraRates.length) {
+        for (const r of extraRates) {
+          if (r > 0) remain *= (1 - G.U.clamp(r, 0, 0.9999));
+        }
+      }
+      return G.U.clamp(1 - remain, 0, 0.9999);
+    }
+    /** 为怪物添加固定抗性（同名/多项效果累加，在减伤率后固定抵消伤害）。 */
+    addResistance(amount, dur = 0, id = null) {
+      if (!(amount > 0)) return;
+      const until = dur > 0 ? performance.now() / 1000 + dur : 0;
+      this.resMods ||= [];
+      if (id) {
+        const cur = this.resMods.find(m => m.id === id);
+        if (cur) { cur.amount = Math.max(cur.amount, amount); cur.until = until > 0 ? Math.max(cur.until || 0, until) : 0; return; }
+      }
+      this.resMods.push({ id, amount, until });
+    }
+    removeResistance(id) {
+      if (!id || !this.resMods) return;
+      this.resMods = this.resMods.filter(m => m.id !== id);
+    }
+    /** 计算怪物当前总固定抗性（初始 0 + 所有生效抗性累加）。 */
+    resistanceValue(now = performance.now() / 1000) {
+      let total = Math.max(0, this.baseResistance ?? Enemy.BASE_RESISTANCE);
+      if (this.resMods && this.resMods.length) {
+        for (let i = this.resMods.length - 1; i >= 0; i--) {
+          const m = this.resMods[i];
+          if (m.until > 0 && now >= m.until) { this.resMods.splice(i, 1); continue; }
+          if (m.amount > 0) total += m.amount;
+        }
+      }
+      return total;
+    }
+    /** 结算怪物受击减伤：先按减伤率（受无视防御比例削减）比例减伤，再减去固定抗性。 */
+    mitigateDamage(amount, penetration = 0, opts = {}) {
+      if (!(amount > 0)) return 0;
+      if (opts.trueDamage) return amount;
+      const drRate = this.damageReductionRate(opts.extraDr);
+      const pen = G.U.clamp(penetration || 0, 0, 1);
+      const effectiveDr = drRate * (1 - pen);
+      let out = amount * (1 - effectiveDr);
+      const res = this.resistanceValue();
+      if (res > 0) out = Math.max(1, out - res);
+      return out;
+    }
+
     /** @param eff  'super' | 'weak' | null (tabla de tipos, sólo para enseñarlo) */
     hurt(amount, color = '#fff', dirX = 0, dirY = 0, knock = 0, eff = null, attacker = null, attack = {}) {
       if (this.dead || !(amount > 0)) return 0;
@@ -271,11 +405,22 @@
         mergeOut(G.ExpeditionGrowth?.damageFactor(attacker,attack)??1);outBonus+=(G.UniqueItems?.outgoingBonus?.(attacker,this,attack)||0)+(G.SpecialBonds?.outgoingBonus?.(attacker,this,attack)||0);
       }
       amount*=Math.max(0,1+outBonus)*outPenalty;
-      if (!directBond && !this.remote && attack.damageClass&&!attack.leaderTrue) {
-        const rawDefense=attack.damageClass==='special'?this.spdef:this.defense,defense=G.LeaderUnova?.enemyDefense(attacker,this,attack,rawDefense)??rawDefense;
-        amount /= (defense || 1)*(bond?.defenseFactor||1)*(1-Math.min(0.8,(bond?.penetration||0)+(G.LeaderAbilities?.penetration(attacker,this,attack)||0)+(G.UniqueItems?.penetration?.(attacker,this,attack)||0)+(G.TypeBonds?.penetration?.(attacker)||0)));
+      if (!this.remote && !attack.typeBondFraction) {
+        const pen = directBond
+          ? G.U.clamp(attack.directPenetration || 0, 0, 1)
+          : G.U.clamp(
+              (bond?.penetration || 0)
+              + (G.LeaderAbilities?.penetration?.(attacker, this, attack) || 0)
+              + (G.UniqueItems?.penetration?.(attacker, this, attack) || 0)
+              + (G.TypeBonds?.penetration?.(attacker) || 0),
+              0,
+              1
+            );
+        const extraDr = (this.mega && (directBond || !(G.LeaderUnova?.has(attacker) && G.LeaderUnova.f().moldBreaker)))
+          ? [1 - 1 / 1.3]
+          : null;
+        amount = this.mitigateDamage(amount, pen, { trueDamage: !!attack.leaderTrue, extraDr });
       }
-      if (!this.remote && this.mega&&!attack.typeBondFraction&&(directBond||!(G.LeaderUnova?.has(attacker)&&G.LeaderUnova.f().moldBreaker))) amount /= 1.3;
       if(bond?.execute||terminal?.execute)amount=Math.max(amount,this.hp+(this.shield||0)+1);
       if(attack.hoennZ&&(this.boss||this.elite)&&G.LeaderHoenn?.has(attacker))amount=Math.min(amount,G.LeaderAbilities._z.budget(attacker)*.3);
       if((attack.sinnohZ||attack.sinnohSoul)&&(this.boss||this.elite)&&G.LeaderSinnoh?.has(attacker))amount=Math.min(amount,G.LeaderAbilities._z.budget(attacker)*.3);
@@ -1062,6 +1207,45 @@
       }
 
       if(this.classStunT>0){const t=performance.now()/1000;for(let i=0;i<3;i++){const a=t*4+i*Math.PI*2/3;G.VFX.draw(ctx,'star','class:bloom',this.x+Math.cos(a)*this.r,this.y-this.bodyH-8+Math.sin(a)*3,{scale:.65,frame:(t*12)|0});}}
+      // 冰系羁绊冰冻晶块特效：半透明棱柱冰棺 + 地面霜环 + 闪烁冰晶反光（清晰标识冻结目标）
+      const iceLeft = Math.max(this.typeBondState?.frozen || 0, this.freezeT > 0.28 ? this.freezeT : 0);
+      if (iceLeft > 0) {
+        const t = performance.now() / 1000;
+        const flicker = iceLeft < 0.35 ? (0.62 + 0.35 * Math.sin(t * 36)) : 0.94;
+        const pw = Math.max(30, this.r * 2.65);
+        const ph = Math.max(34, this.bodyH * 1.38);
+        const cx = this.x, cy = this.y - lift - this.bodyH * 0.45;
+        ctx.save();
+        // Ground frost patch
+        ctx.globalAlpha = 0.52 * flicker;
+        ctx.fillStyle = '#8ef0ff';
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y + 1, pw * 0.56, Math.max(7, this.r * 0.46), 0, 0, 6.2832);
+        ctx.fill();
+        ctx.strokeStyle = '#e8ffff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        // Pre-baked translucent faceted crystal ice prison encasing the enemy
+        const tex = getIcePrisonTex();
+        if (tex) {
+          ctx.globalAlpha = flicker;
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(tex, cx - pw * 0.5, cy - ph * 0.52, pw, ph);
+        }
+        // Subtle crisp frost star glints on corners (skipped in calm mode)
+        if (!G.Settings?.get?.('calm')) {
+          const pulse = 0.65 + 0.35 * Math.sin(t * 9 + this.id);
+          ctx.globalAlpha = pulse * flicker;
+          ctx.fillStyle = '#ffffff';
+          const gx = cx - pw * 0.28, gy = cy - ph * 0.30, gs = 4.5;
+          ctx.fillRect(gx - gs, gy - 1, gs * 2, 2);
+          ctx.fillRect(gx - 1, gy - gs, 2, gs * 2);
+          const gx2 = cx + pw * 0.26, gy2 = cy + ph * 0.14, gs2 = 3.2;
+          ctx.fillRect(gx2 - gs2, gy2 - 1, gs2 * 2, 2);
+          ctx.fillRect(gx2 - 1, gy2 - gs2, 2, gs2 * 2);
+        }
+        ctx.restore();
+      }
       if (this.bloomMarks > 0) {
         const badge = bloomBadge(this.bloomMarks);
         if (badge) {

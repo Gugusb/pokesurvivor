@@ -161,9 +161,8 @@ G.TypeBonds = (() => {
       boost += 0.5 * item('electric_bolt') + 0.25 * attack.jump * item('electric_coil');
       if (item('electric_ball')) boost *= 0.7;
     }
-    const defense = ((e.defense || 1) + (e.spdef || 1)) * 0.5;
-    return G.Types.mult(attack.type, e.types) * (1 + fruit + typeBonus) * boost
-      * (crit ? DIRECT_CRIT_MULT : 1) / (defense * (1 - penetration));
+    attack.directPenetration = penetration;
+    return G.Types.mult(attack.type, e.types) * (1 + fruit + typeBonus) * boost * (crit ? DIRECT_CRIT_MULT : 1);
   }
 
   function directCritBonus(type) {
@@ -430,8 +429,8 @@ G.TypeBonds = (() => {
     if (a.typeBondFraction || a.typeBondDirect) return ctx;
 
     if (direct && a.kind) {
-      if (s.normal && item('normal_crack')) ctx.defenseFactor = 0.75;
-      if (ctx.frozen && item('ice_pick')) ctx.penetration = 0.25;
+      if (s.normal && item('normal_crack')) ctx.penetration = (ctx.penetration || 0) + 0.25;
+      if (ctx.frozen && item('ice_pick')) ctx.penetration = (ctx.penetration || 0) + 0.25;
       if (shields.get(p) > 0 && item('steel_sword')) ctx.bonuses.push(0.35);
       if (a.type === 'flying' && item('flying_wing')) ctx.bonuses.push(0.4);
       if (has(p, 'ghost') && item('ghost_scope')) {
@@ -512,7 +511,7 @@ G.TypeBonds = (() => {
         .sort((x, y) => G.U.dist2(cur.x, cur.y, x.x, x.y) - G.U.dist2(cur.x, cur.y, y.x, y.y))[0];
       if (!next) break;
       done.add(next.id);
-      G.FX.beam(cur.x, cur.y - G.LIFT, Math.atan2(next.y - cur.y, next.x - cur.x), Math.hypot(next.x - cur.x, next.y - cur.y), 7, G.U.TYPE_COLOR.electric, G.VFX.forType('electric'));
+      G.FX.chainArc(cur.x, cur.y - (cur.bodyH || 16) * 0.5, next.x, next.y - (next.bodyH || 16) * 0.5, 'electric_bond', { jump: i });
       iconPop(next.x, next.y - (next.bodyH || 16), 'electric', 0.85);
       deal(next, dmg, p, 'electric', { typeBondDirect: true, noShock: true, jump: i });
       if (!next.dead && Math.random() < 0.3 + 0.3 * item('electric_amber')) {
@@ -631,6 +630,8 @@ G.TypeBonds = (() => {
           if (!(s.frozen > 0)) s.chillTick = 1;
           s.frozen = Math.max(s.frozen || 0, dur);
           iconPop(e.x, e.y - (e.bodyH || 16), 'ice', 1.15, 40);
+          G.FX?.ring?.(e.x, e.y - (e.bodyH || 16) * 0.45, Math.max(8, (e.r || 12) * 0.5), Math.max(24, (e.r || 12) * 2.1), '#9ff4ff', 0.3, 3);
+          G.FX?.burst?.(e.x, e.y - (e.bodyH || 16) * 0.45, '#d6fbff', 7, 130);
         }
       }
     }
@@ -811,8 +812,11 @@ G.TypeBonds = (() => {
           deal(e, e.hp * (e.legend && !e.boss ? 0.005 : 0.02), s.frostOwner, 'ice', { typeBondDot: true, typeBondFraction: true });
         }
       }
-      if (!s.frozen && !e.dead && s.frostOwner && item('ice_bomb')) {
-        area(e.x, e.y, 100, s.frostOwner, 'ice', avgAttack('ice') * 1.5, { typeBondDirect: true });
+      if (!s.frozen && !e.dead) {
+        G.FX?.burst?.(e.x, e.y - (e.bodyH || 16) * 0.45, '#b8f7ff', 4, 95);
+        if (s.frostOwner && item('ice_bomb')) {
+          area(e.x, e.y, 100, s.frostOwner, 'ice', avgAttack('ice') * 1.5, { typeBondDirect: true });
+        }
       }
       if (e.dead) return;
     }
@@ -1067,7 +1071,7 @@ G.TypeBonds = (() => {
     if (s.wet > 0) icons.push(['water', '']);
     if (s.parasite && s.parasite.left > 0) icons.push(['grass', s.parasite.n]);
     if (s.shock > 0) icons.push(['electric', '']);
-    if (s.frost > 0 || s.frozen > 0) icons.push(['ice', s.frozen > 0 ? '' : s.frost]);
+    if (s.frost > 0 || s.frozen > 0) icons.push(['ice', s.frozen > 0 ? '❄' : s.frost]);
     if (s.stunStack > 0 || s.stun > 0) icons.push(['fighting', s.stun > 0 ? '' : s.stunStack]);
     if (s.poison && s.poison.n > 0) icons.push(['poison', s.poison.n]);
     if (s.weightless > 0) icons.push(['flying', '']);

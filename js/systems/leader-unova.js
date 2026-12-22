@@ -238,6 +238,7 @@ G.LeaderUnova=(()=>{
   const superType=a.superTypes?.includes(type)||a.fightSuper&&type==='fighting'||a.darkSuper&&type==='dark'||a.fireSuper&&type==='fire'||a.flyingSuper&&type==='flying'||a.groundSuper&&type==='ground'||a.iceSuper&&type==='ice'||a.driveSuper&&[...(c().types||[]),R().unovaConfig?.drive].includes(type)||a.danceSuper&&s().danceUntil>now()&&typed({type})||a.lowSteelDarkSuper&&p.hp<p.maxHp*.3&&typed({type});
   if(k>1&&superType)k=Math.min(3,k*1.5);return k;
  }
+ function penetration(p,e,m){if(!has(p)||!m)return 0;const a=f();return Math.min(1,Math.max(m.unovaArmor||0,a.physicalArmor&&m.damageClass==='physical'?a.physicalArmor:0));}
  function enemyDefense(p,e,m,value){if(!has(p))return value;const a=f();let v=value;if(a.weakDefense&&m.id==='psyshock')v=Math.min(e.defense||1,e.spdef||1);if(m.unovaPhysicalDefense)v=e.defense||1;
   const cut=Math.max(m.unovaArmor||0,a.physicalArmor&&m.damageClass==='physical'?a.physicalArmor:0);if(cut){const kind=m.damageClass==='physical'?'sinnohPhysicalArmor':'sinnohSpecialArmor',prior=Math.max(e.sinnohArmor||0,e.sinnohSoftUntil>now()?e.sinnohSoft||0:0,(!e[kind+'Until']||e[kind+'Until']>now())?e[kind]||0:0);v*=Math.max(.1,1-Math.max(cut,prior))/Math.max(.1,1-prior);}return Math.max(.05,v);
  }
@@ -443,6 +444,7 @@ G.LeaderUnova=(()=>{
  wrap('beginBattle',old=>{old();start();});wrap('tick',(old,dt)=>{old(dt);tick(dt);});wrap('finishBattle',old=>{finish();old();afterFinish();});wrap('rescue',(old,p)=>rescue(p,old));wrap('draw',(old,ctx)=>{old(ctx);draw(ctx);});
  wrap('ppCost',(old,p,m,n)=>has(p)&&f().lowFireFree&&m.type==='fire'&&p.hp<p.maxHp*.35?0:old(p,m,n));
  wrap('agility',(old,p,m)=>old(p,m)*(has(p)&&f().meleeAgility&&m?.kind==='melee'?1+f().meleeAgility:1));
+ wrap('penetration',(old,p,e,m)=>Math.min(1,old(p,e,m)+penetration(p,e,m)));
  wrap('enemyTick',(old,e,dt)=>{old(e,dt);if(active()&&root()===513&&e.burn>0&&Z.team(e.burnOwner))charge(dt/.5);if(active()&&f().gravityField&&L.fields.some(v=>v.kind==='unovaGravity'&&Math.hypot(e.x-v.x,e.y-v.y)<v.r)){if(['dash','jump','leap'].includes(e.phase))e.phase='idle';if(e.ai&&['dash','jump','leap'].includes(e.ai.phase))e.ai.phase='idle';}});
  wrap('refreshCost',(old,n)=>active()&&f().oneGoldRefresh?1:Math.ceil(old(n)*(active()&&f().shopDiscount||1)));
  const oldBuff=G.Player.prototype.addBuff;G.Player.prototype.addBuff=function(stat,amount,dur,count){if(has(this)){if(f().contrary)amount=-amount;if(this===captain()&&f().captainNoDefenseBuff&&stat==='def'&&amount>0)return;}return oldBuff.call(this,stat,amount,dur,count);};

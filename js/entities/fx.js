@@ -11,9 +11,9 @@ G.FX = (() => {
   // Topes según la calidad (Ajustes → Gráficos): bajo, medio, alto.
   const CAP_PARTS = [350, 800, 1400], CAP_SPRITES = [110, 210, 320], CAP_TEXTS = [25, 45, 70], DENS = [0.35, 0.65, 1];
   const q = () => G.Settings.fx;
-  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [], blooms = [], bloomArcs = [], lastKOImpact=-Infinity;
+  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [], blooms = [], bloomArcs = [], chainArcs = [], lastKOImpact=-Infinity;
 
-  function clear() { lastKOImpact=-Infinity;parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; blooms = []; bloomArcs = []; }
+  function clear() { lastKOImpact=-Infinity;parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; blooms = []; bloomArcs = []; chainArcs = []; }
 
   const snap = v => Math.round(v / PX) * PX;
 
@@ -117,6 +117,23 @@ G.FX = (() => {
     bloomArcs.push({ x1, y1, x2, y2, mx, my, color: color || '#ff8bc7', t: 0, life: 0.28 });
   }
 
+  /** 三类连锁差异化特效：classic（原版柔和弧带）/ relay（羁绊2级棱镜节点延迟链）/ electric_bond（电系羁绊锯齿分叉闪电链）。 */
+  function chainArc(x1, y1, x2, y2, style = 'classic', o = {}) {
+    if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) return;
+    if (chainArcs.length >= 48) chainArcs.shift();
+    const life = o.life || (style === 'relay' ? 0.30 : style === 'electric_bond' ? 0.24 : 0.22);
+    chainArcs.push({
+      x1, y1, x2, y2,
+      style,
+      color: o.color || '#7fd8ff',
+      pal: o.pal || 'normal',
+      jump: o.jump || 0,
+      seed: Math.random() * 1000,
+      t: 0,
+      life
+    });
+  }
+
   /** Golpe cuerpo a cuerpo. fx: { pal, melee } (ver G.VFX.forMove). */
   function slash(x, y, angle, radius, arc, color, fx = {}) {
     const pal = fx.pal || 'normal';
@@ -175,7 +192,7 @@ G.FX = (() => {
       if (t.t >= t.life) { texts.splice(i, 1); continue; }
       t.y += t.vy * dt; t.vy *= 0.94;
     }
-    for (const arr of [rings, slashes, beams, blooms, bloomArcs]) {
+    for (const arr of [rings, slashes, beams, blooms, bloomArcs, chainArcs]) {
       for (let i = arr.length - 1; i >= 0; i--) {
         const fx=arr[i],step=fx.realAt==null?dt:Math.max(0,(now-fx.realAt)/1000);if(fx.realAt!=null)fx.realAt=now;
         fx.t += step;
@@ -390,8 +407,157 @@ G.FX = (() => {
     ctx.restore();
   }
 
+  function drawChainArc(ctx, c) {
+    const k = G.U.clamp(c.t / c.life, 0, 1);
+    const fade = 1 - k * k;
+    const dim = skillDim();
+    const calm = G.Settings?.get?.('calm');
+    const dx = c.x2 - c.x1, dy = c.y2 - c.y1;
+    const len = Math.hypot(dx, dy);
+    if (!(len > 1)) return;
+    const nx = -dy / len, ny = dx / len;
+    const P = G.VFX.PAL[c.pal] || G.VFX.PAL.normal;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (c.style === 'electric_bond') {
+      const segs = Math.max(4, Math.min(9, Math.round(len / 26)));
+      const tick = calm ? 0 : Math.floor(c.t * 32);
+      const amp = Math.min(20, Math.max(8, len * 0.14));
+      const pts = [[c.x1, c.y1]];
+      for (let i = 1; i < segs; i++) {
+        const u = i / segs;
+        const j = (G.U.hash(i * 19, tick, c.seed | 0) - 0.5) * 2 * amp;
+        pts.push([c.x1 + dx * u + nx * j, c.y1 + dy * u + ny * j]);
+      }
+      pts.push([c.x2, c.y2]);
+
+      ctx.globalAlpha = 0.72 * fade * dim;
+      ctx.strokeStyle = '#ffd633';
+      ctx.lineWidth = 6.2 * (1 - 0.35 * k);
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.92 * fade * dim;
+      ctx.strokeStyle = '#75f3ff';
+      ctx.lineWidth = 2.8 * (1 - 0.25 * k);
+      ctx.stroke();
+
+      if (!calm && pts.length >= 4) {
+        const fi = 1 + ((c.seed | 0) % (pts.length - 2));
+        const fp = pts[fi];
+        const side = (c.jump % 2 === 0 ? 1 : -1);
+        const fLen = Math.min(26, len * 0.28);
+        const mx = fp[0] + (dx / len) * fLen * 0.45 + nx * side * fLen * 0.65;
+        const my = fp[1] + (dy / len) * fLen * 0.45 + ny * side * fLen * 0.65;
+        const ex = mx + (dx / len) * fLen * 0.45 + nx * side * fLen * 0.35;
+        const ey = my + (dy / len) * fLen * 0.45 + ny * side * fLen * 0.35;
+        ctx.globalAlpha = 0.8 * fade * dim;
+        ctx.strokeStyle = '#ffe96b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(fp[0], fp[1]); ctx.lineTo(mx, my); ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = 0.98 * fade * dim;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.stroke();
+
+      const sr = (9 + 6 * k) * (1 - 0.3 * k);
+      ctx.strokeStyle = '#fff59c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(c.x2 - sr, c.y2); ctx.lineTo(c.x2 + sr, c.y2);
+      ctx.moveTo(c.x2, c.y2 - sr); ctx.lineTo(c.x2, c.y2 + sr);
+      ctx.stroke();
+    } else if (c.style === 'relay') {
+      const lift = Math.min(44, Math.max(20, len * 0.26));
+      const mx = (c.x1 + c.x2) * 0.5 + nx * (c.jump % 2 === 0 ? 10 : -10);
+      const my = (c.y1 + c.y2) * 0.5 - lift;
+
+      ctx.globalAlpha = 0.55 * fade * dim;
+      ctx.strokeStyle = '#ff6ae6';
+      ctx.lineWidth = 5.5 * (1 - 0.3 * k);
+      ctx.beginPath();
+      ctx.moveTo(c.x1, c.y1);
+      ctx.quadraticCurveTo(mx, my, c.x2, c.y2);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.9 * fade * dim;
+      ctx.strokeStyle = '#ffe26a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const nodes = Math.max(3, Math.min(6, Math.round(len / 34)));
+      for (let i = 1; i < nodes; i++) {
+        const u = i / nodes, iu = 1 - u;
+        const bx = iu * iu * c.x1 + 2 * iu * u * mx + u * u * c.x2;
+        const by = iu * iu * c.y1 + 2 * iu * u * my + u * u * c.y2;
+        const r = (i === Math.floor(nodes / 2) ? 4.2 : 3.0) * (1 - 0.35 * k);
+        ctx.fillStyle = i % 2 === 0 ? '#fff4b0' : '#ff99f0';
+        ctx.beginPath();
+        ctx.moveTo(bx, by - r); ctx.lineTo(bx + r, by); ctx.lineTo(bx, by + r); ctx.lineTo(bx - r, by);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const dr = 8 + 10 * k;
+      ctx.globalAlpha = 0.9 * fade * dim;
+      ctx.strokeStyle = '#ffe570';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(c.x2, c.y2 - dr); ctx.lineTo(c.x2 + dr, c.y2);
+      ctx.lineTo(c.x2, c.y2 + dr); ctx.lineTo(c.x2 - dr, c.y2);
+      ctx.closePath();
+      ctx.stroke();
+    } else {
+      const side = (c.jump % 2 === 0 ? 1 : -1);
+      const bow = Math.min(26, Math.max(12, len * 0.16)) * side;
+      const mx = (c.x1 + c.x2) * 0.5 + nx * bow;
+      const my = (c.y1 + c.y2) * 0.5 + ny * bow;
+      const outer = P[2] || c.color;
+      const inner = P[4] || '#ffffff';
+
+      ctx.globalAlpha = 0.55 * fade * dim;
+      ctx.strokeStyle = outer;
+      ctx.lineWidth = 7 * (1 - 0.35 * k);
+      ctx.beginPath();
+      ctx.moveTo(c.x1, c.y1);
+      ctx.quadraticCurveTo(mx, my, c.x2, c.y2);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.92 * fade * dim;
+      ctx.strokeStyle = c.color;
+      ctx.lineWidth = 3.2 * (1 - 0.25 * k);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.9 * fade * dim;
+      ctx.strokeStyle = inner;
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.72 * fade * dim;
+      ctx.strokeStyle = c.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(c.x2, c.y2, 5 + 11 * k, 0, 6.2832);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function draw(ctx) {
     for (const b of beams) drawBeam(ctx, b);
+    for (const c of chainArcs) drawChainArc(ctx, c);
     for (const s of slashes) drawSlash(ctx, s);
     for (const r of rings) drawRing(ctx, r);
     for (const b of blooms) drawBloomBurst(ctx, b);
@@ -434,7 +600,7 @@ G.FX = (() => {
     }
   }
 
-  return { clear, px, burst, koSplash, spark, sp, twinkle, trail, dmgText, ring, bloomBurst, bloomArc, slash, beam, update, draw,
+  return { clear, px, burst, koSplash, spark, sp, twinkle, trail, dmgText, ring, bloomBurst, bloomArc, chainArc, slash, beam, update, draw,
            drawBeam, drawSlash, drawMeteorShadow, drawMeteor,
            get count() { return parts.length + sprites.length + texts.length; } };
 })();

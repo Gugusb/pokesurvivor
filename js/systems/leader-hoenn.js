@@ -133,17 +133,20 @@ G.LeaderHoenn=(()=>{
   if(a.banFire&&m.type==='fire'||a.banWater&&m.type==='water')return 0;
   if(a.rolling&&m.kind==='dash')n*=1+Math.min(5,b.roll||0)*a.rolling;
 
-  if((e.hoennSoftUntil||0)>now())n/=1-(e.hoennSoft||0);
-  if(a.enemyPhysicalArmor&&m.damageClass==='physical')n/=1-a.enemyPhysicalArmor;
-  if(a.physicalPen&&m.damageClass==='physical')n/=1-a.physicalPen;
   if(e.hoennRendUntil>now())n*=2;
-  if(m.hoennPen&&m.damageClass==='special')n/=1-m.hoennPen;
-  if(e.hoennSpdefZero&&m.damageClass==='special')n*=Math.min(5,Math.max(1,e.spdef/.1));
-  if(a.pearlBranch&&captain().dex===368&&m.damageClass==='special')n/=1-.4;
 
   if(u.bananaBuffUntil>now())n*=1.2;
   if(u.pearlRounds&&a.pearlDamage)n*=1+u.pearlRounds*a.pearlDamage;
   return n;
+ }
+ function penetration(p,e,m){if(!has(p)||!e||!m)return 0;const a=f();let cut=0;
+  if((e.hoennSoftUntil||0)>now())cut=Math.max(cut,e.hoennSoft||0);
+  if(a.enemyPhysicalArmor&&m.damageClass==='physical')cut=Math.max(cut,a.enemyPhysicalArmor);
+  if(a.physicalPen&&m.damageClass==='physical')cut=Math.max(cut,a.physicalPen);
+  if(m.hoennPen&&m.damageClass==='special')cut=Math.max(cut,m.hoennPen);
+  if(e.hoennSpdefZero&&m.damageClass==='special')cut=1;
+  if(a.pearlBranch&&captain().dex===368&&m.damageClass==='special')cut=Math.max(cut,.4);
+  return Math.min(1,cut);
  }
  function crit(p,m,e){if(!has(p))return 0;const a=f(),b=q(p);let n=a.crit||0;
   if(a.critPenalty)n-=a.critPenalty;if(a.wealthCrit)n+=Math.min(20,Math.floor(Math.max(0,G.Expedition.run.gold)/10))*.02;
@@ -325,7 +328,7 @@ G.LeaderHoenn=(()=>{
  function finish(){if(!active())return;const a=f(),u=s();u.finishedAt=now();u.duration=t();for(const p of actors()){if(q(p).nativeTypes)p.mon={...p.mon,types:q(p).nativeTypes};if(a.endHeal)burst(p,p.maxHp*a.endHeal);if(a.largeBody&&q(p).bodySet){p.r/=a.largeBody;q(p).bodySet=false;}}G.HoennMarket?.captureBattle({...u});}
  function draw(ctx){if(!active())return;for(const p of actors())if(q(p).warningUntil>now()){ctx.save();ctx.strokeStyle='#ff595e';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y-G.LIFT,p.r+14,(p.r+14)*.7,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
  const wrap=(key,fn)=>{const old=L[key];L[key]=(...args)=>fn(old,...args);};
- wrap('factor',(old,p,k)=>old(p,k)*factor(p,k));wrap('rate',(old,p,m)=>old(p,m)*rate(p,m));wrap('move',(old,p,m)=>move(p,old(p,m)));wrap('outgoing',(old,p,e,m)=>old(p,e,m)*outgoing(p,e,m));wrap('crit',(old,p,m,e)=>old(p,m,e)+crit(p,m,e));
+ wrap('factor',(old,p,k)=>old(p,k)*factor(p,k));wrap('rate',(old,p,m)=>old(p,m)*rate(p,m));wrap('move',(old,p,m)=>move(p,old(p,m)));wrap('outgoing',(old,p,e,m)=>old(p,e,m)*outgoing(p,e,m));wrap('penetration',(old,p,e,m)=>Math.min(1,old(p,e,m)+penetration(p,e,m)));wrap('crit',(old,p,m,e)=>old(p,m,e)+crit(p,m,e));
  wrap('beforeHurt',(old,p,type,src)=>beforeHurt(p,type,src)&&old(p,type,src));wrap('incomingMod',(old,p,type,src,ctx)=>{old(p,type,src,ctx);incomingMod(p,type,src,ctx);});wrap('incoming',(old,p,n,type,src)=>incoming(p,old(p,n,type,src),type,src));wrap('onCast',(old,...args)=>{old(...args);onCast(...args);});wrap('hit',(old,...args)=>{old(...args);hit(...args);});wrap('hurt',(old,...args)=>{old(...args);hurt(...args);});wrap('killed',(old,e)=>{old(e);killed(e);});
  wrap('beginBattle',old=>{old();start();});wrap('tick',(old,dt)=>{old(dt);tick(dt);});wrap('finishBattle',old=>{finish();old();});wrap('rescue',(old,p)=>rescue(p,old));wrap('phase',(old,p)=>old(p)||has(p)&&!!f().phase);
  wrap('draw',(old,ctx)=>{old(ctx);draw(ctx);});

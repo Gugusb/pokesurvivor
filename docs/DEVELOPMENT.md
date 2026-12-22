@@ -34,6 +34,21 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.179 — 2026-12-22
+
+- **冰系羁绊冰冻特效强化**（[js/entities/enemy.js](js/entities/enemy.js)、[js/systems/type-bonds.js](js/systems/type-bonds.js)）：
+  - 新增预烘焙离屏半透明多面冰晶纹理 `getIcePrisonTex()`，对处于冰系羁绊冰冻或 `freezeT > 0.28` 的敌人绘制覆盖全身的冰晶冰棺、地面寒霜光环与高光十字星芒（解冻前 `0.35s` 轻微闪烁提示，无 `shadowBlur`）；触发冰冻时追加寒霜扩散环与冰屑迸溅，解冻时触发碎冰粒子，并在头顶图标以 `❄` 区分冻结与未满层霜冻。
+- **三类连锁伤害特效差异化**（[js/entities/fx.js](js/entities/fx.js)、[js/systems/combat.js](js/systems/combat.js)、[js/systems/type-bonds.js](js/systems/type-bonds.js)）：
+  - 新增 `G.FX.chainArc(x1, y1, x2, y2, style, opts)` 独立绘制三种连锁：
+    - `classic`（原版连锁技能）：按招式属性配色的单向交错弧形光带 + 内白芯 + 落点波纹环。
+    - `relay`（二级连锁羁绊／脱手延迟连锁）：洋红／金双色高拱棱镜弧与菱形串珠节点 + 目标菱形锁印；在 `drawAirFields` 中同步绘制 `0.12s` 延迟跳动期间在空中滑行的棱镜光珠与旋转锁定框。
+    - `electric_bond`（电系羁绊闪电链）：多段锯齿高压电弧 + 中段分叉电枝 + 金／青／白三层高对比配色 + 落点电光星爆。
+- **取消怪物双防并重做「减伤率 + 抗性」防守体系**（[js/entities/enemy.js](js/entities/enemy.js)、[js/systems/type-bonds.js](js/systems/type-bonds.js)、[js/systems/leader-sinnoh.js](js/systems/leader-sinnoh.js)、[js/systems/leader-hoenn.js](js/systems/leader-hoenn.js)、[js/systems/leader-unova.js](js/systems/leader-unova.js)）：
+  - 取消怪物受击时对 `defense` / `spdef` 的除法结算（保留种族字段仅供下载特性等只读判定），属性羁绊直接衍生伤害同样移除平均双防除数。
+  - 新增 `Enemy.BASE_DAMAGE_REDUCTION = 0.10`（初始减伤率 10%）与 `Enemy.BASE_RESISTANCE = 0`（初始抗性 0），提供 `addDamageReduction` / `removeDamageReduction` / `damageReductionRate`（累乘合并：`1 - Π(1 - r_i)`）、`addResistance` / `removeResistance` / `resistanceValue`（累加合并）及统一入口 `mitigateDamage(amount, penetration, opts)`。
+  - 全部原有「无视防御 / 破防」效果（属性羁绊龙 3／火枪／草棘／裂甲／冰镐、独特道具、全世代队长特性含丰缘／神奥／合众破防）统一归口为 `penetration` 并按 `effectiveDr = drRate × (1 - pen)` 削减怪物减伤率，不改动现有文案；抗性在减伤率之后固定抵扣伤害（正伤害保底 `1`）。
+- 验证：新增单元测试 [tools/test_enemy_defense.cjs](tools/test_enemy_defense.cjs)（4/4 通过：初始 10% 减伤／0 抗性、双防不再影响伤害、30%+40% 累乘得 58% 减伤、50% 减伤遇 40% 穿透得 30% 减伤、100+200 累加抗性固定减伤 300 与真伤穿透）；隔离 Edge 浏览器实景战斗截图与实时数值校验通过（`d1=d2=900`、`dMult=420`、`dRes=700`，冰晶冰棺与三类连锁特效肉眼可清晰分辨）；标准构建、数据导出与 Python 3.14 SEO 页面生成通过。未进行公网联机测试。
+
 ### v0.43.0-alpha.178 — 2026-12-22
 
 - 移除局外原「交易所（寄售商店）」，迭代为全新「神秘商店」系统（保留界面路由与账号存档迁移安全，服务启动时自动取消旧 `exchange_listings` 在售挂单并退还对应物品）：

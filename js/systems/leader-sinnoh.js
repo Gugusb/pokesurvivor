@@ -141,15 +141,17 @@ G.LeaderSinnoh=(()=>{
   if(e.sinnohSandUntil>now())n*=1+(a.sandMark||0);
   if(m.type==='grass'&&e.sinnohWhipUntil>now())n*=1+(a.whipGrass||0);
   if(m.kind==='melee'&&a.fakeOut&&(e.sinnohFakeOut||0)<2)n*=1;
-  // Convert an armor reduction into its correct denominator, leaving boss budgets intact.
-  if(m.damageClass&&!m.leaderTrue){const specific=m.damageClass==='physical'?'sinnohPhysicalArmor':'sinnohSpecialArmor';let cut=Math.max((!e[specific+'Until']||e[specific+'Until']>now())?e[specific]||0:0,e.sinnohArmor||0,e.sinnohSoftUntil>now()?e.sinnohSoft||0:0,m.damageClass==='special'&&e.sinnohSpdefUntil>now()?.5:0);
-   if(a.fightingArmor&&m.damageClass==='physical'&&m.type==='fighting')cut=Math.max(cut,a.fightingArmor);
-   if(a.whipArmor&&m.damageClass==='physical'&&tag(m,'whip'))cut=Math.max(cut,a.whipArmor);
-   if(a.beamArmor&&m.damageClass==='special'&&m.kind==='beam')cut=Math.max(cut,a.beamArmor);
-   if(a.eliteArmor&&(e.elite||e.boss))cut=Math.max(cut,a.eliteArmor);
-   n/=1-Math.min(.8,cut);
-  }
+  // Armor reduction now routes through LeaderAbilities.penetration (ignores enemy DR rate).
   return n;
+ }
+ function penetration(p,e,m){if(!has(p)||!e||!m||!m.damageClass||m.leaderTrue)return 0;const a=f();
+  const specific=m.damageClass==='physical'?'sinnohPhysicalArmor':'sinnohSpecialArmor';
+  let cut=Math.max((!e[specific+'Until']||e[specific+'Until']>now())?e[specific]||0:0,e.sinnohArmor||0,e.sinnohSoftUntil>now()?e.sinnohSoft||0:0,m.damageClass==='special'&&e.sinnohSpdefUntil>now()?.5:0);
+  if(a.fightingArmor&&m.damageClass==='physical'&&m.type==='fighting')cut=Math.max(cut,a.fightingArmor);
+  if(a.whipArmor&&m.damageClass==='physical'&&tag(m,'whip'))cut=Math.max(cut,a.whipArmor);
+  if(a.beamArmor&&m.damageClass==='special'&&m.kind==='beam')cut=Math.max(cut,a.beamArmor);
+  if(a.eliteArmor&&(e.elite||e.boss))cut=Math.max(cut,a.eliteArmor);
+  return Math.min(1,cut);
  }
  function crit(p,m,e){if(!has(p))return 0;const a=f();let n=0;
   if(a.skillCrit)n+=Math.min(.4,skillCount()*a.skillCrit);
@@ -343,7 +345,7 @@ G.LeaderSinnoh=(()=>{
  function itemBought(id){if(!active()||!f().applianceUpgrade||!['choicescarf','assaultvest','quickclaw','leftovers'].includes(id))return;const pool=actors().flatMap(p=>p.moves).filter(m=>m.type===applianceType()&&m.lvl<5&&!m.evolved);if(pool.length)G.Moves.levelUp(G.U.pick(pool));}
  function leech(p,amount){if(!has(p))return amount;if(G.LeaderUnova?.has(p)&&G.LeaderUnova.f().noAllyHealing)return G.LeaderUnova.selfHeal(p,amount);const a=f(),boost=a.leechFactor&&(root()!==420||wx()==='sun')?a.leechFactor:1,healed=heal(p,amount*boost);if(a.leechShield&&healed)for(const ally of actors())shield(ally,healed*a.leechShield);return 0;}
  function draw(ctx){if(!active())return;const u=s(),c=captain();if(f().frontWall){ctx.save();ctx.strokeStyle='#eccd7b';ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(c.x,c.y,150,105,0,c.aim-Math.PI/3,c.aim+Math.PI/3);ctx.stroke();ctx.restore();}if(u.beeBlocks>0)for(let i=0;i<u.beeBlocks;i++){const a=now()*2+i*Math.PI*2/3;G.FX.ring(c.x+Math.cos(a)*80,c.y+Math.sin(a)*56,4,7,'#ffd976',.1,2);}for(const [key,color,r] of [['trails','#a879d9',80],['flowers','#ef9fcd',100]])for(const v of u[key]||[]){ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.5;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(v.x,v.y,r,r*.7,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
- wrap('factor',(old,p,k)=>old(p,k)*factor(p,k));wrap('rate',(old,p,m)=>old(p,m)*rate(p,m));wrap('move',(old,p,m)=>move(p,old(p,m)));wrap('outgoing',(old,p,e,m)=>old(p,e,m)*outgoing(p,e,m));wrap('crit',(old,p,m,e)=>old(p,m,e)+crit(p,m,e));
+ wrap('factor',(old,p,k)=>old(p,k)*factor(p,k));wrap('rate',(old,p,m)=>old(p,m)*rate(p,m));wrap('move',(old,p,m)=>move(p,old(p,m)));wrap('outgoing',(old,p,e,m)=>old(p,e,m)*outgoing(p,e,m));wrap('penetration',(old,p,e,m)=>Math.min(1,old(p,e,m)+penetration(p,e,m)));wrap('crit',(old,p,m,e)=>old(p,m,e)+crit(p,m,e));
  wrap('critMultiplier',(old,p,m)=>Math.max(old(p,m),has(p)?Math.max(0,(m?.kind==='melee'?f().meleeCritMul||1.5:1.5)-1.5,tag(m,'space')?(f().spaceCritMul||1.5)-1.5:0, f().slowStart&&awake()?(f().awakeCritMul||1.5)-1.5:0):0));
  wrap('beforeHurt',(old,p,type,src)=>beforeHurt(p,type,src)&&old(p,type,src));wrap('incomingMod',(old,p,type,src,ctx)=>{old(p,type,src,ctx);incomingMod(p,type,src,ctx);});wrap('incoming',(old,p,n,type,src)=>postIncoming(p,old(p,preIncoming(p,n,type,src),type,src),type,src));
  for(const [key,fn]of Object.entries({onCast,hit,hurt,killed,enemyTick}))wrap(key,(old,...args)=>{old(...args);fn(...args);});

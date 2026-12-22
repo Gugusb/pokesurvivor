@@ -634,7 +634,7 @@ G.Combat = (() => {
     let cur = G.Targeting&&(ghost||G.Targeting.manual(pl))?G.Targeting.forward(pl,reach(m)):pl.target && !pl.target.dead && pl.target.hurt ? pl.target : G.Projectiles.nearest(G.EnemyMgr.all(), pl.x, pl.y, reach(m));
     if (!cur) return;
     if(m.bondChain&&!ghost){
-      const f={kind:'bondchain',owner:pl,m:{...m},target:cur,x:pl.x,y:pl.y-G.LIFT,k:1,done:new Set(),left:Math.max(1,m.count|0),wait:0};
+      const f={kind:'bondchain',owner:pl,m:{...m},target:cur,x:pl.x,y:pl.y-G.LIFT,k:1,done:new Set(),left:Math.max(1,m.count|0),wait:0,stepIdx:0,stepDur:.12};
       chainStep(f);if(f.left>0&&f.target){f.wait=.12;fields.push(f);}return;
     }
     let fx = pl.x, fy = pl.y - G.LIFT, k = 1;
@@ -643,7 +643,7 @@ G.Combat = (() => {
     for (let i = 0; i < n && cur; i++) {
       done.add(cur.id);
       const tx = cur.x, ty = cur.y - cur.bodyH * 0.5;
-      G.FX.beam(fx, fy, Math.atan2(ty - fy, tx - fx), Math.hypot(tx - fx, ty - fy), 10, col, vis);
+      G.FX.chainArc(fx, fy, tx, ty, 'classic', { pal: vis.pal, color: col, jump: i });
       if (!ghost) {
         // Infortunio: más daño a quien ya sufre un estado.
         const hex = m.hex && (cur.burn > 0 || cur.poison > 0 || cur.slow > 0) ? m.hex : 1;
@@ -666,7 +666,7 @@ G.Combat = (() => {
     if(cur&&(cur.dead||f.done.has(cur.id)))cur=G.EnemyMgr.queryCircle(cur.x,cur.y,m.radius).filter(e=>!e.dead&&!f.done.has(e.id)).sort((a,b)=>G.U.dist2(cur.x,cur.y,a.x,a.y)-G.U.dist2(cur.x,cur.y,b.x,b.y))[0];
     if(!cur){f.left=0;return;}
     const x=cur.x,y=cur.y-cur.bodyH*.5,col=moveColor(m);f.done.add(cur.id);
-    G.FX.beam(f.x,f.y,Math.atan2(y-f.y,x-f.x),Math.hypot(x-f.x,y-f.y),10,col,G.VFX.forMove(m));
+    f.stepIdx=(f.stepIdx||0)+1;G.FX.chainArc(f.x,f.y,x,y,'relay',{pal:G.VFX.forMove(m).pal,color:col,jump:f.stepIdx});
     const hex=m.hex&&(cur.burn>0||cur.poison>0||cur.slow>0)?m.hex:1;
     hit(pl,cur,m.dmg*(pl.attackFor?pl.attackFor(m):pl.atk)*f.k*hex,col,x-f.x,y-f.y,0,m);
     if(!G.Abilities.suppressEffects(pl)){if(cur.boss)cur.applySlow(.5,Math.min(.25,.1*m.bondScale));else cur.freezeT=Math.max(cur.freezeT||0,Math.min(.25,.1*m.bondScale));}
@@ -1006,7 +1006,45 @@ G.Combat = (() => {
   function drawAirFields(ctx) {
     const now = performance.now() / 1000, dim = G.Settings?.get?.('dimSkillFx') ? 0.36 : 1;
     for (const f of fields) {
-      if(['repeat','orbitcopy','bondbeam','bondchain'].includes(f.kind))continue;
+      if (f.kind === 'bondchain') {
+        if (!f.target || f.target.dead) continue;
+        const tx = f.target.x, ty = f.target.y - (f.target.bodyH || 16) * 0.5;
+        if (!G.Camera.sees(tx, ty, 200) && !G.Camera.sees(f.x, f.y, 200)) continue;
+        const dur = f.stepDur || 0.12;
+        const u = G.U.clamp(1 - f.wait / dur, 0, 1);
+        const iu = 1 - u;
+        const len = Math.hypot(tx - f.x, ty - f.y);
+        const lift = Math.min(44, Math.max(20, len * 0.26));
+        const mx = (f.x + tx) * 0.5, my = (f.y + ty) * 0.5 - lift;
+        const ox = iu * iu * f.x + 2 * iu * u * mx + u * u * tx;
+        const oy = iu * iu * f.y + 2 * iu * u * my + u * u * ty;
+        ctx.save();
+        ctx.globalAlpha = 0.42 * dim;
+        ctx.strokeStyle = '#ff77e9';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(f.x, f.y);
+        ctx.quadraticCurveTo(mx, my, tx, ty);
+        ctx.stroke();
+        ctx.globalAlpha = 0.95 * dim;
+        ctx.fillStyle = '#ff6ae6';
+        ctx.beginPath(); ctx.arc(ox, oy, 6.2, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = '#fff3a8';
+        ctx.beginPath(); ctx.arc(ox, oy, 3.4, 0, 6.2832); ctx.fill();
+        const r = Math.max(10, (f.target.r || 12) * 0.95);
+        ctx.translate(tx, ty);
+        ctx.rotate(now * 6);
+        ctx.globalAlpha = 0.82 * dim;
+        ctx.strokeStyle = '#ffe570';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      if(['repeat','orbitcopy','bondbeam'].includes(f.kind))continue;
       if (!G.Camera.sees(f.x, f.y, 200)) continue;
       if (f.kind === 'meteor' && f.t > 0) {
         G.FX.drawMeteor(ctx,f);
