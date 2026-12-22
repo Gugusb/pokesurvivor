@@ -12,11 +12,11 @@ G.Nobility = (() => {
   const TITLE_BY = Object.fromEntries(TITLES.map(t => [t.id, t]));
 
   const IV_TIERS = [
-    { id: 'common', index: 0, minAvg: 0, maxAvg: 15, color: '#cbd5e1', glow: 'rgba(203,213,225,.35)', bonus: 0, name: { es: 'Común', en: 'Common', zh: '普通' } },
-    { id: 'rare', index: 1, minAvg: 15, maxAvg: 20, color: '#38bdf8', glow: 'rgba(56,189,248,.48)', bonus: 0, name: { es: 'Raro', en: 'Rare', zh: '稀有' } },
-    { id: 'epic', index: 2, minAvg: 20, maxAvg: 28, color: '#c084fc', glow: 'rgba(192,132,252,.58)', bonus: 200, name: { es: 'Épico', en: 'Epic', zh: '史诗' } },
-    { id: 'legendary', index: 3, minAvg: 28, maxAvg: 30.5, color: '#fbbf24', glow: 'rgba(251,191,36,.7)', bonus: 500, name: { es: 'Legendario', en: 'Legendary', zh: '传说' } },
-    { id: 'mythic', index: 4, minAvg: 30.5, maxAvg: 31, color: '#fb7185', glow: 'rgba(251,113,133,.82)', bonus: 3000, name: { es: 'Mítico', en: 'Mythic', zh: '神话' } }
+    { id: 'common', index: 0, minAvg: 0, maxAvg: 15, minHigh29: 1, color: '#cbd5e1', glow: 'rgba(203,213,225,.35)', bonus: 0, name: { es: 'Común', en: 'Common', zh: '普通' } },
+    { id: 'rare', index: 1, minAvg: 15, maxAvg: 20, minHigh29: 2, color: '#38bdf8', glow: 'rgba(56,189,248,.48)', bonus: 0, name: { es: 'Raro', en: 'Rare', zh: '稀有' } },
+    { id: 'epic', index: 2, minAvg: 20, maxAvg: 28, minHigh29: 3, color: '#c084fc', glow: 'rgba(192,132,252,.58)', bonus: 200, name: { es: 'Épico', en: 'Epic', zh: '史诗' } },
+    { id: 'legendary', index: 3, minAvg: 28, maxAvg: 30.5, minHigh29: 4, color: '#fbbf24', glow: 'rgba(251,191,36,.7)', bonus: 500, name: { es: 'Legendario', en: 'Legendary', zh: '传说' } },
+    { id: 'mythic', index: 4, minAvg: 30.5, maxAvg: 31, minHigh29: 6, color: '#fb7185', glow: 'rgba(251,113,133,.82)', bonus: 3000, name: { es: 'Mítico', en: 'Mythic', zh: '神话' } }
   ];
   for (const t of TITLES) t.label = t.name;
   for (const t of IV_TIERS) t.label = t.name;
@@ -42,14 +42,17 @@ G.Nobility = (() => {
 
   function classifyIv(iv) {
     const arr = Array.isArray(iv) && iv.length ? iv : [1];
-    const sum = arr.reduce((a, b) => a + Math.max(1, Math.min(31, Number(b) || 1)), 0);
+    let sum = 0, highCount = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const v = Math.max(1, Math.min(31, Number(arr[i]) || 1));
+      sum += v;
+      if (v >= 29) highCount++;
+    }
     const avg = sum / arr.length;
-    let tier = IV_TIERS[0];
-    if (avg >= 30.5) tier = IV_TIERS[4];
-    else if (avg > 28) tier = IV_TIERS[3];
-    else if (avg > 20) tier = IV_TIERS[2];
-    else if (avg > 15) tier = IV_TIERS[1];
-    return { tier, avg, sum };
+    const avgIdx = avg >= 30.5 ? 4 : avg > 28 ? 3 : avg > 20 ? 2 : avg > 15 ? 1 : 0;
+    const countIdx = highCount >= 6 ? 4 : highCount >= 4 ? 3 : highCount >= 3 ? 2 : highCount >= 2 ? 1 : 0;
+    const tier = IV_TIERS[Math.max(avgIdx, countIdx)];
+    return { tier, avg, sum, highCount };
   }
 
   const MYTHICAL_DEX = new Set([

@@ -372,8 +372,9 @@ G.HomesteadUI = (() => {
         tierBadge.dataset.tier = t.id;
         tierBadge.style.setProperty('--tier-color', t.color);
         tierBadge.style.setProperty('--tier-glow', t.glow);
+        const highTag = (res.ivHighCount || 0) > 0 ? ` · ≥29×${res.ivHighCount}` : '';
         tierBadge.innerHTML = `<span class="hs-tier-name">${t.label[lang] || t.label.zh}</span>`
-          + (step === targetIdx ? `<span class="hs-tier-avg">${L('Media IV', 'Avg IV', '个体均值')} ${res.ivAvg.toFixed(1)}</span>` : '');
+          + (step === targetIdx ? `<span class="hs-tier-avg">${L('Media IV', 'Avg IV', '个体均值')} ${res.ivAvg.toFixed(1)}${highTag}</span>` : '');
         shell.style.borderColor = t.color;
         shell.style.boxShadow = `0 0 ${14 + step * 10}px ${t.glow}, 0 20px 60px rgba(0,0,0,.65)`;
         tierBadge.classList.remove('jump');

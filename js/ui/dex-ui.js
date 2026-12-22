@@ -1680,7 +1680,7 @@ G.DexUI = (() => {
       </div>
       <div class="dex-research-next">
         <small>${nextTask ? L('Siguiente recompensa', 'Next reward', '下一项奖励') : L('¡Todo completado!', 'All claimed!', '全部研究已完成')}</small>
-        <b>${nextTask ? nextTask.rewardLabel : '+' + (total * (G.Research?.TASK_LEAGUE_COINS || 200)) + ' ' + L('Monedas Liga', 'League Coins', '联盟币')}</b>
+        <b>${nextTask ? nextTask.rewardLabel : '+' + (total * (G.Research?.TASK_LEAGUE_COINS || 2000)) + ' ' + L('Monedas Liga', 'League Coins', '联盟币')}</b>
       </div>
     `;
     body.appendChild(banner);

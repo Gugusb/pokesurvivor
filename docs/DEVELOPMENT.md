@@ -34,6 +34,17 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.177 — 2026-12-22
+
+- 新增捕捉品质的高个体数量并行判定规则（取旧均值规则与新计数规则中的较高档位）：
+  - [js/systems/nobility.js](js/systems/nobility.js)：`classifyIv(iv)` 在保留原 8 维均值规则（`>15` 稀有 / `>20` 史诗 / `>28` 传说 / `≥30.5` 神话）基础上，新增 `≥29` 项数规则（`≥1` 普通、`≥2` 稀有、`≥3` 史诗、`≥4` 传说、`≥6` 神话），取两者较高品质并返回 `highCount`。
+  - [js/systems/capture.js](js/systems/capture.js) 与 [js/ui/homestead-ui.js](js/ui/homestead-ui.js)：捕捉结果透传 `ivHighCount` 并在结算品质徽章旁显示 `≥29×N`。
+- 将除勋章折算（`nobility.js` `×10`）外全部联盟币产出渠道提升至原来的 10 倍：
+  - [js/systems/research.js](js/systems/research.js) 与 [js/ui/dex-ui.js](js/ui/dex-ui.js)：`TASK_LEAGUE_COINS` 从 `200` 调整为 `2000`。
+  - [js/systems/league-rank.js](js/systems/league-rank.js)：`TIER_REWARDS` 与 `TIER_MILESTONES` 段位奖励从 `1000–10000` 调整为 `10000–100000`（合计 `405,000`）。
+  - [js/data/achievements.js](js/data/achievements.js)：成就默认联盟币奖励从 `50 / 80 / 120 / 200` 调整为 `500 / 800 / 1200 / 2000`。
+- Node 规则断言验证（全部边界用例与 10× 数值核对）、标准构建、数据导出与 Python 3.14 SEO 页面生成通过。未进行公网联机测试。
+
 ### v0.43.0-alpha.176 — 2026-12-22
 
 - 修复 `Player.update` 中 `TypeError: this.power.def.off is not a function` 连续 180 帧报错导致对局中止崩溃的根因（祭坛或妖精羁绊道具赋予的 `captain.power` 跨战保留并被 `ExpeditionSave` 的 `JSON.stringify` 剥离了 `def.on` / `def.off` 函数，读档进入下一战到期时持续抛错）：

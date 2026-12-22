@@ -90,7 +90,7 @@ G.AchDefs = (() => {
   for (const a of LIST) {
     a.reward = Object.assign({}, a.reward);
     if (!a.reward.leagueCoins) {
-      a.reward.leagueCoins = a.tier === 1 ? 50 : a.tier === 3 ? 200 : a.dex ? 80 : 120;
+      a.reward.leagueCoins = a.tier === 1 ? 500 : a.tier === 3 ? 2000 : a.dex ? 800 : 1200;
     }
     BY[a.id] = a;
   }

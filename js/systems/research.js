@@ -2,7 +2,7 @@
 G.Research = (() => {
   const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
   const rootOf = dex => (G.MonProgression?.rootFor(+dex)) || +dex;
-  const TASK_LEAGUE_COINS = 200;
+  const TASK_LEAGUE_COINS = 2000;
   const TM_TASK_ID = 'diff5';
 
   function familyInnateIds(dex) {

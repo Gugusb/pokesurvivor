@@ -39,16 +39,16 @@ G.LeagueRank=(()=>{
     const applied=kind==='stars'?points-before.points:protocol-before.protocol;
     return {id,reason,hp,diff,bonus,grade:reason==='cleared'?grade:null,kind,award,applied,before,after,promoted:after.tier>before.tier||after.protocol>before.protocol};
   }
-  const TIER_REWARDS = { 2: 1000, 3: 1500, 4: 3000, 5: 4000, 6: 5000, 7: 6000, 8: 8000, p1: 10000 };
+  const TIER_REWARDS = { 2: 10000, 3: 15000, 4: 30000, 5: 40000, 6: 50000, 7: 60000, 8: 80000, p1: 100000 };
   const TIER_MILESTONES = {
-    2: { key: '2', coins: 1000 },
-    3: { key: '3', coins: 1500 },
-    4: { key: '4', coins: 3000, title: { id: 'rank:r4', zh: '道馆馆主', en: 'Gym Leader', es: 'Líder de gimnasio' } },
-    5: { key: '5', coins: 4000, title: { id: 'rank:r5', zh: '联盟准天王', en: 'Premier Elite', es: 'Aspirante al Alto Mando' }, ball: 'masterball', ballCount: 1 },
-    6: { key: '6', coins: 5000, title: { id: 'rank:r6', zh: '联盟四天王', en: 'Elite Four', es: 'Alto Mando' } },
-    7: { key: '7', coins: 6000, title: { id: 'rank:r7', zh: '联盟冠军', en: 'League Champion', es: 'Campeón de la Liga' }, frame: { id: 'rank_r7', zh: '炽焰冠军框', en: 'Champion Flame Frame', es: 'Marco Llama de Campeón' } },
-    8: { key: '8', coins: 8000, title: { id: 'rank:r8', zh: '殿堂大师', en: 'Hall of Fame Master', es: 'Maestro del Salón de la Fama' }, frame: { id: 'rank_r8', zh: '星辰殿堂框', en: 'Hall of Fame Aura Frame', es: 'Marco Salón de la Fama' }, ball: 'masterball', ballCount: 1 },
-    p1: { key: 'p1', coins: 10000, title: { id: 'rank:p1', zh: '冠军之路开拓者', en: 'Champion Road Trailblazer', es: 'Pionero del Camino del Campeón' } }
+    2: { key: '2', coins: 10000 },
+    3: { key: '3', coins: 15000 },
+    4: { key: '4', coins: 30000, title: { id: 'rank:r4', zh: '道馆馆主', en: 'Gym Leader', es: 'Líder de gimnasio' } },
+    5: { key: '5', coins: 40000, title: { id: 'rank:r5', zh: '联盟准天王', en: 'Premier Elite', es: 'Aspirante al Alto Mando' }, ball: 'masterball', ballCount: 1 },
+    6: { key: '6', coins: 50000, title: { id: 'rank:r6', zh: '联盟四天王', en: 'Elite Four', es: 'Alto Mando' } },
+    7: { key: '7', coins: 60000, title: { id: 'rank:r7', zh: '联盟冠军', en: 'League Champion', es: 'Campeón de la Liga' }, frame: { id: 'rank_r7', zh: '炽焰冠军框', en: 'Champion Flame Frame', es: 'Marco Llama de Campeón' } },
+    8: { key: '8', coins: 80000, title: { id: 'rank:r8', zh: '殿堂大师', en: 'Hall of Fame Master', es: 'Maestro del Salón de la Fama' }, frame: { id: 'rank_r8', zh: '星辰殿堂框', en: 'Hall of Fame Aura Frame', es: 'Marco Salón de la Fama' }, ball: 'masterball', ballCount: 1 },
+    p1: { key: 'p1', coins: 100000, title: { id: 'rank:p1', zh: '冠军之路开拓者', en: 'Champion Road Trailblazer', es: 'Pionero del Camino del Campeón' } }
   };
   const milestone = key => TIER_MILESTONES[String(key)] || null;
   function unlockedTitles(s){

@@ -224,6 +224,7 @@ G.Capture = (() => {
       iv: rolledIv,
       ivTier: ivInfo?.tier || null,
       ivAvg: ivInfo?.avg || 0,
+      ivHighCount: ivInfo?.highCount || 0,
       medals,
       nobility
     };
