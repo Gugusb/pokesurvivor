@@ -34,6 +34,15 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.182 — 2026-12-22
+
+- **队长特性及主动 Z 招式统一受对应特性宝石解锁控制**（[js/systems/leader-abilities.js](js/systems/leader-abilities.js)、[js/data/leader-medals.js](js/data/leader-medals.js)、[js/ui/leader-abilities-ui.js](js/ui/leader-abilities-ui.js)、[js/systems/expedition.js](js/systems/expedition.js)、[js/ui/dex-ui.js](js/ui/dex-ui.js)、[js/ui/developer.js](js/ui/developer.js)、[css/dashboard-ui.css](css/dashboard-ui.css)）：
+  - 在 `G.LeaderAbilities.active()` 中统一要求 `G.LeaderMedals.unlocked(captain.dex)` 为真，并导出 `G.LeaderAbilities.unlocked(dex)`；未解锁对应家族特性宝石（`save.abilityMedals`）时，全世代（Gen 1–9）队长特性被动/代价/进阶、主动 Z 充能与施放、战斗 HUD Z 按钮及 `Z` 快捷键均不生效，且远征队长 `sync()` 保持清空旧版单特性避免串扰。
+  - 更新 `leader-medals.js` 的中英西说明为「解锁该进化链的队长特性及主动Z招式」；更新五段特性卡片（未解锁时五段统一置灰并标注「需解锁特性宝石」）、出征准备页队长特性槽与五段轨道按钮、图鉴概览状态标签及 `F2` 调试面板「解锁特性宝石并充满主动Z」动作。
+- **验证**：
+  - 完整执行 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过。
+  - 无头 Edge 浏览器实测 `/dev.html`：未解锁皮卡丘特性宝石时出征准备页与五段卡片显示未解锁锁定态、进战 `LeaderAbilities.active() === false`、`factor`/`profile`/`activate`/`hud` 全部不生效；解锁对应特性宝石后立即切换为激活态、五段卡片解除锁定、特性属性生效且主动 Z 可充能施放。
+
 ### v0.43.0-alpha.181 — 2026-12-22
 
 - **调试面板新增「解锁全部难度」与本地测试段位结算支持**（[js/ui/developer.js](js/ui/developer.js)、[js/game.js](js/game.js)、[js/net/server-client.js](js/net/server-client.js)、[server/server.cjs](server/server.cjs)）：

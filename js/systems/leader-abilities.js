@@ -8,7 +8,8 @@ G.LeaderAbilities=(()=>{
  const run=()=>G.Expedition?.run;
  const captain=()=>run()?.captain;
  const definition=dex=>G.LeaderMedals?.family(dex);
- const active=()=>!!(G.Expedition?.active&&definition(captain()?.dex));
+ const unlocked=(dex=captain()?.dex)=>!!(dex&&G.LeaderMedals?.unlocked?.(dex));
+ const active=()=>!!(G.Expedition?.active&&definition(captain()?.dex)&&unlocked(captain()?.dex));
  const actors=()=>G.Squad?.actors?.()||[captain()].filter(Boolean);
  const enemies=()=>G.EnemyMgr?.all?.().filter(e=>!e.dead)||[];
  const team=p=>active()&&!!p&&!p.remote&&actors().includes(p);
@@ -95,7 +96,7 @@ G.LeaderAbilities=(()=>{
  }
  function sync(p){
   if(!p)return;p.leaderHpFactor=factor(p,'hp');p.syncMaxHp?.(true);
-  if(active()&&p===captain())p.ability=null;
+  if(G.Expedition?.active&&p===captain())p.ability=null;
  }
  function move(p,m){
   if(!team(p)||m.leaderApplied||m.leaderGenerated)return m;
@@ -592,7 +593,7 @@ G.LeaderAbilities=(()=>{
  function extraEliteItems(){return active()&&run().kind==='elite'?(profile().eliteItem||0):0;}
   function description(dex){const d=definition(dex);return d?{definition:d,profile:active()&&dex===captain().dex?profile():d.base,unlocked:G.LeaderMedals.unlocked(dex)}:null;}
  function activate(){return false;} // Filled by the explicit Z dispatch below.
- return {definition,profile,active,state,begin,beginBattle,tick(dt){tick(dt);tickFood(dt);},sync,move,rate,agility,ppCost,regen,xp,allowed,learnPool,legalFixed,
+ return {definition,unlocked,profile,active,state,begin,beginBattle,tick(dt){tick(dt);tickFood(dt);},sync,move,rate,agility,ppCost,regen,xp,allowed,learnPool,legalFixed,
   factor,onCast,outgoing,penetration,crit,critMultiplier,hit,statusApplied,enemyTick,beforeHurt,incomingMod,incoming,hurt,rescue,killed,finishBattle,refreshCost,healEvent,pickup,slowImmune,phase,extraEliteItems,description,draw,drawAir,zGuardOn,
   restore(){cachedRun=null;cachedKey='';fields=[];jobs=[];food=[];zFxList=[];},
   activate, get fields(){return fields;},

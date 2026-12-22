@@ -2426,6 +2426,16 @@
   background: rgba(24, 56, 90, .85);
 }
 
+.tier-track.locked {
+  opacity: .68;
+  border-color: rgba(148, 163, 184, .32);
+  background: rgba(15, 23, 42, .62);
+}
+
+.tier-track.locked .tier-track-label {
+  color: #94a3b8;
+}
+
 .tier-nodes {
   display: flex;
   align-items: center;

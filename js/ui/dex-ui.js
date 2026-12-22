@@ -1093,7 +1093,7 @@ G.DexUI = (() => {
       leftCard.innerHTML = `
         <div class="dex-card-title">
           <span>${L('Habilidad de capitán · Pasiva', 'Captain Ability · Passive', '队长特性 · 基础被动')}</span>
-          <span class="dex-status-tag ${zUnlocked ? 'ok' : 'warn'}">${zUnlocked ? L('Medalla desbloqueada', 'Medal unlocked', '勋章已解锁') : L('Medalla familiar', 'Family medal', '进化链共享')}</span>
+          <span class="dex-status-tag ${zUnlocked ? 'ok' : 'warn'}">${zUnlocked ? L('Gema desbloqueada', 'Gem unlocked', '特性宝石已解锁') : L('Requiere gema', 'Requires gem', '需解锁特性宝石')}</span>
         </div>
         <div class="dex-ability-headline"><h4>${titleName}</h4></div>
       `;

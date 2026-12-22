@@ -36,12 +36,12 @@ G.LeaderAbilitiesUI=(()=>{
  }
  function card(dex,trainerLevel=G.Expedition?.run?.trainerLevel||1){
   const d=G.LeaderAbilities.definition(dex);if(!d)return null;
-  const unlocked=G.LeaderMedals.unlocked(dex),box=node('section','leader-ability-card');box.dataset.leaderFamily=d.root;
-  const head=node('header'),name=node('div');name.append(node('small','',L('队长特性 · 进化链共享','Captain ability · family shared')),node('h3','',d.name[G.I18n.lang]||d.name.en));head.append(node('span','leader-ability-seal','✦'),name,node('b','leader-medal-state',unlocked?L('Z 已解锁','Z unlocked'):L('家族勋章解锁 Z','Family medal unlocks Z')));box.append(head);
+  const unlocked=G.LeaderMedals.unlocked(dex),box=node('section','leader-ability-card');box.dataset.leaderFamily=d.root;if(!unlocked)box.classList.add('is-locked');
+  const head=node('header'),name=node('div');name.append(node('small','',L('队长特性 · 进化链共享','Captain ability · family shared','Habilidad de capitán · compartida por familia')),node('h3','',d.name[G.I18n.lang]||d.name.en));head.append(node('span','leader-ability-seal','✦'),name,node('b','leader-medal-state',unlocked?L('特性与 Z 已解锁','Ability & Z unlocked','Habilidad y Z desbloqueados'):L('需解锁特性宝石','Requires ability gem','Requiere gema de habilidad')));box.append(head);
   const grid=node('div','leader-ability-grid');
-  for(const [key,title,icon,level]of [['base',L('基础被动','Passive'),'◆',1],['active',L('主动 Z 招式','Manual Z'),'Z',1],['cost',L('能力代价','Trade-off'),'◇',1],['five',L('进阶能力 I','Advance I'),'3',3],['eight',L('进阶能力 II','Advance II'),'5',5]]){
-   const section=node('article','leader-ability-part '+key);section.dataset.part=key;if(level>trainerLevel||key==='active'&&!unlocked)section.classList.add('locked');
-   const h=node('h4');h.append(node('i','',icon),node('span','',title),node('small','',key==='active'?L('手动施放','Manual cast'):level>1?'Lv.'+level:L('开局生效','From start')));section.append(h);
+  for(const [key,title,icon,level]of [['base',L('基础被动','Passive','Pasiva'),'◆',1],['active',L('主动 Z 招式','Manual Z','Z activo'),'Z',1],['cost',L('能力代价','Trade-off','Coste'),'◇',1],['five',L('进阶能力 I','Advance I','Avance I'),'3',3],['eight',L('进阶能力 II','Advance II','Avance II'),'5',5]]){
+   const section=node('article','leader-ability-part '+key);section.dataset.part=key;if(!unlocked||level>trainerLevel)section.classList.add('locked');
+   const h=node('h4');h.append(node('i','',icon),node('span','',title),node('small','',!unlocked?L('未解锁','Locked','Bloqueado'):key==='active'?L('手动施放','Manual cast','Manual'):level>1?'Lv.'+level:L('开局生效','From start','Al inicio')));section.append(h);
    const list=node('ul');
    const authored=d.display?.[G.I18n.lang]?.[key]||(G.I18n.lang!=='zh'?d.display?.en?.[key]:null)||d.description?.[G.I18n.lang]?.[key]||(G.I18n.lang!=='zh'?d.description?.en?.[key]:null)||(d.generation>=5?d.description?.zh?.[key]:null);const text=authored?(Array.isArray(authored)?authored:[authored]):key==='active'?[L(zText[d.active.kind]||'',d.name.en+' · '+d.active.kind.replace(/([A-Z])/g,' $1')),L('充能：120秒基础充能，【'+chargeWords[d.charge.event]+'】每次+1秒双倍加速；上限1发，跨战保留。','Charge: 120s base; ['+d.charge.event.replace(/([A-Z])/g,' $1')+'] adds +1s of 2× speed. Holds 1 charge across battles.')]:lines(d[key]);
    for(const t of text){const li=node('li');if(authored){const parts=t.replace(/^\s*\*\s+/gm,'').split(/(\*\*[^*]+\*\*|`[^`]+`)/g);for(const part of parts){if(part.startsWith('**'))li.append(node('strong','',part.slice(2,-2)));else if(part.startsWith('`'))li.append(node('code','',part.slice(1,-1)));else li.append(document.createTextNode(part));}}else li.textContent=t;list.append(li);}if(!text.length)list.append(node('li','',L('无额外规则','No additional rule')));section.append(list);grid.append(section);
@@ -55,7 +55,7 @@ G.LeaderAbilitiesUI=(()=>{
   ctx.fillStyle=ready?'#fff1bb':'#9ebcd3';ctx.textAlign='center';ctx.font='bold '+Math.round(size*.42)+'px sans-serif';ctx.fillText('Z',x+size/2,y+size*.52);
   ctx.font='bold 10px sans-serif';ctx.fillText(unlocked?Math.floor(s.charge*100)+'%':L('勋章','Medal'),x+size/2,y+size-9);
   ctx.fillStyle='#294256';ctx.fillRect(x+5,y+size-5,size-10,3);ctx.fillStyle='#ffe19c';ctx.fillRect(x+5,y+size-5,(size-10)*s.charge,3);ctx.restore();
-  G.Touch.addButton(x,y,size,size,()=>{if(unlocked)G.LeaderAbilities.activate(p);else G.UI.toast(L('获得该进化链任意特性勋章即可解锁主动Z。','Obtain any ability medal in this evolution family to unlock manual Z.'));},3);return true;
+  G.Touch.addButton(x,y,size,size,()=>{if(unlocked)G.LeaderAbilities.activate(p);else G.UI.toast(L('解锁对应特性宝石后才可使用队长特性及主动Z招式。','Unlock this family’s ability gem to use its captain ability and manual Z move.','Desbloquea la gema de habilidad de esta familia para usar la habilidad de capitán y el movimiento Z.'));},3);return true;
  }
  return {card,hud,lines,kindLabel,words,zText,chargeWords};
 })();

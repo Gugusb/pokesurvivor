@@ -184,7 +184,11 @@ G.Expedition = (() => {
     const ability=G.Abilities.equipped(save,mon.dex);
     const medal=G.AbilityDefs.BY_ID[save.abilityEquipped?.[mon.dex]];
     const leaderDef=G.LeaderAbilities?.definition(mon.dex);
-    const abilText=leaderDef?(leaderDef.name[G.I18n.lang]||leaderDef.name.en):(ability&&medal?T(medal.name):L('Ninguna','None','未装备'));
+    const leaderUnlocked=!!(leaderDef&&G.LeaderMedals?.unlocked?.(mon.dex));
+    const leaderName=leaderDef?(leaderDef.name[G.I18n.lang]||leaderDef.name.en):'';
+    const abilText=leaderDef?(leaderUnlocked?leaderName:L('Bloqueada · ','Locked · ','未解锁 · ')+leaderName):(ability&&medal?T(medal.name):L('Ninguna','None','未装备'));
+    const abilTip=leaderDef?(leaderUnlocked?`${L('Habilidad de capitán activa','Active captain ability','队长特性已激活')}：${leaderName}`:L('Desbloquea la gema de habilidad de esta familia para usar la habilidad de capitán y su movimiento Z.','Unlock this family’s ability gem to use its captain ability and Z move.','解锁对应特性宝石后才可使用队长特性及主动Z招式。')):`${L('Habilidad equipada','Equipped ability','已装备特性')}：${abilText}`;
+    const abilCol=leaderDef?(leaderUnlocked?'#ffd46a':'#94a3b8'):'#ffd46a';
     const mega=save.megaEquipped?.[mon.dex];
     const active=G.Items.ACTIVE[G.Equipment.active(save,mon.dex)];
     const carried=G.Mega.owns(save,mega)?G.Mega.label(mega):active?T(active.name):L('Ninguno','None','未携带');
@@ -203,7 +207,7 @@ G.Expedition = (() => {
       slots.append(slot);
     };
     addSlot('move','⚡',L('Mov. inicial','Start move','起始招式'),T(move.name),`${T(move.name)} · ${G.Moves.kindLabel(move)} · ${G.Moves.classLabel(move)}`);
-    addSlot('ability','✨',L('Habilidad','Ability','已装备特性'),abilText,`${L('Habilidad equipada','Equipped ability','已装备特性')}：${abilText}`,'#ffd46a');
+    addSlot('ability','✨',L('Habilidad','Ability','队长特性'),abilText,abilTip,abilCol);
     addSlot('item','🧪',L('Equipo','Equipment','起始携带'),carried,`${L('Equipo inicial','Starting equipment','起始携带')}：${carried}`);
 
     leftStack.append(hero,slots);
@@ -216,9 +220,9 @@ G.Expedition = (() => {
 
     // 5-tier captain ability star-track button
     if(leaderDef){
-      const trackBtn=node('button','tier-track');
+      const trackBtn=node('button','tier-track'+(leaderUnlocked?'':' locked'));
       trackBtn.type='button';
-      trackBtn.innerHTML=`<div class="tier-nodes"><span class="tier-dot">Ⅰ</span><span class="tier-line"></span><span class="tier-dot">Ⅱ</span><span class="tier-line"></span><span class="tier-dot">Ⅲ</span><span class="tier-line"></span><span class="tier-dot">Ⅳ</span><span class="tier-line"></span><span class="tier-dot">Ⅴ</span></div><span class="tier-track-label">${L('Habilidad del capitán','Captain 5-tier ability','队长五段特性详情')} ▸</span>`;
+      trackBtn.innerHTML=`<div class="tier-nodes"><span class="tier-dot">Ⅰ</span><span class="tier-line"></span><span class="tier-dot">Ⅱ</span><span class="tier-line"></span><span class="tier-dot">Ⅲ</span><span class="tier-line"></span><span class="tier-dot">Ⅳ</span><span class="tier-line"></span><span class="tier-dot">Ⅴ</span></div><span class="tier-track-label">${leaderUnlocked?L('Habilidad del capitán','Captain 5-tier ability','队长五段特性详情'):L('Requiere gema de habilidad','Requires ability gem','队长特性 · 需解锁特性宝石')} ▸</span>`;
       trackBtn.onclick=()=>{
         const card=G.LeaderAbilitiesUI?.card(mon.dex,1);
         if(card)openPrepModal(`⚡ ${T(mon.name)} · ${L('Habilidad del capitán','Captain Ability','队长五段特性')}`,card);
