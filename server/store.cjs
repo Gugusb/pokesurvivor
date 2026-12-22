@@ -34,6 +34,11 @@ function openStore(file) {
     CREATE TABLE IF NOT EXISTS exchange_listings(id TEXT PRIMARY KEY,seller_uid TEXT NOT NULL REFERENCES users(uid),seller_name TEXT NOT NULL,item_key TEXT NOT NULL,price INTEGER NOT NULL,created INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'active',buyer_uid TEXT,sold_at INTEGER);
     CREATE INDEX IF NOT EXISTS exchange_active_key_price ON exchange_listings(status,item_key,price,created);
     CREATE INDEX IF NOT EXISTS exchange_seller ON exchange_listings(seller_uid,status);
+    CREATE TABLE IF NOT EXISTS mystery_shop_cycles(cycle_id TEXT PRIMARY KEY,created INTEGER NOT NULL,payload TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS mystery_shop_invites(id TEXT PRIMARY KEY,cycle_id TEXT NOT NULL,host_uid TEXT NOT NULL REFERENCES users(uid),host_name TEXT NOT NULL,guest_uid TEXT NOT NULL REFERENCES users(uid),status TEXT NOT NULL DEFAULT 'pending',created INTEGER NOT NULL,accepted_at INTEGER,UNIQUE(cycle_id,host_uid,guest_uid));
+    CREATE INDEX IF NOT EXISTS mystery_shop_invites_guest ON mystery_shop_invites(guest_uid,created);
+    CREATE INDEX IF NOT EXISTS mystery_shop_invites_host ON mystery_shop_invites(cycle_id,host_uid,status);
+    CREATE TABLE IF NOT EXISTS mystery_shop_purchases(cycle_id TEXT NOT NULL,host_uid TEXT NOT NULL,buyer_uid TEXT NOT NULL REFERENCES users(uid),slot_idx INTEGER NOT NULL,count INTEGER NOT NULL DEFAULT 0,updated INTEGER NOT NULL,PRIMARY KEY(cycle_id,host_uid,buyer_uid,slot_idx));
   `);
   // Existing hatches have no reliable shiny snapshot; preserve them as ordinary parents.
   const hatchColumns = db.prepare('PRAGMA table_info(nursery_hatches)').all();

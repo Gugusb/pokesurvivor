@@ -105,6 +105,7 @@ G.DB = (() => {
       abilityPity: {},        // contador independiente por banner de habilidades
       abilityEquipped: {},    // una sola medalla equipada por especie
       megaStones: {},         // permanent collection keyed by Mega form
+      tmUnlocked: {},         // innate skill TMs unlocked via Mystery Shop: moveId -> { at }
       activeEquipped: {}, megaEquipped: {},       // one matching stone per base species
       zStones: {}, zEquipped: {}, zAccess:{}, zDuplicates:{}, zAccessMigrated:true,
       difficulty: { selected: 1, cleared: {}, cashouts:{} },
@@ -242,6 +243,7 @@ G.DB = (() => {
     else if (!s.nobility || typeof s.nobility !== 'object' || Array.isArray(s.nobility)) s.nobility = { level: 1, xp: 0, totalMedals: 0 };
     if (G.Mailbox?.normalize) G.Mailbox.normalize(s);
     else if (!Array.isArray(s.mailbox)) s.mailbox = [];
+    if (!s.tmUnlocked || typeof s.tmUnlocked !== 'object' || Array.isArray(s.tmUnlocked)) s.tmUnlocked = {};
     if (!s.research || typeof s.research !== 'object' || Array.isArray(s.research)) s.research = {};
     if (!Array.isArray(s.titles)) s.titles = [];
     if (!Array.isArray(s.avatars)) s.avatars = [];
@@ -303,7 +305,7 @@ G.DB = (() => {
       r.tickets ||= {t1:0,t10:0}; r.tickets.t1 += delta('tickets');
       r.abilityGems = (r.abilityGems || 0) + delta('gems');
     }
-    for (const coll of ['owned', 'shiny', 'abilityMedals', 'megaStones', 'zStones']) {
+    for (const coll of ['owned', 'shiny', 'abilityMedals', 'megaStones', 'zStones', 'tmUnlocked']) {
       r[coll] = r[coll] || {};
       for (const k in older[coll] || {}) {
         if (!r[coll][k] || (older[coll][k].at || 0) < (r[coll][k].at || 0)) r[coll][k] = older[coll][k];

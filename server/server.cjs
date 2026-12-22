@@ -422,7 +422,7 @@ function createApp(opts = {}) {
     });
   }
   const services = require('./social-services.cjs')({q,all,exec,atomic,saved,save,isFriend,now,fail,notifySocial,rng:opts.rewardRandom});
-  const exchange = createExchange({db,G,q,all,exec,atomic,saved,save,displayName,now,fail});
+  const exchange = createExchange({db,G,q,all,exec,atomic,saved,save,displayName,isFriend,friendList,now,fail});
   async function api(req, res, url) {
     checkOrigin(req);
     const route = url.pathname.slice(4),
@@ -444,6 +444,7 @@ function createApp(opts = {}) {
       "/social",
       "/nursery",
       "/exchange",
+      "/mystery-shop",
       "/profile",
       "/admin/users",
       "/admin/reports",
@@ -585,6 +586,8 @@ function createApp(opts = {}) {
         // Keep the sent ledger: deleting a recipient must not replenish today's quota.
         // Gifts already sent by a deleted account remain claimable by their recipients.
         exec('UPDATE gifts SET claimed=1 WHERE recipient=?',u.uid);
+        exec("DELETE FROM mystery_shop_invites WHERE host_uid=? OR guest_uid=?", u.uid, u.uid);
+        exec("DELETE FROM mystery_shop_purchases WHERE buyer_uid=?", u.uid);
         exec("DELETE FROM runs WHERE uid=?", u.uid);
         exec("DELETE FROM reports WHERE target=? OR by_uid=?", u.uid, u.uid);
       });
@@ -747,8 +750,8 @@ function createApp(opts = {}) {
     }
     if(route==='/nursery' || route.startsWith('/nursery/') || route.startsWith('/gifts/'))
       return json(res,200,services.route(route,u.uid,b,url));
-    if(route==='/exchange' || route.startsWith('/exchange/'))
-      return json(res,200,exchange.route(route,u,b));
+    if(route==='/exchange' || route.startsWith('/exchange/') || route==='/mystery-shop' || route.startsWith('/mystery-shop/'))
+      return json(res,200,exchange.route(route,u,b,url));
     if (route === "/friends/request") {
       const other = q(
         "SELECT uid FROM users WHERE lower=? AND deleted=0 AND ban=0",

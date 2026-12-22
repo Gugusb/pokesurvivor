@@ -20,6 +20,7 @@ for (const f of [
   "js/data/egg-groups.js",
   "js/data/mega-forms.js",
   "js/data/mega-types.js",
+  "js/data/fixed-skills.js",
   "js/systems/z-access.js",
   "js/systems/equipment.js",
   "js/systems/nursery-rules.js",
@@ -113,6 +114,11 @@ function sanitize(input, old, name, options={}) {
     const v = Math.floor(+cnt || 0);
     if (!G.AbilityDefs?.BY_ID?.[id] || v <= 0 || v > 9999) delete s.abilityVouchers[id];
     else s.abilityVouchers[id] = v;
+  }
+  if (!s.tmUnlocked || typeof s.tmUnlocked !== "object" || Array.isArray(s.tmUnlocked)) s.tmUnlocked = {};
+  const validInnateIds = new Set((G.INNATE_SKILLS || []).map(x => x.id));
+  for (const [id, rec] of Object.entries(s.tmUnlocked)) {
+    if (!validInnateIds.has(id) || !rec || typeof rec !== "object" || Array.isArray(rec)) delete s.tmUnlocked[id];
   }
   if (!s.leagueRankRewards || typeof s.leagueRankRewards !== "object" || Array.isArray(s.leagueRankRewards)) s.leagueRankRewards = {};
   if (!s.pokeballs || typeof s.pokeballs !== "object" || Array.isArray(s.pokeballs)) s.pokeballs = { pokeball: 5, masterball: 0 };

@@ -34,6 +34,19 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.178 — 2026-12-22
+
+- 移除局外原「交易所（寄售商店）」，迭代为全新「神秘商店」系统（保留界面路由与账号存档迁移安全，服务启动时自动取消旧 `exchange_listings` 在售挂单并退还对应物品）：
+  - **周期池与映射引擎**（[server/exchange.cjs](server/exchange.cjs)、[server/store.cjs](server/store.cjs)、[server/server.cjs](server/server.cjs)、[server/domain.cjs](server/domain.cjs)）：
+    - 按北京时间（UTC+8）每日 `10:00` 与 `22:00` 刷新周期，每期在数据库 `mystery_shop_cycles` 持久化独立生成的 500 格商品池与 500 格折扣池；玩家进入任意商店时根据 `(cycleId, hostUid)` 确定性映射到 10 个不重复池位并配对同位置折扣。
+    - 完整落地 13 类商品权重池（宝可梦球 ×1/×5/×20、抽奖券/十连券、特性宝石 ×1/×10、具体 Mega 进化石、具体生得技能学习机、具体队长特性宝石、宝可梦币 ×10000、大师球及暂未开放的随机闪光蛋占位）与 6 档折扣权重池（原价/9折/8折/5折/2折/1折）；品类池先按总权重命中后再随机抽取具体实例；折后单价采用 `Math.ceil(price * discount)` 向上取整。
+    - 新增 `mystery_shop_invites` 与 `mystery_shop_purchases` 表：支持好友分享与原子接受邀请（每期每名房主最多 3 名好友接受，超额标记 `full` 并拒接，跨周期标记 `expired`）；限购按 `(cycle_id, host_uid, buyer_uid, slot_idx)` 计数，每位玩家在本人与所有好友共享商店内均享有完全独立的购买上限；Mega 进化石、技能学习机（同步检查研究 3 `diff5` 解锁）与队长特性宝石防重复购买，随机闪光蛋占位拦截购买。
+  - **技能学习机解锁与存档同步**（[js/core/db.js](js/core/db.js)、[js/systems/research.js](js/systems/research.js)）：新增 `save.tmUnlocked` 字段并接入 `normalize` / `merge` 与 `G.Research.unlockedInnateTMs`，神秘商店购得的生得技能学习机立即进入对应属性可学技能库。
+  - **前端系统、界面与样式**（[js/systems/exchange.js](js/systems/exchange.js)、[js/ui/exchange-ui.js](js/ui/exchange-ui.js)、[dev.html](dev.html)、[css/dashboard-ui.css](css/dashboard-ui.css)、[js/data/lang-en.js](js/data/lang-en.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：
+    - 重构为「本期货架」「分享商店」「历史邀请」三页签，头部展示「万」单位缩写联盟币与 10:00/22:00 实时刷新倒计时，支持在本人商店与已接受好友共享商店间一键切换及单买/批量快购。
+    - 修复购买/分享/接受邀请后因在 `busy` 复位前调用 `refresh()` 导致按钮短暂置灰的问题，并优化移动端头部数值折行。
+- 验证：新增隔离内存库测试 [tools/test_mystery_shop.cjs](tools/test_mystery_shop.cjs)（3/3 通过：北京时间 10:00/22:00 边界、500 格池与 10 格 UID 映射、3/3 邀请满额失效、跨周期过期、房主与好友独立限购、防重复购买及占位拦截）；`node --test tools/test_server.cjs` 18/18 全通过；隔离 Edge 双账号端到端实测通过（0 控制台/页面报错，桌面与移动端截图验收通过）；标准构建、数据导出与 Python 3.14 SEO 页面生成通过。未进行公网联机测试。
+
 ### v0.43.0-alpha.177 — 2026-12-22
 
 - 新增捕捉品质的高个体数量并行判定规则（取旧均值规则与新计数规则中的较高档位）：

@@ -667,67 +667,510 @@
   margin-top: 10px;
 }
 
-/* ---------- 7. 交易所 (#scr-exchange) ---------- */
-#scr-exchange .exchange-body {
-  overflow-y: visible;
-  min-height: 0;
-  padding-right: 0;
+/* ---------- 7. 神秘商店 (#scr-exchange) ---------- */
+#scr-exchange .exchange-box {
+  max-width: 1080px;
+  width: min(1080px, 96vw);
+  max-height: 90vh;
 }
 
-#scr-exchange .exchange-grid {
+#scr-exchange .ms-hero-sep {
+  opacity: .5;
+  margin: 0 6px;
+}
+
+#scr-exchange #exchange-balance {
+  white-space: nowrap;
+}
+
+#scr-exchange .ui-hero-sub {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+#scr-exchange .ms-countdown {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(15, 22, 38, .55);
+  border: 1px solid rgba(255, 224, 130, .28);
+  color: #ffe394;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#scr-exchange .ms-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: #ff5454;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#scr-exchange .exchange-body {
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 2px;
+}
+
+#scr-exchange .ms-shop-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+#scr-exchange .ms-shop-pill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: #131a2c;
+  color: #cdd9f2;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .14s, background .14s, transform .12s;
+}
+
+#scr-exchange .ms-shop-pill:hover {
+  border-color: rgba(255, 216, 77, .55);
+  background: #1b243d;
+}
+
+#scr-exchange .ms-shop-pill.on {
+  border-color: #ffd84d;
+  background: linear-gradient(135deg, rgba(255, 216, 77, .22), rgba(255, 138, 76, .18));
+  color: #fff6cf;
+}
+
+#scr-exchange .ms-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #141c30, #19243d);
+  border: 1px solid rgba(130, 175, 245, .2);
+}
+
+#scr-exchange .ms-banner.friend-shop {
+  background: linear-gradient(135deg, #1b1734, #251d47);
+  border-color: rgba(196, 123, 255, .42);
+}
+
+#scr-exchange .ms-banner-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#scr-exchange .ms-banner-main b {
+  font-size: 14px;
+  color: #fff3c4;
+}
+
+#scr-exchange .ms-banner-main span {
+  font-size: 12px;
+  color: #a9badb;
+}
+
+#scr-exchange .ms-mode-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .14);
+  font-size: 11px;
+  font-weight: 700;
+  color: #c2d1ef;
+}
+
+#scr-exchange .ms-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 
-#scr-exchange .exchange-cat-card {
-  background: #131827;
-  border: 1px solid rgba(255, 255, 255, .09);
+#scr-exchange .ms-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 11px 10px;
   border-radius: 14px;
-  padding: 13px 14px;
-  gap: 12px;
-  transition: transform .12s, border-color .14s, background .14s;
-}
-
-#scr-exchange .exchange-cat-card:hover {
-  border-color: #ffd84d;
-  background: #192136;
-  transform: translateY(-2px);
-}
-
-#scr-exchange .exchange-cat-card .ex-ico {
-  flex: 0 0 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .06);
+  background: linear-gradient(180deg, #151d32 0%, #101626 100%);
   border: 1px solid rgba(255, 255, 255, .10);
+  transition: transform .13s, border-color .15s, box-shadow .15s;
 }
 
-#scr-exchange .exchange-detail-head {
-  background: #131827;
-  border: 1px solid rgba(255, 255, 255, .09);
-  border-radius: 13px;
-  padding: 11px 14px;
+#scr-exchange .ms-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 216, 77, .55);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .34);
 }
 
-#scr-exchange .exchange-row {
-  background: #131827;
-  border: 1px solid rgba(255, 255, 255, .08);
-  border-radius: 12px;
-  padding: 11px 14px;
+#scr-exchange .ms-card.rarity-uncommon {
+  border-color: rgba(95, 224, 138, .28);
 }
 
-#scr-exchange .exchange-row .btn.gold {
+#scr-exchange .ms-card.rarity-rare {
+  border-color: rgba(79, 180, 255, .36);
+  background: linear-gradient(180deg, #14223b 0%, #101728 100%);
+}
+
+#scr-exchange .ms-card.rarity-legend {
+  border-color: rgba(255, 198, 72, .48);
+  background: linear-gradient(180deg, #271f18 0%, #141522 100%);
+}
+
+#scr-exchange .ms-card.rarity-mythic {
+  border-color: rgba(214, 120, 255, .54);
+  background: linear-gradient(180deg, #271738 0%, #131424 100%);
+}
+
+#scr-exchange .ms-card.d1,
+#scr-exchange .ms-card.d2 {
+  box-shadow: 0 0 0 1px rgba(255, 110, 86, .35), 0 6px 18px rgba(255, 84, 84, .16);
+}
+
+#scr-exchange .ms-card.is-soldout,
+#scr-exchange .ms-card.is-owned,
+#scr-exchange .ms-card.is-placeholder {
+  opacity: .76;
+}
+
+#scr-exchange .ms-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+#scr-exchange .ms-slot-pos {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7d90b8;
+  font-variant-numeric: tabular-nums;
+}
+
+#scr-exchange .ms-disc-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+#scr-exchange .ms-disc-tag.d10 {
+  background: rgba(255, 255, 255, .07);
+  color: #93a4c6;
+}
+
+#scr-exchange .ms-disc-tag.d9 {
+  background: rgba(66, 199, 124, .2);
+  color: #7bf0a8;
+  border: 1px solid rgba(95, 224, 138, .35);
+}
+
+#scr-exchange .ms-disc-tag.d8 {
+  background: rgba(65, 165, 255, .22);
+  color: #8fd2ff;
+  border: 1px solid rgba(79, 180, 255, .4);
+}
+
+#scr-exchange .ms-disc-tag.d5 {
+  background: rgba(186, 104, 255, .26);
+  color: #e4b8ff;
+  border: 1px solid rgba(200, 125, 255, .48);
+}
+
+#scr-exchange .ms-disc-tag.d2 {
+  background: linear-gradient(135deg, #ff6c4a, #e2324c);
+  color: #fff;
+}
+
+#scr-exchange .ms-disc-tag.d1 {
+  background: linear-gradient(135deg, #ffd447, #ff4b55);
+  color: #1f0a0c;
+  box-shadow: 0 0 10px rgba(255, 185, 65, .45);
+}
+
+#scr-exchange .ms-card-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 54px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .07);
+}
+
+#scr-exchange .ms-ico-wrap {
+  display: grid;
+  place-items: center;
+}
+
+#scr-exchange .ms-egg-ico {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+#scr-exchange .ms-egg-spark {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+}
+
+#scr-exchange .ms-qty-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(9, 13, 24, .82);
+  border: 1px solid rgba(255, 255, 255, .14);
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffe99e;
+}
+
+#scr-exchange .ms-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 36px;
+}
+
+#scr-exchange .ms-card-name {
+  font-size: 13px;
+  line-height: 1.28;
+  color: #f4f7ff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#scr-exchange .ms-card-sub {
+  font-size: 11px;
+  line-height: 1.3;
+  color: #8fa2c8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#scr-exchange .ms-card-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border-radius: 9px;
+  background: rgba(8, 12, 22, .62);
+}
+
+#scr-exchange .ms-price-orig {
+  font-size: 11px;
+  color: #7c8cad;
+  text-decoration: line-through;
+}
+
+#scr-exchange .ms-price-final {
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffd966;
+}
+
+#scr-exchange .ms-card-stock {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #9cb2db;
+}
+
+#scr-exchange .ms-card-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: auto;
+}
+
+#scr-exchange .ms-buy-btn {
+  flex: 1;
+  border-radius: 999px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+#scr-exchange .ms-buy-bulk {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 6px 9px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+#scr-exchange .ms-card-actions .btn.gold {
   background: linear-gradient(135deg, #ff6c5c, #eb474f);
   border-color: rgba(255, 195, 190, .45);
   color: #fff;
-  border-radius: 999px;
-  padding: 6px 14px;
 }
 
-#scr-exchange .ex-price-input {
+#scr-exchange .ms-quota-card {
+  padding: 13px 15px;
+  border-radius: 13px;
+  background: #131a2d;
+  border: 1px solid rgba(255, 255, 255, .10);
+  margin-bottom: 12px;
+}
+
+#scr-exchange .ms-quota-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+#scr-exchange .ms-quota-num {
+  font-size: 15px;
+  font-weight: 800;
+  color: #7bf0a8;
+}
+
+#scr-exchange .ms-quota-num.full {
+  color: #ff8e72;
+}
+
+#scr-exchange .ms-quota-bar {
+  height: 7px;
   border-radius: 999px;
-  padding: 6px 12px;
+  background: rgba(255, 255, 255, .08);
+  overflow: hidden;
+}
+
+#scr-exchange .ms-quota-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5fe08a, #ffd84d);
+}
+
+#scr-exchange .ms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#scr-exchange .ms-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #131827;
+  border: 1px solid rgba(255, 255, 255, .09);
+}
+
+#scr-exchange .ms-row.inv-expired,
+#scr-exchange .ms-row.inv-full {
+  opacity: .72;
+}
+
+#scr-exchange .ms-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#scr-exchange .ms-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #556482;
+  flex: 0 0 9px;
+}
+
+#scr-exchange .ms-dot.on {
+  background: #5fe08a;
+  box-shadow: 0 0 8px rgba(95, 224, 138, .65);
+}
+
+#scr-exchange .ms-inv-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#scr-exchange .ms-inv-badge.pending {
+  background: rgba(255, 212, 71, .2);
+  color: #ffe074;
+  border: 1px solid rgba(255, 212, 71, .4);
+}
+
+#scr-exchange .ms-inv-badge.accepted {
+  background: rgba(95, 224, 138, .18);
+  color: #82f5aa;
+  border: 1px solid rgba(95, 224, 138, .38);
+}
+
+#scr-exchange .ms-inv-badge.full {
+  background: rgba(255, 136, 92, .16);
+  color: #ffab8c;
+  border: 1px solid rgba(255, 136, 92, .35);
+}
+
+#scr-exchange .ms-inv-badge.expired {
+  background: rgba(255, 255, 255, .07);
+  color: #8c9bbc;
+  border: 1px solid rgba(255, 255, 255, .12);
+}
+
+#scr-exchange .ms-inv-dead {
+  font-size: 12px;
+  font-weight: 700;
+  color: #8c9bbc;
+}
+
+#scr-exchange .ms-empty-box {
+  padding: 24px 18px;
+  border-radius: 13px;
+  background: #131827;
+  border: 1px solid rgba(255, 255, 255, .08);
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  #scr-exchange .ms-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  #scr-exchange .ms-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #scr-exchange .ms-countdown {
+    margin-top: 4px;
+  }
 }
 
 /* ---------- 8. 任务 / 成就 / 档案 (#scr-goals) ---------- */

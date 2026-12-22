@@ -23,22 +23,33 @@ G.Research = (() => {
     const preferred = G.FIXED_SKILLS?.[+dex];
     const primaryMoveId = (preferred && moveIds.includes(preferred)) ? preferred : (moveIds[0] || null);
     const moves = moveIds.map(id => G.Moves?.BY_ID?.[id]).filter(Boolean);
-    const unlocked = !!save?.research?.[root]?.claimed?.[TM_TASK_ID];
+    const unlocked = !!save?.research?.[root]?.claimed?.[TM_TASK_ID]
+      || moveIds.some(id => !!save?.tmUnlocked?.[id]);
     return { root, moveIds, primaryMoveId, primaryMove: primaryMoveId ? G.Moves?.BY_ID?.[primaryMoveId] || null : null, moves, unlocked };
   }
 
   function unlockedInnateTMs(save = G.DB?.save) {
-    if (!save?.research || typeof save.research !== 'object') return [];
     const seen = new Set();
     const out = [];
-    for (const [rootKey, rec] of Object.entries(save.research)) {
-      if (!rec?.claimed?.[TM_TASK_ID]) continue;
-      const root = +rootKey;
-      if (!(root > 0)) continue;
-      for (const id of familyInnateIds(root)) {
-        if (seen.has(id)) continue;
-        seen.add(id);
-        out.push(id);
+    if (save?.research && typeof save.research === 'object') {
+      for (const [rootKey, rec] of Object.entries(save.research)) {
+        if (!rec?.claimed?.[TM_TASK_ID]) continue;
+        const root = +rootKey;
+        if (!(root > 0)) continue;
+        for (const id of familyInnateIds(root)) {
+          if (seen.has(id)) continue;
+          seen.add(id);
+          out.push(id);
+        }
+      }
+    }
+    if (save?.tmUnlocked && typeof save.tmUnlocked === 'object') {
+      for (const [moveId, rec] of Object.entries(save.tmUnlocked)) {
+        if (!rec || seen.has(moveId)) continue;
+        if (G.Moves?.BY_ID?.[moveId]) {
+          seen.add(moveId);
+          out.push(moveId);
+        }
       }
     }
     return out;

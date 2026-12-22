@@ -77,15 +77,15 @@
 }
 </script>
 
-<link rel="stylesheet" href="css/style.css?v=2e7a8b8ae4">
-<link rel="stylesheet" href="css/expedition.css?v=2e7a8b8ae4">
-<link rel="stylesheet" href="css/trainer-talents.css?v=2e7a8b8ae4">
+<link rel="stylesheet" href="css/style.css?v=eaf36915e2">
+<link rel="stylesheet" href="css/expedition.css?v=eaf36915e2">
+<link rel="stylesheet" href="css/trainer-talents.css?v=eaf36915e2">
 <link rel="stylesheet" href="css/league-rank.css">
 <link rel="stylesheet" href="css/leader-abilities.css">
 <link rel="stylesheet" href="css/hoenn-market.css">
-<link rel="stylesheet" href="css/pokedex.css?v=2e7a8b8ae4">
-<link rel="stylesheet" href="css/dashboard-ui.css?v=2e7a8b8ae4">
-<link rel="stylesheet" href="css/namecard.css?v=2e7a8b8ae4">
+<link rel="stylesheet" href="css/pokedex.css?v=eaf36915e2">
+<link rel="stylesheet" href="css/dashboard-ui.css?v=eaf36915e2">
+<link rel="stylesheet" href="css/namecard.css?v=eaf36915e2">
 </head>
 <body>
 
@@ -197,7 +197,7 @@
         <button class="menu-item" data-go="upgrades">Paquetes de cartas<small>Cartas para toda tu colección</small></button>
         <button class="menu-item" data-go="gacha">Gacha<small>9 regiones · Pokémon y shinies</small></button>
         <button class="menu-item" data-go="ability-gacha">Gacha de habilidades<small>Medallas de las regiones disponibles</small></button>
-        <button class="menu-item" data-go="exchange">Bolsa de consignación<small>Compra y vende con Monedas Liga</small></button>
+        <button class="menu-item" data-go="exchange">Tienda misteriosa<small>Ofertas cada 12 h · comparte con amigos</small></button>
         <button class="menu-item" data-go="namecard">Tarjeta de jugador<small>Avatar, marco, fondo y título</small></button>
         <button class="menu-item" data-go="goals">Misiones<small id="menu-goals-sub">Misiones, logros y perfil</small></button>
         <button class="menu-item" data-go="offline">Ingresos sin conexión<small id="menu-offline-rate">Sólo cuentas registradas</small></button>
@@ -291,14 +291,14 @@
   </div>
 </section>
 
-<!-- ====== Bolsa de consignación (Exchange) ====== -->
+<!-- ====== Tienda misteriosa (Mystery Shop) ====== -->
 <section id="scr-exchange" class="scr dim hidden">
   <div class="ui-shell exchange-box">
     <header class="ui-hero">
       <div class="ui-hero-left">
         <div class="ui-hero-titles">
-          <h2>Bolsa de consignación</h2>
-          <p class="ui-hero-sub">Monedas Liga: 🏅 <b id="exchange-balance">0</b></p>
+          <h2>Tienda misteriosa</h2>
+          <p class="ui-hero-sub">Monedas Liga: 🏅 <b id="exchange-balance">0</b> <span class="ms-hero-sep">·</span> <span id="exchange-countdown" class="ms-countdown">10:00 / 22:00 UTC+8</span></p>
         </div>
       </div>
       <div class="ui-hero-actions">
@@ -308,9 +308,9 @@
     </header>
     <div class="ui-tabs-dock">
       <div class="tabs" id="exchange-tabs">
-        <button class="gen-tab on" data-t="browse">Comprar</button>
-        <button class="gen-tab" data-t="sell">Consignar</button>
-        <button class="gen-tab" data-t="mine">Mis anuncios</button>
+        <button class="gen-tab on" data-t="shop">Escaparate</button>
+        <button class="gen-tab" data-t="share">Compartir</button>
+        <button class="gen-tab" data-t="invites">Invitaciones</button>
       </div>
     </div>
     <div class="ui-body">
@@ -837,6 +837,6 @@
 <button id="squad-open" class="bag-open squad-open hidden" type="button">♧<kbd>T</kbd></button>
 
 <!-- datos generados -->
-<script defer src="js/app.min.js?v=2e7a8b8ae4"></script>
+<script defer src="js/app.min.js?v=eaf36915e2"></script>
 </body>
 </html>

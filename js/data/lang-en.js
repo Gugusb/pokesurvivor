@@ -1051,3 +1051,11 @@ G.I18n.add({
   "Golpe Oscuro": "Wicked Blow", "Golpes oscuros en abanico que atraviesan.": "Piercing dark strikes in a fan.",
   "Maquinación": "Nasty Plot", "Idea maquiavélica que potencia ambos ataques.": "Devious scheme that boosts both base attacks."
 });
+
+G.I18n.add({
+  "Tienda misteriosa": "Mystery Shop",
+  "Ofertas cada 12 h · comparte con amigos": "Refreshes every 12h · share with friends",
+  "Escaparate": "Current Shelf",
+  "Compartir": "Share Shop",
+  "Invitaciones": "Invite History"
+});
