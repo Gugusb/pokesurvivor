@@ -47,12 +47,24 @@ G.Audio = (() => {
     return warmup;
   }
 
-  function sampleFor(name, opts = {}) {
-    const kind = SKILL_KINDS.includes(opts.kind) ? opts.kind : opts.kind==='typebond' ? 'nova' : 'projectile';
-    if (name==='shot') return {key:'skills/'+kind+'_cast',gain:.28,priority:1};
-    if (name==='hit') return {key:'skills/'+kind+'_hit',gain:.34,priority:2};
-    if (name==='faint') return {key:'kills/kill_'+(opts.elite?'elite':'normal'),gain:opts.elite?.46:.4,priority:3};
-    if (name==='bossDown') return {key:'kills/kill_boss',gain:.5,priority:4};
+  const SKILL_KIND_SET = new Set(SKILL_KINDS);
+  const SAMPLE_CACHE = {};
+  for (const k of SKILL_KINDS) {
+    SAMPLE_CACHE['shot:' + k] = { key: 'skills/' + k + '_cast', gain: .28, priority: 1 };
+    SAMPLE_CACHE['hit:' + k] = { key: 'skills/' + k + '_hit', gain: .34, priority: 2 };
+  }
+  SAMPLE_CACHE['faint:0'] = { key: 'kills/kill_normal', gain: .4, priority: 3 };
+  SAMPLE_CACHE['faint:1'] = { key: 'kills/kill_elite', gain: .46, priority: 3 };
+  SAMPLE_CACHE.bossDown = { key: 'kills/kill_boss', gain: .5, priority: 4 };
+
+  function sampleFor(name, opts) {
+    if (name==='shot'||name==='hit') {
+      const rk = opts?.kind;
+      const kind = SKILL_KIND_SET.has(rk) ? rk : rk==='typebond' ? 'nova' : 'projectile';
+      return SAMPLE_CACHE[name + ':' + kind];
+    }
+    if (name==='faint') return SAMPLE_CACHE[opts?.elite ? 'faint:1' : 'faint:0'];
+    if (name==='bossDown') return SAMPLE_CACHE.bossDown;
     return null;
   }
 

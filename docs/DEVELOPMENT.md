@@ -34,6 +34,24 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.184 — 2026-12-22
+
+- **绽放类技能与高频受击路径深度性能优化**（[js/systems/expedition-rules.js](js/systems/expedition-rules.js)、[js/systems/trainer-talents.js](js/systems/trainer-talents.js)、[js/data/leader-medals.js](js/data/leader-medals.js)、[js/systems/leader-abilities.js](js/systems/leader-abilities.js)、[js/data/items.js](js/data/items.js)、[js/systems/special-bonds.js](js/systems/special-bonds.js)、[js/systems/type-bonds.js](js/systems/type-bonds.js)、[js/systems/unique-items.js](js/systems/unique-items.js)、[js/systems/expedition-damage.js](js/systems/expedition-damage.js)、[js/systems/abilities.js](js/systems/abilities.js)、[js/core/audio.js](js/core/audio.js)、[js/entities/enemy.js](js/entities/enemy.js)、[js/systems/combat.js](js/systems/combat.js)、[js/entities/fx.js](js/entities/fx.js)）：
+  - **定位并消除高频命中 O(N) 性能地雷**：
+    - `G.ExpeditionRules.next(dex)` 增加按图鉴号懒加载的冻结数组缓存，`G.TrainerTalents.outgoing(p)` 在 `sum('nfeDmgBonus') === 0` 时直接短路返回，消除此前每次敌人受击全量扫描 `Object.values(G.EVOLUTION_PATHS)`（约 1,000+ 条）的开销（实测 `Talents.out` 由 `1.56 ms/帧` 降至 `0.04 ms/帧`，降幅 `97.4%`）。
+    - `G.LeaderMedals.unlocked(dex, save)` 改为按进化家族预缓存该家族对应 `1–3` 个宝石 ID 后 O(1) 查表，消除此前高练度全宝石账号（500+ 枚特性宝石）每次受击经各世代钩子反复执行 `Object.keys(save.abilityMedals).some(...)` 的巨大开销。
+    - `G.Items.count(p, id)` 先检 `p?.specialItems?.[id]` 再判队长 `noItems`；`Enemy.hurt()` 与 `Combat.hit()` 统一先求一次 `leaderActive` 并在未激活时跳过全世代队长特性查询；`G.LeaderAbilities.team(p)` 对队长走 O(1) 快速分支；`G.SpecialBonds.forActor(p)` 增加按阵容引用缓存的 `WeakMap` 合并结果；`G.TypeBonds.beforeHit` / `afterHit` 共享只读空上下文并优先按攻击者自身 1–2 个属性与羁绊层级短路；`G.UniqueItems.outgoingBonus` / `onHit` 对无道具或无关技能类型提前返回；`G.ExpeditionDamage.record()` 仅在精灵形态变更时刷新元数据；`G.Abilities.electricField()` 移除每次 `filter` 数组分配；`G.Audio.sfx()` 预缓存静态 `SAMPLE_CACHE` 对象并跳过冗余对象构造。
+  - **大半径空间查询与绽放波环步进扫怪**：
+    - `G.EnemyMgr.queryCircle` 新增零分配回调版 `forEachInCircle` 与自适应线性快路径（当待查网格单元数超过当前存活敌人数 `list.length` 时直接线性遍历，消除大半径光环每次数百至上千次空网格 `Map.get`）。
+    - 修复 `EnemyMgr.key(cx, cy)` 旧版 XOR 哈希在原点附近对称坐标（如 `(1, 1)` 与 `(-1, -1)`）发生碰撞导致同一敌人被重复检索的问题，替换为无碰撞整数映射 `(cx + 1048576) * 2097152 + (cy + 1048576)`。
+    - `Combat.updateFields()` 中 `bloomwave` 改为按扩张步距（`>= 14px`）、时间间隔（`>= 50ms`）或终帧执行零分配扫怪（保留 100% 命中覆盖与印记结算，单波查询次数降低约 6×）；`triggerBloomMark` 溅射改用 `forEachInCircle`。
+  - **绽放特效轻量化**：
+    - `G.FX.drawBloomBurst` 改为按调色板预烘焙 `128×128` 离屏花冠贴图缓存（替代每帧每个引爆花朵执行 12 条 `quadraticCurveTo` 贝塞尔路径）；`G.FX.spark` 与 `G.FX.dmgText` 在队列已满时首行提前返回；`Combat.drawGroundFields` 将同帧绽放地面波环绘制上限收紧为 `12`（超过 6 个时省略光环内圈二次描边）。
+- **验证**：
+  - 单元测试：`node --test tools/test_bloom_perf.cjs tools/test_monster_level.cjs tools/test_enemy_defense.cjs tools/test_nursery_rework.cjs tools/test_dev_rank.cjs` 共 16/16 通过（验证进化缓存、500+ 宝石 O(1) 解锁校验、大小半径网格/线性查询完全等价及无重复碰撞）。
+  - 真机有头 Edge GPU 帧耗时对比（140 怪密集贴脸 + 高频绽放双光环三新星）：带探针场景下 Bloom Tier 1 由 `84.0 FPS (11.91 ms/帧)` 提升至 `127.2 FPS (7.86 ms/帧)`，Bloom Tier 2 由 `80.1 FPS (12.48 ms/帧)` 提升至 `125.1 FPS (7.99 ms/帧)`，`Combat.updateFields` 由 `6.93 ms/帧` 降至 `2.59 ms/帧`（`-62.6%`），`Enemy.hurt` 由 `5.53 ms/帧` 降至 `1.80 ms/帧`（`-67.4%`）；全 519 枚特性宝石解锁且队长特性激活的无探针原生实测：Bloom Tier 1 `106.8 FPS`，Bloom Tier 2 `118.2 FPS`。
+  - 完整构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部通过。
+
 ### v0.43.0-alpha.183 — 2026-12-22
 
 - **孵蛋系统与孵蛋小屋全面重做**（[js/systems/nursery-rules.js](js/systems/nursery-rules.js)、[server/store.cjs](server/store.cjs)、[server/social-services.cjs](server/social-services.cjs)、[server/server.cjs](server/server.cjs)、[js/net/server-client.js](js/net/server-client.js)、[js/ui/nursery-ui.js](js/ui/nursery-ui.js)、[css/dashboard-ui.css](css/dashboard-ui.css)）：

@@ -12,7 +12,7 @@ G.LeaderAbilities=(()=>{
  const active=()=>!!(G.Expedition?.active&&definition(captain()?.dex)&&unlocked(captain()?.dex));
  const actors=()=>G.Squad?.actors?.()||[captain()].filter(Boolean);
  const enemies=()=>G.EnemyMgr?.all?.().filter(e=>!e.dead)||[];
- const team=p=>active()&&!!p&&!p.remote&&actors().includes(p);
+ const team=p=>{if(!p||p.remote||!active())return false;return p===captain()||actors().includes(p);};
  const state=()=>{const r=run();return r&&(r.leaderAbility||=( {charge:0,time:0,events:{},battle:0}));};
  const own=p=>p.leaderState||=( {shield:0,shieldUntil:0,hurt:0,kills:0,stationary:0,lastX:p.x,lastY:p.y,healBudget:0} );
  function merge(out,part){

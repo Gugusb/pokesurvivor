@@ -7,12 +7,26 @@ G.ExpeditionDamage=(()=>{
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   function reset(){rows=new Map();battle=new Map();actors=new WeakMap();serial=0;last=0;battleDay=0;document.getElementById?.('expedition-damage')?.remove();}
   function actor(p,updateBattle=false){
-    if(!actors.has(p)){const id='actor:'+serial++;actors.set(p,id);rows.set(id,{id,damage:0,kind:'pokemon',elements:{}});}
-    const row=rows.get(actors.get(p));Object.assign(row,{dex:p.dex,spriteDex:p.spriteDex||p.dex,name:p.mon.name,shiny:!!p.shiny,types:[...p.mon.types]});
-    if(updateBattle&&battle.has(row.id)){const r=battle.get(row.id);Object.assign(r,{dex:row.dex,spriteDex:row.spriteDex,name:row.name,shiny:row.shiny,types:row.types.slice()});}return row;
+    let id=actors.get(p);
+    if(!id){id='actor:'+serial++;actors.set(p,id);rows.set(id,{id,damage:0,kind:'pokemon',elements:{},dex:0,spriteDex:0,name:'',shiny:false,types:[]});}
+    const row=rows.get(id);
+    const spDex=p.spriteDex||p.dex,sh=!!p.shiny;
+    if(row.dex!==p.dex||row.spriteDex!==spDex||row.shiny!==sh){
+      row.dex=p.dex;row.spriteDex=spDex;row.name=p.mon.name;row.shiny=sh;row.types=p.mon.types.slice();
+      if(updateBattle){
+        const r=battle.get(id);
+        if(r){r.dex=row.dex;r.spriteDex=row.spriteDex;r.name=row.name;r.shiny=row.shiny;r.types=row.types.slice();}
+      }
+    }
+    return row;
   }
-  function entry(map,row){if(!map.has(row.id))map.set(row.id,{...row,damage:0,elements:{},types:row.types?.slice()});return map.get(row.id);}
-  function add(row,n,type){if(!(n>0))return;for(const map of [rows,battle]){const r=entry(map,row);r.damage+=n;if(G.U.TYPE_COLOR[type])r.elements[type]=(r.elements[type]||0)+n;}}
+  function entry(map,row){let r=map.get(row.id);if(!r){r={...row,damage:0,elements:{},types:row.types?.slice()};map.set(row.id,r);}return r;}
+  function add(row,n,type){
+    if(!(n>0))return;
+    const hasCol=!!G.U.TYPE_COLOR[type];
+    const r1=entry(rows,row);r1.damage+=n;if(hasCol)r1.elements[type]=(r1.elements[type]||0)+n;
+    const r2=entry(battle,row);r2.damage+=n;if(hasCol)r2.elements[type]=(r2.elements[type]||0)+n;
+  }
   function addBond(type,n,element){if(!(n>0))return;const id='bond:'+type,row=rows.get(id)||{id,type,kind:'bond',damage:0,elements:{}};add(row,n,G.U.TYPE_COLOR[type]?type:element);}
   function addStatus(statusKind,n,element){if(!(n>0))return;const id='status:'+statusKind,type=statusKind==='burn'?'fire':statusKind==='poison'?'poison':statusKind==='nightmare'?'ghost':statusKind==='bloom'?'fairy':(G.U.TYPE_COLOR[element]?element:'normal'),row=rows.get(id)||{id,type,statusKind,kind:'status',damage:0,elements:{}};add(row,n,type);}
   function beginBattle(day=G.Expedition?.run?.day||0){battle=new Map();battleDay=day;last=0;for(const p of G.Squad?.actors()||[])entry(battle,actor(p));}

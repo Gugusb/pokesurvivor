@@ -19,10 +19,16 @@ G.LeaderMedals=(()=>{
   installed=true;
  }
  function unlocked(dex,save=G.DB?.save){
+  const medals=save?.abilityMedals;if(!medals)return false;
   const f=family(dex);if(!f)return false;
-  return Object.keys(save?.abilityMedals||{}).some(id=>{
-   const d=G.AbilityDefs.BY_ID[id];return d&&(d.family===f.root||family(d.dex)===f);
-  });
+  const list=G.AbilityDefs?.LIST;if(!list)return false;
+  if(!f._medalIds||f._medalListLen!==list.length){
+   const ids=[];
+   for(let i=0;i<list.length;i++){const d=list[i];if(d&&(d.family===f.root||family(d.dex)===f))ids.push(d.id);}
+   f._medalIds=ids;f._medalListLen=list.length;
+  }
+  for(let i=0;i<f._medalIds.length;i++)if(medals[f._medalIds[i]])return true;
+  return false;
  }
  const medalsFor=dex=>{const f=family(dex);return G.AbilityDefs.LIST.filter(d=>d.dex===+dex||d.leader&&d.family===f?.root);};
  return {install,family,unlocked,medalsFor};

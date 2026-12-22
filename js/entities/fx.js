@@ -47,9 +47,11 @@ G.FX = (() => {
   }
 
   function spark(x, y, color, dirX, dirY, n = 4) {
+    if (parts.length >= CAP_PARTS[q()]) return;
     n = Math.max(1, Math.round(n * DENS[q()]));
     const base = Math.atan2(dirY, dirX);
     for (let i = 0; i < n; i++) {
+      if (parts.length >= CAP_PARTS[q()]) return;
       const a = base + G.U.rand(-0.9, 0.9), s = G.U.rand(60, 170);
       px(x, y, color, { vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: G.U.rand(0.14, 0.32) });
     }
@@ -89,8 +91,9 @@ G.FX = (() => {
     // Con cientos de golpes por segundo no se leen igual: tope de 70 (los
     // grandes, como "¡Muy eficaz!" o los de jefe, siempre entran).
     // Ajustes → "Números de daño": los números se ocultan; los avisos de texto no.
+    if (!big && texts.length >= CAP_TEXTS[q()]) return;
     if ((typeof value === 'number' || /^-\d/.test(value)) && !G.Settings.get('dmgNumbers')) return;
-    if (texts.length >= CAP_TEXTS[q()]) { if (!big) return; texts.shift(); }
+    if (texts.length >= CAP_TEXTS[q()]) texts.shift();
     const text=typeof value==='number' ? Math.round(value) : value;
     texts.push({ x: x + G.U.rand(-6, 6), y, vy: -46, t: 0, life: big ? 0.95 : 0.62, s: text, color, big });
   }
@@ -313,6 +316,58 @@ G.FX = (() => {
     G.VFX.draw(ctx, f.vis.proj, f.vis.pal, px, py, {scale: sc, angle: ang, alpha: dim, frame: fr});
   }
 
+  // Pre-baked offscreen flower corolla cache keyed by palette/tier2 colors (eliminates 12 quadraticCurveTo per burst per frame).
+  const bloomSpriteCache = new Map();
+  function bloomSprite(outerCol, innerCol, ringCol) {
+    const key = outerCol + '|' + innerCol + '|' + ringCol;
+    let c = bloomSpriteCache.get(key);
+    if (c) return c;
+    if (bloomSpriteCache.size >= 48) bloomSpriteCache.clear();
+    const S = 128, mid = S / 2, rad = 52;
+    c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    const g = c.getContext('2d');
+    g.translate(mid, mid);
+    // Outer 6-petal corolla
+    const r0 = rad * 0.1, rM = rad * 0.55, r1 = rad * 0.95, w1 = rad * 0.3;
+    g.globalAlpha = 0.82;
+    g.fillStyle = outerCol;
+    g.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.0472, ca = Math.cos(a), sa = Math.sin(a), px = -sa * w1, py = ca * w1;
+      g.moveTo(ca * r0, sa * r0);
+      g.quadraticCurveTo(ca * rM + px, sa * rM + py, ca * r1, sa * r1);
+      g.quadraticCurveTo(ca * rM - px, sa * rM - py, ca * r0, sa * r0);
+    }
+    g.fill();
+    // Inner 6-petal staggered corolla
+    const irM = rad * 0.36, ir1 = rad * 0.62, iw = rad * 0.2;
+    g.globalAlpha = 0.9;
+    g.fillStyle = innerCol;
+    g.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = 0.5236 + i * 1.0472, ca = Math.cos(a), sa = Math.sin(a), px = -sa * iw, py = ca * iw;
+      g.moveTo(0, 0);
+      g.quadraticCurveTo(ca * irM + px, sa * irM + py, ca * ir1, sa * ir1);
+      g.quadraticCurveTo(ca * irM - px, sa * irM - py, 0, 0);
+    }
+    g.fill();
+    // Golden core + soft bloom ring
+    g.globalAlpha = 0.95;
+    g.fillStyle = '#fffbe0';
+    g.beginPath();
+    g.arc(0, 0, rad * 0.16, 0, 6.2832);
+    g.fill();
+    g.globalAlpha = 0.58;
+    g.strokeStyle = ringCol;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(0, 0, rad * 0.96, 0, 6.2832);
+    g.stroke();
+    bloomSpriteCache.set(key, c);
+    return c;
+  }
+
   function drawBloomBurst(ctx, b) {
     const k = G.U.clamp(b.t / b.life, 0, 1);
     const dim = skillDim();
@@ -323,64 +378,15 @@ G.FX = (() => {
     const P = (b.pal && G.VFX.PAL[b.pal]) || null;
     const outerCol = b.tier2 ? '#ff8bc7' : (P ? P[2] : b.color);
     const innerCol = b.tier2 ? '#fff4c8' : (P ? P[3] : '#ffe4f2');
+    const ringCol = b.tier2 ? '#68fff5' : innerCol;
+    const spr = bloomSprite(outerCol, innerCol, ringCol);
+    const drawSize = rad * (128 / 52);
 
     ctx.save();
     ctx.translate(b.x, b.y);
-
-    // 1. Batched outer 6-petal corolla (single path, zero nested save/restore)
-    const r0 = rad * 0.1, rM = rad * 0.55, r1 = rad * 0.95, w1 = rad * 0.3;
-    const rot1 = b.rot + k * 0.35;
-    ctx.globalAlpha = 0.78 * fade * dim;
-    ctx.fillStyle = outerCol;
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = rot1 + i * 1.0472;
-      const ca = Math.cos(a), sa = Math.sin(a), px = -sa * w1, py = ca * w1;
-      ctx.moveTo(ca * r0, sa * r0);
-      ctx.quadraticCurveTo(ca * rM + px, sa * rM + py, ca * r1, sa * r1);
-      ctx.quadraticCurveTo(ca * rM - px, sa * rM - py, ca * r0, sa * r0);
-    }
-    ctx.fill();
-
-    // 2. Batched inner 6-petal staggered corolla (single path)
-    const irM = rad * 0.36, ir1 = rad * 0.62, iw = rad * 0.2;
-    const rot2 = b.rot + 0.5236 - k * 0.24;
-    ctx.globalAlpha = 0.85 * fade * dim;
-    ctx.fillStyle = innerCol;
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = rot2 + i * 1.0472;
-      const ca = Math.cos(a), sa = Math.sin(a), px = -sa * iw, py = ca * iw;
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(ca * irM + px, sa * irM + py, ca * ir1, sa * ir1);
-      ctx.quadraticCurveTo(ca * irM - px, sa * irM - py, 0, 0);
-    }
-    ctx.fill();
-
-    // 3. Golden core + outer bloom boundary ring
-    ctx.globalAlpha = 0.9 * fade * dim;
-    ctx.fillStyle = '#fffbe0';
-    ctx.beginPath();
-    ctx.arc(0, 0, Math.max(3, rad * 0.16), 0, 6.2832);
-    ctx.fill();
-
-    ctx.globalAlpha = 0.55 * fade * dim;
-    ctx.strokeStyle = b.tier2 ? '#68fff5' : innerCol;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(0, 0, b.r * (0.3 + 0.72 * k), 0, 6.2832);
-    ctx.stroke();
-
-    // 4. 6 lightweight square pollen motes (zero save/restore)
-    if (dim >= 0.8) {
-      ctx.globalAlpha = 0.8 * fade * dim;
-      ctx.fillStyle = '#ffe885';
-      const dist = b.r * (0.45 + 0.68 * k);
-      for (let i = 0; i < 6; i++) {
-        const a = b.rot + i * 1.0472 + 0.4 + k * 0.45;
-        ctx.fillRect((Math.cos(a) * dist - 1.5) | 0, (Math.sin(a) * dist - k * 12 - 1.5) | 0, 3, 3);
-      }
-    }
+    ctx.rotate(b.rot + k * 0.28);
+    ctx.globalAlpha = 0.92 * fade * dim;
+    ctx.drawImage(spr, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
     ctx.restore();
   }
 

@@ -135,7 +135,11 @@ G.TrainerTalents=(()=>{
  const hasLinkBuff=p=>(linkBuffs.get(p)||0)>0;
  function crit(){return 0;}
  const nfe=p=>G.ExpeditionRules.next(p.dex).length>0;
- function outgoing(p){return represented(p)&&nfe(p)?1+sum('nfeDmgBonus'):1;}
+ function outgoing(p){
+  const bonus=sum('nfeDmgBonus');
+  if(!bonus)return 1;
+  return represented(p)&&nfe(p)?1+bonus:1;
+ }
  function incomingReduction(p,source={}){
   if(!represented(p))return 0;
   let dr=nfe(p)?sum('nfeDmgReduction'):0;

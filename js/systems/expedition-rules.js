@@ -186,9 +186,22 @@ G.ExpeditionRules = (() => {
     return out.sort((a,b)=>a-b);
   }
   function pool(gens){return G.DEX.filter(p=>gens.includes(p.gen)&&G.SPRITE_META[p.dex]);}
+  let nextCacheRef=null,nextSpriteRef=null,nextCache=new Map();
   function next(dex){
-    const found=new Set();for(const path of Object.values(G.EVOLUTION_PATHS||{})){const i=path.indexOf(dex);if(i>=0&&path[i+1]&&G.SPRITE_META[path[i+1]])found.add(path[i+1]);}
-    return [...found];
+    const paths=G.EVOLUTION_PATHS||null,sprites=G.SPRITE_META||null;
+    if(nextCacheRef!==paths||nextSpriteRef!==sprites){nextCacheRef=paths;nextSpriteRef=sprites;nextCache=new Map();}
+    let cached=nextCache.get(dex);
+    if(cached)return cached;
+    const found=new Set();
+    if(paths){
+      for(const path of Object.values(paths)){
+        const i=path.indexOf(dex);
+        if(i>=0&&path[i+1]&&sprites?.[path[i+1]])found.add(path[i+1]);
+      }
+    }
+    cached=Object.freeze([...found]);
+    nextCache.set(dex,cached);
+    return cached;
   }
   function border(save,dex){
     if(!save?.owned?.[dex])return 'white';const raw=save.owned[dex]?.iv||[],iv=G.MonProgression.normalizeIV(raw),sum=iv.reduce((a,b)=>a+b,0);

@@ -342,7 +342,17 @@ G.Combat = (() => {
   }
 
   /** Tabla de tipos × clima para un ataque de tipo `type` contra `e`. */
-  function typeK(type, e, pl,m) {if(m?.sinnohZ&&m.neutral)return 1;const k=G.Abilities.outgoingType(pl,type,e.types),j=G.LeaderJohto?.typeFactor(pl,type,e,k)??k;const h=G.LeaderHoenn?.typeFactor(pl,type,e,j,m)??j;const last=(G.LeaderUnova?.typeFactor(pl,type,e,G.LeaderSinnoh?.typeFactor(pl,type,e,h,m)??h,m)??(G.LeaderSinnoh?.typeFactor(pl,type,e,h,m)??h));return (G.LeaderKalos?.clampType(pl,type,e,last)??last)*G.Weather.mult(type);}
+  function typeK(type, e, pl, m, leaderActive = null) {
+    if (m?.sinnohZ && m.neutral) return 1;
+    const k = G.Abilities.outgoingType(pl, type, e.types);
+    const la = leaderActive == null ? !!(G.LeaderAbilities && G.LeaderAbilities.active()) : leaderActive;
+    if (!la) return k * G.Weather.mult(type);
+    const j = G.LeaderJohto?.typeFactor(pl, type, e, k) ?? k;
+    const h = G.LeaderHoenn?.typeFactor(pl, type, e, j, m) ?? j;
+    const s = G.LeaderSinnoh?.typeFactor(pl, type, e, h, m) ?? h;
+    const last = G.LeaderUnova?.typeFactor(pl, type, e, s, m) ?? s;
+    return (G.LeaderKalos?.clampType(pl, type, e, last) ?? last) * G.Weather.mult(type);
+  }
 
   function counterTackle(pl, attacker) {
     if (G.ZMoves && G.ZMoves.busy(pl)) return;
@@ -413,10 +423,12 @@ G.Combat = (() => {
     const tier2 = !!(G.SquadBonds?.bloomTier2?.());
     let total = 0;
     if (detDmg > 0) {
-      for (const t of G.EnemyMgr.queryCircle(e.x, e.y, splashR)) {
-        if (t.dead) continue;
+      const onSplash = t => {
+        if (t.dead) return;
         total += hit(cap, t, detDmg, col, t.x - e.x, t.y - e.y, 0, detMove);
-      }
+      };
+      if (G.EnemyMgr.forEachInCircle) G.EnemyMgr.forEachInCircle(e.x, e.y, splashR, onSplash);
+      else for (const t of G.EnemyMgr.queryCircle(e.x, e.y, splashR)) onSplash(t);
     }
     G.FX.bloomBurst?.(e.x, e.y - (e.bodyH || 24) * 0.35, splashR, col, vis, tier2);
     if (tier2) {
@@ -903,20 +915,30 @@ G.Combat = (() => {
         f.curR = f.sub === 'aura'
           ? Math.max(16, f.maxR * (1 - Math.pow(1 - k, 2.2)))
           : Math.max(10, f.maxR * (1 - Math.pow(1 - k, 2.6)));
+        const ending = f.t >= f.dur;
         if (!f.ghost) {
-          for (const e of G.EnemyMgr.queryCircle(f.x, f.y, f.curR)) {
-            if (e.dead || f.hitSet.has(e.id)) continue;
-            f.hitSet.add(e.id);
-            hit(f.owner, e, f.dmg, f.col, e.x - f.x, e.y - f.y, moveKnock(f.m), f.m);
-            if (f.m.drain) f.healed += f.m.drain;
-            if (!e.dead) f.hitList.push(e);
+          const needScan = ending || !f.lastScanR || (f.curR - f.lastScanR >= 14) || (f.t - (f.scanT || 0) >= 0.05);
+          if (needScan) {
+            f.lastScanR = f.curR;
+            f.scanT = f.t;
+            const knock = moveKnock(f.m);
+            const scanR = ending ? f.maxR : f.curR;
+            const onHitEnemy = e => {
+              if (e.dead || f.hitSet.has(e.id)) return;
+              f.hitSet.add(e.id);
+              hit(f.owner, e, f.dmg, f.col, e.x - f.x, e.y - f.y, knock, f.m);
+              if (f.m.drain) f.healed += f.m.drain;
+              if (!e.dead) f.hitList.push(e);
+            };
+            if (G.EnemyMgr.forEachInCircle) G.EnemyMgr.forEachInCircle(f.x, f.y, scanR, onHitEnemy);
+            else for (const e of G.EnemyMgr.queryCircle(f.x, f.y, scanR)) onHitEnemy(e);
           }
           if (!f.propDone && k >= 0.7) {
             f.propDone = true;
             for (const p of G.World.propsInCircle(f.x, f.y, f.maxR)) G.World.damageProp(p, f.dmg, f.col);
           }
         }
-        if (f.t >= f.dur) {
+        if (ending) {
           if (!f.ghost) {
             if (f.healed > 0) f.owner.heal(G.LeaderSinnoh?.leech(f.owner, Math.min(f.healed, 6)) ?? Math.min(f.healed, 6));
             const alive = (f.hitList || []).filter(e => !e.dead);
@@ -974,7 +996,7 @@ G.Combat = (() => {
         ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse(f.x, f.y, 11, 4.5, 0, 0, 6.2832); ctx.fill();
       } else if (f.kind === 'bloomwave') {
-        if (++bloomDrawn > 16) { ctx.restore(); continue; }
+        if (++bloomDrawn > 12) { ctx.restore(); continue; }
         const k = G.U.clamp(f.t / (f.dur || 0.4), 0, 1);
         const fade = k < 0.15 ? (k / 0.15) : (1 - (k - 0.15) / 0.85);
         const rx = f.curR || 16, ry = rx * 0.66;
@@ -992,10 +1014,12 @@ G.Combat = (() => {
           ctx.strokeStyle = mainCol;
           ctx.lineWidth = 2.8;
           ctx.beginPath(); ctx.ellipse(f.x, f.y, rx, ry, 0, 0, 6.2832); ctx.stroke();
-          ctx.globalAlpha = 0.42 * fade * dim;
-          ctx.strokeStyle = '#fff7e8';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.ellipse(f.x, f.y, rx * 0.94, ry * 0.94, 0, 0, 6.2832); ctx.stroke();
+          if (bloomDrawn <= 6) {
+            ctx.globalAlpha = 0.42 * fade * dim;
+            ctx.strokeStyle = '#fff7e8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.ellipse(f.x, f.y, rx * 0.94, ry * 0.94, 0, 0, 6.2832); ctx.stroke();
+          }
         }
       }
       ctx.restore();
@@ -1126,19 +1150,51 @@ G.Combat = (() => {
   }
 
   // Golpe crítico (Mejoras → Golpe Crítico): x1,5 de daño, número naranja y grande.
-  const isCrit = (pl,m,e) => {const chance=Math.min(1,(G.TypeBonds?.moveCrit?.(e)||0)+(pl.critChance||0)+(G.LeaderAbilities?.crit(pl,m,e)||0)+(G.ExpeditionGrowth?.crit(pl)||0)+(G.SquadTraits?.crit(pl)||0)+(G.TrainerTalents?.crit(pl)||0)+(G.Items?.critBonus(pl)||0)+(G.UniqueItems?.critBonus?.(pl,m,e)||0)+(G.Specialization?.stats(m).crit||0));return !ghost&&chance>0&&Math.random()<chance;};
-  const critMul=(pl,m,e)=>{const n=(G.Abilities.critMultiplier(pl)+(G.LeaderAbilities?.critMultiplier(pl,m,e)||0)+(G.ExpeditionGrowth?.critDamage(pl)||0)+(G.Items?.critDamage(pl)||0)+(G.UniqueItems?.critDamage?.(pl,m,e)||0)+(G.SpecialBonds?.critDamageBonus?.(pl,m,e)||0)+(G.Specialization?.stats(m).critDamage||0)+(e?G.TypeBonds?.critBonus(pl,e)||0:0))*(m?.bondCritFactor||1);return G.LeaderAlola?.finalCrit(pl,n)??n;};
+  const isCrit = (pl, m, e, leaderActive = null) => {
+    if (ghost) return false;
+    const la = leaderActive == null ? !!(G.LeaderAbilities && G.LeaderAbilities.active()) : leaderActive;
+    const chance = Math.min(1,
+      (G.TypeBonds?.moveCrit?.(e) || 0)
+      + (pl.critChance || 0)
+      + (la ? (G.LeaderAbilities.crit(pl, m, e) || 0) : 0)
+      + (G.ExpeditionGrowth?.crit(pl) || 0)
+      + (G.SquadTraits?.crit(pl) || 0)
+      + (G.Items?.critBonus(pl) || 0)
+      + (G.UniqueItems?.critBonus?.(pl, m, e) || 0)
+      + (G.Specialization?.stats(m).crit || 0)
+    );
+    return chance > 0 && Math.random() < chance;
+  };
+  const critMul = (pl, m, e, leaderActive = null) => {
+    const la = leaderActive == null ? !!(G.LeaderAbilities && G.LeaderAbilities.active()) : leaderActive;
+    const n = (
+      G.Abilities.critMultiplier(pl)
+      + (la ? (G.LeaderAbilities.critMultiplier(pl, m, e) || 0) : 0)
+      + (G.ExpeditionGrowth?.critDamage(pl) || 0)
+      + (G.Items?.critDamage(pl) || 0)
+      + (G.UniqueItems?.critDamage?.(pl, m, e) || 0)
+      + (G.SpecialBonds?.critDamageBonus?.(pl, m, e) || 0)
+      + (G.Specialization?.stats(m).critDamage || 0)
+      + (e ? G.TypeBonds?.critBonus(pl, e) || 0 : 0)
+    ) * (m?.bondCritFactor || 1);
+    return la ? (G.LeaderAlola?.finalCrit(pl, n) ?? n) : n;
+  };
   function hit(pl, e, dmg, col, dx, dy, knock, m) {
-    const k = typeK(m.type, e, pl,m);
-    const crit = m.zCrit ||G.TypeBonds?.forceCrit(pl,e)|| isCrit(pl,m,e);
-    dmg *= k * (crit ? critMul(pl,m,e) : 1);
-    const dealt = e.hurt(dmg, col, dx, dy, knock, crit ? 'crit' : G.Types.label(G.Abilities.outgoingType(pl, m.type, e.types)), ghost ? null : pl, {...m,leaderCrit:crit,typeBondCritApplied:true}) || 0;
+    const la = !!(G.LeaderAbilities && G.LeaderAbilities.active());
+    const k = typeK(m.type, e, pl, m, la);
+    const crit = m.zCrit || G.TypeBonds?.forceCrit(pl, e) || isCrit(pl, m, e, la);
+    dmg *= k * (crit ? critMul(pl, m, e, la) : 1);
+    const atkInfo = { ...m, leaderCrit: crit, typeBondCritApplied: true };
+    const dealt = e.hurt(dmg, col, dx, dy, knock, crit ? 'crit' : G.Types.label(G.Abilities.outgoingType(pl, m.type, e.types)), ghost ? null : pl, atkInfo) || 0;
     if (!ghost) pl.onDealt(dealt);
     pl.dmgDealt += dealt;
-    if (m.burn) e.applyBurn(m.burn, pl,!!m.leaderGenerated);
-    if (m.poison && Math.random() < 0.25) e.applyPoison(m.poison, pl,!!m.leaderGenerated);
-    if (m.slow) e.applySlow(m.slow, m.zMove ? 2 : 1.2);if(m.leaderStun){G.LeaderAbilities?._z.stun(e,m.leaderStun);}if(m.johtoExtendStun)G.LeaderJohto?.extendStun(e,m.johtoExtendStun);if(m.johtoSmash)e.shield=0;
-    if(!ghost)G.SquadBonds?.afterHit(pl,e,m,dealt);
+    if (m.burn) e.applyBurn(m.burn, pl, !!m.leaderGenerated);
+    if (m.poison && Math.random() < 0.25) e.applyPoison(m.poison, pl, !!m.leaderGenerated);
+    if (m.slow) e.applySlow(m.slow, m.zMove ? 2 : 1.2);
+    if (m.leaderStun) { G.LeaderAbilities?._z.stun(e, m.leaderStun); }
+    if (la && m.johtoExtendStun) G.LeaderJohto?.extendStun(e, m.johtoExtendStun);
+    if (m.johtoSmash) e.shield = 0;
+    if (!ghost) G.SquadBonds?.afterHit(pl, e, m, dealt);
   }
 
   // ---------------- colisiones ----------------

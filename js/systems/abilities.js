@@ -17,7 +17,15 @@ G.Abilities = (() => {
   const speedBonus = p => has(p, 'lightmetal') || has(p, 'sandveil') ? state(p).haste * 0.2 : 0;
   const cooldownRate = (p, m) => 1 + state(p).growthCooldown + (has(p, 'prankster') && m.kind === 'buff' ? 0.15 : 0) +
     (has(p, 'sandforce') && weatherActive('sand') ? 0.25 : 0);
-  const electricField = () => players().some(p => has(p, 'transistor'));
+  const electricField = () => {
+    const all = G.Game ? G.Game.everyone() : null;
+    if (!all) return false;
+    for (let i = 0; i < all.length; i++) {
+      const p = all[i];
+      if (p && !p.dead && p.ability === 'transistor') return true;
+    }
+    return false;
+  };
   const fieldDamage = type => type === 'electric' && electricField() ? 1.1 : 1;
   const suppressEffects = p => has(p, 'sheerforce')||!!G.LeaderUnova?.suppresses(p);
   function move(p, m) {

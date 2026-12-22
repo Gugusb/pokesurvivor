@@ -42,7 +42,8 @@ G.TypeBonds = (() => {
     return G.TypeBondDefs.evalKey(key, nodes, state(type).level);
   }
 
-  const ready = (p, type, minTier = 3) => belongs(p, type) && state(type).tier >= minTier;
+  const hasTier = (type, minTier = 3) => (G.SquadBonds?.count('types', type) || 0) >= minTier;
+  const ready = (p, type, minTier = 3) => has(p, type) && hasTier(type, minTier) && active() && team().includes(p);
 
   // Tier 2 (6-species) buffs apply to matching-type members, or all deployed members when bond stacks > 240.
   function tier2Eligible(p, type) {
@@ -415,68 +416,93 @@ G.TypeBonds = (() => {
     return marks && active() ? 1 - 0.15 * item('psychic_orb') - Math.min(0.25, marks * 0.01) * item('psychic_book') : 1;
   }
 
+  const EMPTY_ARR = Object.freeze([]);
+  const EMPTY_HIT_CTX = Object.freeze({
+    factor: 1, bonuses: EMPTY_ARR, critFactor: 1, dotAmp: 1, execute: false,
+    normal: false, wet: false, shock: false, frozen: false,
+    stunned: false, weightless: false, contributions: EMPTY_ARR
+  });
+
   function beforeHit(p, e, a = {}) {
-    const s = es(e);
+    const s = e?.typeBondState || null;
+    const act = active();
+    if (!act || !p || a.typeBondFraction || a.typeBondDirect) {
+      if (!s && !((e?.classStunT || 0) > 0)) return EMPTY_HIT_CTX;
+      return {
+        factor: 1, bonuses: EMPTY_ARR, critFactor: 1, dotAmp: 1, execute: false,
+        normal: false, wet: !!(s && s.wet > 0), shock: !!(s && s.shock > 0), frozen: !!(s && s.frozen > 0),
+        stunned: !!(s && s.stun > 0) || (e.classStunT || 0) > 0,
+        weightless: !!(s && s.weightless > 0),
+        contributions: EMPTY_ARR
+      };
+    }
     const direct = !a.typeBondSecondary;
-    const ctx = {
-      factor: 1, bonuses: [], critFactor: 1, dotAmp: 1, execute: false,
-      normal: false, wet: s.wet > 0, shock: s.shock > 0, frozen: s.frozen > 0,
-      stunned: s.stun > 0 || (e.classStunT || 0) > 0,
-      weightless: s.weightless > 0,
-      contributions: []
-    };
-    if (!active() || !p) return ctx;
-    if (a.typeBondFraction || a.typeBondDirect) return ctx;
+    const wet = !!(s && s.wet > 0);
+    const shock = !!(s && s.shock > 0);
+    const frozen = !!(s && s.frozen > 0);
+    const stunned = !!(s && s.stun > 0) || (e.classStunT || 0) > 0;
+    const weightless = !!(s && s.weightless > 0);
+    let bonuses = null, contributions = null, penetration = 0, normal = false, critFactor = 1;
 
     if (direct && a.kind) {
-      if (s.normal && item('normal_crack')) ctx.penetration = (ctx.penetration || 0) + 0.25;
-      if (ctx.frozen && item('ice_pick')) ctx.penetration = (ctx.penetration || 0) + 0.25;
-      if (shields.get(p) > 0 && item('steel_sword')) ctx.bonuses.push(0.35);
-      if (a.type === 'flying' && item('flying_wing')) ctx.bonuses.push(0.4);
+      if (s && s.normal && item('normal_crack')) penetration += 0.25;
+      if (frozen && item('ice_pick')) penetration += 0.25;
+      if (shields.get(p) > 0 && item('steel_sword')) (bonuses ||= []).push(0.35);
+      if (a.type === 'flying' && item('flying_wing')) (bonuses ||= []).push(0.4);
       if (has(p, 'ghost') && item('ghost_scope')) {
-        ctx.bonuses.push(Math.min(6, Math.floor(Math.hypot(p.x - e.x, p.y - e.y) / 100)) * 0.1);
+        (bonuses ||= []).push(Math.min(6, Math.floor(Math.hypot(p.x - e.x, p.y - e.y) / 100)) * 0.1);
       }
     }
 
     // Normal 3: marked enemy takes bonus damage from next Normal-type hit (consumed in afterHit).
-    if (direct && state('normal').tier >= 3 && s.normal && a.type === 'normal' && has(p, 'normal')) {
+    if (direct && s && s.normal && a.type === 'normal' && has(p, 'normal') && hasTier('normal', 3)) {
       const nm = value('normal', 'mark');
-      ctx.bonuses.push(nm);
-      ctx.contributions.push(['normal', 1 + nm]);
-      ctx.normal = true;
+      (bonuses ||= []).push(nm);
+      (contributions ||= []).push(['normal', 1 + nm]);
+      normal = true;
     }
 
     // Flying 3: Weightless enemies take bonus melee damage.
-    if (direct && state('flying').tier >= 3 && s.weightless > 0 && (a.kind === 'melee' || a.kind === 'dash')) {
+    if (direct && weightless && (a.kind === 'melee' || a.kind === 'dash') && hasTier('flying', 3)) {
       const fl = value('flying', 'meleeVuln') + 0.5 * item('flying_fan');
-      ctx.bonuses.push(fl);
-      ctx.contributions.push(['flying', 1 + fl]);
+      (bonuses ||= []).push(fl);
+      (contributions ||= []).push(['flying', 1 + fl]);
     }
 
     // Psychic 3/6: Psychic marks boost Psychic damage (or all elemental damage when stacks > 100 and tier >= 6).
-    if (s.psychic > 0 && state('psychic').tier >= 3) {
+    if (s && s.psychic > 0 && hasTier('psychic', 3)) {
       const psySt = state('psychic');
       const allElem = psySt.tier >= 6 && psySt.level > 240;
       if (allElem || a.type === 'psychic') {
         const psVal = s.psychic * value('psychic', 'vuln');
-        ctx.bonuses.push(psVal);
-        ctx.contributions.push(['psychic', 1 + psVal]);
+        (bonuses ||= []).push(psVal);
+        (contributions ||= []).push(['psychic', 1 + psVal]);
       }
     }
 
     // Ice 3: guaranteed crit vs Frozen with bonus crit damage (when not already applied in combat.js).
-    if (direct && ready(p, 'ice', 3) && ctx.frozen && !a.typeBondCritApplied) {
+    if (direct && frozen && !a.typeBondCritApplied && ready(p, 'ice', 3)) {
       const n = G.Abilities.critMultiplier(p) + critBonus(p, e);
-      ctx.critFactor = G.LeaderAlola?.finalCrit(p, n) ?? n;
+      critFactor = G.LeaderAlola?.finalCrit(p, n) ?? n;
     }
 
-    let add = 0, pen = 1;
-    for (const b of ctx.bonuses) {
-      if (b >= 0) add += b;
-      else pen *= Math.max(0, 1 + b);
+    if (!bonuses && !penetration && !normal && critFactor === 1 && !wet && !shock && !frozen && !stunned && !weightless) {
+      return EMPTY_HIT_CTX;
     }
-    ctx.factor = Math.max(0, 1 + add) * pen * ctx.critFactor;
-    return ctx;
+    let add = 0, pen = 1;
+    if (bonuses) {
+      for (const b of bonuses) {
+        if (b >= 0) add += b;
+        else pen *= Math.max(0, 1 + b);
+      }
+    }
+    return {
+      factor: Math.max(0, 1 + add) * pen * critFactor,
+      bonuses: bonuses || EMPTY_ARR,
+      critFactor, dotAmp: 1, execute: false,
+      penetration, normal, wet, shock, frozen, stunned, weightless,
+      contributions: contributions || EMPTY_ARR
+    };
   }
 
   const forceCrit = (p, e) => !!(e && ready(p, 'ice', 3) && es(e).frozen > 0);
@@ -523,38 +549,43 @@ G.TypeBonds = (() => {
 
   function afterHit(p, e, a, damage, ctx) {
     if (!active() || !(damage > 0)) return;
-    const s = es(e);
 
     // Electric 3: shocked enemy struck by ANY damage releases 5-jump lightning chain.
-    if (ctx.shock && !a.noShock && state('electric').tier >= 3) {
+    if (ctx.shock && !a.noShock && hasTier('electric', 3)) {
       triggerShockChain(e, a);
     }
 
     if (a.typeBondSecondary) return;
     if (!p || !team().includes(p)) return;
 
-    if (has(p, 'fire')) {
-      if (a.leaderCrit && item('fire_boots')) ps(p).hasteUntil = time + 3;
-      if (e.hp > 0 && item('fire_wick') && Math.random() < 0.15) e.applyBurn(1, p);
-    }
-    if (ctx.wet && has(p, 'water') && item('water_spring') && time >= (ps(p).springAt || 0)) {
-      p.heal(10);
-      ps(p).springAt = time + 1;
-    }
-    if (ctx.stunned && has(p, 'fighting')) {
-      const rec = ps(p);
-      if (item('fighting_tonic') && time >= (rec.tonicAt || 0)) {
-        p.heal(8);
-        rec.tonicAt = time + 0.5;
+    const pTypes = p.mon?.types;
+    if (!pTypes || !pTypes.length) return;
+    const capItems = G.Expedition?.run?.captain?.specialItems || null;
+
+    if (capItems) {
+      if (has(p, 'fire')) {
+        if (a.leaderCrit && item('fire_boots')) ps(p).hasteUntil = time + 3;
+        if (e.hp > 0 && item('fire_wick') && Math.random() < 0.15) e.applyBurn(1, p);
       }
-      if (item('fighting_fist') && time >= (rec.fistAt || 0)) {
-        p.heal(p.maxHp * 0.03);
-        rec.fistAt = time + 2;
+      if (ctx.wet && has(p, 'water') && item('water_spring') && time >= (ps(p).springAt || 0)) {
+        p.heal(10);
+        ps(p).springAt = time + 1;
+      }
+      if (ctx.stunned && has(p, 'fighting')) {
+        const rec = ps(p);
+        if (item('fighting_tonic') && time >= (rec.tonicAt || 0)) {
+          p.heal(8);
+          rec.tonicAt = time + 0.5;
+        }
+        if (item('fighting_fist') && time >= (rec.fistAt || 0)) {
+          p.heal(p.maxHp * 0.03);
+          rec.fistAt = time + 2;
+        }
       }
     }
 
     // Water 3: hitting Wet foe has 5% chance to refund 1 PP (max once per cast).
-    if (ready(p, 'water', 3) && ctx.wet && a.typeCastId && !ps(p).refunds.has(a.typeCastId) && Math.random() < 0.05 + 0.1 * item('water_flask')) {
+    if (ctx.wet && a.typeCastId && ready(p, 'water', 3) && !ps(p).refunds.has(a.typeCastId) && Math.random() < 0.05 + 0.1 * item('water_flask')) {
       const m = p.moves.find(mv => mv.id === a.id);
       if (m) {
         G.MovePP.add(p, [m], 1);
@@ -566,11 +597,18 @@ G.TypeBonds = (() => {
     }
 
     // Fighting 3: hitting a Stunned enemy boosts attacker's base Agility by +100% (2s window).
-    if (ready(p, 'fighting', 3) && ctx.stunned) {
+    if (ctx.stunned && ready(p, 'fighting', 3)) {
       ps(p).fightAgiUntil = time + 2;
     }
 
     if (e.hp <= 0 || e.dead) return;
+    // Fast skip if none of this attacker's types have tier >= 3.
+    let anyReady = false;
+    for (let i = 0; i < pTypes.length; i++) {
+      if (hasTier(pTypes[i], 3)) { anyReady = true; break; }
+    }
+    if (!anyReady) return;
+    const s = es(e);
 
     // Normal 3: consume mark on trigger, else 20% chance to mark (infinite duration).
     if (ready(p, 'normal', 3)) {

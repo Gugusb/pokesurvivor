@@ -224,22 +224,24 @@ G.UniqueItems = (() => {
   }
 
   function outgoingBonus(p, e, attack) {
+    const o = owner(p);
+    const si = o?.specialItems;
+    if (!si) return 0;
     let add = 0;
     // A17: +35% final damage to enemies with any status condition.
-    if (e && has(p, 'u_weakness_lens') && (e.burn > 0 || e.poison > 0 || e.slowT > 0 || e.freezeT > 0 || e.classStunT > 0)) {
+    if (si.u_weakness_lens && e && (e.burn > 0 || e.poison > 0 || e.slowT > 0 || e.freezeT > 0 || e.classStunT > 0) && has(p, 'u_weakness_lens')) {
       add += 0.35;
     }
     // A23: Captain cast grants whole team +25% final damage for 3s.
-    const cap = owner(p);
-    if (cap && state(cap).commandDmgT > 0 && has(p, 'u_command_seal')) {
+    if (si.u_command_seal && state(o).commandDmgT > 0 && has(p, 'u_command_seal')) {
       add += 0.25;
     }
     // S15: Boomerang return hit deals extra +25% damage.
-    if (attack?.kind === 'boomerang' && attack?.leaderReturning && has(p, 'u_serrated_edge')) {
+    if (si.u_serrated_edge && attack?.kind === 'boomerang' && attack?.leaderReturning && has(p, 'u_serrated_edge')) {
       add += 0.25;
     }
     // S57: Orbit tier-2 bond launch shots deal extra +50% damage.
-    if (attack?.bondOrbitShot && has(p, 'u_orbit_catapult')) {
+    if (si.u_orbit_catapult && attack?.bondOrbitShot && has(p, 'u_orbit_catapult')) {
       add += 0.50;
     }
     return add;
@@ -423,7 +425,10 @@ G.UniqueItems = (() => {
 
   function onHit(p, e, attack, dealt, crit) {
     if (!p || !e || !attack) return;
+    const si = owner(p)?.specialItems;
+    if (!si) return;
     const k = attack.kind;
+    if (k === 'nova' || k === 'projectile' || k === 'cone' || k === 'beam' || k === 'meteor' || k === 'orbit' || k === 'turret' || k === 'buff') return;
     const suppress = G.Abilities?.suppressEffects?.(p);
 
     // S18: Boomerang heavy flywheel applies 25% slow (2s).

@@ -6,31 +6,37 @@ G.SpecialBonds = (() => {
     const dex = typeof p === 'number' ? p : (p?.dex ?? p?.mon?.dex);
     return dex ? (G.MonProgression?.rootFor ? G.MonProgression.rootFor(dex) : dex) : 0;
   };
-  let sig = '', activeList = [], activeRoots = new Set();
+  let sig = '', activeList = [], activeRoots = new Set(), actorCache = new WeakMap(), lastActorsRef = null, lastActorsLen = -1;
 
-  function refresh() {
+  function refresh(force = true) {
     if (!G.Squad?.active) {
-      if (sig) { sig = ''; activeList = []; activeRoots = new Set(); }
+      if (sig) { sig = ''; activeList = []; activeRoots = new Set(); actorCache = new WeakMap(); lastActorsRef = null; lastActorsLen = -1; }
       return activeList;
     }
     const actors = G.Squad.actors();
+    if (!force && actors === lastActorsRef && actors.length === lastActorsLen) return activeList;
+    lastActorsRef = actors;
+    lastActorsLen = actors.length;
     const roots = actors.map(rootOf).filter(Boolean);
     const nextSig = roots.join(',');
     if (nextSig === sig) return activeList;
     sig = nextSig;
     activeRoots = new Set(roots);
     activeList = LIST().filter(b => b.families.every(f => activeRoots.has(f)));
+    actorCache = new WeakMap();
     return activeList;
   }
 
-  function reset() { sig = ''; activeList = []; activeRoots = new Set(); }
+  function reset() { sig = ''; activeList = []; activeRoots = new Set(); actorCache = new WeakMap(); lastActorsRef = null; lastActorsLen = -1; }
 
   function forActor(p) {
     if (!p || !G.Squad?.active) return null;
-    const actors = G.Squad.actors();
-    if (!actors.includes(p)) return null;
-    refresh();
+    refresh(false);
     if (!activeList.length) return null;
+    const cached = actorCache.get(p);
+    if (cached !== undefined) return cached;
+    const actors = G.Squad.actors();
+    if (!actors.includes(p)) { actorCache.set(p, null); return null; }
     const r = rootOf(p);
     let out = null;
     for (const b of activeList) {
@@ -50,6 +56,7 @@ G.SpecialBonds = (() => {
       if (e.team && b.families.includes(r)) apply(e.team);
       if (e.byRoot?.[r]) apply(e.byRoot[r]);
     }
+    actorCache.set(p, out);
     return out;
   }
 

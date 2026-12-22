@@ -378,35 +378,38 @@
     /** @param eff  'super' | 'weak' | null (tabla de tipos, sólo para enseñarlo) */
     hurt(amount, color = '#fff', dirX = 0, dirY = 0, knock = 0, eff = null, attacker = null, attack = {}) {
       if (this.dead || !(amount > 0)) return 0;
-      if(G.LeaderSinnoh?.has(attacker)&&G.LeaderSinnoh.f().fireTrue&&attack.type==='fire'&&(this.sinnohArmor>0||this.sinnohPhysicalArmor>0&&(!this.sinnohPhysicalArmorUntil||this.sinnohPhysicalArmorUntil>G.LeaderSinnoh.now())||this.sinnohSoftUntil>G.LeaderSinnoh.now()))attack={...attack,leaderTrue:true};
+      const leaderActive = !!(G.LeaderAbilities && G.LeaderAbilities.active());
+      if(leaderActive&&G.LeaderSinnoh?.has(attacker)&&G.LeaderSinnoh.f().fireTrue&&attack.type==='fire'&&(this.sinnohArmor>0||this.sinnohPhysicalArmor>0&&(!this.sinnohPhysicalArmorUntil||this.sinnohPhysicalArmorUntil>G.LeaderSinnoh.now())||this.sinnohSoftUntil>G.LeaderSinnoh.now()))attack={...attack,leaderTrue:true};
       const shielded = this.shield > 0;
-      const settledKalos=!!(attack.kalosSettled&&G.LeaderKalos?.has(attacker));
+      const settledKalos=leaderActive&&!!(attack.kalosSettled&&G.LeaderKalos?.has(attacker));
       const directBond=!!attack.typeBondDirect;
-      const leaderFactor=directBond||settledKalos?1:G.LeaderAbilities?.outgoing(attacker,this,attack)??1;
-      const bypass = !directBond && (!!G.LeaderGalar?.shieldBypass(attacker,attack)||!!G.LeaderPaldea?.shieldBypass(attacker,attack)||!!(G.LeaderUnova?.has(attacker)&&G.LeaderUnova.f().moldBreaker)||!!(G.LeaderSinnoh?.has(attacker)&&(G.LeaderSinnoh.f().infiltrator||G.LeaderSinnoh.f().moldBreaker||attack.sinnohBreak))||!!(G.LeaderHoenn?.has(attacker)&&attack.hoennVenom&&G.LeaderHoenn.f().venomBypass)||!!(G.LeaderJohto?.has(attacker)&&G.LeaderJohto.f().infiltrator)||!!attack.typeBondFraction||!this.remote && shielded && attacker && attack.kind === 'melee' &&
+      const leaderFactor=!leaderActive||directBond||settledKalos?1:G.LeaderAbilities.outgoing(attacker,this,attack)??1;
+      const bypass = !directBond && ((leaderActive && (!!G.LeaderGalar?.shieldBypass(attacker,attack)||!!G.LeaderPaldea?.shieldBypass(attacker,attack)||!!(G.LeaderUnova?.has(attacker)&&G.LeaderUnova.f().moldBreaker)||!!(G.LeaderSinnoh?.has(attacker)&&(G.LeaderSinnoh.f().infiltrator||G.LeaderSinnoh.f().moldBreaker||attack.sinnohBreak))||!!(G.LeaderHoenn?.has(attacker)&&attack.hoennVenom&&G.LeaderHoenn.f().venomBypass)||!!(G.LeaderJohto?.has(attacker)&&G.LeaderJohto.f().infiltrator)))||!!attack.typeBondFraction||!this.remote && shielded && attacker && attack.kind === 'melee' &&
         G.Abilities.has(attacker, 'unseenfist') && Math.random() < 0.3);
       const bond=!this.remote&&!settledKalos?G.TypeBonds?.beforeHit(attacker,this,attack):null;
       const terminal=!directBond&&!settledKalos?G.SquadTraits?.beforeHit(attacker,this,attack):null;
-      const damageContext={contributions:[...(bond?.contributions||[]),...(terminal?.contributions||[])],execute:!!(bond?.execute||terminal?.execute),executionSource:terminal?.execute?terminal.executionSource:'fairy'};
+      const hasBondC=!!(bond?.contributions?.length),hasTermC=!!(terminal?.contributions?.length),isExec=!!(bond?.execute||terminal?.execute);
+      const damageContext=(hasBondC||hasTermC||isExec)?{contributions:(hasBondC&&hasTermC)?[...bond.contributions,...terminal.contributions]:hasBondC?bond.contributions:hasTermC?terminal.contributions:[],execute:isExec,executionSource:terminal?.execute?terminal.executionSource:'fairy'}:null;
       if (knock > 0 && (attack?.kind || attack?.moveId || attack?.id || attack?.zMove)) knock *= 2.5;
-      if(G.TypeBonds)knock*=G.TypeBonds.knock(attacker,attack,this);
+      if(G.TypeBonds&&this.typeBondState?.weightless>0)knock*=G.TypeBonds.knock(attacker,attack,this);
       // Merge C3 (leader outgoing) + C4 (unpacked type bonds) + C5 (abilities/items) + C6 (talents) + C7 (expedition fruits) into one additive bucket; <1 penalties multiply independently.
       let outBonus=0,outPenalty=1;
       const mergeOut=f=>{if(!Number.isFinite(f))return;if(f<=0){outPenalty=0;return;}if(f>=1)outBonus+=(f-1);else outPenalty*=f;};
-      mergeOut(leaderFactor);
+      if(leaderFactor!==1)mergeOut(leaderFactor);
       if(bond){
-        if(Array.isArray(bond.bonuses)){
+        if(bond.bonuses&&bond.bonuses.length){
           for(const b of bond.bonuses){if(b>=0)outBonus+=b;else outPenalty*=Math.max(0,1+b);}
-          if(bond.critFactor&&bond.critFactor!==1)amount*=bond.critFactor;
-          if(bond.dotAmp&&bond.dotAmp!==1)amount*=bond.dotAmp;
-        }else mergeOut(bond.factor);
+        }else if(bond.factor!==1)mergeOut(bond.factor);
+        if(bond.critFactor&&bond.critFactor!==1)amount*=bond.critFactor;
+        if(bond.dotAmp&&bond.dotAmp!==1)amount*=bond.dotAmp;
       }
-      if(terminal)mergeOut(terminal.factor);
+      if(terminal&&terminal.factor!==1)mergeOut(terminal.factor);
       // Los golpes del invitado llegan sin este factor; sólo la autoridad lo aplica.
       if(!directBond&&!this.remote&&attacker&&!attack.typeBondFraction&&!attack.talentPulse&&!settledKalos){
         mergeOut(G.Abilities.outgoingDamage(attacker,attack,bypass));
-        mergeOut(G.TrainerTalents?.outgoing(attacker)??1);
-        mergeOut(G.ExpeditionGrowth?.damageFactor(attacker,attack)??1);outBonus+=(G.UniqueItems?.outgoingBonus?.(attacker,this,attack)||0)+(G.SpecialBonds?.outgoingBonus?.(attacker,this,attack)||0);
+        const talOut=G.TrainerTalents?.outgoing(attacker)??1;if(talOut!==1)mergeOut(talOut);
+        const expOut=G.ExpeditionGrowth?.damageFactor(attacker,attack)??1;if(expOut!==1)mergeOut(expOut);
+        outBonus+=(G.UniqueItems?.outgoingBonus?.(attacker,this,attack)||0)+(G.SpecialBonds?.outgoingBonus?.(attacker,this,attack)||0);
       }
       amount*=Math.max(0,1+outBonus)*outPenalty;
       if (!this.remote && !attack.typeBondFraction) {
@@ -414,22 +417,24 @@
           ? G.U.clamp(attack.directPenetration || 0, 0, 1)
           : G.U.clamp(
               (bond?.penetration || 0)
-              + (G.LeaderAbilities?.penetration?.(attacker, this, attack) || 0)
+              + (leaderActive ? (G.LeaderAbilities.penetration?.(attacker, this, attack) || 0) : 0)
               + (G.UniqueItems?.penetration?.(attacker, this, attack) || 0)
               + (G.TypeBonds?.penetration?.(attacker) || 0),
               0,
               1
             );
-        const extraDr = (this.mega && (directBond || !(G.LeaderUnova?.has(attacker) && G.LeaderUnova.f().moldBreaker)))
+        const extraDr = (this.mega && (directBond || !(leaderActive && G.LeaderUnova?.has(attacker) && G.LeaderUnova.f().moldBreaker)))
           ? [1 - 1 / 1.3]
           : null;
         amount = this.mitigateDamage(amount, pen, { trueDamage: !!attack.leaderTrue, extraDr });
       }
-      if(bond?.execute||terminal?.execute)amount=Math.max(amount,this.hp+(this.shield||0)+1);
-      if(attack.hoennZ&&(this.boss||this.elite)&&G.LeaderHoenn?.has(attacker))amount=Math.min(amount,G.LeaderAbilities._z.budget(attacker)*.3);
-      if((attack.sinnohZ||attack.sinnohSoul)&&(this.boss||this.elite)&&G.LeaderSinnoh?.has(attacker))amount=Math.min(amount,G.LeaderAbilities._z.budget(attacker)*.3);
-      if(attack.unovaZ)amount=G.LeaderUnova?.zBudget(this,amount,attack)??amount;
-      if(attack.kalosZ)amount=G.LeaderKalos?.zBudget(this,amount,attack)??amount;
+      if(isExec)amount=Math.max(amount,this.hp+(this.shield||0)+1);
+      if(leaderActive){
+        if(attack.hoennZ&&(this.boss||this.elite)&&G.LeaderHoenn?.has(attacker))amount=Math.min(amount,G.LeaderAbilities._z.budget(attacker)*.3);
+        if((attack.sinnohZ||attack.sinnohSoul)&&(this.boss||this.elite)&&G.LeaderSinnoh?.has(attacker))amount=Math.min(amount,G.LeaderAbilities._z.budget(attacker)*.3);
+        if(attack.unovaZ)amount=G.LeaderUnova?.zBudget(this,amount,attack)??amount;
+        if(attack.kalosZ)amount=G.LeaderKalos?.zBudget(this,amount,attack)??amount;
+      }
       if (attack.fractionBeforeCap) {
         if (attack.typeBondFraction) amount = Enemy.fractionDamage(this, amount);
         if (attack.statusCap > 0) amount = Math.min(amount, attack.statusCap);
@@ -456,21 +461,22 @@
       }
       hpDamage = Math.round(hpDamage);
       if (!hpDamage) {
-        G.LeaderAbilities?.hit(attacker,this,attack,shieldDamage,eff==='crit',shielded);G.ExpeditionDamage?.record(attacker,attack,shieldDamage,damageContext);G.SquadTraits?.hit(attacker,attack,eff==='crit',shieldDamage);
+        if(leaderActive)G.LeaderAbilities.hit(attacker,this,attack,shieldDamage,eff==='crit',shielded);G.ExpeditionDamage?.record(attacker,attack,shieldDamage,damageContext);G.SquadTraits?.hit(attacker,attack,eff==='crit',shieldDamage);
         if(bond)G.TypeBonds.afterHit(attacker,this,attack,shieldDamage,bond);G.TrainerTalents?.pulse(attacker,this,attack,shieldDamage);
         G.FX.dmgText(this.x, this.y - this.bodyH - 4, Math.round(shieldDamage), '#9fd8ff'); this.flash = 0.05;
-        if(shieldDamage>0)G.Audio.sfx('hit',{kind:attack.kind,type:attack.type});
+        if(shieldDamage>0)G.Audio.sfx('hit',attack);
         return shieldDamage;
       }
       if (G.BossCombat&&!attack.typeBondFraction) { const adj = G.BossCombat.damage(this,hpDamage,attack,attacker); hpDamage = adj > 0 ? Math.max(1, Math.round(adj)) : 0; }
       if (!(hpDamage > 0)) return shieldDamage;
-      G.ExpeditionDamage?.record(attacker,attack,Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage,damageContext);G.SquadTraits?.hit(attacker,attack,eff==='crit',Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage);
-      const actualDealt=Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage;this.hp -= hpDamage;
+      const actualDealt=Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage;
+      G.ExpeditionDamage?.record(attacker,attack,actualDealt,damageContext);G.SquadTraits?.hit(attacker,attack,eff==='crit',actualDealt);
+      this.hp -= hpDamage;
       if (attacker) this.lastAttacker = attacker;
       this.lastTypeBondAttack=attack;
       if(bond)G.TypeBonds.afterHit(attacker,this,attack,hpDamage+shieldDamage,bond);
-      if (attacker) {G.Abilities.onHit(attacker, this, attack);G.Items?.onHit(attacker,this,attack);G.UniqueItems?.onHit?.(attacker,this,attack,actualDealt,eff==='crit');G.SpecialBonds?.onHit?.(attacker,this,attack);G.Specialization?.onHit(attacker,this,attack,hpDamage);}
-      G.TrainerTalents?.pulse(attacker,this,attack,actualDealt);G.Judgment.noteDmg(hpDamage, this);
+      if (attacker) {if(attacker.ability)G.Abilities.onHit(attacker, this, attack);G.Items?.onHit(attacker,this,attack);G.UniqueItems?.onHit?.(attacker,this,attack,actualDealt,eff==='crit');G.SpecialBonds?.onHit?.(attacker,this,attack);G.Specialization?.onHit(attacker,this,attack,hpDamage);}
+      G.TrainerTalents?.pulse(attacker,this,attack,actualDealt);if(G.Judgment.active)G.Judgment.noteDmg(hpDamage, this);
       this.showHurt(hpDamage, color, dirX, dirY, eff, attack);
       if (knock > 0 && Number.isFinite(knock) && !this.boss) {
         const [nx, ny] = G.U.norm(dirX, dirY);
@@ -481,7 +487,7 @@
         else if (!Number.isFinite(km)) { this.kx = 0; this.ky = 0; }
       }
       if (G.Coop.isHost) G.Coop.hurtShown(this, hpDamage, color);
-      G.LeaderAbilities?.hit(attacker,this,attack,actualDealt,eff==='crit',shielded);if (this.hp <= 0) this.die();
+      if(leaderActive)G.LeaderAbilities.hit(attacker,this,attack,actualDealt,eff==='crit',shielded);if (this.hp <= 0) this.die();
       return hpDamage + shieldDamage;
     }
 
@@ -493,7 +499,7 @@
                    this.boss || eff === 'super' || eff === 'crit');
       G.FX.spark(this.x, this.y - this.bodyH * 0.5, color, dirX, dirY, 3);
       if (!this.anim.busy() && this.phase !== 'dash') this.anim.play('Hurt');
-      G.Audio.sfx('hit',{kind:attack.kind,type:attack.type});
+      G.Audio.sfx('hit', attack);
     }
 
     applySlow(factor, dur = 1.2) {
@@ -1423,7 +1429,7 @@
       if (died) corpses.push(e);
     }
 
-    function key(cx, cy) { return cx * 73856093 ^ cy * 19349663; }
+    function key(cx, cy) { return (cx + 1048576) * 2097152 + (cy + 1048576); }
 
     function rebuildGrid() {
       for (const b of grid.values()) { b.length = 0; bucketPool.push(b); }
@@ -1438,19 +1444,61 @@
       }
     }
 
-    /** Enemigos vivos cuyo círculo toca este círculo. */
-    function queryCircle(x, y, r) {
-      const out = [];
+    /** Enemigos vivos cuyo círculo toca este círculo (con fallback lineal para radios grandes). */
+    function forEachInCircle(x, y, r, fn) {
+      const n = list.length;
+      if (!n) return;
       const c0x = Math.floor((x - r) / CELL) - 1, c1x = Math.floor((x + r) / CELL) + 1;
       const c0y = Math.floor((y - r) / CELL) - 1, c1y = Math.floor((y + r) / CELL) + 1;
+      const cells = (c1x - c0x + 1) * (c1y - c0y + 1);
+      if (cells > n) {
+        for (let i = 0; i < n; i++) {
+          const e = list[i];
+          if (e.dead) continue;
+          const dx = e.x - x, dy = e.y - y, rr = r + e.r;
+          if (dx * dx + dy * dy <= rr * rr) fn(e);
+        }
+        return;
+      }
       for (let cy = c0y; cy <= c1y; cy++) {
         for (let cx = c0x; cx <= c1x; cx++) {
           const b = grid.get(key(cx, cy));
           if (!b) continue;
-          for (const e of b) {
+          for (let i = 0; i < b.length; i++) {
+            const e = b[i];
             if (e.dead) continue;
-            const rr = r + e.r;
-            if (G.U.dist2(x, y, e.x, e.y) <= rr * rr) out.push(e);
+            const dx = e.x - x, dy = e.y - y, rr = r + e.r;
+            if (dx * dx + dy * dy <= rr * rr) fn(e);
+          }
+        }
+      }
+    }
+
+    function queryCircle(x, y, r) {
+      const out = [];
+      const n = list.length;
+      if (!n) return out;
+      const c0x = Math.floor((x - r) / CELL) - 1, c1x = Math.floor((x + r) / CELL) + 1;
+      const c0y = Math.floor((y - r) / CELL) - 1, c1y = Math.floor((y + r) / CELL) + 1;
+      const cells = (c1x - c0x + 1) * (c1y - c0y + 1);
+      if (cells > n) {
+        for (let i = 0; i < n; i++) {
+          const e = list[i];
+          if (e.dead) continue;
+          const dx = e.x - x, dy = e.y - y, rr = r + e.r;
+          if (dx * dx + dy * dy <= rr * rr) out.push(e);
+        }
+        return out;
+      }
+      for (let cy = c0y; cy <= c1y; cy++) {
+        for (let cx = c0x; cx <= c1x; cx++) {
+          const b = grid.get(key(cx, cy));
+          if (!b) continue;
+          for (let i = 0; i < b.length; i++) {
+            const e = b[i];
+            if (e.dead) continue;
+            const dx = e.x - x, dy = e.y - y, rr = r + e.r;
+            if (dx * dx + dy * dy <= rr * rr) out.push(e);
           }
         }
       }
@@ -1642,7 +1690,7 @@
     function bossAlive() { return list.some(e => e.boss && !e.dead); }
     function shinies() { return list.filter(e => e.shiny && !e.dead); }
 
-    return { clear, all, add, get, addRemote, removeRemote, stash, restore, clearRemote, update, drawables, drawWarnings, findFreeNear, queryCircle, rebuildGrid, bossAlive, shinies, nearestPlayer,
+    return { clear, all, add, get, addRemote, removeRemote, stash, restore, clearRemote, update, drawables, drawWarnings, findFreeNear, queryCircle, forEachInCircle, rebuildGrid, bossAlive, shinies, nearestPlayer,
              get count() { return list.length; }, get pendingCount() { return pendingRespawns.length; } };
   })();
 })();
