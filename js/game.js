@@ -774,7 +774,8 @@ G.Game = (() => {
     if (typeof document === 'undefined') return null;
     const c = document.createElement('canvas');
     c.width = 128; c.height = 72;
-    const g = c.getContext('2d');
+    const g = c.getContext && c.getContext('2d');
+    if (!g) return null;
     g.save();
     g.translate(64, 36);
     g.scale(64, 36);
@@ -1093,7 +1094,8 @@ G.Game = (() => {
     for (let i = 0; i < nItems; i++) {
       const it = drawItems[i];
       if (it.prop) G.World.drawProp(ctx, it.prop, t);
-      else it.ent.draw(ctx);
+      else if (it.ent?.draw) it.ent.draw(ctx);
+      it.prop = null; it.ent = null;
     }
   }
 

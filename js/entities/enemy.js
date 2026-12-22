@@ -42,7 +42,8 @@
     if (typeof document === 'undefined') return null;
     const c = document.createElement('canvas');
     c.width = 30; c.height = 16;
-    const g = c.getContext('2d');
+    const g = c.getContext && c.getContext('2d');
+    if (!g) return null;
     g.save();
     g.translate(8, 8);
     const pr = 4.6;
@@ -72,7 +73,8 @@
     if (typeof document === 'undefined') return null;
     const c = document.createElement('canvas');
     c.width = 64; c.height = 64;
-    const g = c.getContext('2d');
+    const g = c.getContext && c.getContext('2d');
+    if (!g) return null;
     const gr = g.createRadialGradient(32, 32, 8, 32, 32, 32);
     gr.addColorStop(0, 'rgba(99,224,255,0.04)');
     gr.addColorStop(0.7, 'rgba(99,224,255,0.22)');
@@ -321,10 +323,13 @@
       if (attacker) {G.Abilities.onHit(attacker, this, attack);G.Items?.onHit(attacker,this,attack);G.UniqueItems?.onHit?.(attacker,this,attack,actualDealt,eff==='crit');G.SpecialBonds?.onHit?.(attacker,this,attack);G.Specialization?.onHit(attacker,this,attack,hpDamage);}
       G.TrainerTalents?.pulse(attacker,this,attack,actualDealt);G.Judgment.noteDmg(hpDamage, this);
       this.showHurt(hpDamage, color, dirX, dirY, eff, attack);
-      if (knock > 0 && !this.boss) {
+      if (knock > 0 && Number.isFinite(knock) && !this.boss) {
         const [nx, ny] = G.U.norm(dirX, dirY);
         this.kx += nx * knock;
         this.ky += ny * knock;
+        const km = Math.hypot(this.kx, this.ky);
+        if (km > 1200) { const s = 1200 / km; this.kx *= s; this.ky *= s; }
+        else if (!Number.isFinite(km)) { this.kx = 0; this.ky = 0; }
       }
       if (G.Coop.isHost) G.Coop.hurtShown(this, hpDamage, color);
       G.LeaderAbilities?.hit(attacker,this,attack,actualDealt,eff==='crit',shielded);if (this.hp <= 0) this.die();
@@ -1082,6 +1087,8 @@
         const t = performance.now() / 1000;
         const cx = this.x, cy = this.y - this.bodyH * 0.48;
         const rx = Math.max(this.r * 1.55, 28), ry = Math.max(this.bodyH * 0.68, 30);
+        if (!Number.isFinite(cx) || !Number.isFinite(cy) || !(rx > 0) || !(ry > 0)) { /* skip invalid geometry */ }
+        else {
         ctx.save();
         if (is.state === 'active') {
           const pulse = 0.75 + Math.sin(t * 4) * 0.14;
@@ -1091,28 +1098,29 @@
           ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.strokeStyle = '#ffe999'; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.85;
           const rot = -t * 0.9;
-          ctx.beginPath();
           for (let seg = 0; seg < 8; seg++) {
             const a0 = rot + seg * (Math.PI / 4);
+            ctx.beginPath();
             ctx.ellipse(cx, cy, rx + 5, ry + 5, 0, a0, a0 + 0.45);
+            ctx.stroke();
           }
-          ctx.stroke();
         } else if (is.state === 'stunned') {
           ctx.strokeStyle = '#ff9843'; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.45 + Math.sin(t * 8) * 0.25;
-          ctx.beginPath();
           for (let seg = 0; seg < 8; seg++) {
             const a0 = seg * (Math.PI / 4);
+            ctx.beginPath();
             ctx.ellipse(cx, cy, rx, ry, 0, a0, a0 + 0.35);
+            ctx.stroke();
           }
-          ctx.stroke();
         } else if (is.state === 'charging') {
-          const frac = Math.max(0, Math.min(1, is.charge / is.max));
+          const frac = Math.max(0, Math.min(1, is.charge / Math.max(1e-6, is.max)));
           ctx.strokeStyle = 'rgba(185,147,255,0.3)'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.strokeStyle = '#c59bff'; ctx.lineWidth = 3; ctx.globalAlpha = 0.9;
           ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
         }
         ctx.restore();
+        }
       }
 
       if (this.burn > 0 || this.abilityBurn || this.poison > 0 || (this.net && this.net.st & 3)) {
@@ -1325,6 +1333,7 @@
       }
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
+        if (!e) continue;
         if (e.remote) e.netUpdate(dt);
         else {
           const near = players.length === 1 ? pl : (nearestPlayer(players, e.x, e.y) || pl);
@@ -1336,8 +1345,9 @@
       if (!G.Coop.active || G.Coop.isHost) separate(dt);
       const outerR = G.Camera.outerRadius() + 40, outerR2 = outerR * outerR;
       for (let i = list.length - 1; i >= 0; i--) {
+        if (i >= list.length) continue;
         const e = list[i];
-        if (e.remote) continue;
+        if (!e || e.remote) continue;
         if (e.dead) {
           pl.kills++;
           if(G.Game.scoreKill)G.Game.scoreKill(e);
@@ -1389,15 +1399,17 @@
         }
       }
       for (let i = corpses.length - 1; i >= 0; i--) {
+        if (i >= corpses.length || !corpses[i]) continue;
         if (corpses[i].remote) corpses[i].netUpdate(dt); else corpses[i].update(dt, pl);
-        if (corpses[i].fade <= 0) corpses.splice(i, 1);
+        if (corpses[i] && corpses[i].fade <= 0) corpses.splice(i, 1);
       }
       if (corpses.length > 120) corpses.splice(0, corpses.length - 120);
       for (let i = pendingRespawns.length - 1; i >= 0; i--) {
+        if (i >= pendingRespawns.length || !pendingRespawns[i]) continue;
         pendingRespawns[i].left -= dt;
         if (pendingRespawns[i].left <= 0) {
           const w = pendingRespawns.splice(i, 1)[0];
-          add(w.enemy);
+          if (w?.enemy) add(w.enemy);
         }
       }
     }

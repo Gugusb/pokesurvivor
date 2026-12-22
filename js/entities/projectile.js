@@ -73,7 +73,9 @@ G.Projectiles = (() => {
 
   function update(dt, player, enemies) {
     for (let i = list.length - 1; i >= 0; i--) {
+      if (i >= list.length) continue;
       const p = list[i];
+      if (!p) continue;
       if(!p.friendly&&G.LeaderSinnoh?.frozenSource(p))continue;
       p.t += dt;
 

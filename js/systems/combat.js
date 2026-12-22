@@ -392,10 +392,13 @@ G.Combat = (() => {
     return detonations;
   }
 
+  let bloomRecursionDepth = 0;
   function triggerBloomMark(pl, e, col, vis, m, depth = 0) {
-    if (!e) return 0;
+    if (!e || bloomRecursionDepth >= 4) return 0;
     const cap = bloomCaptain(pl);
     if (!cap) return 0;
+    bloomRecursionDepth++;
+    try {
     const bc = G.EconomyConfig?.classBonds?.bloom || {};
     const baseRatio = G.SquadBonds?.bloomMarkRatio ? G.SquadBonds.bloomMarkRatio(cap, m) : (bc.baseMarkDamage ?? 3.0);
     const itemRatio = G.UniqueItems?.bloomMarkBonus ? G.UniqueItems.bloomMarkBonus(cap, m) : 0;
@@ -422,7 +425,7 @@ G.Combat = (() => {
         const stunDur = stunBase * (e.boss ? (G.EconomyConfig?.classBonds?.bossStunFactor ?? 0.5) : 1);
         G.Enemy.control(e,'stun',stunDur);
       }
-      if (depth < 3) {
+      if (depth < 3 && bloomRecursionDepth < 4) {
         const spreadR = bc.spreadRadius || 200;
         const spreadTotal = bc.tier2SpreadStacks || 6;
         const nearby = G.EnemyMgr.queryCircle(e.x, e.y, spreadR).filter(o => o !== e && !o.dead);
@@ -442,10 +445,13 @@ G.Combat = (() => {
       }
     }
     return total;
+    } finally {
+      bloomRecursionDepth = Math.max(0, bloomRecursionDepth - 1);
+    }
   }
 
   function onEnemyBloomDeath(e, marks, col = '#ff8bc7') {
-    if (!e || !(marks > 0)) return 0;
+    if (!e || !(marks > 0) || bloomRecursionDepth >= 4) return 0;
     const cap = bloomCaptain(e.lastAttacker);
     if (!cap || !G.UniqueItems?.has?.(cap, 'u_bloom_seedpod')) return 0;
     const transfer = Math.ceil(marks / 2);
@@ -456,16 +462,21 @@ G.Combat = (() => {
     const arced = new Set();
     let applied = 0;
     const seedMove = { id: 'u_bloom_seedpod', kind: 'nova', type: 'fairy' };
-    for (let k = 0; k < transfer; k++) {
-      const live = nearby.filter(o => !o.dead);
-      if (!live.length) break;
-      const chosen = live[Math.floor(Math.random() * live.length)];
-      if (!arced.has(chosen.id)) {
-        arced.add(chosen.id);
-        G.FX.bloomArc?.(e.x, e.y - (e.bodyH || 24) * 0.35, chosen.x, chosen.y - (chosen.bodyH || 24) * 0.35, col);
+    bloomRecursionDepth++;
+    try {
+      for (let k = 0; k < transfer; k++) {
+        const live = nearby.filter(o => !o.dead);
+        if (!live.length) break;
+        const chosen = live[Math.floor(Math.random() * live.length)];
+        if (!arced.has(chosen.id)) {
+          arced.add(chosen.id);
+          G.FX.bloomArc?.(e.x, e.y - (e.bodyH || 24) * 0.35, chosen.x, chosen.y - (chosen.bodyH || 24) * 0.35, col);
+        }
+        addBloomStacks(cap, chosen, 1, col, null, seedMove, bloomRecursionDepth);
+        applied++;
       }
-      addBloomStacks(cap, chosen, 1, col, null, seedMove, 0);
-      applied++;
+    } finally {
+      bloomRecursionDepth = Math.max(0, bloomRecursionDepth - 1);
     }
     return applied;
   }
@@ -815,7 +826,9 @@ G.Combat = (() => {
   function updateFields(dt) {
     const pendingBloomMarks = [];
     for (let i = fields.length - 1; i >= 0; i--) {
+      if (i >= fields.length) continue;
       const f = fields[i];
+      if (!f) continue;
       if(f.kind==='bondbeam'){
         const {owner:pl,source,target,m}=f;
         if(f.gone||pl.dead||!G.Squad?.deployed().includes(pl)||!pl.moves.includes(source)||G.SquadBonds?.stats(pl,source).tier!==7||!G.Abilities.canCast(pl)||G.ZMoves?.busy(pl)||target.dead||G.U.dist2(pl.x,pl.y,target.x,target.y)>(m.radius+target.r)**2){fields.splice(i,1);continue;}
@@ -1113,7 +1126,9 @@ G.Combat = (() => {
     const projectiles = G.Projectiles.all();
 
     for (let i = projectiles.length - 1; i >= 0; i--) {
+      if (i >= projectiles.length) continue;
       const p = projectiles[i];
+      if (!p) continue;
       if(![p.x,p.y,p.r,p.dmg].every(Number.isFinite)||p.r<=0){G.Projectiles.remove(p);continue;}
 
 

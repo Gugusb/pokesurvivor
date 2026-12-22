@@ -34,6 +34,18 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.175 — 2026-12-22
+
+- 排查并修复多类战斗崩溃与稳定性隐患：
+  - **绽放连环引爆栈溢出防护**（[js/systems/combat.js](js/systems/combat.js)）：`onEnemyBloomDeath` 此前将 `addBloomStacks` 的 `depth` 重置为 `0`，在密集波次中配合绽放二级羁绊与 `u_bloom_seedpod` 击杀扩散可引发无限递归（`RangeError: Maximum call stack size exceeded`）。改为模块级共享 `bloomRecursionDepth`（上限 4，`finally` 恢复）统一约束 `triggerBloomMark` 与 `onEnemyBloomDeath`。
+  - **帧内清场导致的 `undefined` 崩溃修复**（[js/systems/hazards.js](js/systems/hazards.js)、[js/systems/combat.js](js/systems/combat.js)、[js/entities/projectile.js](js/entities/projectile.js)、[js/entities/enemy.js](js/entities/enemy.js)）：在 `Hazards.update`、`Combat.updateFields`、`Combat.resolve`、`Projectiles.update` 及 `EnemyMgr.update` 的倒序／正序遍历中补充越界与空元素检查，并在 `Hazards.update` 改用 `indexOf` 移除，避免队长在遍历中途阵亡或触发 `clear()` 导致读取 `undefined` 抛出 `TypeError`。
+  - **击退上限、持续伤害循环与画布／坐标防护**（[js/entities/enemy.js](js/entities/enemy.js)、[js/systems/type-bonds.js](js/systems/type-bonds.js)、[js/world/world.js](js/world/world.js)、[js/game.js](js/game.js)、[js/entities/player.js](js/entities/player.js)、[js/systems/judgment.js](js/systems/judgment.js)）：
+    - 限制敌方击退向量模长 `<= 1200` 并过滤非有限值；
+    - 为属性羁绊 `chillTick` / 常驻剧毒 `poison.tick` / 恐惧 `fear.tick` 的 `while` 循环补充有限值校验与单帧 20 次上限，防止异常时间步或倍率引发死循环卡死；
+    - 为 `TypeBonds.burst` 与 BOSS 生得护盾 `ellipse` 补充正有限半径校验（同时修复生得护盾 8 段弧线共用 `beginPath` 连线），为全部新增离屏纹理补充 `getContext('2d')` 空值保护；
+    - `World.getChunk` 拦截非有限坐标防止缓存 `'NaN,NaN'` 区块，`setArena(null)` 退出矩形场地时清理残留区块缓存，`drawScene` 绘制完成后释放 `drawPool` 对象引用避免跨战保留引用。
+- 单元测试（有限场地 5/5、首领抗性 2/2、新版属性羁绊与受击击退全通过）及隔离 Edge 浏览器专项崩溃回归测试（多预警中途清场、100 怪绽放二级 + 种子荚连环引爆、50 次高频击退限幅、`NaN` 区块查询与实时战斗）全部通过，0 报错；标准构建、数据导出与 Python 3.14 SEO 页面生成通过。未进行公网联机测试。
+
 ### v0.43.0-alpha.174 — 2026-12-22
 
 - 按照 `docs/mockups/expedition-prep-redesign.html` 的 V2 图形化出征驾驶舱布局重置远征战前准备界面（全部绑定游戏实时数据，支持中／英／西三语及桌面／手机竖屏／手机横屏响应式布局）：

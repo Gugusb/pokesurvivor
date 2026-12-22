@@ -39,7 +39,9 @@ G.Hazards = (() => {
   function update(dt) {
     const pl = G.Game.player;
     for (let i = list.length - 1; i >= 0; i--) {
+      if (i >= list.length) continue;
       const h = list[i];
+      if (!h) continue;
       if(G.LeaderSinnoh?.frozenSource(h))continue;
       h.t += dt;
       if (!h.hit && h.t >= h.delay) {
@@ -55,7 +57,10 @@ G.Hazards = (() => {
         }
       }
       }
-      if (h.hit && h.t >= h.delay + h.end) list.splice(i, 1);
+      if (h.hit && h.t >= h.delay + h.end) {
+        const idx = list.indexOf(h);
+        if (idx >= 0) list.splice(idx, 1);
+      }
     }
   }
 

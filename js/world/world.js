@@ -409,6 +409,7 @@ G.World = (() => {
   let lastCx = NaN, lastCy = NaN, lastChunk = null;
   const chunkKeyNum = (cx, cy) => (cx + 0x40000) * 0x80000 + (cy + 0x40000);
   function getChunk(cx, cy) {
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) { cx = 0; cy = 0; }
     if (cx === lastCx && cy === lastCy && lastChunk) return lastChunk;
     let c = dataByNum.get(chunkKeyNum(cx, cy));
     if (!c) c = chunkData(cx, cy);
@@ -1015,7 +1016,8 @@ G.World = (() => {
     if (!vigTex && typeof document !== 'undefined') {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 72;
-      const g = c.getContext('2d');
+      const g = c.getContext && c.getContext('2d');
+      if (!g) return;
       const gr = g.createRadialGradient(64, 36, 72 * 0.34, 64, 36, 128 * 0.78);
       gr.addColorStop(0, 'rgba(0,0,0,0)');
       gr.addColorStop(1, 'rgba(0,0,0,.5)');
@@ -1065,8 +1067,12 @@ G.World = (() => {
     breakProp(p) { if (!broken.has(p.tx + ',' + p.ty)) destroyProp(p); },
     /** Arena de la grieta: { tx, ty, r } (en tiles) o null. */
     setArena(a) {
+      const wasRect = arena?.shape === 'rect';
       arena = a;
-      if (!a) return;
+      if (!a) {
+        if (wasRect) { data.clear(); dataByNum.clear(); images.clear(); lastCx = lastCy = NaN; lastChunk = null; }
+        return;
+      }
       a.th = G.Tiles.ARENA_THEMES[a.type] || G.Tiles.ARENA_THEMES.normal;
       // Olvida los chunks de esa zona (si se hubieran generado antes).
       const R = a.r + 9;

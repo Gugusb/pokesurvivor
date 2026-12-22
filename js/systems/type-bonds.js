@@ -804,7 +804,9 @@ G.TypeBonds = (() => {
       s.frozen = Math.max(0, s.frozen - dt);
       if (s.frostOwner && item('ice_flake')) {
         s.chillTick -= step;
-        while (s.chillTick <= 1e-8 && !e.dead) {
+        let chillGuard = 0;
+        if (!Number.isFinite(s.chillTick)) s.chillTick = 1;
+        while (s.chillTick <= 1e-8 && !e.dead && ++chillGuard <= 20) {
           s.chillTick += 1;
           deal(e, e.hp * (e.legend && !e.boss ? 0.005 : 0.02), s.frostOwner, 'ice', { typeBondDot: true, typeBondFraction: true });
         }
@@ -839,8 +841,11 @@ G.TypeBonds = (() => {
     // Poison 3/6: Permanent Toxic DoT (frequency boosted by Poison 6).
     if (s.poison && s.poison.n > 0) {
       const d = s.poison;
-      d.tick -= dt * dotRate('poison');
-      while (d.tick <= 1e-8 && !e.dead) {
+      const pr = dotRate('poison');
+      d.tick -= dt * (Number.isFinite(pr) && pr > 0 ? Math.min(pr, 50) : 1);
+      if (!Number.isFinite(d.tick)) d.tick = 1;
+      let poisonGuard = 0;
+      while (d.tick <= 1e-8 && !e.dead && ++poisonGuard <= 20) {
         d.tick += 1;
         const fullBonus = d.n >= toxicCap() ? 1.5 : 1;
         const amount = avgAttack('poison') * (value('poison', 'dot') + 0.03 * item('poison_skull') + 0.05 * item('poison_brew')) * d.n * fullBonus;
@@ -853,8 +858,11 @@ G.TypeBonds = (() => {
       const d = s.fear;
       const step = Math.min(dt, d.left);
       const remaining = Math.max(0, d.left - dt);
-      d.tick -= step * dotRate('fear');
-      while (d.tick <= 1e-8 && !e.dead) {
+      const fr = dotRate('fear');
+      d.tick -= step * (Number.isFinite(fr) && fr > 0 ? Math.min(fr, 50) : 1);
+      if (!Number.isFinite(d.tick)) d.tick = 1;
+      let fearGuard = 0;
+      while (d.tick <= 1e-8 && !e.dead && ++fearGuard <= 20) {
         d.tick += 1;
         const amount = e.hp * (value('ghost', 'drain') + 0.02 * item('ghost_fang')) * ((e.legend && !e.boss) ? 0.25 : 1);
         deal(e, amount, d.p, 'ghost', { typeBondDot: true, typeBondFraction: true });
@@ -973,7 +981,8 @@ G.TypeBonds = (() => {
     const color = fire ? '#ff561d' : pull ? '#955bf5' : G.U.TYPE_COLOR[pop.type] || '#fff';
     const light = fire ? '#ffdf65' : pull ? '#e7bcff' : '#f8ffff';
     const expand = 1 - Math.pow(1 - Math.min(1, k * 1.75), 3);
-    const radius = pop.ringR * (pull ? 1 - 0.9 * k : 0.16 + 0.84 * expand);
+    const radius = (pop.ringR || 0) * (pull ? Math.max(0.05, 1 - 0.9 * k) : 0.16 + 0.84 * expand);
+    if (!(radius > 0) || !Number.isFinite(radius) || !Number.isFinite(pop.x) || !Number.isFinite(pop.y)) return;
     const tau = 2 * Math.PI;
     ctx.save();
     ctx.translate(pop.x, pop.y);

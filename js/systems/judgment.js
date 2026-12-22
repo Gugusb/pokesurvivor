@@ -613,10 +613,11 @@ G.Judgment = (() => {
     ctx.save();
     if (!fightVigTex && typeof document !== 'undefined') {
       const c = document.createElement('canvas'); c.width = 128; c.height = 72;
-      const cg = c.getContext('2d');
+      const cg = c.getContext && c.getContext('2d');
+      if (cg) {
       const g = cg.createRadialGradient(64, 36, 72 * 0.3, 64, 36, 128 * 0.75);
       g.addColorStop(0, 'rgba(120,40,10,0)'); g.addColorStop(1, 'rgba(120,40,10,0.35)');
-      cg.fillStyle = g; cg.fillRect(0, 0, 128, 72); fightVigTex = c;
+      cg.fillStyle = g; cg.fillRect(0, 0, 128, 72); fightVigTex = c; }
     }
     if (fightVigTex) { ctx.imageSmoothingEnabled = true; ctx.drawImage(fightVigTex, 0, 0, w, h); }
     for (const e of embers) {

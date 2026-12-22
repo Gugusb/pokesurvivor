@@ -836,7 +836,7 @@ G.Player = class Player {
       ctx.save();
       if (beamAlpha > 0.01) {
         if (!Player._tpBeamTex && typeof document !== 'undefined') {
-          const mk = (stops) => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 64, 0, 0); for (const [p, col] of stops) gr.addColorStop(p, col); g.fillStyle = gr; g.fillRect(0, 0, 8, 64); return c; };
+          const mk = (stops) => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const g = c.getContext && c.getContext('2d'); if (!g) return null; const gr = g.createLinearGradient(0, 64, 0, 0); for (const [p, col] of stops) gr.addColorStop(p, col); g.fillStyle = gr; g.fillRect(0, 0, 8, 64); return c; };
           Player._tpBeamTex = mk([[0, 'rgba(120,235,255,0.72)'], [0.55, 'rgba(180,248,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
           Player._tpCoreTex = mk([[0, 'rgba(255,255,255,0.92)'], [1, 'rgba(255,255,255,0)']]);
         }
