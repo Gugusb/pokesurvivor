@@ -462,9 +462,9 @@ G.Server = (() => {
       return r.extra;
     });
   }
-  function finish(clean,failed){
+  function finish(clean,failed,extra=null){
     clearInterval(beatTimer);clearTimeout(pushTimer);pushTimer=null;const target=run;if(!target)return Promise.resolve();
-    const b={...snapshot(clean),start:target.start};if(typeof failed==='boolean')b.failed=failed;
+    const b={...snapshot(clean),start:target.start,...(extra&&typeof extra==='object'?extra:{})};if(typeof failed==='boolean')b.failed=failed;
     storeReceipt(b);run=null;runPromise=null;remember();
     return enqueue(async()=>{try{if(dirty||pendingSave)await upload();await ensureStarted(target);const r=await api('/run/end',b);accept(r,!!r.save);removeReceipt(b.id);dirty=changed(G.DB.save,baseline);remember();G.DB.serverSync(dirty?'pending':'ok');if(dirty)commit(true);return r;}catch(e){if(isPermanentClientError(e))removeReceipt(b.id);error(e);throw e;}});
   }

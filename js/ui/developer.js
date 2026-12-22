@@ -92,6 +92,22 @@ G.Dev = (() => {
     if(!canUse())return false;G.Game.debugMark();
     for(const mon of G.DEX)if(!G.DB.save.owned[mon.dex])G.DB.grant(mon.dex,'dev');return true;
   }
+  function unlockAllDifficulties(){
+    if(!canUse()||!G.DB?.save)return false;G.Game.debugMark();
+    const save=G.DB.save;
+    save.difficulty=save.difficulty&&typeof save.difficulty==='object'?save.difficulty:{selected:1,cleared:{},cashouts:{}};
+    save.difficulty.cleared=save.difficulty.cleared&&typeof save.difficulty.cleared==='object'?save.difficulty.cleared:{};
+    for(let n=1;n<=8;n++)save.difficulty.cleared[n]=true;
+    G.Difficulty?.normalize?.(save);
+    G.DifficultyUI?.menu?.();
+    if(G.UI?.isOpen?.('scr-journey')&&!G.Expedition?.active)G.Expedition?.setup?.();
+    if(G.DB.mode==='server'&&!G.DB.guest&&G.Server?.api){
+      G.Server.api('/dev/unlock-difficulties',{}).then(r=>{
+        if(r?.save){G.Server.accept(r,true);G.DifficultyUI?.menu?.();if(G.UI?.isOpen?.('scr-journey')&&!G.Expedition?.active)G.Expedition?.setup?.();}
+      }).catch(()=>{});
+    }
+    return true;
+  }
   function unlockAllCards(){
     if(!canUse()||!G.CardPacks)return false;G.Game.debugMark();const save=G.DB.save,pack=G.CardPacks.normalize(save);
     for(const c of G.CardPacks.cards){const missing=Math.max(0,c.max-(pack.taken[c.id]||0));pack.taken[c.id]=c.max;
@@ -141,7 +157,7 @@ G.Dev = (() => {
     const save = G.DB.save;
     const scroll = panel.scrollTop;
     panel.innerHTML = '<div class="row between"><h3>开发者调试</h3><button class="btn small" id="dev-close">收起</button></div>' +
-      '<p class="note">调试会修改当前本地存档。调试局不提交排行榜；联机时不可使用。</p>' +
+      '<p class="note">调试会修改当前本地存档。单人远征胜利可计入联盟段位；调试局不提交排行榜；联机时不可使用。</p>' +
       '<label for="dev-view">视野范围：<output id="dev-view-value">' + viewMultiplier.toFixed(2) + '×</output></label>' +
       '<input id="dev-view" type="range" min="1" max="2" step="0.05" value="' + viewMultiplier + '">' +
       '<p class="note">向右拉可看得更远，默认 1.5×；关闭开发者模式后恢复设置中的视野。</p>' +
@@ -154,7 +170,7 @@ G.Dev = (() => {
         '<button class="btn small" data-currency="' + c.id + '" data-sign="-1" aria-label="减少' + c.name + '">−</button>' +
         '<button class="btn small" data-currency="' + c.id + '" data-sign="1" aria-label="增加' + c.name + '">＋</button></div>').join('') +
       '<p>勋章：' + Object.keys(save && save.abilityMedals || {}).length + '/' + G.AbilityDefs.LIST.length + '</p>' +
-      '<div class="row wrap"><button class="btn small" data-dev="medals">解锁全部勋章</button><button class="btn small" data-dev="all-pokemon">解锁全部宝可梦</button><button class="btn small" data-dev="all-cards">解锁全部卡包内容</button><button class="btn small" data-dev="all-megas">解锁全部 Mega 石</button><button class="btn small" data-dev="mega-charge">队长 Mega 满能量</button></div>' +
+      '<div class="row wrap"><button class="btn small" data-dev="medals">解锁全部勋章</button><button class="btn small" data-dev="all-pokemon">解锁全部宝可梦</button><button class="btn small" data-dev="all-difficulties">解锁全部难度</button><button class="btn small" data-dev="all-cards">解锁全部卡包内容</button><button class="btn small" data-dev="all-megas">解锁全部 Mega 石</button><button class="btn small" data-dev="mega-charge">队长 Mega 满能量</button></div>' +
       '<h4>宝可梦家园与精灵球测试</h4>' +
       '<div class="row wrap"><button class="btn small" data-dev="grant-pokeballs">获取精灵球 +10</button><button class="btn small" data-dev="grant-masterballs">获取大师球 +1</button><button class="btn small" data-dev="homestead-random">随机将宝可梦加入家园</button></div>' +
       '<label>测试伙伴 <select id="dev-partner">' + G.DEX.map(m=>m.dex).map(d => '<option value="' + d + '">' + G.T(G.DEX_BY[d].name) + '</option>').join('') + '</select></label>' +
@@ -201,6 +217,7 @@ G.Dev = (() => {
             const e=new G.Enemy({dex:1,hp:200,spd:65,dmg:8,xp:20,behavior:'chase'},p.x+140,p.y,G.Enemies.scale(G.Game.st.time));e.makeElite();G.EnemyMgr.add(e);G.EnemyMgr.rebuildGrid();break;}
           case 'medals': for (const m of G.AbilityDefs.LIST) s.abilityMedals[m.id] = s.abilityMedals[m.id] || { at: Date.now(), from: 'dev' }; break;
           case 'all-pokemon': unlockAllPokemon();G.UI.toast('已解锁全部宝可梦');break;
+          case 'all-difficulties': unlockAllDifficulties();G.UI.toast('已解锁全部难度（1★–8★）');break;
           case 'grant-pokeballs':
             s.pokeballs ||= { pokeball: 5, masterball: 0 };
             s.pokeballs.pokeball = Math.min(9999, (s.pokeballs.pokeball || 0) + 10);
@@ -279,6 +296,6 @@ G.Dev = (() => {
       '<button class="btn ' + (enabled ? 'gold' : '') + '" id="dev-enable">开发者模式：' + (enabled ? '开' : '关') + '</button>';
     box.querySelector('#dev-enable').onclick = () => { setEnabled(!enabled); renderSettings(box); };
   }
-  return { init, canUse, setEnabled, setView, adjustCurrency, unlockAllPokemon, unlockAllCards, expeditionAction, renderSettings,
+  return { init, canUse, setEnabled, setView, adjustCurrency, unlockAllPokemon, unlockAllDifficulties, unlockAllCards, expeditionAction, renderSettings,
     get viewMultiplier() { return viewMultiplier; }, get enabled() { return enabled; }, get invincible() { return canUse() && god; } };
 })();

@@ -46,6 +46,7 @@ function createApp(opts = {}) {
       path.join(__dirname, "data/game.sqlite"),
   );
   const origin = opts.origin || process.env.PUBLIC_ORIGIN || "",
+    isProduction = Boolean(origin || process.env.NODE_ENV === "production"),
     now = opts.now || Date.now,
     coopEnabled = opts.coopEnabled === true; // Internal regression fixtures only; public service stays solo.
   const connections=new Map();
@@ -360,12 +361,13 @@ function createApp(opts = {}) {
         beforeProtection = JSON.stringify(s.failureProtection);
       G.FailureProtection.record(s,r.stars,r.t,{failed:b.failed===true&&b.alive===false,ended:end,clean:!r.dirty,id:r.id},now());
       const oldRecords = clone(s.difficultyRecords);
+      const allowDevRank = !isProduction && b.devAllowRank === true && r.mode === "q";
       const won = record(
         s,
         r,
         r.t,
         b.alive === true || (end && (r.mode === "q" ? r.expedition?.arceus : r.mode === "s" && r.t > G.Difficulty.WIN)),
-        !r.dirty,
+        !r.dirty || allowDevRank,
       );
       const rewards=JSON.parse(r.run_rewards||'{}');rewards.packs ||= {};rewards.seen ||= {boss:0,rift:0};
       if(!r.dirty)for(const kind of ['boss','rift'])for(let i=rewards.seen[kind];i<r.counts[kind];i++){
@@ -374,7 +376,7 @@ function createApp(opts = {}) {
       }
       rewards.seen={boss:r.counts.boss,rift:r.counts.rift};
       if (end) {
-        if(r.mode==='q')rewards.league=G.LeagueRank.settle(s,r.expedition,{id:r.id,clean:!r.dirty,alive:b.alive===true&&b.failed!==true,stars:r.stars,at:now()});
+        if(r.mode==='q')rewards.league=G.LeagueRank.settle(s,r.expedition,{id:r.id,clean:!r.dirty||allowDevRank,alive:b.alive===true&&b.failed!==true,stars:r.stars,at:now()});
         if(!r.dirty)rewards.hatches=services.accelerate(u.uid,r.t,r.started);
         exec("UPDATE runs SET ended=1 WHERE id=?", r.id);
         if(!r.dirty&&r.mode==='s'&&r.t>=1){
@@ -686,6 +688,19 @@ function createApp(opts = {}) {
       if (route === "/run/end" && old?.ended)
         {const rewards=JSON.parse(old.run_rewards||'{}');return json(res,200,{...saved(u.uid),alreadyEnded:true,runId:b.id,runLoot:rewards.packs||{},hatchAcceleration:rewards.hatches||[],leagueResult:rewards.league});}
       return json(res, 200, runUpdate(u, b, route === "/run/end"));
+    }
+    if (route === "/dev/unlock-difficulties") {
+      if (isProduction) throw fail(404, "Not found");
+      if (req.method !== "POST") throw fail(405, "Method not allowed");
+      const out = atomic(() => {
+        const current = saved(u.uid), s = current.save;
+        s.difficulty = s.difficulty && typeof s.difficulty === "object" ? s.difficulty : { selected: 1, cleared: {}, cashouts: {} };
+        s.difficulty.cleared = s.difficulty.cleared && typeof s.difficulty.cleared === "object" ? s.difficulty.cleared : {};
+        for (let n = 1; n <= 8; n++) s.difficulty.cleared[n] = true;
+        G.Difficulty.normalize(s);
+        return save(u.uid, s);
+      });
+      return json(res, 200, out);
     }
     if (route === "/presence") {
       const value = atomic(() => {

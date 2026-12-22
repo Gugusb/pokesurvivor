@@ -34,6 +34,17 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.181 — 2026-12-22
+
+- **调试面板新增「解锁全部难度」与本地测试段位结算支持**（[js/ui/developer.js](js/ui/developer.js)、[js/game.js](js/game.js)、[js/net/server-client.js](js/net/server-client.js)、[server/server.cjs](server/server.cjs)）：
+  - 在本地源码调试面板（`F2`，标准构建自动排除）新增「解锁全部难度」按钮（`unlockAllDifficulties`），一键解锁 1★–8★ 并即时刷新主菜单与远征准备页；本地非生产服务新增 `POST /api/dev/unlock-difficulties` 同步服务端存档（生产模式 `origin || NODE_ENV==='production'` 强制返回 `404`）。
+  - 修复远征局中 `clean()` 的 `pl.maxHp > 50000` 误杀问题（上调至 `5000000`），并修复自建服务端下游客模式（`G.DB.guest === true`）因误判 `G.DB.mode === 'server'` 导致段位结算一直卡在「联盟认证中」的 Bug；同时允许本地单人调试远征胜利正常计入联盟段位（`LeagueRank.settle`）与难度通关解锁（服务端仅在非生产模式下接受 `devAllowRank: true`）；排行榜（`G.Ranking`、`run_scores`、`time_scores`）仍严格禁止调试局提交。
+- **联盟训练家卡文案同步**（[js/ui/league-rank-ui.js](js/ui/league-rank-ui.js)）：
+  - 将 R1–R7 评级展示从旧版 `HP ≥70 / 40..70 / <40` 修正为现行 4 点训练家生命阈值（`HP ≥ 3 / 2 ≤ HP < 3 / 0 < HP < 2`）。
+- **验证**：
+  - `node --test tools/test_dev_rank.cjs tools/test_server.cjs` 20/20 通过（覆盖本地一键解锁 1★–8★、调试远征胜利计入段位且排行榜零写入、生产模式 404 屏蔽与 `devAllowRank` 忽略）。
+  - 完整构建与本地浏览器实测通过。
+
 ### v0.43.0-alpha.180 — 2026-12-22
 
 - **隐藏全局怪物经验值与怪物等级系统（方案 C，以 1★ 为 `1.00×` 基准）**（[config/economy_config.json](config/economy_config.json)、[js/systems/expedition-rules.js](js/systems/expedition-rules.js)、[js/systems/expedition.js](js/systems/expedition.js)、[js/systems/trainer-talents.js](js/systems/trainer-talents.js)）：

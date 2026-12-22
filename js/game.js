@@ -216,7 +216,7 @@ G.Game = (() => {
   function expeditionVictory(){
     if(!pl||!challenge)return;
     challenge.expedition=G.Expedition.summary();challenge.survived=true;
-    G.Difficulty.record(G.DB.save,challenge,time,true,clean());
+    G.Difficulty.record(G.DB.save,challenge,time,true,clean()||!!(G.Dev?.enabled&&!G.Coop?.active));
     G.RunLuck?.recordOutcome?.(G.DB.save,true);
     G.DB.commit(true);
     victoryChoice();
@@ -465,11 +465,14 @@ G.Game = (() => {
     // In co-op, team time may continue while this player is already down.
     const completed=G.Expedition?.active ? !!G.Expedition.summary()?.arceus : !!(G.Difficulty&&challenge&&time>G.Difficulty.WIN&&(challenge.survived||challenge.victory||!coop));
     if(G.Expedition?.active){challenge.expedition=G.Expedition.summary();G.RunLuck?.recordOutcome?.(save,completed);}
-    if (G.Difficulty && G.Difficulty.record(save, challenge, time, completed||!pl.dead, ok) && !G.Expedition?.active && pl?.dex) G.Research?.recordDifficultyWin?.(pl.dex, challenge?.stars);
+    const devRankOk = !!(G.Dev?.enabled && !coop);
+    const rankClean = !coop && ((ok && !!challenge?.eligible) || devRankOk);
+    if (G.Difficulty && G.Difficulty.record(save, challenge, time, completed||!pl.dead, ok||devRankOk) && !G.Expedition?.active && pl?.dex) G.Research?.recordDifficultyWin?.(pl.dex, challenge?.stars);
     G.Research?.flush?.();
-    const expedition=G.Expedition?.active?G.Expedition.summary():null,leagueOptions={id:protectionRunId,clean:ok&&!!challenge?.eligible&&!coop,alive:!dead&&!pl.dead,stars:challenge?.stars};
-    const leagueResult=expedition?(G.DB.mode==='server'?{...G.LeagueRank.preview(save,expedition,leagueOptions),pending:true}:G.LeagueRank.settle(save,expedition,leagueOptions)):null;
-    const progressExcluded=challenge&&!challenge.victory?(tampered?'debug':!challenge.eligible?'locked':!ok?'validation':null):null;
+    const expedition=G.Expedition?.active?G.Expedition.summary():null,leagueOptions={id:protectionRunId,clean:rankClean,alive:!dead&&!pl.dead,stars:challenge?.stars};
+    const serverAccount = G.DB.mode === 'server' && !G.DB.guest;
+    const leagueResult=expedition?(serverAccount?{...G.LeagueRank.preview(save,expedition,leagueOptions),pending:true}:G.LeagueRank.settle(save,expedition,leagueOptions)):null;
+    const progressExcluded=challenge&&!challenge.victory?(tampered&&!devRankOk?'debug':!challenge.eligible?'locked':!ok&&!devRankOk?'validation':null):null;
     const coins=base+victoryBonus;
     const record = score.total > (save.stats.bestScore || 0);
     save.stats.bestScore=Math.max(save.stats.bestScore||0,score.total);
@@ -496,7 +499,7 @@ G.Game = (() => {
     const mark = { t: Math.floor(time), lv: pl.level, kills: pl.kills };
     // Si la partida se ha tocado (ver clean()), no sube al ranking (sin avisar); lo demás, sí.
     const ranked = ok && (!challenge || challenge.eligible) && !coop && !G.Expedition?.active;
-    if(G.DB.mode==='server')G.Server.finish(ok,dead&&pl.dead).catch(()=>G.LeagueRankUI?.pendingResult(leagueResult?.id));
+    if(serverAccount)G.Server.finish(ok,dead&&pl.dead,devRankOk?{devAllowRank:true}:null).catch(()=>G.LeagueRankUI?.pendingResult(leagueResult?.id));
     const sent = ranked && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny }))
                : ranked && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team })) : null;
     if (sent) sent.then(b => { if (b && b.some(p => p !== 'a')) G.DB.commit(true); }).catch(() => {});
@@ -524,7 +527,7 @@ G.Game = (() => {
     if (tampered) return false;
     if (time > (performance.now() - runReal) / 1000 + speedBonus + 10) return false;
     for (const k of ['hurt', 'update', 'heal', 'gainXp']) if (Object.prototype.hasOwnProperty.call(pl, k)) return false;
-    if (!isFinite(pl.hp) || !isFinite(pl.maxHp) || pl.hp > pl.maxHp + 1 || pl.maxHp > 50000) return false;
+    if (!isFinite(pl.hp) || !isFinite(pl.maxHp) || pl.hp > pl.maxHp + 1 || pl.maxHp > 5000000) return false;
     if (pl.atkMul > 2000 || pl.spdMul > 25 || pl.cdMul < 0.03 || pl.level > 20 + time / 3) return false;
     return true;
   }
