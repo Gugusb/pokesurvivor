@@ -34,6 +34,19 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.183 — 2026-12-22
+
+- **孵蛋系统与孵蛋小屋全面重做**（[js/systems/nursery-rules.js](js/systems/nursery-rules.js)、[server/store.cjs](server/store.cjs)、[server/social-services.cjs](server/social-services.cjs)、[server/server.cjs](server/server.cjs)、[js/net/server-client.js](js/net/server-client.js)、[js/ui/nursery-ui.js](js/ui/nursery-ui.js)、[css/dashboard-ui.css](css/dashboard-ui.css)）：
+  - **进驻小屋规则重做**：进驻时长固定为 8 小时（`STAY_MS = 8h`）且不再可被局内加速缩短；父本与母本每有 1 只闪光体，后代闪光概率 `+1%`（0/1/2 只对应 `0% / 1% / 2%`）；进驻结束后点击领取产出宝可梦蛋并放入孵蛋小屋，后代 8 项 IV、继承项、闪光判定及 Mega 判定均在蛋生成时于服务端锁定。
+  - **孵蛋小屋（最多 8 颗蛋）与三项操作**：新增 `nursery_eggs` 与 `egg_gifts` 数据表及 `/nursery/egg/incubate`、`/nursery/egg/hatch`、`/nursery/egg/recycle`、`/nursery/egg/gift`、`/nursery/egg-gifts/claim` 接口：
+    - **开始孵化**：同一时间仅允许 1 颗蛋处于 `incubating`，时长随蛋组变化（2–12 小时）；远征结算时每经过 1 个完整周期（20 天）加速当前孵化中蛋 1 小时；破壳后发放已锁定个体的宝可梦并展示 8 项 IV 成果卡。
+    - **回收**：销毁该蛋并返还服务端随机 `500–2000` 宝可梦币。
+    - **赠送**：仅未孵化蛋可赠送给已添加好友，每日北京时间最多主动赠送 2 次；好友可在好友邮箱（`#fr-inbox`）与孵蛋小屋顶部横幅中领取入窝（满 8 颗时安全保留于邮箱）。
+  - **可视化选怪与程序化蛋渲染**：新增可视化宝可梦筛选弹窗（支持名称／编号搜索、18 属性筛选、15 蛋组筛选、仅看闪光与排序，选择父本时自动过滤兼容蛋组）；新增 `G.NurseryUI.renderEggNode()` 程序化 SVG 蛋渲染，按 18 属性主色／花斑色、15 蛋组专属花纹与闪光蛋虹彩光晕／星芒动画区分呈现。
+- **验证**：
+  - `node --test tools/test_nursery_rework.cjs tools/test_server.cjs` 21/21 通过（覆盖固定 8h 不可缩短、闪光遗传 +1%/亲本、8 蛋容量上限、单蛋孵化与跨周期 −1h 加速、500–2000 回收、每日 2 次赠蛋与邮箱领取）。
+  - 完整构建与 2 玩家无头 Edge 浏览器端到端实测通过。
+
 ### v0.43.0-alpha.182 — 2026-12-22
 
 - **队长特性及主动 Z 招式统一受对应特性宝石解锁控制**（[js/systems/leader-abilities.js](js/systems/leader-abilities.js)、[js/data/leader-medals.js](js/data/leader-medals.js)、[js/ui/leader-abilities-ui.js](js/ui/leader-abilities-ui.js)、[js/systems/expedition.js](js/systems/expedition.js)、[js/ui/dex-ui.js](js/ui/dex-ui.js)、[js/ui/developer.js](js/ui/developer.js)、[css/dashboard-ui.css](css/dashboard-ui.css)）：

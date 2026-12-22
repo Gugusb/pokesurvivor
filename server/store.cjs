@@ -29,6 +29,11 @@ function openStore(file) {
     CREATE TABLE IF NOT EXISTS nursery_hatches(id TEXT PRIMARY KEY,owner TEXT NOT NULL REFERENCES users(uid),guest TEXT REFERENCES users(uid),dex INTEGER NOT NULL,partner INTEGER NOT NULL,a TEXT NOT NULL,b TEXT NOT NULL,started INTEGER NOT NULL,ends INTEGER NOT NULL,owner_claim TEXT,guest_claim TEXT);
     CREATE INDEX IF NOT EXISTS nursery_owner ON nursery_hatches(owner,owner_claim);
     CREATE INDEX IF NOT EXISTS nursery_guest ON nursery_hatches(guest,guest_claim);
+    CREATE TABLE IF NOT EXISTS nursery_eggs(id TEXT PRIMARY KEY,owner TEXT NOT NULL REFERENCES users(uid),dex INTEGER NOT NULL,iv TEXT NOT NULL,inherited TEXT NOT NULL,shiny INTEGER NOT NULL DEFAULT 0,mega TEXT,egg_group INTEGER NOT NULL,hatch_ms INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'stored',incubate_started INTEGER,incubate_ends INTEGER,source TEXT NOT NULL DEFAULT 'nursery',from_name TEXT,created INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS nursery_eggs_owner ON nursery_eggs(owner,status);
+    CREATE TABLE IF NOT EXISTS egg_gifts(id TEXT PRIMARY KEY,sender TEXT NOT NULL REFERENCES users(uid),recipient TEXT NOT NULL REFERENCES users(uid),day INTEGER NOT NULL,at INTEGER NOT NULL,payload TEXT NOT NULL,claimed INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS egg_gifts_recipient ON egg_gifts(recipient,claimed);
+    CREATE INDEX IF NOT EXISTS egg_gifts_sender_day ON egg_gifts(sender,day);
     CREATE TABLE IF NOT EXISTS gifts(id TEXT PRIMARY KEY,sender TEXT NOT NULL REFERENCES users(uid),recipient TEXT NOT NULL REFERENCES users(uid),day INTEGER NOT NULL,at INTEGER NOT NULL,reward TEXT NOT NULL,claimed INTEGER NOT NULL DEFAULT 0,UNIQUE(sender,recipient,day));
     CREATE INDEX IF NOT EXISTS gifts_recipient ON gifts(recipient,claimed);
     CREATE TABLE IF NOT EXISTS exchange_listings(id TEXT PRIMARY KEY,seller_uid TEXT NOT NULL REFERENCES users(uid),seller_name TEXT NOT NULL,item_key TEXT NOT NULL,price INTEGER NOT NULL,created INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'active',buyer_uid TEXT,sold_at INTEGER);

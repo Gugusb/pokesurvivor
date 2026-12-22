@@ -4792,3 +4792,568 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ============ Redesigned Breeding Lodge & 8-Slot Egg Hatchery ============ */
+.nursery-tabbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.nursery-tab {
+  appearance: none;
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1px solid #26496e;
+  background: linear-gradient(180deg, #10233a, #0b192b);
+  color: #b7d3ee;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color .16s ease, transform .16s ease, background .16s ease;
+}
+.nursery-tab:hover {
+  border-color: #5eb5ff;
+  transform: translateY(-1px);
+}
+.nursery-tab.active {
+  border-color: #ffd36b;
+  background: linear-gradient(180deg, #1c395c, #112540);
+  color: #fff6da;
+  box-shadow: 0 0 0 1px rgba(255, 211, 107, .35) inset, 0 8px 20px rgba(0, 0, 0, .28);
+}
+.nt-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(18, 41, 68, .9);
+  border: 1px solid #2f5780;
+  color: #9dc5eb;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.nt-badge.hot {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  border-color: #fde68a;
+  color: #1f1403;
+}
+
+.nursery-stage {
+  padding: 18px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 0%, rgba(56, 132, 204, .18), rgba(9, 22, 38, .92) 72%);
+  border: 1px solid #224468;
+  margin-bottom: 14px;
+}
+.nursery-pair-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 270px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.nursery-slot-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.nursery-mon.is-pickable {
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.nursery-mon.is-pickable:hover {
+  transform: translateY(-2px);
+  border-color: #ffd36b;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
+}
+.nursery-mon-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.nursery-group-chip {
+  font-size: 11px;
+  color: #9ec0e0;
+  background: rgba(13, 30, 50, .85);
+  border: 1px solid #25486c;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.nursery-slot-actions {
+  justify-content: center;
+  gap: 8px;
+}
+.nursery-stay-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: rgba(8, 20, 35, .82);
+  border: 1px solid #23466b;
+}
+.nursery-center-emblem {
+  font-size: 38px;
+  line-height: 1;
+}
+.nursery-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: #122944;
+  border: 1px solid #2b537c;
+  color: #cde4fa;
+}
+.nursery-pill.shiny.lit {
+  background: linear-gradient(90deg, rgba(245, 158, 11, .28), rgba(251, 191, 36, .32));
+  border-color: #fbbf24;
+  color: #fff3b0;
+}
+.nursery-subcard {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(10, 24, 42, .88);
+  border: 1px solid #204063;
+  margin-bottom: 12px;
+}
+.nursery-subcard h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #e6f2ff;
+}
+
+/* Procedural SVG Egg & Shiny Egg Animation */
+.egg-art {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.egg-art svg {
+  display: block;
+  overflow: visible;
+}
+.egg-art.is-shiny svg {
+  filter: drop-shadow(0 0 10px rgba(255, 224, 102, .65));
+  animation: eggShinyBob 2.4s ease-in-out infinite;
+}
+.egg-art.is-shiny .egg-shiny-aura {
+  animation: eggShinyPulse 2s ease-in-out infinite;
+  transform-origin: 50px 60px;
+}
+.egg-art.is-shiny .egg-shiny-stars {
+  animation: eggStarsTwinkle 1.8s ease-in-out infinite;
+}
+@keyframes eggShinyBob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(1.5deg); }
+}
+@keyframes eggShinyPulse {
+  0%, 100% { opacity: .42; transform: scale(.96); }
+  50% { opacity: .78; transform: scale(1.06); }
+}
+@keyframes eggStarsTwinkle {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+
+/* 8-Slot Egg Hatchery Workspace */
+.nursery-mail-banner {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, .16), rgba(34, 71, 110, .42));
+  border: 1px solid rgba(251, 191, 36, .45);
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nursery-mail-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nursery-mail-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(9, 22, 38, .88);
+  border: 1px solid #2b5077;
+  font-size: 12.5px;
+}
+.nursery-hatchery-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, .95fr);
+  gap: 16px;
+  align-items: start;
+}
+.nursery-egg-shelf {
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(9, 22, 38, .9);
+  border: 1px solid #204166;
+}
+.nursery-shelf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.nursery-shelf-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.nursery-egg-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.nursery-egg-slot {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 126px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1px solid #23466c;
+  background: linear-gradient(180deg, #112640, #0b192c);
+  color: #e6f2ff;
+  cursor: pointer;
+  text-align: center;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.nursery-egg-slot:not(.empty):hover {
+  transform: translateY(-2px);
+  border-color: #6cc2ff;
+}
+.nursery-egg-slot.selected {
+  border-color: #ffd36b;
+  box-shadow: 0 0 0 2px rgba(255, 211, 107, .38);
+  background: linear-gradient(180deg, #1a375a, #10243d);
+}
+.nursery-egg-slot.incubating {
+  border-color: #5eead4;
+}
+.nursery-egg-slot.ready {
+  border-color: #fbbf24;
+  box-shadow: 0 0 18px rgba(251, 191, 36, .35);
+}
+.nursery-egg-slot.empty {
+  cursor: default;
+  border-style: dashed;
+  border-color: #1c3756;
+  background: rgba(8, 18, 32, .5);
+  color: #5c7a99;
+}
+.nes-empty-ico {
+  font-size: 24px;
+  opacity: .45;
+}
+.nes-name {
+  font-size: 12px;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nes-status {
+  font-size: 10.5px;
+  color: #9ec0e0;
+}
+.nursery-egg-slot.incubating .nes-status {
+  color: #5eead4;
+  font-weight: 800;
+}
+.nursery-egg-slot.ready .nes-status {
+  color: #fde047;
+  font-weight: 900;
+}
+
+.nursery-egg-inspector {
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #10243d, #0a1829);
+  border: 1px solid #24476d;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.nursery-egg-inspector h3 {
+  margin: 0;
+  font-size: 17px;
+  color: #fff6dc;
+}
+.nei-empty-ico {
+  font-size: 46px;
+  opacity: .55;
+}
+.nei-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.nei-meta {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(7, 17, 30, .72);
+  border: 1px solid #1c3959;
+  text-align: left;
+  font-size: 12.5px;
+  color: #c8def5;
+}
+.nei-meta p {
+  margin: 4px 0;
+}
+.nei-inc-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nei-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nei-actions .btn {
+  width: 100%;
+}
+
+/* Hatch / Recycle Report Banner */
+.nursery-report-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(251, 191, 36, .16), rgba(34, 197, 94, .12));
+  border: 1px solid rgba(251, 191, 36, .55);
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.nursery-report-info {
+  flex: 1 1 240px;
+}
+.nursery-report-info h3 {
+  margin: 0 0 8px;
+  color: #fff4c2;
+}
+.nursery-iv-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nursery-iv-pill {
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: #10243d;
+  border: 1px solid #2b5079;
+  color: #d6e7f8;
+}
+.nursery-iv-pill.inherited {
+  border-color: #60a5fa;
+  color: #bfdbfe;
+}
+.nursery-iv-pill.high {
+  border-color: #fbbf24;
+  color: #fde68a;
+}
+.nursery-report-extras {
+  margin: 8px 0 0;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+/* Visual Pokémon Picker & Friend Gift Modals */
+.nursery-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(4, 11, 20, .78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.nursery-modal {
+  width: min(920px, 100%);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #10243c, #091728);
+  border: 1px solid #2b5682;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .62);
+}
+.nursery-gift-modal {
+  width: min(480px, 100%);
+}
+.nursery-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.nursery-modal-head h3 {
+  margin: 0 0 3px;
+  color: #fff6dc;
+}
+.nursery-modal-head small {
+  color: #9ec0e0;
+}
+.nursery-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.nursery-filter-search {
+  flex: 1 1 180px;
+  min-width: 140px;
+}
+.nursery-filter-select {
+  flex: 0 1 140px;
+}
+.nursery-filter-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #fde68a;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nursery-filter-count {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 800;
+  color: #9ec0e0;
+}
+.nursery-mon-grid {
+  flex: 1;
+  min-height: 180px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
+  gap: 10px;
+  padding-right: 4px;
+}
+.nursery-pick-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px 10px;
+  border-radius: 12px;
+  border: 1px solid #224468;
+  background: linear-gradient(180deg, #132a46, #0b1a2d);
+  color: #e8f3ff;
+  cursor: pointer;
+  text-align: center;
+  transition: transform .14s ease, border-color .14s ease;
+}
+.nursery-pick-card:hover {
+  transform: translateY(-2px);
+  border-color: #ffd36b;
+}
+.nursery-pick-card.is-shiny {
+  border-color: rgba(251, 191, 36, .65);
+  background: linear-gradient(180deg, #272b3e, #121b2e);
+}
+.npc-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  color: #8eb2d4;
+}
+.npc-shiny-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, .22);
+  border: 1px solid #fbbf24;
+  color: #fde68a;
+  font-weight: 800;
+}
+.npc-name {
+  font-size: 12.5px;
+  color: #fff;
+}
+.npc-groups, .npc-iv {
+  font-size: 10.5px;
+  color: #9ec0e0;
+}
+.nursery-empty-note {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #8eb2d4;
+  padding: 24px 10px;
+}
+.nursery-gift-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(7, 17, 30, .72);
+  border: 1px solid #1e3f62;
+  font-weight: 800;
+}
+.nursery-friend-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.egg-gift-inbox {
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 860px) {
+  .nursery-pair-row {
+    grid-template-columns: 1fr;
+  }
+  .nursery-hatchery-layout {
+    grid-template-columns: 1fr;
+  }
+  .nursery-egg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

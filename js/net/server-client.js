@@ -129,6 +129,34 @@ G.Server = (() => {
         "Espera a la conexión directa de todos los jugadores.",
         "请等待所有玩家完成 P2P 直连；本版不提供战斗中转。",
       ],
+      "Stay not finished yet": [
+        "La estancia de 8 horas aún no ha terminado.",
+        "进驻尚未满 8 小时，请耐心等待。",
+      ],
+      "Hatchery is full (max 8 eggs)": [
+        "La incubadora está llena (máx. 8 huevos).",
+        "孵蛋小屋已满（最多放置 8 颗蛋），请先孵化、回收或赠送。",
+      ],
+      "Only one egg can be incubated at a time": [
+        "Solo puedes incubar un huevo a la vez.",
+        "同一时间只能孵化一颗蛋。",
+      ],
+      "Egg is not ready to hatch": [
+        "El huevo aún no está listo para eclosionar.",
+        "这颗蛋尚未完成孵化。",
+      ],
+      "Cannot gift an incubating egg": [
+        "No puedes regalar un huevo que se está incubando.",
+        "正在孵化中的蛋无法赠送。",
+      ],
+      "Daily egg gift limit reached (2/day)": [
+        "Has alcanzado el límite diario de regalos de huevos (2/día).",
+        "今天已达到主动赠送宝可梦蛋的上限（每日最多 2 次）。",
+      ],
+      "Incompatible egg groups": [
+        "Los grupos huevo no son compatibles.",
+        "两只宝可梦的蛋组不兼容。",
+      ],
     };
     const m = messages[message];
     return m ? text(m[0], message, m[1]) : message;
@@ -558,7 +586,7 @@ G.Server = (() => {
 /* P2P transport is defined in p2p.js before this module. */
 G.Social = (() => {
   let started = false,
-    extras = {gifts:{sent:[],inbox:[]},nurseryInvites:[],nurseryReady:false},
+    extras = {gifts:{sent:[],inbox:[]},eggGifts:{sentCount:0,limit:2,inbox:[]},nurseryInvites:[],nurseryReady:false},
     friends = [],
     invites = [],
     room = null,
@@ -568,7 +596,7 @@ G.Social = (() => {
     for (const fn of listeners) fn(what);
   };
   function apply(r) {
-    for(const k of ['gifts','nurseryInvites','nurseryReady'])if(k in r)extras[k]=r[k];
+    for(const k of ['gifts','eggGifts','nurseryInvites','nurseryReady'])if(k in r)extras[k]=r[k];
     G.NurseryUI?.notify(extras);
     if (r.friends) friends = r.friends;
     if (r.invites) invites = r.invites;
@@ -605,7 +633,7 @@ G.Social = (() => {
     room = null;
     friends = [];
     invites = [];
-    extras={gifts:{sent:[],inbox:[]},nurseryInvites:[],nurseryReady:false};
+    extras={gifts:{sent:[],inbox:[]},eggGifts:{sentCount:0,limit:2,inbox:[]},nurseryInvites:[],nurseryReady:false};
     G.SelfNet.disconnect();
     emit("stop");
   }
