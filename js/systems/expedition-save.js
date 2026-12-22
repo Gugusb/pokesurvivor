@@ -16,6 +16,7 @@ G.ExpeditionSave=(()=>{
   return {fields,moves:p.moves.map(m=>({...m})),slots:p.slots.map(g=>g.map(m=>p.moves.indexOf(m))),pp:G.MovePP.snapshot(p),control:G.MoveControl.snapshot(p),items:G.BreakItems.snapshot(p)};
  }
  function hydrate(a,member=false){const d={...a.fields};for(const k of STALE_FIELDS)delete d[k];const p=member?new G.Squad.Member(d.dex,d.rank,a.moves[0]?.id):new G.Player(G.DEX_BY[d.dex]);Object.assign(p,d);
+  if(p.power&&typeof p.power.def?.off!=='function'){const liveDef=G.Interact?.POWERS?.find(x=>x.id===p.power.def?.id||x.name===p.power.def?.name);if(liveDef)p.power.def=liveDef;else p.power=null;}
   p.moves=a.moves.map(m=>Object.assign(G.Moves.instance(m.id),m));p.slots=a.slots.map(g=>g.map(i=>p.moves[i]));p.target=null;p.anim=new G.Sprites.Animator(p.spriteDex,1,!!p.shiny);if(p.dead)p.anim.play('Faint',{hold:true});G.MovePP.restoreCheckpoint(p,a.pp);G.MoveControl.restore(p,a.control);G.BreakItems.restore(p,a.items);return p;
  }
  function validate(s){

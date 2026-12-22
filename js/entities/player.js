@@ -622,11 +622,26 @@ G.Player = class Player {
   }
 
   /** Poder de un altar (ver systems/interact.js): se aplica y se quita solo. */
+  clearPower() {
+    if (!this.power) return;
+    const cur = this.power;
+    this.power = null;
+    const liveDef = typeof cur.def?.off === 'function'
+      ? cur.def
+      : G.Interact?.POWERS?.find(x => x.id === cur.def?.id || x.name === cur.def?.name);
+    if (typeof liveDef?.off === 'function') liveDef.off(this);
+  }
+
   addPower(def, dur) {
-    if (this.power) this.power.def.off(this);
-    def.on(this);
+    if (!def) return;
+    const liveDef = typeof def.on === 'function'
+      ? def
+      : G.Interact?.POWERS?.find(x => x.id === def.id || x.name === def.name);
+    if (!liveDef) return;
+    this.clearPower();
+    liveDef.on(this);
     dur = G.Abilities.buffDuration(this, dur);
-    this.power = { def, t: dur, dur };
+    this.power = { def: liveDef, t: dur, dur };
   }
 
   addBuff(stat, amount, dur, maxStacks) {
@@ -702,7 +717,7 @@ G.Player = class Player {
     }
     if (this.slowT > 0) this.slowT -= dt;
     if (this.bellHeal > 0) { const h = Math.min(this.bellHeal, .8*G.Items.count(this,'shellbell')*dt); if(G.LeaderKalos?.has(this))G.LeaderKalos.itemHeal(this,h);else if(G.LeaderSinnoh?.has(this))G.LeaderSinnoh.leech(this,h);else this.hp = Math.min(this.maxHp, this.hp + h); this.bellHeal -= h; }
-    if (this.power && (this.power.t -= dt) <= 0) { this.power.def.off(this); this.power = null; }
+    if (this.power && (this.power.t -= dt) <= 0) { this.clearPower(); }
     this.regenerate(dt);
 
     // --- movimiento con colisiones ---

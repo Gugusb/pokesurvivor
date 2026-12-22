@@ -1749,6 +1749,7 @@ G.Expedition = (() => {
     if(run.phase!=='combat'&&run.phase!=='battle-outro')return;
     clearBattleOutro();
     G.Mega?.finish?.(run.captain,true);
+    run.captain?.clearPower?.();
     G.LeaderAbilities?.finishBattle();G.ExpeditionGrowth?.endBattle();
     const damage=precomputedDamage||(run.kind==='rift'&&!cleared?{normal:0,elite:0,boss:0,raw:0,cap:0,applied:0}:R.squadDamage([...G.EnemyMgr.all(),...(run.pendingSpawns||[]).map(w=>w.enemy)],R.cycleOf(run.day),!!cleared));
     G.ExpeditionSupplies?.absorb(run,damage);damage.before=run.squadHp;run.squadHp=Math.max(0,Math.round((run.squadHp-damage.applied)*100)/100);damage.after=run.squadHp;run.squadDamage=damage;

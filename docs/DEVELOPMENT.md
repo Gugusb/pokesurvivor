@@ -34,6 +34,15 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.176 — 2026-12-22
+
+- 修复 `Player.update` 中 `TypeError: this.power.def.off is not a function` 连续 180 帧报错导致对局中止崩溃的根因（祭坛或妖精羁绊道具赋予的 `captain.power` 跨战保留并被 `ExpeditionSave` 的 `JSON.stringify` 剥离了 `def.on` / `def.off` 函数，读档进入下一战到期时持续抛错）：
+  - [js/entities/player.js](js/entities/player.js)：新增 `clearPower()`，先清空 `this.power` 再按 `id`/`name` 从 `G.Interact.POWERS` 回查实时定义并安全调用 `off(this)`，`addPower` 与 `Player.update` 均统一经由 `clearPower()` 结算。
+  - [js/systems/expedition-save.js](js/systems/expedition-save.js)：`hydrate()` 恢复角色时自动将已被 JSON 剥离函数的 `p.power.def` 重新绑定至 `G.Interact.POWERS` 中的实时定义，兼容已有旧存档。
+  - [js/systems/expedition.js](js/systems/expedition.js)：`finishBattle()` 战斗结束时调用 `run.captain?.clearPower?.()` 及时清理本场临时祭坛／妖精之力。
+  - [js/systems/difficulty.js](js/systems/difficulty.js)：8★ 虚弱驱散（`onHurt`）统一改用 `p.clearPower()` 安全移除临时之力。
+- 隔离 Edge 浏览器复现回归测试（模拟 JSON 序列化剥离 `power.def.off` 后在 `Player.update` 到期结算，校验 `power === null` 且 `damageBonus` 精确归位，0 报错）通过；标准构建、数据导出与 Python 3.14 SEO 页面生成通过。未进行公网联机测试。
+
 ### v0.43.0-alpha.175 — 2026-12-22
 
 - 排查并修复多类战斗崩溃与稳定性隐患：

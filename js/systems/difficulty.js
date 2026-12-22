@@ -45,7 +45,7 @@ G.Difficulty = (() => {
     p.difficultyCurseT=5;
     for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;}
     if(p.abilityState){p.abilityState.confidence=[];p.abilityState.haste=p.abilityState.hasteT=p.abilityState.justiceT=p.abilityState.kindleT=0;}
-    if(p.power){p.power.def.off(p);p.power=null;}
+    if(p.power){if(p.clearPower)p.clearPower();else{const d=typeof p.power.def?.off==='function'?p.power.def:G.Interact?.POWERS?.find(x=>x.id===p.power.def?.id||x.name===p.power.def?.name);d?.off?.(p);p.power=null;}}
     if(!G.Abilities?.slowImmune(p))p.slowT=Math.max(p.slowT||0,2.5);
     G.UI.toast(G.T('¡Tus beneficios se han disipado!'));return true;
   }
