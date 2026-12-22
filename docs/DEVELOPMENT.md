@@ -34,6 +34,14 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.174 — 2026-12-22
+
+- 按照 `docs/mockups/expedition-prep-redesign.html` 的 V2 图形化出征驾驶舱布局重置远征战前准备界面（全部绑定游戏实时数据，支持中／英／西三语及桌面／手机竖屏／手机横屏响应式布局）：
+  - [js/systems/expedition.js](js/systems/expedition.js)：重写 `prepCaptain`、`prepFruits`、`prepCandidates`、`prepItems` 与 `setup`。左列提供队长立绘舞台、起始招式／已装备特性／起始携带 3 装备槽、基于实时个体修正属性的 SVG 6 维雷达图（点击弹出 8 维属性进度条弹窗）与队长五段特性星轨（点击弹出完整 `LeaderAbilitiesUI.card` 弹窗）；右列整合为 3 页签配置舱（带 SVG 卡池纯度环与分类筛选的成长果实图块、3 地区槽位卡与可点击详情的本局候选网格、使用真实图标的 4 列道具池网格）；底部保留固定摘要芯片与返回／生成本局世代／本局宝可梦／出发操作栏，并在重渲染时保持页签与筛选状态。
+  - [js/ui/difficulty-ui.js](js/ui/difficulty-ui.js)：升级 `prepCard`，采用单行 8 档阶梯色难度条（未解锁星级可点击预览词条而不改动当前已选难度）、敌方生命／伤害／移速三项威胁仪表条以及完整词条徽章墙（本级新增词条置顶并带 `NEW` 标记），同时保留隐藏 `#menu-difficulty` 下拉框兼容性。
+  - [css/dashboard-ui.css](css/dashboard-ui.css)：替换第 18 节 `.journey-prep-shell` 样式并新增 `.prep-info-modal`、桌面双列驾驶舱、手机竖屏 3 页签切换与手机横屏双栏紧凑布局样式。
+- 标准构建、数据导出、Python 3.14 SEO 页面生成与隔离 Edge 浏览器实测（`1280×720` 桌面、`390×790` 手机竖屏、`844×390` 手机横屏；验证雷达图与 8 维弹窗、五段特性弹窗、未解锁 7★ 词条预览、道具池 264 图标、生成 3 地区槽位与出发按钮）通过，0 报错。未进行公网联机测试。
+
 ### v0.43.0-alpha.173 — 2026-12-21
 
 - 全面优化战斗渲染与每帧 GC 热点：

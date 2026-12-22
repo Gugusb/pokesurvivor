@@ -1,7 +1,7 @@
 /* Schedule-driven solo expedition. Account resources and expedition gold are separate. */
 G.Expedition = (() => {
   const R=G.ExpeditionRules;
-  let run=null,draft=null,offer=[],note='',busy=false,lastHud=0,battleResult=null,battleOutro=null,eventSelectTimer=null,eventSelectOverlay=null,poolOverlay=null,poolReturnFocus=null,poolKeyHandler=null;
+  let run=null,draft=null,offer=[],note='',busy=false,lastHud=0,battleResult=null,battleOutro=null,eventSelectTimer=null,eventSelectOverlay=null,poolOverlay=null,poolReturnFocus=null,poolKeyHandler=null,prepModalOverlay=null,prepModalKeyHandler=null;
   const BATTLE_RESULT_MS=1500,EVENT_SELECT_MS=800,OUTRO_SLOWMO_S=1.5,OUTRO_DEPART_S=1.0,OUTRO_SPEED=0.5;
   const eventAccent=k=>({battle:'#67cfff',elite:'#c7a3ff',rift:'#ff70d9',fate:'#e5a6ff',shop:'#f6d584','item-shop':'#e6b3ee',peddler:'#f4b38e',training:'#bb9df0','pokemon-training':'#7fe7ff',wild:'#7ddeb4',rest:'#6df0c2',boss:'#ff7894',start:'#94e6d4'})[k]||'#67cfff';
   function clearEventSelect(){
@@ -16,7 +16,32 @@ G.Expedition = (() => {
   const eventIcon=k=>({battle:'⚔',elite:'✦',rift:'◈',fate:'✧',shop:'▣','item-shop':'▧',peddler:'♧',training:'✎','pokemon-training':'★',wild:'❧',rest:'⛺',boss:'♛',start:'⚑'})[k];
   const genNames=['Kanto','Johto','Hoenn','Sinnoh','Teselia','Kalos','Alola','Galar','Paldea'];
   const summary=()=>run?{...R.progress({day:run.day,arceus:run.arceus,cashout:run.cashout}),squadHp:run.squadHp,leagueTier:run.leagueTier??1}:null;
+  function closePrepModal(){
+    if(prepModalKeyHandler){removeEventListener('keydown',prepModalKeyHandler,true);prepModalKeyHandler=null;}
+    if(prepModalOverlay){prepModalOverlay.remove();prepModalOverlay=null;}
+  }
+  function openPrepModal(title,contentEl){
+    closePrepModal();
+    const overlay=node('div','prep-info-modal open');
+    const card=node('div','prep-modal-card');
+    const head=node('div','prep-modal-head');
+    head.append(node('h4','',title));
+    const closeBtn=button('✕',closePrepModal,'prep-modal-close');
+    closeBtn.setAttribute('aria-label',L('Cerrar','Close','关闭'));
+    head.append(closeBtn);
+    const body=node('div','prep-modal-body');
+    if(typeof contentEl==='string')body.innerHTML=contentEl;
+    else if(contentEl)body.append(contentEl);
+    card.append(head,body);
+    overlay.append(card);
+    overlay.onclick=e=>{if(e.target===overlay)closePrepModal();};
+    prepModalKeyHandler=e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();closePrepModal();}};
+    addEventListener('keydown',prepModalKeyHandler,true);
+    document.body.append(overlay);
+    prepModalOverlay=overlay;
+  }
   function header(title,sub){
+    closePrepModal();
     document.body?.classList?.remove('journey-prep-active');
     const box=$('journey-content');box.replaceChildren();box.classList.remove('battle-loot-box','training-room','event-room','route-room','route-picking','shop-room','shop-redesign','is-locked','journey-prep-shell');box.style?.removeProperty?.('--pick-accent');const head=node('header','journey-head');head.append(node('small','journey-eyebrow',L('EXPEDICIÓN','EXPEDITION','小队远征')),node('h2','',title),node('p','',sub));box.append(head);if(run&&run.phase!=='shop')box.append(progressPanel());return box;
   }
@@ -49,50 +74,183 @@ G.Expedition = (() => {
     section.append(node('h3','',title));
     return section;
   }
+  const PREP_TYPE_META={
+    normal:{ico:'⚪',col:'#c8cdd6'},fire:{ico:'🔥',col:'#ff784f'},water:{ico:'💧',col:'#4da6ff'},
+    grass:{ico:'🌿',col:'#56cf7b'},electric:{ico:'⚡',col:'#ffd84a'},ice:{ico:'❄️',col:'#7ae8ff'},
+    fighting:{ico:'🥊',col:'#e06652'},poison:{ico:'☠️',col:'#b46ce6'},ground:{ico:'🏜️',col:'#d9a862'},
+    flying:{ico:'🕊️',col:'#8ebfff'},psychic:{ico:'🔮',col:'#f075b4'},bug:{ico:'🐞',col:'#99cc47'},
+    rock:{ico:'🪨',col:'#baa272'},ghost:{ico:'👻',col:'#886be0'},dragon:{ico:'🐉',col:'#6d7ef5'},
+    dark:{ico:'🌙',col:'#787f96'},steel:{ico:'⚙️',col:'#9cb6cc'},fairy:{ico:'✨',col:'#ff99cc'}
+  };
+  const PREP_SKILL_META={
+    projectile:{ico:'🏹',col:'#62b5ff'},melee:{ico:'⚔️',col:'#ff8a5b'},beam:{ico:'🔦',col:'#6ee0ff'},
+    chain:{ico:'⛓️',col:'#ffd454'},area:{ico:'☄️',col:'#ff6e84'},meteor:{ico:'☄️',col:'#ff6e84'},
+    bloom:{ico:'🌸',col:'#ff94c8'},nova:{ico:'🌸',col:'#ff94c8'},aura:{ico:'🌸',col:'#ff94c8'},
+    orbit:{ico:'🪐',col:'#a88cff'},summon:{ico:'🐾',col:'#5cd9a4'},turret:{ico:'🐾',col:'#5cd9a4'},
+    support:{ico:'💚',col:'#68e396'},buff:{ico:'💚',col:'#68e396'},dash:{ico:'💨',col:'#ff9c6e'},
+    boomerang:{ico:'🪃',col:'#6ec8ff'},cone:{ico:'🌬️',col:'#80d8ff'},mine:{ico:'💣',col:'#ff8066'},trail:{ico:'🔥',col:'#ff9852'}
+  };
+  const PREP_REGION_META=[
+    {ico:'🏔️',col:'#ff7a66',desc:['Clásica · Equilibrada','Classic · Balanced','经典初代伙伴 · 均衡池']},
+    {ico:'🏯',col:'#ffd066',desc:['Torres · Aguante','Towers · Sustain','古都圣塔 · 续航偏重']},
+    {ico:'🌊',col:'#52c4ff',desc:['Mar y tierra · Daño','Land & Sea · Burst','海陆双系 · 高爆发池']},
+    {ico:'🌌',col:'#be89ff',desc:['Espacio-tiempo · Mítico','Spacetime · Legends','时空遗迹 · 传说密集']},
+    {ico:'🏙️',col:'#78e0a4',desc:['Metrópoli · Versátil','Metro · Multi-style','都市双轨 · 多流派']},
+    {ico:'💎',col:'#ff8cc6',desc:['Mega · Hada','Mega · Fairy focus','超进化核心 · 妖精偏重']},
+    {ico:'🌺',col:'#ff9f5a',desc:['Islas · Tropical','Islands · Tropical','阿罗拉群岛 · 热带异彩']},
+    {ico:'🛡️',col:'#7aa8ff',desc:['Estadios · Táctico','Stadiums · Tactical','伽勒尔赛场 · 战术池']},
+    {ico:'🧭',col:'#74e6c8',desc:['Tesoro · Paradoja','Treasure · Paradox','帕底亚大坑 · 异象池']}
+  ];
+  const clamp01=v=>Math.max(0.14,Math.min(1,v));
+  function hexToRgba(hex,a){
+    const h=(hex||'#62b5ff').replace('#','');
+    const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16);
+    return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+  }
+  function buildCaptainRadarSvg(stats,accent){
+    const dims=[
+      {label:L('PS','HP','生命'),val:clamp01((stats.hp-45)/130)},
+      {label:L('ATQ','OFF','输出'),val:clamp01((Math.max(stats.atk,stats.spa)-0.45)/1.25)},
+      {label:L('DEF','DEF','防御'),val:clamp01((((stats.defense+stats.spdef)/2)-0.45)/1.15)},
+      {label:L('VEL','SPD','移速'),val:clamp01((stats.spd-70)/95)},
+      {label:L('AGI','AGI','敏捷'),val:clamp01((stats.agility-35)/95)},
+      {label:L('AGU','STA','耐力'),val:clamp01((stats.stamina-22)/65)}
+    ];
+    const cx=80,cy=68,r=44,n=dims.length;
+    const pt=(i,ratio)=>{const a=-Math.PI/2+(i*Math.PI*2)/n;return [cx+Math.cos(a)*r*ratio,cy+Math.sin(a)*r*ratio];};
+    const poly=ratio=>Array.from({length:n},(_,i)=>pt(i,ratio).map(v=>v.toFixed(1)).join(',')).join(' ');
+    const valPoly=dims.map((d,i)=>pt(i,d.val).map(v=>v.toFixed(1)).join(',')).join(' ');
+    const axes=dims.map((_,i)=>{const [x,y]=pt(i,1);return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(130,178,225,0.22)" stroke-width="1"/>`;}).join('');
+    const dots=dims.map((d,i)=>{const [x,y]=pt(i,d.val);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.8" fill="${accent}" stroke="#081424" stroke-width="1"/>`;}).join('');
+    const labels=dims.map((d,i)=>{const [x,y]=pt(i,1.28);return `<text x="${x.toFixed(1)}" y="${(y+3).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#a8c7e4">${d.label}</text>`;}).join('');
+    return `<svg viewBox="0 0 160 136" class="prep-radar-svg" xmlns="http://www.w3.org/2000/svg"><polygon points="${poly(1)}" fill="rgba(14,34,58,0.65)" stroke="rgba(120,170,220,0.3)" stroke-width="1"/><polygon points="${poly(0.66)}" fill="none" stroke="rgba(120,170,220,0.2)" stroke-width="1"/><polygon points="${poly(0.33)}" fill="none" stroke="rgba(120,170,220,0.16)" stroke-width="1"/>${axes}<polygon points="${valPoly}" fill="${accent}" fill-opacity="0.26" stroke="${accent}" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}</svg>`;
+  }
   function prepCaptain(mon){
     const save=G.DB.save,perks=G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
-    const section=prepCard(L('Capitán','Captain','队长资料'));
-    const label=node('label','journey-select',L('Cambiar capitán','Change captain','更换队长'));
-    const select=node('select');select.id='journey-captain';
+    const section=node('section','journey-prep-card prep-v2-card prep-captain-card');
+    const head=node('div','prep-card-head');
+    head.append(node('h3','','⚡ '+L('Capitán y equipo','Captain & Loadout','队长与配置')));
+    const select=node('select','prep-captain-select');select.id='journey-captain';
+    select.setAttribute('aria-label',L('Cambiar capitán','Change captain','更换队长'));
     for(const p of G.DEX.filter(p=>(G.DB.canUse?G.DB.canUse(p.dex):G.DB.owns(p.dex))&&G.SPRITE_META[p.dex])){
       const inv=!G.DB.owns(p.dex)?(save.invites?.[p.dex]||0):0;
       const option=node('option','',T(p.name)+(inv?' (✉ ×'+inv+')':''));
       option.value=p.dex;option.selected=p.dex===mon.dex;select.append(option);
     }
-    label.append(select);
+    head.append(select);
+    section.append(head);
+
     const move=G.Moves.instance(G.startMoveOf(mon.dex));
     const shiny=mon.dex===save.partner&&!!save.partnerShiny&&G.DB.ownsShiny(mon.dex);
-    const identity=node('div'),hero=node('div','journey-prep-hero');
-    identity.append(node('h4','',T(mon.name)),tags({mon,dex:mon.dex,moves:[move]}));
-    hero.append(portrait({...mon,shiny},92),identity);
-    const facts=node('dl','journey-prep-facts');
-    const add=(name,value)=>facts.append(node('dt','',name),node('dd','',value));
-    add(L('Movimiento inicial','Starting move','起始招式'),T(move.name)+' · '+G.Moves.kindLabel(move)+' · '+G.Moves.classLabel(move));
+    const primaryType=mon.types?.[0]||'normal';
+    const accent=(PREP_TYPE_META[primaryType]?.col)||'#62b5ff';
+    const glow=hexToRgba(accent,0.26);
+    const stats=G.MonProgression.stats(mon.dex);
+
+    const stage=node('div','cap-stage');
+    const leftStack=node('div','cap-left-stack');
+
+    // Hero banner
+    const hero=node('div','cap-hero-banner');
+    hero.style.setProperty('--cap-accent',accent);
+    hero.style.setProperty('--cap-glow',glow);
+    const avatarRing=node('div','cap-avatar-ring');
+    avatarRing.append(portrait({...mon,shiny},56));
+    const idBlock=node('div','cap-id-block');
+    const nameRow=node('h4','');
+    nameRow.append(document.createTextNode(T(mon.name)+' '));
+    const kindTag=node('span','cap-role-tag',G.Moves.kindLabel(move)+' · '+G.Moves.classLabel(move));
+    nameRow.append(kindTag);
+    const badgeRow=node('div','cap-badges-row');
+    for(const t of (mon.types||[])){
+      const tb=node('span','prep-type-badge');
+      const tc=PREP_TYPE_META[t]?.col||'#9cb6cc';
+      tb.style.setProperty('--tc',tc);
+      if(G.Icons?.html)tb.innerHTML=G.Icons.html('type:'+t,12);
+      tb.append(node('span','',T(G.U.TYPE_NAME?.[t]||t)));
+      badgeRow.append(tb);
+    }
+    const skillGrp=move?G.SquadBonds?.group?.(move.kind):'';
+    if(skillGrp){
+      const sb=node('span','prep-type-badge is-kind');
+      const sm=PREP_SKILL_META[skillGrp]||PREP_SKILL_META[move.kind];
+      sb.textContent=(sm?sm.ico+' ':'')+(G.SquadBonds?.label?.(skillGrp)||G.Moves.kindLabel(move));
+      badgeRow.append(sb);
+    }
+    idBlock.append(nameRow,badgeRow);
+    hero.append(avatarRing,idBlock);
+
+    // 3 graphical loadout slots
     const ability=G.Abilities.equipped(save,mon.dex);
     const medal=G.AbilityDefs.BY_ID[save.abilityEquipped?.[mon.dex]];
-    add(L('Habilidad equipada','Equipped ability','已装备特性'),ability&&medal?T(medal.name):L('Ninguna','None','未装备'));
-    const leaderDef=G.LeaderAbilities?.definition(mon.dex);if(leaderDef){const dd=facts.lastElementChild;if(dd)dd.textContent=leaderDef.name[G.I18n.lang]||leaderDef.name.en;}
-    const z=null,mega=save.megaEquipped?.[mon.dex];
+    const leaderDef=G.LeaderAbilities?.definition(mon.dex);
+    const abilText=leaderDef?(leaderDef.name[G.I18n.lang]||leaderDef.name.en):(ability&&medal?T(medal.name):L('Ninguna','None','未装备'));
+    const mega=save.megaEquipped?.[mon.dex];
     const active=G.Items.ACTIVE[G.Equipment.active(save,mon.dex)];
-    const carried=z?T(G.U.TYPE_NAME[z])+' · '+L('Cristal Z','Z-Crystal','Z纯晶'):G.Mega.owns(save,mega)?G.Mega.label(mega):active?T(active.name):L('Ninguno','None','未携带');
-    add(L('Equipo inicial','Starting equipment','起始携带'),carried);
-    const bans=(save.pban?.[mon.dex]||[]).slice(0,perks.bans).map(id=>G.Moves.BY_ID[id]).filter(Boolean);
-    if(bans.length)add(L('Movimientos vetados','Banned moves','禁学招式'),bans.map(m=>T(m.name)).join(' / '));
-    const stats=G.MonProgression.stats(mon.dex),numbers=node('dl','journey-prep-stats');
-    const labels={
-      hp:L('PS','HP','生命'),atk:L('Ataque','Attack','物攻'),spa:L('At. esp.','Sp. Atk','特攻'),
-      defense:L('Defensa','Defense','物防'),spdef:L('Def. esp.','Sp. Def','特防'),spd:L('Velocidad','Speed','移速'),
-      agility:L('Agilidad','Agility','敏捷'),stamina:L('Aguante','Stamina','耐力')
+    const carried=G.Mega.owns(save,mega)?G.Mega.label(mega):active?T(active.name):L('Ninguno','None','未携带');
+
+    const slots=node('div','loadout-slots');
+    const addSlot=(icoCls,icoTxt,labelTxt,valTxt,titleTxt,valCol)=>{
+      const slot=node('div','loadout-slot');
+      slot.title=titleTxt||valTxt;
+      const ico=node('span','slot-ico '+icoCls,icoTxt);
+      const txt=node('div','slot-txt');
+      txt.append(node('small','',labelTxt));
+      const b=node('b','',valTxt);
+      if(valCol)b.style.color=valCol;
+      txt.append(b);
+      slot.append(ico,txt);
+      slots.append(slot);
     };
-    for(const [key,name] of Object.entries(labels)){
-      const cell=node('div');cell.append(node('dt','',name),node('dd','',G.PlayerStats.fmt(stats[key])));
-      numbers.append(cell);
+    addSlot('move','⚡',L('Mov. inicial','Start move','起始招式'),T(move.name),`${T(move.name)} · ${G.Moves.kindLabel(move)} · ${G.Moves.classLabel(move)}`);
+    addSlot('ability','✨',L('Habilidad','Ability','已装备特性'),abilText,`${L('Habilidad equipada','Equipped ability','已装备特性')}：${abilText}`,'#ffd46a');
+    addSlot('item','🧪',L('Equipo','Equipment','起始携带'),carried,`${L('Equipo inicial','Starting equipment','起始携带')}：${carried}`);
+
+    leftStack.append(hero,slots);
+
+    const bans=(save.pban?.[mon.dex]||[]).slice(0,perks.bans).map(id=>G.Moves.BY_ID[id]).filter(Boolean);
+    if(bans.length){
+      const banNote=node('div','prep-ban-pill',`🚫 ${L('Vetados','Banned','禁学招式')}: ${bans.map(m=>T(m.name)).join(' / ')}`);
+      leftStack.append(banNote);
     }
-    const abilityCard=G.LeaderAbilitiesUI?.card(mon.dex,1);section.append(label,hero,facts,node('p','note',L('Atributos base con valores individuales','Base stats with individual values','含个体修正的基础属性')),numbers);if(abilityCard){const details=node('details','leader-prep-details');details.append(node('summary','',L('Ver habilidad del capitán','View captain ability','查看队长五段特性')));details.append(abilityCard);section.append(details);}
+
+    // 5-tier captain ability star-track button
+    if(leaderDef){
+      const trackBtn=node('button','tier-track');
+      trackBtn.type='button';
+      trackBtn.innerHTML=`<div class="tier-nodes"><span class="tier-dot">Ⅰ</span><span class="tier-line"></span><span class="tier-dot">Ⅱ</span><span class="tier-line"></span><span class="tier-dot">Ⅲ</span><span class="tier-line"></span><span class="tier-dot">Ⅳ</span><span class="tier-line"></span><span class="tier-dot">Ⅴ</span></div><span class="tier-track-label">${L('Habilidad del capitán','Captain 5-tier ability','队长五段特性详情')} ▸</span>`;
+      trackBtn.onclick=()=>{
+        const card=G.LeaderAbilitiesUI?.card(mon.dex,1);
+        if(card)openPrepModal(`⚡ ${T(mon.name)} · ${L('Habilidad del capitán','Captain Ability','队长五段特性')}`,card);
+      };
+      leftStack.append(trackBtn);
+    }
+
+    // Right: clickable 6-axis SVG Radar Card -> opens 8-dim stats modal
+    const radarBtn=node('button','radar-card');
+    radarBtn.type='button';
+    radarBtn.title=L('Ver los 8 atributos base','View 8 base stats','点击查看 8 维基础数值');
+    radarBtn.innerHTML=buildCaptainRadarSvg(stats,accent)+`<span class="radar-caption">📊 ${L('8 atributos','8-stat details','8 维数值详情')} ▸</span>`;
+    radarBtn.onclick=()=>{
+      const rows=[
+        [L('PS','HP','生命'),stats.hp,clamp01((stats.hp-45)/130),'#5ce09b'],
+        [L('Ataque','Attack','物攻'),stats.atk,clamp01((stats.atk-0.45)/1.25),'#ff9f5a'],
+        [L('At. esp.','Sp. Atk','特攻'),stats.spa,clamp01((stats.spa-0.45)/1.25),'#c48eff'],
+        [L('Defensa','Defense','物防'),stats.defense,clamp01((stats.defense-0.45)/1.15),'#62b5ff'],
+        [L('Def. esp.','Sp. Def','特防'),stats.spdef,clamp01((stats.spdef-0.45)/1.15),'#74d6ff'],
+        [L('Velocidad','Speed','移速'),stats.spd,clamp01((stats.spd-70)/95),'#ffd46a'],
+        [L('Agilidad','Agility','敏捷'),stats.agility,clamp01((stats.agility-35)/95),'#7df0d4'],
+        [L('Aguante','Stamina','耐力'),stats.stamina,clamp01((stats.stamina-22)/65),'#ff8eb0']
+      ];
+      const html=`<div class="stat-bars-modal">${rows.map(([k,v,pct,col])=>`<div class="sbm-row"><div class="sbm-top"><span>${k}</span><b translate="no">${G.PlayerStats.fmt(v)}</b></div><div class="t-track"><div class="t-fill" style="width:${Math.round(pct*100)}%;background:${col}"></div></div></div>`).join('')}</div>`;
+      openPrepModal(`📊 ${T(mon.name)} · ${L('8 atributos base (con IV)','8 Base Stats (with IVs)','8 维基础属性（含个体修正）')}`,html);
+    };
+
+    stage.append(leftStack,radarBtn);
+    section.append(stage);
     return {section,select};
   }
-  function prepItems(){
-    const section=prepCard(L('Objetos de la expedición','Expedition items','道具池与禁用'));
+  function prepItemsData(){
     const pack=G.CardPacks.normalize(G.DB.save);
     const available=[],disabled=[],locked=[];
     for(const item of G.Items.LIST){
@@ -100,30 +258,53 @@ G.Expedition = (() => {
       else if(pack.taken['item:'+item.id]&&pack.disabled[item.id])disabled.push(item);
       else locked.push(item);
     }
-    for(const [entries,title,kind] of [
-      [disabled,L('Desactivados','Disabled','已禁用'),'disabled'],
-      [locked,L('Sin desbloquear','Locked','未解锁'),'locked'],
-      [available,L('Disponibles','Available','已加入道具池'),'available']
-    ]){
-      const group=node('details','journey-prep-items');group.open=kind==='disabled';group.dataset.itemStatus=kind;
-      group.append(node('summary','',title+' · '+entries.length));
-      if(!entries.length)group.append(node('p','note',L('Ninguno','None','无')));
-      else{
-        const list=node('ul','journey-prep-item-list');
-        for(const item of entries){
-          const row=node('li','',T(item.name));row.dataset.itemId=item.id;row.title=T(item.desc);
-          if(kind==='available'&&item.boss)row.append(node('small','',L('Recompensas BOSS','Boss rewards','BOSS奖励')));
-          list.append(row);
-        }
-        group.append(list);
-      }
-      section.append(group);
-    }
-    section.append(node('p','note',L('La selección de objetos se ajusta en la colección de paquetes.','Item availability is managed in the pack collection.','可在卡包收藏中调整已解锁道具的启用状态。')));
-    return section;
+    return {available,disabled,locked,total:G.Items.LIST.length};
   }
-  function prepFruits(onChange){
-    const section=prepCard(L('Frutas de mejora','Growth fruit pool','成长果实禁用设置'));
+  function prepItems(){
+    const wrap=node('div','prep-items-pane');
+    const {available,disabled,locked}=prepItemsData();
+    const renderTile=(item,kind)=>{
+      const tile=node('div','item-tile'+(kind==='available'&&item.boss?' boss':'')+(kind==='disabled'?' disabled':'')+(kind==='locked'?' locked':''));
+      tile.dataset.itemId=item.id;
+      tile.title=`${T(item.name)}\n${T(item.desc||'')}`;
+      const ico=node('span','ico');
+      if(G.Icons?.html)ico.innerHTML=G.Icons.html(G.Items.icon(item.id),24);
+      else ico.textContent='🎒';
+      tile.append(ico,node('span','item-tile-name',T(item.name)));
+      return tile;
+    };
+    const makeGroup=(title,entries,kind,noteTxt,col)=>{
+      const box=node('div','fruit-group-box');
+      const head=node('div','fg-head');
+      const b=node('b','',title+' ');
+      const cnt=node('span','',entries.length+L('',' items',' 项'));
+      if(col)cnt.style.color=col;
+      b.append(cnt);
+      head.append(b);
+      if(noteTxt)head.append(node('small','fg-sub',noteTxt));
+      box.append(head);
+      if(!entries.length){
+        box.append(node('p','note',L('Ninguno','None','无')));
+      }else{
+        const grid=node('div','item-icon-grid');
+        for(const item of entries)grid.append(renderTile(item,kind));
+        box.append(grid);
+      }
+      return box;
+    };
+    wrap.append(makeGroup(L('Objetos activos','Active item pool','已启用道具池'),available,'available',L('Ajusta en colección de paquetes','Manage in Pack Collection','可在卡包收藏中调整')));
+    if(disabled.length)wrap.append(makeGroup(L('Objetos desactivados','Disabled items','已禁用道具'),disabled,'disabled',null,'#ff94a8'));
+    if(locked.length){
+      const det=node('details','prep-locked-items');
+      det.append(node('summary','',`${L('Sin desbloquear','Locked items','未解锁道具')} · ${locked.length}`));
+      const grid=node('div','item-icon-grid');
+      for(const item of locked)grid.append(renderTile(item,'locked'));
+      det.append(grid);
+      wrap.append(det);
+    }
+    return wrap;
+  }
+  function prepFruitsData(){
     const save=G.DB.save,pack=G.CardPacks.normalize(save),taken=pack.taken||{};
     const all=(G.ExpeditionCards?.FRUITS||[]).map(f=>({
       def:f,
@@ -133,50 +314,126 @@ G.Expedition = (() => {
     }));
     const unlockedAll=all.filter(x=>x.unlocked);
     const enabledCount=unlockedAll.filter(x=>!x.disabled).length;
-    const summary=node('p','note',L(
-      `Las 3 frutas básicas (PS / Ataques / Defensas) siempre están activas. Frutas avanzadas activas: ${enabledCount} / ${unlockedAll.length}.`,
-      `Base 3 fruits (HP / Attacks / Defenses) are always active. Advanced fruits active: ${enabledCount} / ${unlockedAll.length}.`,
-      `3 枚基础果实（生命／双攻／双防）固定启用；已解锁的非基础果实当前启用 ${enabledCount} / ${unlockedAll.length}，点击可禁用或重新启用。`
-    ));
-    section.append(summary);
-    if(!unlockedAll.length){
-      section.append(node('p','note',L('Desbloquea frutas avanzadas en el paquete La larga marcha.','Unlock advanced fruits in the Long March Pack.','尚未解锁非基础果实，可在「长征之路卡包」中抽取解锁。')));
-      return section;
+    return {save,unlockedAll,enabledCount,total:unlockedAll.length};
+  }
+  function fruitVisualMeta(id,fullTitle){
+    if(id==='fruit:crit')return {ico:'🎯',col:'#ff9c54',short:L('Crítico','Crit','暴击')};
+    if(id==='fruit:critDamage')return {ico:'💥',col:'#ff667a',short:L('Daño crít.','Crit DMG','爆伤')};
+    if(id==='fruit:hormone')return {ico:'🧪',col:'#be89ff',short:L('Hormona','Hormone','激素')};
+    if(id.startsWith('fruit:skill:')){
+      const k=id.slice(12);
+      const m=PREP_SKILL_META[k]||{ico:'✨',col:'#70c5ff'};
+      return {ico:m.ico,col:m.col,short:G.SquadBonds?.label?.(k)||fullTitle.replace(/^全队|技能果实$/g,'')};
     }
+    if(id.startsWith('fruit:type:')){
+      const t=id.slice(11);
+      const m=PREP_TYPE_META[t]||{ico:'⚪',col:'#c8cdd6'};
+      return {ico:m.ico,col:m.col,short:T(G.U.TYPE_NAME?.[t]||t)};
+    }
+    if(id.startsWith('fruit:slot:')){
+      const idx=Math.max(1,parseInt(id.slice(11),10)||1);
+      const circled=['①','②','③','④','⑤','⑥','⑦','⑧','⑨'];
+      return {ico:circled[idx-1]||String(idx),col:'#70c5ff',short:L(`Puesto ${idx}`,`Slot ${idx}`,`${idx} 号位`)};
+    }
+    return {ico:'🍓',col:'#5ce09b',short:fullTitle};
+  }
+  function prepFruits(onChange,uiState){
+    const wrap=node('div','prep-fruits-pane');
+    const {save,unlockedAll,enabledCount,total}=prepFruitsData();
+    const ratio=total>0?enabledCount/total:0;
+    const pct=Math.round(ratio*100);
+    const dash=119.4,offset=(dash*(1-ratio)).toFixed(1);
+    const purityLabel=total===0
+      ?L('Solo frutas base','Base fruits only','仅基础 3 果')
+      :enabledCount<=6?L('Alta pureza · Enfoque directo','High purity · Focused build','极高纯度 · 构筑定向聚焦')
+      :enabledCount<=15?L('Equilibrado · Progreso estable','Balanced · Steady growth','均衡卡池 · 稳定成长')
+      :L('Amplio · Mayor variedad','Wide pool · High variety','宽泛卡池 · 随机度较高');
+
+    const banner=node('div','purity-banner');
+    banner.innerHTML=`
+      <div class="purity-ring" title="${L('Proporción de frutas activas','Active advanced fruit ratio','已启用非基础果实占比')}">
+        <svg viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(92,224,155,0.16)" stroke-width="4.5"/>
+          <circle cx="22" cy="22" r="19" fill="none" stroke="#5ce09b" stroke-width="4.5" stroke-dasharray="${dash}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+        </svg>
+        <b translate="no">${enabledCount}</b>
+      </div>
+      <div class="purity-info">
+        <div class="purity-top">
+          <b>${L('Pureza del grupo','Pool focus','卡池聚焦度')}：${purityLabel}</b>
+          <span translate="no">${L('Activas','Active','已启')} ${enabledCount} / ${total} (${pct}%)</span>
+        </div>
+        <div class="base-pills">
+          <span class="base-pill">🔒 ${L('PS','HP','生命')}</span>
+          <span class="base-pill">🔒 ${L('Ataques','Attacks','双攻')}</span>
+          <span class="base-pill">🔒 ${L('Defensas','Defenses','双防')}</span>
+          <span class="base-pills-note">${L('3 frutas base siempre activas','Base 3 always active','基础 3 果固定启用')}</span>
+        </div>
+      </div>
+    `;
+    wrap.append(banner);
+
+    if(!unlockedAll.length){
+      const empty=node('div','fruit-group-box prep-empty-box');
+      empty.append(node('p','note',L('Desbloquea frutas avanzadas en el paquete La larga marcha.','Unlock advanced fruits in the Long March Pack.','尚未解锁非基础果实，可在「长征之路卡包」中抽取解锁。')));
+      wrap.append(empty);
+      return wrap;
+    }
+
     const groups=[
-      {key:'general',label:L('Generales (Crítico / Hormona)','General (Crit / Hormone)','通用果实（暴击／爆伤／激素）'),list:unlockedAll.filter(x=>['fruit:crit','fruit:critDamage','fruit:hormone'].includes(x.id))},
-      {key:'skill',label:L('Frutas de habilidad','Skill fruits','技能果实'),list:unlockedAll.filter(x=>x.id.startsWith('fruit:skill:'))},
+      {key:'general',label:L('Frutas generales','General fruits','通用果实'),list:unlockedAll.filter(x=>['fruit:crit','fruit:critDamage','fruit:hormone'].includes(x.id))},
+      {key:'skill',label:L('Frutas de habilidad','Skill fruits','技能流派果实'),list:unlockedAll.filter(x=>x.id.startsWith('fruit:skill:'))},
       {key:'type',label:L('Frutas de tipo','Type fruits','属性果实'),list:unlockedAll.filter(x=>x.id.startsWith('fruit:type:'))},
       {key:'slot',label:L('Frutas de puesto','Slot fruits','号位果实'),list:unlockedAll.filter(x=>x.id.startsWith('fruit:slot:'))}
     ].filter(g=>g.list.length>0);
-    for(const grp of groups){
+
+    const filterKey=uiState?.fruitFilter||'all';
+    const filters=[
+      ['all',L('Todas','All','全部')],
+      ...groups.map(g=>[g.key,{general:L('General','General','通用'),skill:L('Habilidad','Skill','技能'),type:L('Tipo','Type','属性'),slot:L('Puesto','Slot','号位')}[g.key]||g.label])
+    ];
+    const catBar=node('div','fruit-cat-pills');
+    for(const [k,lbl] of filters){
+      const b=button(lbl,()=>{if(uiState)uiState.fruitFilter=k;onChange?.();},'cat-pill'+(filterKey===k?' active':''));
+      b.dataset.fcat=k;
+      catBar.append(b);
+    }
+    wrap.append(catBar);
+
+    const visible=groups.filter(g=>filterKey==='all'||filterKey===g.key);
+    for(const grp of visible){
       const activeN=grp.list.filter(x=>!x.disabled).length;
-      const det=node('details','journey-prep-items journey-prep-fruit-group');
-      det.dataset.fruitGroup=grp.key;
-      det.open=grp.key==='general'||grp.key==='skill';
-      const sum=node('summary','',`${grp.label} · ${activeN}/${grp.list.length}`);
-      det.append(sum);
-      const batch=node('div','prep-fruit-batch');
-      const allOn=button(L('Activar todas','Enable all','全部启用'),()=>{G.ExpeditionGrowth?.setFruitsDisabled?.(grp.list.map(x=>x.id),false,save);onChange?.();},'btn small ghost');
-      const allOff=button(L('Desactivar todas','Disable all','全部禁用'),()=>{G.ExpeditionGrowth?.setFruitsDisabled?.(grp.list.map(x=>x.id),true,save);onChange?.();},'btn small ghost');
+      const box=node('div','fruit-group-box');
+      box.dataset.fruitGroup=grp.key;
+      const head=node('div','fg-head');
+      const b=node('b','',grp.label+' ');
+      b.append(node('span','',`${activeN}/${grp.list.length}`));
+      const batch=node('div','fg-batch');
+      const allOn=button(L('Activar','All on','全启'),()=>{G.ExpeditionGrowth?.setFruitsDisabled?.(grp.list.map(x=>x.id),false,save);onChange?.();},'prep-mini-btn');
+      const allOff=button(L('Desactivar','All off','全禁'),()=>{G.ExpeditionGrowth?.setFruitsDisabled?.(grp.list.map(x=>x.id),true,save);onChange?.();},'prep-mini-btn');
       allOn.disabled=activeN===grp.list.length;
       allOff.disabled=activeN===0;
       batch.append(allOn,allOff);
-      det.append(batch);
-      const grid=node('div','prep-fruit-grid');
+      head.append(b,batch);
+      box.append(head);
+
+      const grid=node('div','fruit-tiles-grid');
       for(const item of grp.list){
         const title=G.CardPacks?.local?G.CardPacks.local(item.def.name):(item.def.name?.zh||item.def.name?.en||item.id);
-        const chip=button('',()=>{G.ExpeditionGrowth?.toggleFruitDisabled?.(item.id,save);onChange?.();},'prep-fruit-chip'+(item.disabled?' is-disabled':''));
-        chip.dataset.fruitToggle=item.id;
-        chip.setAttribute('aria-pressed',String(!item.disabled));
-        chip.title=G.CardPacks?.local?G.CardPacks.local(item.def.desc):'';
-        chip.append(node('span','prep-fruit-name',title),node('small','prep-fruit-state',item.disabled?L('Desact.','Off','已禁用'):L('Activa','On','启用')));
-        grid.append(chip);
+        const desc=G.CardPacks?.local?G.CardPacks.local(item.def.desc):'';
+        const vm=fruitVisualMeta(item.id,title);
+        const tile=button('',()=>{G.ExpeditionGrowth?.toggleFruitDisabled?.(item.id,save);onChange?.();},'f-tile'+(item.disabled?'':' enabled'));
+        tile.style.setProperty('--fc',vm.col);
+        tile.dataset.fruitToggle=item.id;
+        tile.setAttribute('aria-pressed',String(!item.disabled));
+        tile.title=desc?`${title}\n${desc}`:title;
+        tile.append(node('span','f-tile-ico',vm.ico),node('span','f-tile-name',vm.short),node('span','f-tile-check','✓'));
+        grid.append(tile);
       }
-      det.append(grid);
-      section.append(det);
+      box.append(grid);
+      wrap.append(box);
     }
-    return section;
+    return wrap;
   }
   function buildPoolData(gens){
     const pool=R.pool(gens);
@@ -366,116 +623,231 @@ G.Expedition = (() => {
     closeBtn.focus({preventScroll:true});
     return true;
   }
-  function prepCandidates(gens){
-    const section=prepCard(L('Pokémon de esta expedición','Pokémon in this expedition','本局宝可梦候选'));
+  function prepCandidates(gens,onGenerate,uiState){
+    const wrap=node('div','prep-pool-pane');
     if(!gens){
-      section.append(node('p','note',L('Prepara la ruta para consultar sus regiones y Pokémon.','Prepare the route to review its regions and Pokémon.','生成本局路线后可查看地区和宝可梦候选。')));
-      return section;
+      const slots=node('div','region-slots');
+      for(let i=1;i<=3;i++){
+        const card=node('div','region-slot-card');
+        card.innerHTML=`<div class="region-emblem">❓</div><b>${L(`Región ${i}`,`Region Slot ${i}`,`地区槽位 ${i}`)}</b><small>${L('Por sortear','Pending roll','待抽取世代')}</small>`;
+        slots.append(card);
+      }
+      const callout=node('div','fruit-group-box prep-pool-callout');
+      callout.append(
+        node('b','',L('Genera la ruta para ver regiones y candidatos','Generate route to unlock regions & candidates','生成本局路线后解锁地区与候选图鉴')),
+        node('span','',L('Se sortearán 3 regiones para previsualizar todos los reclutables y encuentros.','Automatically rolls 3 generations so you can preview recruitable allies and encounters.','将自动抽取 3 个世代，并提前预览全部可招募伙伴与首领遭遇池。'))
+      );
+      if(onGenerate){
+        callout.append(button('🗺️ '+L('Generar regiones ahora','Generate Regions Now','立即生成本局世代'),onGenerate,'prep-btn coral'));
+      }
+      wrap.append(slots,callout);
+      return wrap;
     }
-    const topBar=node('div','journey-prep-regions-bar');
-    const regions=node('div','journey-prep-regions');
-    for(const g of gens)regions.append(node('span','',T(genNames[g-1])));
-    const openFullBtn=button(L('Ver catálogo completo y filtros','Full pool & filters','本局宝可梦筛选'),()=>openPoolModal(gens,openFullBtn),'btn small prep-pool-btn');
+
+    const slots=node('div','region-slots');
+    for(const g of gens){
+      const m=PREP_REGION_META[g-1]||{ico:'🗺️',col:'#62b5ff',desc:['Región','Region','远征世代']};
+      const card=node('div','region-slot-card filled');
+      card.style.setProperty('--rc',m.col);
+      card.innerHTML=`<div class="region-emblem">${m.ico}</div><b>${T(genNames[g-1])}</b><small>${L(m.desc[0],m.desc[1],m.desc[2])}</small>`;
+      slots.append(card);
+    }
+    wrap.append(slots);
+
+    const data=buildPoolData(gens);
+    const bar=node('div','prep-pool-head');
+    bar.append(node('span','prep-pool-count',L(`Reclutables: ${data.sources.recruit.length} familias`,`Recruitable: ${data.sources.recruit.length} families`,`本局可招募（共 ${data.sources.recruit.length} 家族）`)));
+    const openFullBtn=button('🔍 '+L('Catálogo y filtros','Full Pool & Filters','筛选全部候选'),()=>openPoolModal(gens,openFullBtn),'prep-mini-btn');
     openFullBtn.id='prep-pool-btn';openFullBtn.dataset.prepPoolBtn='true';
-    topBar.append(regions,openFullBtn);
-    section.append(topBar);
-    const pool=R.pool(gens);
-    const fallback=entries=>entries.length?entries:pool;
-    const foes=new Map();
-    for(const day of [1,5,9,13])for(const mon of fallback(R.encounterCandidates(pool,day,false)))foes.set(mon.dex,mon);
-    const bosses=fallback(R.encounterCandidates(pool,20,true));
-    const bossDex=new Set(bosses.map(mon=>mon.dex));
-    const recruitByLoot=new Set(R.shopFamilies([...foes.values()]).map(mon=>mon.dex));
-    const encounters=new Map([...foes,...bosses.map(mon=>[mon.dex,mon])]);
-    encounters.set(493,G.DEX_BY[493]);
-    const sources={recruit:R.shopFamilies(pool),enemy:[...encounters.values()]};
-    for(const entries of Object.values(sources))entries.sort((a,b)=>a.dex-b.dex);
-    const switches={recruit:L('Reclutables','Recruitable','可招募'),enemy:L('Encuentros','Encounters','战斗遭遇')};
-    let mode='recruit',page=0;
+    bar.append(openFullBtn);
+    wrap.append(bar);
+
+    let mode=uiState?.poolMode==='enemy'?'enemy':'recruit';
+    let page=uiState?.poolPage||0;
+    const toolbar=node('div','prep-pool-toolbar');
     const picker=node('select');picker.setAttribute('aria-label',L('Origen','Source','来源'));
-    for(const [id,name] of Object.entries(switches)){
-      const option=node('option','',name+' · '+sources[id].length);
-      option.value=id;picker.append(option);
+    for(const [id,name] of [['recruit',L('Reclutables','Recruitable','可招募')],['enemy',L('Encuentros','Encounters','战斗遭遇')]]){
+      const o=node('option','',name+' · '+data.sources[id].length);
+      o.value=id;o.selected=id===mode;picker.append(o);
     }
-    const search=node('input');search.type='search';
-    search.placeholder=L('Nombre, tipo o movimiento','Name, type or move','搜索名称、属性或招式');
+    const search=node('input');search.type='search';search.value=uiState?.poolQuery||'';
+    search.placeholder=L('Buscar nombre, tipo o mov.','Search name, type or move','搜索名称、属性或招式');
     search.setAttribute('aria-label',search.placeholder);
-    const toolbar=node('div','journey-prep-filter');toolbar.append(picker,search);
-    const results=node('div','journey-prep-candidates');
-    const nav=node('div','journey-prep-pagination'),counter=node('span');
-    const previous=button(L('Anterior','Previous','上一页'),()=>{page--;render();},'btn small');
-    const nextPage=button(L('Siguiente','Next','下一页'),()=>{page++;render();},'btn small');
+    toolbar.append(picker,search);
+    wrap.append(toolbar);
+
+    const results=node('div','pool-grid');
+    const nav=node('div','prep-pool-nav'),counter=node('span');
+    const previous=button('◀',()=>{page--;if(uiState)uiState.poolPage=page;renderList();},'prep-mini-btn');
+    const nextPage=button('▶',()=>{page++;if(uiState)uiState.poolPage=page;renderList();},'prep-mini-btn');
     nav.append(previous,counter,nextPage);
-    function render(){
+
+    function renderList(){
       const query=search.value.trim().toLowerCase();
-      const found=sources[mode].map(mon=>{
-        const move=mode==='recruit'?G.Moves.BY_ID[G.FIXED_SKILLS?.[mon.dex]||G.Moves.startFor(mon)]:null;
-        const types=mon.types.map(type=>T(G.U.TYPE_NAME[type]||type));
-        return {mon,types,name:T(mon.name),skill:move?T(move.name):'',move};
-      }).filter(({mon,types,name,skill})=>[name,mon.name,'#'+mon.dex,...types,skill].some(v=>v.toLowerCase().includes(query)));
-      const perPage=12,pages=Math.max(1,Math.ceil(found.length/perPage));
-      page=Math.max(0,Math.min(page,pages-1));previous.disabled=page===0;nextPage.disabled=page+1===pages;
-      counter.textContent=found.length?page+1+' / '+pages:L('Sin resultados','No results','没有匹配结果');
+      if(uiState)uiState.poolQuery=search.value;
+      const found=data.sources[mode].filter(entry=>{
+        if(!query)return true;
+        const typeNames=entry.types.map(t=>T(G.U.TYPE_NAME?.[t]||t));
+        const moveName=entry.move?T(entry.move.name):'';
+        return [entry.name,entry.mon.name,'#'+entry.dex,...typeNames,moveName].some(v=>v.toLowerCase().includes(query));
+      });
+      const perPage=10,pages=Math.max(1,Math.ceil(found.length/perPage));
+      page=Math.max(0,Math.min(page,pages-1));
+      if(uiState)uiState.poolPage=page;
+      previous.disabled=page===0;nextPage.disabled=page+1>=pages;
+      counter.textContent=found.length?`${page+1} / ${pages}`:L('Sin resultados','No results','没有匹配结果');
       results.replaceChildren();
-      for(const {mon,types,name,skill,move} of found.slice(page*perPage,(page+1)*perPage)){
-        const card=node('article','journey-prep-mon');card.dataset.candidate=mon.dex;
-        const text=node('div');text.append(node('h4','',name),node('p','',types.join(' / ')));
-        if(mode==='recruit'){
-          card.style.borderColor=G.ExpeditionQuality.color(mon);
-          text.append(node('p','',G.ExpeditionQuality.label(mon)+' · ★'),node('p','',skill+' · '+(move?G.Moves.kindLabel(move)+(G.SquadBonds.group(move.kind)!==move.kind?' ('+G.SquadBonds.label(move.kind)+')':''):'')));
-          text.append(node('small','',L('Tienda','Shop','商店')));
-        }else{
-          const labels=[];
-          if(foes.has(mon.dex))labels.push(L('Oleadas','Waves','战斗波次'));
-          if(bossDex.has(mon.dex))labels.push('BOSS');
-          if(mon.dex===493)labels.push(L('Jefe cada 60 días','Every 60 days boss','每 60 天首领'));
-          text.append(node('small','',labels.join(' · ')));
+      for(const entry of found.slice(page*perPage,(page+1)*perPage)){
+        const mon=entry.mon;
+        const card=node('article','pool-mon'+(entry.isRecruit?' is-clickable':''));
+        card.dataset.candidate=mon.dex;
+        const qCol=G.ExpeditionQuality?.color?.(mon)||'#8ec5e8';
+        card.style.setProperty('--q',qCol);
+        const icoWrap=node('div','pool-mon-ico');
+        const glyph=G.UI.spriteCanvas(mon.dex,34,34,{portrait:true,hero:true,shadow:false});
+        glyph.setAttribute('aria-hidden','true');
+        icoWrap.append(glyph);
+        const text=node('div','pool-mon-text');
+        const titleRow=node('b','');
+        titleRow.append(document.createTextNode(entry.name+' '));
+        if(entry.isRecruit){
+          const qBadge=node('span','pool-mon-q',G.ExpeditionQuality?.label?G.ExpeditionQuality.label(mon):`${entry.quality}品`);
+          titleRow.append(qBadge);
         }
-        const glyph=G.UI.spriteCanvas(mon.dex,44,44,{portrait:true,hero:true,shadow:false});
-        glyph.setAttribute('aria-hidden','true');card.append(glyph,text);results.append(card);
+        const typeStr=entry.types.map(t=>T(G.U.TYPE_NAME?.[t]||t)).join('/');
+        let subStr=typeStr;
+        if(entry.isRecruit&&entry.move){
+          subStr+=` · ${T(entry.move.name)}`;
+        }else if(!entry.isRecruit){
+          const labels=[];
+          if(data.foes.has(mon.dex))labels.push(L('Oleadas','Waves','波次'));
+          if(data.bossDex.has(mon.dex))labels.push('BOSS');
+          if(mon.dex===493)labels.push(L('Jefe 60d','Day 60 Boss','60天首领'));
+          if(labels.length)subStr+=' · '+labels.join('/');
+        }
+        text.append(titleRow,node('small','',subStr));
+        card.append(icoWrap,text);
+        if(entry.isRecruit){
+          card.tabIndex=0;card.setAttribute('role','button');
+          const openDetail=()=>G.SquadUI?.showCandidateDetail?.({dex:mon.dex,rank:1,moveId:entry.moveId,label:L('Pokémon de esta partida','Run Pokémon pool','本局宝可梦'),returnFocus:card});
+          card.onclick=openDetail;
+          card.onkeydown=e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();openDetail();}};
+        }
+        results.append(card);
       }
     }
-    picker.onchange=()=>{
-      mode=picker.value;page=0;
-      search.placeholder=mode==='recruit'?L('Nombre, tipo o movimiento','Name, type or move','搜索名称、属性或招式'):L('Nombre o tipo','Name or type','搜索名称或属性');
-      search.setAttribute('aria-label',search.placeholder);render();
-    };
-    search.oninput=()=>{page=0;render();};
-    section.append(toolbar,results,nav);render();return section;
+    picker.onchange=()=>{mode=picker.value;page=0;if(uiState){uiState.poolMode=mode;uiState.poolPage=0;}renderList();};
+    search.oninput=()=>{page=0;if(uiState)uiState.poolPage=0;renderList();};
+    wrap.append(results,nav);
+    renderList();
+    return wrap;
   }
   async function setup(){
     if(!await G.EconomyReady||G.TrainerTalentsReady&&!await G.TrainerTalentsReady){G.UI.toast(L('No se pudo cargar la economía. Recarga la página.','Economy configuration failed to load. Reload the page.','经济配置加载失败，请刷新页面。'));return;}
     draft={dex:G.DB.save.partner,gens:null};
+    const uiState={rTab:'fruits',mTab:'core',fruitFilter:'all',previewDiff:G.DB.save.difficulty?.selected||1,poolMode:'recruit',poolPage:0,poolQuery:''};
+    const doGenerate=()=>{
+      const mon=G.DEX_BY[draft.dex];
+      draft.gens=R.generations(mon);
+      uiState.rTab='pool';
+      uiState.poolPage=0;
+      G.Audio?.sfx?.('select');
+      render();
+    };
     const render=()=>{
-      const mon=G.DEX_BY[draft.dex],tier=G.LeagueRank?.view(G.DB.save)?.tier||1,stars=G.DB.save.difficulty?.selected||1;
-      const warn=tier>=4&&stars<tier?L(' ⚠ Dificultad N'+stars+' inferior a R'+tier+': no sumará estrellas al finalizar.',' ⚠ Difficulty N'+stars+' is below R'+tier+': no stars will be awarded.',' ⚠ 当前所选难度 N'+stars+' 低于段位 R'+tier+'，通关结算不会加分。'):tier<stars&&tier<8?L(' ★ Dificultad N'+stars+' superior a R'+tier+': +1 ★ extra al completar.',' ★ Difficulty N'+stars+' is above R'+tier+': +1 extra ★ on clear.',' ★ 当前所选难度 N'+stars+' 高于段位 R'+tier+'，通关后额外 +1 ★。'):'';
-      const box=header(L('Preparar expedición','Expedition preparation','远征战前准备'),L('Revisa al capitán, la dificultad y los recursos de la ruta antes de partir.','Review your captain, difficulty, and route resources before setting out.','出发前确认队长、挑战难度、本局宝可梦候选与道具池。')+warn);
+      const prevBodyScroll=$('journey-content')?.querySelector('.cabin-body')?.scrollTop||0;
+      const mon=G.DEX_BY[draft.dex],stars=G.DB.save.difficulty?.selected||1;
+      const mult=G.Difficulty?.scoreMultiplier?.(stars)||1;
+      const affixCount=(G.Difficulty?.traits?.(stars)||[]).length;
+      const fruitInfo=prepFruitsData();
+      const itemInfo=prepItemsData();
+
+      const box=header(
+        L('Preparar expedición','Expedition Preparation','远征战前准备'),
+        L('Revisa al capitán, dificultad, pureza de frutas y candidatos antes de partir.','Review captain, difficulty affixes, fruit focus, and run candidates before setting out.','出发前确认队长、难度词条、果实纯度与本局候选。')
+      );
       box.classList.add('journey-prep-shell');
-    document.body?.classList?.add('journey-prep-active');
+      document.body?.classList?.add('journey-prep-active');
       G.LeagueRankUI?.mountHeader(box.querySelector('.journey-head'));
+
+      // Mobile portrait 3-tab switcher (CSS shows only on narrow portrait screens)
+      const mNav=node('nav','prep-m-nav');
+      for(const [k,lbl,badgeTxt] of [
+        ['core','⚡ '+L('Capitán','Core','队长与难度'),null],
+        ['fruits','🍓 '+L('Frutas','Fruits','果实'),`${fruitInfo.enabledCount}/${fruitInfo.total}`],
+        ['pool','🗺️ '+L('Candidatos','Pool','候选与道具'),null]
+      ]){
+        const b=button('',()=>{uiState.mTab=k;if(k==='fruits')uiState.rTab='fruits';else if(k==='pool'&&uiState.rTab==='fruits')uiState.rTab='pool';render();},'prep-m-tab'+(uiState.mTab===k?' active':''));
+        b.dataset.mtab=k;
+        b.append(document.createTextNode(lbl));
+        if(badgeTxt)b.append(node('span','tab-badge',badgeTxt));
+        mNav.append(b);
+      }
+      box.append(mNav);
+
       const scrollBody=node('div','journey-prep-body');
-      const prep=node('div','journey-prep'),leftCol=node('div','journey-prep-col'),rightCol=node('div','journey-prep-col');
-      const {section,select}=prepCaptain(mon);
-      select.onchange=()=>{draft.dex=+select.value;draft.gens=null;render();$('journey-captain')?.focus();};
-      leftCol.append(section);
-      if(G.DifficultyUI?.prepCard)leftCol.append(G.DifficultyUI.prepCard(render));
-      rightCol.append(prepCandidates(draft.gens),prepFruits(render),prepItems());
+      scrollBody.dataset.mobileTab=uiState.mTab;
+      const prep=node('div','journey-prep');
+      const leftCol=node('div','journey-prep-col prep-col-left');
+      const rightCol=node('div','journey-prep-col prep-col-right');
+
+      const {section:capSec,select:capSel}=prepCaptain(mon);
+      capSel.onchange=()=>{draft.dex=+capSel.value;draft.gens=null;render();$('journey-captain')?.focus();};
+      leftCol.append(capSec);
+      if(G.DifficultyUI?.prepCard)leftCol.append(G.DifficultyUI.prepCard(render,uiState));
+
+      // Right 3-tab graphical config cabin
+      const cabinTabs=node('div','cabin-tabs');
+      for(const [k,lbl,badgeTxt,isReady] of [
+        ['fruits','🍓 '+L('Frutas','Fruits','成长果实'),`${fruitInfo.enabledCount}/${fruitInfo.total}`,false],
+        ['pool','🗺️ '+L('Candidatos','Candidates','本局候选'),draft.gens?L(`${draft.gens.length} reg.`,`${draft.gens.length} reg.`,`${draft.gens.length} 地区`):L('Pendiente','Pending','待生成'),!!draft.gens],
+        ['items','🎒 '+L('Objetos','Items','道具池'),`${itemInfo.available.length}/${itemInfo.total}`,false]
+      ]){
+        const tb=button('',()=>{uiState.rTab=k;render();},'cabin-tab'+(uiState.rTab===k?' active':''));
+        tb.dataset.rtab=k;
+        tb.append(document.createTextNode(lbl+' '));
+        const bd=node('span','tab-badge'+(isReady?' ready':''),badgeTxt);
+        tb.append(bd);
+        cabinTabs.append(tb);
+      }
+      const cabinBody=node('div','cabin-body');
+      if(uiState.rTab==='fruits')cabinBody.append(prepFruits(render,uiState));
+      else if(uiState.rTab==='pool')cabinBody.append(prepCandidates(draft.gens,doGenerate,uiState));
+      else cabinBody.append(prepItems());
+      rightCol.append(cabinTabs,cabinBody);
+
       prep.append(leftCol,rightCol);
       scrollBody.append(prep);
+
+      // Sticky bottom footer
       const footer=node('footer','journey-prep-footer');
-      const summaryPill=node('div','journey-prep-summary');
-      summaryPill.innerHTML=`<span>${L('Capitán','Captain','队长')}：<b>${T(mon.name)}</b></span><span translate="no">${L('Dificultad','Difficulty','难度')}：<b>${stars}★</b></span>`;
+      const summaryRow=node('div','journey-prep-summary');
+      const addChip=(lbl,val,extraCls='')=>{
+        const c=node('span','sum-chip'+(extraCls?' '+extraCls:''));
+        c.append(document.createTextNode(lbl+' '),node('b','',val));
+        summaryRow.append(c);
+      };
+      addChip(L('Capitán','Captain','队长'),T(mon.name));
+      addChip(L('Dif.','Diff','难度'),`${stars}★ (×${mult.toFixed(2)})`);
+      addChip(L('Mod.','Affix','词条'),affixCount?L(`${affixCount}`,`${affixCount}`,`${affixCount} 项`):L('Estándar','Std','标准'));
+      addChip(L('Frutas','Fruits','果实'),`${fruitInfo.enabledCount} / ${fruitInfo.total}`);
+      addChip(L('Regiones','Regions','地区'),draft.gens?draft.gens.map(g=>T(genNames[g-1])).join('·'):L('Sin generar','Pending','未生成'),draft.gens?'ready':'');
+
       const actions=node('div','journey-actions journey-prep-actions');
-      actions.append(button('← '+L('Volver','Back','返回'),()=>{draft=null;G.MenuUI.open();},'btn small ghost'));
-      if(!draft.gens)actions.append(button(L('Preparar ruta','Prepare route','生成本局世代'),()=>{draft.gens=R.generations(mon);render();},'btn gold prep-cta'));
-      else{
-        const poolFooterBtn=button(L('Pokémon de esta partida','Run Pokémon pool','本局宝可梦'),()=>openPoolModal(draft.gens,poolFooterBtn),'btn small');
+      actions.append(button('← '+L('Volver','Back','返回'),()=>{closePrepModal();draft=null;G.MenuUI.open();},'prep-btn ghost'));
+      if(!draft.gens){
+        actions.append(button(L('Preparar ruta','Prepare route','生成本局世代'),doGenerate,'prep-btn coral prep-cta'));
+      }else{
+        const poolFooterBtn=button('🗺️ '+L('Pokémon de partida','Run Pokémon','本局宝可梦'),()=>openPoolModal(draft.gens,poolFooterBtn),'prep-btn');
         poolFooterBtn.id='prep-footer-pool-btn';
-        actions.append(poolFooterBtn,button(L('¡En marcha!','Set out!','出发！'),async()=>{if(busy)return;if(G.ExpeditionSave?.hasSave&&!confirm(L('La nueva expedición reemplazará el archivo local. ¿Continuar?','A new expedition will replace the local checkpoint. Continue?','开始新远征会替换本机存档，是否继续？')))return;busy=true;try{if(G.DB.save.partner!==draft.dex)G.DB.save.partnerShiny=false;G.DB.save.partner=draft.dex;G.DB.commit();await G.Game.startRun(null,true);}finally{busy=false;}},'btn gold prep-cta'));
+        actions.append(poolFooterBtn,button('⚡ '+L('¡En marcha!','Set out!','出发！'),async()=>{if(busy)return;if(G.ExpeditionSave?.hasSave&&!confirm(L('La nueva expedición reemplazará el archivo local. ¿Continuar?','A new expedition will replace the local checkpoint. Continue?','开始新远征会替换本机存档，是否继续？')))return;busy=true;try{closePrepModal();if(G.DB.save.partner!==draft.dex)G.DB.save.partnerShiny=false;G.DB.save.partner=draft.dex;G.DB.commit();await G.Game.startRun(null,true);}finally{busy=false;}},'prep-btn gold prep-cta'));
       }
-      footer.append(summaryPill,actions);
-      box.append(scrollBody,footer);G.UI.show('scr-journey');
-    };render();
+      footer.append(summaryRow,actions);
+      box.append(scrollBody,footer);
+      G.UI.show('scr-journey');
+      if(prevBodyScroll)cabinBody.scrollTop=prevBodyScroll;
+    };
+    render();
   }
   const ARENA_HALF_W=30,ARENA_HALF_H=20;
   function initCycleMap(s,freshSeed=true){

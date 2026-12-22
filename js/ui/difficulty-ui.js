@@ -27,36 +27,89 @@ G.DifficultyUI = (() => {
     select.onchange = () => { if (G.Difficulty.select(s, +select.value)) G.DB.commit(); update(); };
     update();
   }
-  function prepCard(onChange) {
+  const PREP_DIFF_META = [
+    { star: 1, tierCls: 't-low', col: '#3fd083', hpCap: 8, dmgCap: 1.6, spdBase: 0.67 },
+    { star: 2, tierCls: 't-low', col: '#3fd083', hpCap: 10, dmgCap: 2.1, spdBase: 0.67 },
+    { star: 3, tierCls: 't-mid', col: '#5cb5ff', hpCap: 13, dmgCap: 2.8, spdBase: 0.67 },
+    { star: 4, tierCls: 't-mid', col: '#5cb5ff', hpCap: 17, dmgCap: 3.6, spdBase: 1.00 },
+    { star: 5, tierCls: 't-high', col: '#bc89ff', hpCap: 22, dmgCap: 4.5, spdBase: 1.00 },
+    { star: 6, tierCls: 't-high', col: '#bc89ff', hpCap: 28, dmgCap: 5.6, spdBase: 1.00 },
+    { star: 7, tierCls: 't-abyss', col: '#ff627c', hpCap: 35, dmgCap: 6.9, spdBase: 1.00 },
+    { star: 8, tierCls: 't-abyss', col: '#ff627c', hpCap: 43, dmgCap: 8.4, spdBase: 1.00 }
+  ];
+  const PREP_AFFIX_META = [
+    { at: 2, ico: '🛡', col: '#5ce09b', title: ['Físico robusto', 'Sturdy Build', '健壮体魄'], descKey: 'Los Pokémon se vuelven más robustos.' },
+    { at: 3, ico: '⚔', col: '#ff9e59', title: ['Ofensiva feroz', 'Fierce Assault', '凶猛攻势'], descKey: 'Los Pokémon se vuelven más feroces.' },
+    { at: 4, ico: '💨', col: '#62c4ff', title: ['Paso ágil', 'Swift Stride', '迅捷身法'], descKey: 'Los Pokémon se vuelven más ágiles.' },
+    { at: 5, ico: '🎯', col: '#c28fff', title: ['Cerco táctico', 'Encirclement', '合围战术'], descKey: 'Los Pokémon tienden a rodearte.' },
+    { at: 5, ico: '🐾', col: '#a4a8ff', title: ['Manadas mixtas', 'Diverse Swarms', '多族群落'], descKey: 'Aparecen más variedades de Pokémon.' },
+    { at: 6, ico: '👑', col: '#ffcf5c', title: ['Refuerzos élite', 'Elite Surge', '精英增援'], descKey: 'Aparecen más Pokémon de élite.' },
+    { at: 7, ico: '☣', col: '#ff6b8b', title: ['Contaminación', 'Corruption', '污染侵蚀'], descKey: 'Pueden aparecer mejoras contaminadas.', wide: true },
+    { at: 8, ico: '💀', col: '#ff4f73', title: ['Disipación', 'Weaken & Dispel', '虚弱驱散'], descKey: 'Recibir daño puede ralentizarte y eliminar tus beneficios.', wide: true }
+  ];
+  function prepCard(onChange, uiState) {
     const s = G.DB.save;
     const unlocked = G.Difficulty.unlocked(s);
     const tier = G.LeagueRank?.view(s)?.tier || 1;
     const selected = s.difficulty.selected;
     const L = (es, en, zh) => G.I18n.lang === 'zh' ? zh : G.I18n.lang === 'en' ? en : es;
+    let previewStar = uiState?.previewDiff && uiState.previewDiff >= 1 && uiState.previewDiff <= 8 ? uiState.previewDiff : selected;
 
     const section = document.createElement('section');
-    section.className = 'journey-prep-card prep-diff-card';
+    section.className = 'journey-prep-card prep-v2-card prep-diff-card';
+
     const head = document.createElement('div');
     head.className = 'prep-diff-head';
-    head.innerHTML = `<h3>${G.T('Dificultad')}</h3><span class="prep-diff-mult" translate="no">${L('Multiplicador', 'Score', '得分倍率')} ×${G.Difficulty.scoreMultiplier(selected).toFixed(2)}</span>`;
+    const titleEl = document.createElement('h3');
+    titleEl.textContent = '🔥 ' + L('Dificultad y modificadores', 'Difficulty & Affixes', '挑战难度与词条');
+    const headRight = document.createElement('div');
+    headRight.className = 'prep-diff-head-right';
+    const rankPill = document.createElement('span');
+    if (tier >= 4 && selected < tier) {
+      rankPill.className = 'rank-bonus-pill warn';
+      rankPill.textContent = L(`⚠ Bajo R${tier}: sin estrellas`, `⚠ Below R${tier}: no ★`, `⚠ 低于 R${tier}：不加星`);
+    } else if (tier < selected && tier < 8) {
+      rankPill.className = 'rank-bonus-pill extra';
+      rankPill.textContent = L(`★ Sobre R${tier}: +1★ extra`, `★ Above R${tier}: +1★ bonus`, `★ 高于 R${tier}：通关额外 +1★`);
+    } else {
+      rankPill.className = 'rank-bonus-pill';
+      rankPill.textContent = L(`Alineado R${tier}`, `Matches R${tier}`, `匹配段位 R${tier}`);
+    }
+    const multPill = document.createElement('span');
+    multPill.className = 'prep-diff-mult';
+    multPill.setAttribute('translate', 'no');
+    multPill.textContent = L('Puntuación', 'Score', '得分倍率') + ' ×' + G.Difficulty.scoreMultiplier(selected).toFixed(2);
+    headRight.append(rankPill, multPill);
+    head.append(titleEl, headRight);
     section.appendChild(head);
 
     const grid = document.createElement('div');
-    grid.className = 'prep-diff-grid';
+    grid.className = 'diff-strip prep-diff-grid';
     for (let n = 1; n <= 8; n++) {
+      const meta = PREP_DIFF_META[n - 1];
       const locked = n > unlocked;
+      const mult = G.Difficulty.scoreMultiplier(n);
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'prep-diff-btn' + (n === selected ? ' on' : '') + (locked ? ' locked' : '')
+      b.className = `diff-tile prep-diff-btn ${meta.tierCls}`
+        + (n === selected ? ' selected on' : '')
+        + (n === previewStar ? ' previewing' : '')
+        + (locked ? ' locked' : '')
         + (!locked && tier < n && tier < 8 ? ' bonus' : '')
         + (!locked && tier >= 4 && n < tier ? ' low-rank' : '');
-      b.disabled = locked;
       b.dataset.diff = String(n);
-      const sub = locked ? '🔒' : (tier < n && tier < 8 ? '+1★' : tier >= 4 && n < tier ? '⚠' : '×' + G.Difficulty.scoreMultiplier(n).toFixed(1));
-      b.innerHTML = `<b translate="no">${n}★</b><small translate="no">${sub}</small>`;
+      b.title = locked
+        ? L(`Vista previa ${n}★ (supera ${n - 1}★ para desbloquear)`, `Preview ${n}★ affixes (clear ${n - 1}★ to unlock)`, `点击预览 ${n}★ 词条（通关 ${n - 1}★ 后解锁）`)
+        : L(`Seleccionar dificultad ${n}★`, `Select ${n}★ difficulty`, `选择 ${n}★ 难度`);
+      const multTxt = '×' + (mult >= 10 ? '10' : mult.toFixed(1));
+      b.innerHTML = `<b translate="no">${n}★</b><small translate="no">${multTxt}</small>`;
       b.onclick = () => {
-        if (G.Difficulty.select(s, n)) {
+        if (uiState) uiState.previewDiff = n;
+        if (!locked && G.Difficulty.select(s, n)) {
           G.DB.commit();
+          G.Audio?.sfx?.('select');
+          onChange?.();
+        } else {
           G.Audio?.sfx?.('select');
           onChange?.();
         }
@@ -79,31 +132,108 @@ G.DifficultyUI = (() => {
     }
     select.value = selected;
     select.onchange = () => {
+      if (uiState) uiState.previewDiff = +select.value;
       if (G.Difficulty.select(s, +select.value)) { G.DB.commit(); onChange?.(); }
     };
     section.appendChild(select);
 
-    const note = document.createElement('div');
-    note.id = 'difficulty-note';
-    note.className = 'prep-diff-note';
-    const lines = [
-      G.T('Multiplicador de puntuación') + ' ×' + G.Difficulty.scoreMultiplier(selected).toFixed(2),
-      ...G.Difficulty.traits(selected).map(x => '• ' + G.T(x))
-    ];
-    if (tier >= 4 && selected < tier) {
-      lines.push('⚠ ' + G.T('En R{x}+ solo suma estrellas jugar en dificultad {x}★ o superior.').replace(/\{x\}/g, tier));
-    } else if (tier < selected && tier < 8) {
-      lines.push('★ ' + G.T('Dificultad superior a tu rango R{x}: +1 ★ extra al completar.').replace(/\{x\}/g, tier));
-    }
-    note.style.whiteSpace = 'pre-line';
-    note.textContent = lines.join('\n');
-    section.appendChild(note);
+    // 3 项可视化威胁仪表（生命 / 伤害 / 移速）
+    const viewMeta = PREP_DIFF_META[previewStar - 1];
+    const hpPct = Math.round((viewMeta.hpCap / 43) * 100);
+    const dmgPct = Math.round((viewMeta.dmgCap / 8.4) * 100);
+    const spdPct = viewMeta.spdBase >= 1 ? (previewStar >= 7 ? 100 : 84) : 52;
+    const meters = document.createElement('div');
+    meters.className = 'threat-meters';
+    meters.innerHTML = `
+      <div class="t-meter">
+        <div class="t-meter-head"><span>🛡 ${L('PS enemigos', 'Enemy HP', '敌方生命成长')}</span><b translate="no">×${viewMeta.hpCap}</b></div>
+        <div class="t-track"><div class="t-fill hp" style="width:${hpPct}%"></div></div>
+      </div>
+      <div class="t-meter">
+        <div class="t-meter-head"><span>⚔ ${L('Daño enemigo', 'Enemy DMG', '敌方伤害成长')}</span><b translate="no">×${viewMeta.dmgCap.toFixed(1)}</b></div>
+        <div class="t-track"><div class="t-fill dmg" style="width:${dmgPct}%"></div></div>
+      </div>
+      <div class="t-meter">
+        <div class="t-meter-head"><span>💨 ${L('Vel. enemiga', 'Enemy SPD', '敌方移动速度')}</span><b>${viewMeta.spdBase >= 1 ? L('Completa', 'Full', '全速') : L('Moderada', 'Reduced', '缓速')}</b></div>
+        <div class="t-track"><div class="t-fill spd" style="width:${spdPct}%"></div></div>
+      </div>
+    `;
+    section.appendChild(meters);
 
-    const hint = document.createElement('p');
-    hint.className = 'note';
-    hint.style.margin = '8px 0 0';
-    hint.textContent = G.T('Supera una dificultad para desbloquear la siguiente.');
-    section.appendChild(hint);
+    // 完整难度词条徽章墙（本级新增置顶 + NEW 标签）
+    const isLockedPreview = previewStar > unlocked;
+    const activeAffixes = PREP_AFFIX_META.filter(a => a.at <= previewStar).reverse();
+    const affixBox = document.createElement('div');
+    affixBox.id = 'difficulty-note';
+    affixBox.className = 'affix-box';
+    affixBox.style.setProperty('--preview-col', viewMeta.col);
+
+    const affixHead = document.createElement('div');
+    affixHead.className = 'affix-box-head';
+    const affixTitle = document.createElement('b');
+    affixTitle.innerHTML = `<span style="color:${viewMeta.col}">●</span> ${previewStar}★ ${L('Modificadores activos', 'Active Affixes', '生效词条')}`;
+    const affixSub = document.createElement('small');
+    if (isLockedPreview) {
+      affixSub.style.color = '#ffd46a';
+      affixSub.textContent = `🔒 ${L(`Vista previa (supera ${previewStar - 1}★)`, `Locked preview (clear ${previewStar - 1}★)`, `预览未解锁词条（通关 ${previewStar - 1}★ 解锁）`)}`;
+    } else {
+      affixSub.textContent = activeAffixes.length
+        ? L(`${activeAffixes.length} modificadores activos`, `${activeAffixes.length} active affixes`, `累计生效 ${activeAffixes.length} 项词条`)
+        : L('Sin modificadores negativos', 'No extra affixes', '无额外负面词条');
+    }
+    affixHead.append(affixTitle, affixSub);
+    affixBox.appendChild(affixHead);
+
+    const affixList = document.createElement('div');
+    affixList.className = 'affix-list';
+    if (!activeAffixes.length) {
+      const safe = document.createElement('div');
+      safe.className = 'affix-chip is-safe';
+      safe.style.setProperty('--ac', '#5ce09b');
+      safe.innerHTML = `
+        <span class="affix-ico">🌿</span>
+        <div class="affix-body">
+          <div class="affix-title">${L('Dificultad estándar (sin modificadores)', 'Standard Expedition (no extra affixes)', '标准远征难度（无额外敌方强化词条）')}</div>
+          <div class="affix-desc">${L('Los atributos enemigos están en nivel inicial; ideal para probar capitanes y sinergias.', 'Enemy HP and damage stay at entry tier—ideal for testing captains and bond builds.', '敌方基础生命与伤害处于入门档，适合熟悉远征路线、验证新队长与羁绊构筑。')}</div>
+        </div>
+      `;
+      affixList.appendChild(safe);
+    } else {
+      for (const a of activeAffixes) {
+        const isNew = a.at === previewStar;
+        const chip = document.createElement('div');
+        chip.className = `affix-chip${isNew ? ' is-new' : ''}${a.wide ? ' is-wide' : ''}`;
+        chip.style.setProperty('--ac', a.col);
+        const ico = document.createElement('span');
+        ico.className = 'affix-ico';
+        ico.textContent = a.ico;
+        const body = document.createElement('div');
+        body.className = 'affix-body';
+        const tRow = document.createElement('div');
+        tRow.className = 'affix-title';
+        const tName = document.createElement('span');
+        tName.textContent = L(a.title[0], a.title[1], a.title[2]);
+        const tAt = document.createElement('span');
+        tAt.className = 'affix-at';
+        tAt.setAttribute('translate', 'no');
+        tAt.textContent = a.at + '★';
+        tRow.append(tName, tAt);
+        if (isNew) {
+          const newTag = document.createElement('span');
+          newTag.className = 'affix-new-tag';
+          newTag.textContent = 'NEW';
+          tRow.appendChild(newTag);
+        }
+        const desc = document.createElement('div');
+        desc.className = 'affix-desc';
+        desc.textContent = G.T(a.descKey);
+        body.append(tRow, desc);
+        chip.append(ico, body);
+        affixList.appendChild(chip);
+      }
+    }
+    affixBox.appendChild(affixList);
+    section.appendChild(affixBox);
 
     return section;
   }
