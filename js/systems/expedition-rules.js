@@ -46,23 +46,139 @@ G.ExpeditionRules = (() => {
   };
   const upgradeCost=level=>60+level*45;
   const DIFF_HP=[0,.65,.82,1,1.15,1.35,1.65,2.05,2.6];
-  const difficultyHp=diff=>{const d=diff==null?(G.Difficulty?.current??3):diff,i=Math.max(1,Math.min(8,Math.floor(d)||3));return DIFF_HP[i];};
-  const wave=(day,kind='battle',diff=null)=>{
-    const cycle=cycleOf(day),within=(day-1)%days()+1,progress=within/days();
-    // Breathing S-curve: slow C1 -> step-up at C2 -> gentle C3 -> matched C4+ endless snowball (2.15x base).
-    const cycleBoost=cycle===1?1:cycle===2?4:cycle===3?13.2:13.2*Math.pow(2.15,cycle-3);
-    const withinFactor=cycle===1?(1+.95*Math.pow(progress,1.8)):cycle===2?(1+1.25*Math.pow(progress,1.65)):(1+.9*Math.pow(progress,1.45));
+  const MONSTER_LV_DEFAULT={
+    xpPerLv:100,hpBase:4.0625,hpPerLv:0.40625,dmgBase:1.0,dmgPerLv:0.013,spdBase:1.0,spdPerLv:0.0011,spdCap:1.8,
+    baseDayXp:30,baseBattleXp:30,cycleXpMults:[1.0,4.5,11.4],endlessCycleBase:1.8,
+    potentialTierBonus:{silver:0,great:0.03,ultra:0.06,master:0.1},
+    difficulty:[
+      {star:1,hpGrowthMul:1.0,dmgGrowthMul:1.0,baseCycleEndXp:320,damageReduction:0.0,resistancePerLv:0},
+      {star:2,hpGrowthMul:1.15,dmgGrowthMul:1.15,baseCycleEndXp:370,damageReduction:0.02,resistancePerLv:0},
+      {star:3,hpGrowthMul:1.38,dmgGrowthMul:1.3,baseCycleEndXp:430,damageReduction:0.06,resistancePerLv:0},
+      {star:4,hpGrowthMul:1.65,dmgGrowthMul:1.48,baseCycleEndXp:490,damageReduction:0.1,resistancePerLv:0},
+      {star:5,hpGrowthMul:1.98,dmgGrowthMul:1.68,baseCycleEndXp:560,damageReduction:0.15,resistancePerLv:0},
+      {star:6,hpGrowthMul:2.35,dmgGrowthMul:1.9,baseCycleEndXp:640,damageReduction:0.2,resistancePerLv:0},
+      {star:7,hpGrowthMul:2.75,dmgGrowthMul:2.15,baseCycleEndXp:720,damageReduction:0.25,resistancePerLv:0},
+      {star:8,hpGrowthMul:3.2,dmgGrowthMul:2.4,baseCycleEndXp:820,damageReduction:0.3,resistancePerLv:1}
+    ]
+  };
+  const BATTLE_EVENT_KINDS=new Set(['battle','elite','rift','boss']);
+  function monsterCfg(){
+    const c=G.EconomyConfig?.monsterLevel;
+    return c?{...MONSTER_LV_DEFAULT,...c,potentialTierBonus:{...MONSTER_LV_DEFAULT.potentialTierBonus,...(c.potentialTierBonus||{})},difficulty:Array.isArray(c.difficulty)&&c.difficulty.length?c.difficulty:MONSTER_LV_DEFAULT.difficulty}:MONSTER_LV_DEFAULT;
+  }
+  function monsterDifficultyProfile(diff=null){
+    const d=diff==null?(G.Difficulty?.current??1):diff,i=Math.max(1,Math.min(8,Math.floor(Number(d))||1));
+    const list=monsterCfg().difficulty;
+    return list[i-1]||list[0]||MONSTER_LV_DEFAULT.difficulty[0];
+  }
+  const difficultyHp=diff=>monsterDifficultyProfile(diff).hpGrowthMul;
+  function monsterCycleXpMult(cycle=1){
+    const cfg=monsterCfg(),c=Math.max(1,Math.floor(Number(cycle)||1)),mults=cfg.cycleXpMults||[1,4.5,11.4];
+    if(c<=mults.length)return mults[c-1];
+    return mults[mults.length-1]*Math.pow(cfg.endlessCycleBase||1.8,c-mults.length);
+  }
+  function monsterXpMult(cycle=1,potentialMult=1){
+    return monsterCycleXpMult(cycle)*Math.max(1,Number(potentialMult)||1);
+  }
+  function initMonsterState(run=null){
+    const base={monsterLv:1,monsterXp:0,monsterPotentialMult:1,monsterXpSettledDay:0,monsterCycleXpSettled:1};
+    if(run&&typeof run==='object')Object.assign(run,base);
+    return base;
+  }
+  function estimateMonsterLevelForDay(day=1,diff=null){
+    const targetDay=Math.max(1,Math.floor(Number(day)||1));
+    if(targetDay<=1)return 1;
+    const cfg=monsterCfg(),profile=monsterDifficultyProfile(diff),dLen=days(),xpPerLv=Math.max(1,cfg.xpPerLv||100);
+    const potAt=k=>k>=80?1.37:k>=70?1.3:k>=60?1.224:k>=40?1.145:k>=25?1.08:k>=15?1.04:k>=5?1.01:1;
+    let lv=1,xp=0;
+    for(let k=1;k<targetDay;k++){
+      const c=cycleOf(k),wd=((k-1)%dLen)+1;
+      const isBattle=wd===dLen||(wd%2===1)||wd===6||wd===12;
+      xp+=(isBattle?(cfg.baseDayXp+cfg.baseBattleXp):cfg.baseDayXp)*monsterXpMult(c,potAt(k));
+      while(xp>=xpPerLv){xp-=xpPerLv;lv++;}
+      if(wd===dLen){
+        xp+=profile.baseCycleEndXp*monsterXpMult(c+1,potAt(k+1));
+        while(xp>=xpPerLv){xp-=xpPerLv;lv++;}
+      }
+    }
+    return lv;
+  }
+  function ensureMonsterState(run,diff=null){
+    if(!run||typeof run!=='object')return initMonsterState();
+    const cfg=monsterCfg();
+    if(!Number.isFinite(run.monsterPotentialMult)||run.monsterPotentialMult<1){
+      let mult=1;
+      for(const t of run.trainerTalents||[])mult+=Number(cfg.potentialTierBonus?.[t?.tier]||0);
+      run.monsterPotentialMult=Math.round(mult*1e6)/1e6;
+    }
+    if(!Number.isFinite(run.monsterLv)||run.monsterLv<1){
+      run.monsterLv=estimateMonsterLevelForDay(Math.max(1,run.day||1),diff??run.stars);
+      run.monsterXp=0;
+    }
+    if(!Number.isFinite(run.monsterXp)||run.monsterXp<0)run.monsterXp=0;
+    if(!Number.isFinite(run.monsterXpSettledDay))run.monsterXpSettledDay=Math.max(0,run.day||0);
+    if(!Number.isFinite(run.monsterCycleXpSettled))run.monsterCycleXpSettled=Math.max(1,run.cycle||1);
+    return run;
+  }
+  function addMonsterXp(run,baseXp,cycleOverride=null){
+    if(!run||!(baseXp>0))return {gainedXp:0,levelsGained:0,lv:run?.monsterLv||1,xp:run?.monsterXp||0};
+    ensureMonsterState(run);
+    const cfg=monsterCfg(),xpPerLv=Math.max(1,cfg.xpPerLv||100);
+    const mult=monsterXpMult(cycleOverride??run.cycle??1,run.monsterPotentialMult);
+    const gainedXp=baseXp*mult;
+    let lv=Math.max(1,Math.floor(run.monsterLv||1)),xp=Math.max(0,Number(run.monsterXp)||0)+gainedXp,levelsGained=0;
+    while(xp>=xpPerLv){xp-=xpPerLv;lv++;levelsGained++;}
+    run.monsterLv=lv;
+    run.monsterXp=Math.round(xp*1e6)/1e6;
+    return {gainedXp,levelsGained,lv,xp:run.monsterXp,mult};
+  }
+  function onPotentialPicked(run,tier){
+    if(!run)return 1;
+    ensureMonsterState(run);
+    const add=Number(monsterCfg().potentialTierBonus?.[tier]||0);
+    if(add>0)run.monsterPotentialMult=Math.round(((run.monsterPotentialMult||1)+add)*1e6)/1e6;
+    return run.monsterPotentialMult;
+  }
+  function settleMonsterDayXp(run,opts={}){
+    if(!run)return null;
+    ensureMonsterState(run);
+    const day=Math.max(0,Math.floor(Number(opts.day??run.day)||0));
+    if(day<=0||run.monsterXpSettledDay===day)return null;
+    run.monsterXpSettledDay=day;
+    const cfg=monsterCfg(),kind=opts.eventKind??run.eventKind??run.kind;
+    if(BATTLE_EVENT_KINDS.has(kind)){
+      if(!opts.cleared)return {gainedXp:0,levelsGained:0,lv:run.monsterLv,xp:run.monsterXp,failed:true};
+      return addMonsterXp(run,(cfg.baseDayXp||30)+(cfg.baseBattleXp||30),run.cycle);
+    }
+    return addMonsterXp(run,cfg.baseDayXp||30,run.cycle);
+  }
+  function settleMonsterCycleEndXp(run,diff=null){
+    if(!run)return null;
+    ensureMonsterState(run,diff);
+    const cycle=Math.max(1,Math.floor(Number(run.cycle)||1));
+    if(run.monsterCycleXpSettled>=cycle)return null;
+    run.monsterCycleXpSettled=cycle;
+    const profile=monsterDifficultyProfile(diff??run.stars);
+    return addMonsterXp(run,profile.baseCycleEndXp||320,cycle);
+  }
+  const wave=(day,kind='battle',diff=null,monsterLv=null)=>{
+    const cfg=monsterCfg(),cycle=cycleOf(day);
+    const d=diff==null?(G.Difficulty?.current??1):diff,dIdx=Math.max(1,Math.min(8,Math.floor(Number(d))||1));
+    const profile=monsterDifficultyProfile(dIdx);
+    const lv=Math.max(1,Math.floor(Number(monsterLv)||estimateMonsterLevelForDay(day,dIdx)));
     const countComp=kind==='boss'||kind==='rift'?1:(1+.015*Math.max(0,day-36));
     const kindMult=kind==='elite'?(cycle===1?1:cycle===2?1.08:1.15):kind==='boss'||kind==='rift'?(cycle===1?1.15:cycle===2?.72:cycle===3?.55:.55*Math.pow(1.04,cycle-3)):1;
-    const d=diff==null?(G.Difficulty?.current??3):diff,dIdx=Math.max(1,Math.min(8,Math.floor(d)||3));
-    const diffScale=DIFF_HP[dIdx]/(dIdx===1?.8:1);
     const originalBase=Math.min(60,24+day*1.2),t=G.EconomyConfig.battleTiming,extra=t.baseExtensionSeconds;
     const standardDuration=kind==='elite'?t.eliteEnrageAt+extra:kind==='boss'||kind==='rift'?t.bossEnrageAt+extra:originalBase+extra;
     const duration=kind==='elite'?t.eliteSeconds+extra:kind==='boss'||kind==='rift'?t.bossSeconds+extra:standardDuration+FINAL_CHASE;
     const spawnDuration=Math.max(t.minSpawnWindowSeconds,originalBase*t.spawnWindowRatio);
+    const hp=(cfg.hpBase+cfg.hpPerLv*profile.hpGrowthMul*(lv-1))*countComp*kindMult;
+    const dmg=cfg.dmgBase+cfg.dmgPerLv*profile.dmgGrowthMul*(lv-1);
+    const speed=Math.min(cfg.spdCap,cfg.spdBase+cfg.spdPerLv*(lv-1));
+    const dr=profile.damageReduction||0;
+    const res=(profile.resistancePerLv||0)*lv;
     return {count:2*Math.round(12+Math.min(72,day*2)),standardDuration,duration,enrageAt:standardDuration,spawnDuration,
-      hp:5*withinFactor*cycleBoost*countComp*kindMult*diffScale,dmg:(1+.35*Math.pow(within/20,1.3))*Math.pow(1.8,cycle-1),
-      speed:Math.min(1.8,1+within*.005+(cycle-1)*.12),coins:Math.round(35+day*4)};
+      hp,dmg,speed,dr,res,coins:Math.round(35+day*4)};
   };
   function generations(captain,rng=Math.random){
     const available=[...new Set(G.DEX.filter(p=>G.SPRITE_META[p.dex]).map(p=>p.gen))],out=[captain.gen];
@@ -122,5 +238,5 @@ G.ExpeditionRules = (() => {
     const applied=cleared===true?0:cleared===false?1:Math.min(raw,cap);
     return {...counts,raw,cap,applied};
   }
-  return {squadDamage,DAYS,COLS,MAX_SHOP,FINAL_CHASE,DIFF_HP,difficultyHp,weights,FATE_EVENTS,fateSubEvents,initFateWeights,rollFate,rollCycleType,matrix,reachable,cycleOf,capacity,upgradeCost,wave,generations,pool,next,border,formForRank,shopFamilies,encounterCandidates,shopMon,lootCompanion,shopRank,rankRates,qualityRates,monCost,progress};
+  return {squadDamage,DAYS,COLS,MAX_SHOP,FINAL_CHASE,DIFF_HP,difficultyHp,monsterCfg,monsterDifficultyProfile,monsterCycleXpMult,monsterXpMult,initMonsterState,ensureMonsterState,estimateMonsterLevelForDay,addMonsterXp,onPotentialPicked,settleMonsterDayXp,settleMonsterCycleEndXp,weights,FATE_EVENTS,fateSubEvents,initFateWeights,rollFate,rollCycleType,matrix,reachable,cycleOf,capacity,upgradeCost,wave,generations,pool,next,border,formForRank,shopFamilies,encounterCandidates,shopMon,lootCompanion,shopRank,rankRates,qualityRates,monCost,progress};
 })();

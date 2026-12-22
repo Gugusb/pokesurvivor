@@ -28,14 +28,14 @@ G.DifficultyUI = (() => {
     update();
   }
   const PREP_DIFF_META = [
-    { star: 1, tierCls: 't-low', col: '#3fd083', hpCap: 8, dmgCap: 1.6, spdBase: 0.67 },
-    { star: 2, tierCls: 't-low', col: '#3fd083', hpCap: 10, dmgCap: 2.1, spdBase: 0.67 },
-    { star: 3, tierCls: 't-mid', col: '#5cb5ff', hpCap: 13, dmgCap: 2.8, spdBase: 0.67 },
-    { star: 4, tierCls: 't-mid', col: '#5cb5ff', hpCap: 17, dmgCap: 3.6, spdBase: 1.00 },
-    { star: 5, tierCls: 't-high', col: '#bc89ff', hpCap: 22, dmgCap: 4.5, spdBase: 1.00 },
-    { star: 6, tierCls: 't-high', col: '#bc89ff', hpCap: 28, dmgCap: 5.6, spdBase: 1.00 },
-    { star: 7, tierCls: 't-abyss', col: '#ff627c', hpCap: 35, dmgCap: 6.9, spdBase: 1.00 },
-    { star: 8, tierCls: 't-abyss', col: '#ff627c', hpCap: 43, dmgCap: 8.4, spdBase: 1.00 }
+    { star: 1, tierCls: 't-low', col: '#3fd083', hpGrowth: 1.00, dmgGrowth: 1.00, drBonus: 0, spdBase: 0.67 },
+    { star: 2, tierCls: 't-low', col: '#3fd083', hpGrowth: 1.15, dmgGrowth: 1.15, drBonus: 2, spdBase: 0.67 },
+    { star: 3, tierCls: 't-mid', col: '#5cb5ff', hpGrowth: 1.38, dmgGrowth: 1.30, drBonus: 6, spdBase: 0.67 },
+    { star: 4, tierCls: 't-mid', col: '#5cb5ff', hpGrowth: 1.65, dmgGrowth: 1.48, drBonus: 10, spdBase: 1.00 },
+    { star: 5, tierCls: 't-high', col: '#bc89ff', hpGrowth: 1.98, dmgGrowth: 1.68, drBonus: 15, spdBase: 1.00 },
+    { star: 6, tierCls: 't-high', col: '#bc89ff', hpGrowth: 2.35, dmgGrowth: 1.90, drBonus: 20, spdBase: 1.00 },
+    { star: 7, tierCls: 't-abyss', col: '#ff627c', hpGrowth: 2.75, dmgGrowth: 2.15, drBonus: 25, spdBase: 1.00 },
+    { star: 8, tierCls: 't-abyss', col: '#ff4f73', hpGrowth: 3.20, dmgGrowth: 2.40, drBonus: 30, spdBase: 1.00 }
   ];
   const PREP_AFFIX_META = [
     { at: 2, ico: '🛡', col: '#5ce09b', title: ['Físico robusto', 'Sturdy Build', '健壮体魄'], descKey: 'Los Pokémon se vuelven más robustos.' },
@@ -45,7 +45,7 @@ G.DifficultyUI = (() => {
     { at: 5, ico: '🐾', col: '#a4a8ff', title: ['Manadas mixtas', 'Diverse Swarms', '多族群落'], descKey: 'Aparecen más variedades de Pokémon.' },
     { at: 6, ico: '👑', col: '#ffcf5c', title: ['Refuerzos élite', 'Elite Surge', '精英增援'], descKey: 'Aparecen más Pokémon de élite.' },
     { at: 7, ico: '☣', col: '#ff6b8b', title: ['Contaminación', 'Corruption', '污染侵蚀'], descKey: 'Pueden aparecer mejoras contaminadas.', wide: true },
-    { at: 8, ico: '💀', col: '#ff4f73', title: ['Disipación', 'Weaken & Dispel', '虚弱驱散'], descKey: 'Recibir daño puede ralentizarte y eliminar tus beneficios.', wide: true }
+    { at: 8, ico: '🪨', col: '#ff4f73', title: ['Resistencia creciente', 'Rising Resistance', '递增抗性'], descKey: 'Los Pokémon obtienen resistencia que aumenta gradualmente.', wide: true }
   ];
   function prepCard(onChange, uiState) {
     const s = G.DB.save;
@@ -137,21 +137,30 @@ G.DifficultyUI = (() => {
     };
     section.appendChild(select);
 
-    // 3 项可视化威胁仪表（生命 / 伤害 / 移速）
+    // 4 项可视化威胁仪表（生命成长 / 伤害成长 / 额外减伤 / 移速）
     const viewMeta = PREP_DIFF_META[previewStar - 1];
-    const hpPct = Math.round((viewMeta.hpCap / 43) * 100);
-    const dmgPct = Math.round((viewMeta.dmgCap / 8.4) * 100);
+    const prof = G.Difficulty?.expeditionProfile?.(previewStar);
+    const hpGrowth = Number(prof?.hpGrowthMul) || viewMeta.hpGrowth;
+    const dmgGrowth = Number(prof?.dmgGrowthMul) || viewMeta.dmgGrowth;
+    const drPct = Math.round((Number(prof?.damageReduction) || (viewMeta.drBonus / 100)) * 100);
+    const hpPct = Math.min(100, Math.round((hpGrowth / 3.2) * 100));
+    const dmgPct = Math.min(100, Math.round((dmgGrowth / 2.4) * 100));
+    const drBarPct = Math.min(100, Math.round((drPct / 30) * 100));
     const spdPct = viewMeta.spdBase >= 1 ? (previewStar >= 7 ? 100 : 84) : 52;
     const meters = document.createElement('div');
     meters.className = 'threat-meters';
     meters.innerHTML = `
       <div class="t-meter">
-        <div class="t-meter-head"><span>🛡 ${L('PS enemigos', 'Enemy HP', '敌方生命成长')}</span><b translate="no">×${viewMeta.hpCap}</b></div>
+        <div class="t-meter-head"><span>🛡 ${L('Crecim. PS', 'Enemy HP', '敌方生命成长')}</span><b translate="no">×${hpGrowth.toFixed(2)}</b></div>
         <div class="t-track"><div class="t-fill hp" style="width:${hpPct}%"></div></div>
       </div>
       <div class="t-meter">
-        <div class="t-meter-head"><span>⚔ ${L('Daño enemigo', 'Enemy DMG', '敌方伤害成长')}</span><b translate="no">×${viewMeta.dmgCap.toFixed(1)}</b></div>
+        <div class="t-meter-head"><span>⚔ ${L('Crecim. daño', 'Enemy DMG', '敌方伤害成长')}</span><b translate="no">×${dmgGrowth.toFixed(2)}</b></div>
         <div class="t-track"><div class="t-fill dmg" style="width:${dmgPct}%"></div></div>
+      </div>
+      <div class="t-meter">
+        <div class="t-meter-head"><span>💠 ${L('Reducción daño', 'Enemy DR', '敌方伤害减免')}</span><b translate="no">+${drPct}%</b></div>
+        <div class="t-track"><div class="t-fill dr" style="width:${drBarPct}%"></div></div>
       </div>
       <div class="t-meter">
         <div class="t-meter-head"><span>💨 ${L('Vel. enemiga', 'Enemy SPD', '敌方移动速度')}</span><b>${viewMeta.spdBase >= 1 ? L('Completa', 'Full', '全速') : L('Moderada', 'Reduced', '缓速')}</b></div>

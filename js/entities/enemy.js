@@ -202,6 +202,10 @@
       this.baseResistance = Enemy.BASE_RESISTANCE;
       this.drMods = [];
       this.resMods = [];
+      const diffDr = sc?.dr != null ? Number(sc.dr) : (!def.networkStats && G.Difficulty?.damageReduction ? G.Difficulty.damageReduction() : 0);
+      if (diffDr > 0) this.addDamageReduction(diffDr, 0, 'difficulty');
+      const diffRes = Number(sc?.res) || 0;
+      if (diffRes > 0) this.addResistance(diffRes, 0, 'difficulty_8star');
       this.xp = def.xp;
       this.behavior = def.behavior;
 

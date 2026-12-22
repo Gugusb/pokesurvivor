@@ -106,7 +106,7 @@ G.TrainerTalents=(()=>{
  function choose(s,serial,id,options={}){
   const p=current(s),d=choiceDefinition(s,id);if(!p||p.serial!==serial||!p.offers?.includes(id)||!d||has(id,s))return false;
   if(d.effects.promptMoveDraft&&!applyMove(s,options.moveId,options.slot,d.effects.draftMoveLevel||3))return false;
-  s.pendingTalentPicks.shift();const inst={id,tier:d.tier||p.tier,acquiredAtLevel:p.targetLevel,day:s.day,timestamp:Date.now(),enhanced:!!d.enhanced};if(d.enhanced)G.Items.remove(s.captain,'talentseal');s.trainerTalents.push(inst);
+  s.pendingTalentPicks.shift();const inst={id,tier:d.tier||p.tier,acquiredAtLevel:p.targetLevel,day:s.day,timestamp:Date.now(),enhanced:!!d.enhanced};if(d.enhanced)G.Items.remove(s.captain,'talentseal');s.trainerTalents.push(inst);G.ExpeditionRules?.onPotentialPicked?.(s,inst.tier);
   const e=d.effects;if(e.instantGold)s.gold+=e.instantGold;if(e.freeRefreshes)s.talentFreeRefreshes=(s.talentFreeRefreshes||0)+e.freeRefreshes;if(e.grantRerolls)s.talentRerolls+=e.grantRerolls;if(e.nextShopThreeStarCharges){s.talentThreeStarCharges=(s.talentThreeStarCharges||0)+e.nextShopThreeStarCharges;s.talentThreeStarMaxQ=Math.max(s.talentThreeStarMaxQ||0,e.nextShopThreeStarMaxQuality||3);}
   if(e.instantGoldCostPct){const cost=Math.floor(s.gold*e.instantGoldCostPct);s.gold-=cost;if(e.investmentReturn){inst.investmentPrincipal=cost;inst.investmentPaid=0;}}if(e.healSquadHp)healSquad(e.healSquadHp,s);
   if(e.typeBondOffset)for(const [type,n]of Object.entries(e.typeBondOffset))s.emblems[type]=(s.emblems[type]||0)+n;

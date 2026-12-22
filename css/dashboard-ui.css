@@ -2635,7 +2635,7 @@
 /* 威胁仪表 */
 .threat-meters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   padding: 7px 9px;
   border-radius: 10px;
@@ -2677,6 +2677,7 @@
 
 .t-fill.hp { background: linear-gradient(90deg, #42d482, #8df2b0); }
 .t-fill.dmg { background: linear-gradient(90deg, #ff9e59, #ff5f74); }
+.t-fill.dr { background: linear-gradient(90deg, #a78bfa, #f472b6); }
 .t-fill.spd { background: linear-gradient(90deg, #52c4ff, #9c8cff); }
 
 /* 词条徽章墙 */

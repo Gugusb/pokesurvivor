@@ -34,6 +34,22 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.180 — 2026-12-22
+
+- **隐藏全局怪物经验值与怪物等级系统（方案 C，以 1★ 为 `1.00×` 基准）**（[config/economy_config.json](config/economy_config.json)、[js/systems/expedition-rules.js](js/systems/expedition-rules.js)、[js/systems/expedition.js](js/systems/expedition.js)、[js/systems/trainer-talents.js](js/systems/trainer-talents.js)）：
+  - 在远征 `run` 中维护全局隐藏状态 `monsterLv`（初始 `1`）、`monsterXp`（初始 `0`）、`monsterPotentialMult`（初始 `1.0`）以及防重结算标记 `monsterXpSettledDay` / `monsterCycleXpSettled`，不向玩家界面暴露；旧检查点读档通过 `ensureMonsterState` 自动按天数、难度与已选潜能推导兜底等级与倍率。
+  - 采用固定 `100` 经验每级平滑升级曲线，取消原 `wave()` 的 `cycleBoost` / `withinFactor` 拼接公式与静态 `DIFF_HP`，改由怪物等级线性计算生命（`4.0625 + 0.40625 × hpGrowthMul × (L - 1)`）、伤害（`1.0 + 0.013 × dmgGrowthMul × (L - 1)`）与移速（`min(1.80, 1.0 + 0.0011 × (L - 1))`）。
+  - 经验来源按固定基础值 × 经验倍率（`cycleXpMult × monsterPotentialMult`）结算：非战斗节点 `+30`，战斗胜利 `+60`（每日 `30` + 战斗通关 `30`），战斗失败 `+0`，进入新周期时按新周期倍率发放随难度递增的跨周期基础经验（`320 → 820`）；周期倍率 `C1=1.0 / C2=4.5 / C3=11.4 / C4+=11.4×1.80^(c-3)`；选择训练家潜能按品质累加倍率（`silver +0` / `great +0.03` / `ultra +0.06` / `master +0.10`）。
+- **1★–8★ 难度生命/伤害成长、2★–8★ 伤害减免与 8★ 递增抗性词条**（[config/economy_config.json](config/economy_config.json)、[js/systems/difficulty.js](js/systems/difficulty.js)、[js/entities/enemy.js](js/entities/enemy.js)、[js/ui/difficulty-ui.js](js/ui/difficulty-ui.js)、[css/dashboard-ui.css](css/dashboard-ui.css)、[js/data/lang-en.js](js/data/lang-en.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：
+  - 1★–8★ `hpGrowthMul` 为 `[1.00, 1.15, 1.38, 1.65, 1.98, 2.35, 2.75, 3.20]`、`dmgGrowthMul` 为 `[1.00, 1.15, 1.30, 1.48, 1.68, 1.90, 2.15, 2.40]`、`baseCycleEndXp` 为 `[320, 370, 430, 490, 560, 640, 720, 820]`。
+  - 为 2★–8★ 怪物分别赋予 `+2%、+6%、+10%、+15%、+20%、+25%、+30%` 伤害减免（与初始 10% 减伤率按累乘合并，且怪物等级本身不影响减伤率）。
+  - 8★ 词条由「受击概率减速并驱散增益」（`Difficulty.onHurt` 改为无效果）更换为「怪物获得逐渐提升的抗性」（每级怪物等级提供 `+1` 固定抗性；1★–7★ 抗性不受等级影响）。
+  - 出征准备页 `.threat-meters` 同步改为 2×2 四项真实仪表（敌方生命成长、敌方伤害成长、敌方伤害减免、敌方移动速度），并更新 8★ 词条中英西文案。
+- **验证**：
+  - `node --test tools/test_monster_level.cjs tools/test_enemy_defense.cjs` 8/8 通过（覆盖经验规则、战斗失败不涨经验、幂等结算、潜能倍率、1★–8★ 线性成长与跨周期经验、+2%–+30% 累乘减伤、8★ 每级 +1 抗性与无减速驱散、旧存档兼容）。
+  - 完整执行 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过。
+  - 无头 Edge 浏览器实测 `/dev.html` 出征准备页（1★/2★/8★ 四项威胁仪表与 8★ 递增抗性词条）、局内经验/跨周期流转、8★ 实怪 `37%` 减伤与 `42` 点抗性及 DOM 无怪物等级泄露均全部通过。
+
 ### v0.43.0-alpha.179 — 2026-12-22
 
 - **冰系羁绊冰冻特效强化**（[js/entities/enemy.js](js/entities/enemy.js)、[js/systems/type-bonds.js](js/systems/type-bonds.js)）：

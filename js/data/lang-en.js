@@ -210,6 +210,7 @@ G.I18n.add({
   'Aparecen más Pokémon de élite.':'More elite Pokémon appear.',
   'Pueden aparecer mejoras contaminadas.':'Upgrades may be corrupted, costing 10 maximum HP.',
   'Recibir daño puede ralentizarte y eliminar tus beneficios.':'Taking damage may slow you and clear temporary buffs.',
+  'Los Pokémon obtienen resistencia que aumenta gradualmente.':'Pokémon gain gradually increasing resistance.',
   'Contaminada: -10 de vida máxima.':'Corruption cost: -10 maximum HP.',
   'CONTAMINADA':'CORRUPTED','¡Tus beneficios se han disipado!':'Your temporary buffs have been cleared!',
   'Recompensas':'Reward multiplier','Élite':'Elite','No quedan cargas Z.':'No Z charges remaining.',

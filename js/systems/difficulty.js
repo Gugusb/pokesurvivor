@@ -33,21 +33,25 @@ G.Difficulty = (() => {
   const eliteChance=(n=current)=>level(n)>=6?.01:.005;
   const treasureChance=(n=current)=>.002*rewards(n);
   const corruptionChance=(n=current)=>level(n)>=8?.2:level(n)>=7?.15:0;
+  const DIFF_DR_FALLBACK=[0,0.02,0.06,0.10,0.15,0.20,0.25,0.30];
+  function expeditionProfile(n = current) {
+    const s = level(n);
+    if (G.ExpeditionRules?.monsterDifficultyProfile) return G.ExpeditionRules.monsterDifficultyProfile(s);
+    const list = G.EconomyConfig?.monsterLevel?.difficulty;
+    if (Array.isArray(list) && list[s - 1]) return list[s - 1];
+    return { star: s, hpGrowthMul: 1, dmgGrowthMul: 1, baseCycleEndXp: 320, damageReduction: DIFF_DR_FALLBACK[s - 1] || 0, resistancePerLv: s === 8 ? 1 : 0 };
+  }
+  const damageReduction = (n = current) => Number(expeditionProfile(n)?.damageReduction) || 0;
   const TRAITS=[
     [2,'Los Pokémon se vuelven más robustos.'],[3,'Los Pokémon se vuelven más feroces.'],
     [4,'Los Pokémon se vuelven más ágiles.'],[5,'Los Pokémon tienden a rodearte.'],
     [5,'Aparecen más variedades de Pokémon.'],[6,'Aparecen más Pokémon de élite.'],
-    [7,'Pueden aparecer mejoras contaminadas.'],[8,'Recibir daño puede ralentizarte y eliminar tus beneficios.']
+    [7,'Pueden aparecer mejoras contaminadas.'],[8,'Los Pokémon obtienen resistencia que aumenta gradualmente.']
   ];
   const traits=(n=current)=>TRAITS.filter(([at])=>level(n)>=at).map(([,s])=>s);
-  function onHurt(p){
-    if(current<8||p.dead||G.Abilities?.debuffImmune(p)||p.difficultyCurseT>0||Math.random()>=.1)return false;
-    p.difficultyCurseT=5;
-    for(const b of Object.values(p.buffs||{})){b.n=0;b.t=0;}
-    if(p.abilityState){p.abilityState.confidence=[];p.abilityState.haste=p.abilityState.hasteT=p.abilityState.justiceT=p.abilityState.kindleT=0;}
-    if(p.power){if(p.clearPower)p.clearPower();else{const d=typeof p.power.def?.off==='function'?p.power.def:G.Interact?.POWERS?.find(x=>x.id===p.power.def?.id||x.name===p.power.def?.name);d?.off?.(p);p.power=null;}}
-    if(!G.Abilities?.slowImmune(p))p.slowT=Math.max(p.slowT||0,2.5);
-    G.UI.toast(G.T('¡Tus beneficios se han disipado!'));return true;
+  function onHurt(){
+    // 8★ 词条已改为怪物获得逐渐提升的抗性，不再触发受伤概率减速与驱散增益。
+    return false;
   }
   function debugLevel(n){
     if(!G.Dev?.canUse())return false;current=level(n);G.Game.debugMark();
@@ -166,7 +170,7 @@ G.Difficulty = (() => {
     return Object.values(rows).some(r => r.won) ? 'gold' : '';
   }
   const completedCount = s => Object.keys(s.difficultyRecords || {}).filter(d => G.DEX_BY[d] && frame(s,+d) === 'ruby').length;
-  return { WIN, level, factors, growth, rewards, scoreCounts,scoreMultiplier,score,rewardCoins,SCORE_KEYS, eliteChance, treasureChance, corruptionChance, traits, onHurt,debugLevel,
+  return { WIN, level, factors, growth, expeditionProfile, damageReduction, rewards, scoreCounts,scoreMultiplier,score,rewardCoins,SCORE_KEYS, eliteChance, treasureChance, corruptionChance, traits, onHurt,debugLevel,
     normalize, merge, unlocked, select, partyLevel, restore, begin, record, highest, frame,completedCount,cashoutTotal,bonusAvailable,claimBonus,
     get current() { return current; } };
 })();

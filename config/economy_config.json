@@ -648,5 +648,95 @@
   "rest": {
     "healFraction": 0.5,
     "trainerXp": 2
+  },
+  "monsterLevel": {
+    "xpPerLv": 100,
+    "hpBase": 4.0625,
+    "hpPerLv": 0.40625,
+    "dmgBase": 1.0,
+    "dmgPerLv": 0.013,
+    "spdBase": 1.0,
+    "spdPerLv": 0.0011,
+    "spdCap": 1.8,
+    "baseDayXp": 30,
+    "baseBattleXp": 30,
+    "cycleXpMults": [
+      1.0,
+      4.5,
+      11.4
+    ],
+    "endlessCycleBase": 1.8,
+    "potentialTierBonus": {
+      "silver": 0,
+      "great": 0.03,
+      "ultra": 0.06,
+      "master": 0.1
+    },
+    "difficulty": [
+      {
+        "star": 1,
+        "hpGrowthMul": 1.0,
+        "dmgGrowthMul": 1.0,
+        "baseCycleEndXp": 320,
+        "damageReduction": 0.0,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 2,
+        "hpGrowthMul": 1.15,
+        "dmgGrowthMul": 1.15,
+        "baseCycleEndXp": 370,
+        "damageReduction": 0.02,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 3,
+        "hpGrowthMul": 1.38,
+        "dmgGrowthMul": 1.3,
+        "baseCycleEndXp": 430,
+        "damageReduction": 0.06,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 4,
+        "hpGrowthMul": 1.65,
+        "dmgGrowthMul": 1.48,
+        "baseCycleEndXp": 490,
+        "damageReduction": 0.1,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 5,
+        "hpGrowthMul": 1.98,
+        "dmgGrowthMul": 1.68,
+        "baseCycleEndXp": 560,
+        "damageReduction": 0.15,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 6,
+        "hpGrowthMul": 2.35,
+        "dmgGrowthMul": 1.9,
+        "baseCycleEndXp": 640,
+        "damageReduction": 0.2,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 7,
+        "hpGrowthMul": 2.75,
+        "dmgGrowthMul": 2.15,
+        "baseCycleEndXp": 720,
+        "damageReduction": 0.25,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 8,
+        "hpGrowthMul": 3.2,
+        "dmgGrowthMul": 2.4,
+        "baseCycleEndXp": 820,
+        "damageReduction": 0.3,
+        "resistancePerLv": 1
+      }
+    ]
   }
 }
