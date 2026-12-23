@@ -365,17 +365,17 @@
       }
       return total;
     }
-    /** 结算怪物受击减伤：先按减伤率（受无视防御比例削减）比例减伤，再减去固定抗性。 */
+    /** 结算怪物受击减伤：先按减伤率（受无视防御比例削减）比例减伤，再减去固定抗性（经抗性减免后最低保留减伤后伤害的 10%，且不低于 1）。 */
     mitigateDamage(amount, penetration = 0, opts = {}) {
       if (!(amount > 0)) return 0;
       if (opts.trueDamage) return amount;
       const drRate = this.damageReductionRate(opts.extraDr);
       const pen = G.U.clamp(penetration || 0, 0, 1);
       const effectiveDr = drRate * (1 - pen);
-      let out = amount * (1 - effectiveDr);
+      const afterDr = amount * (1 - effectiveDr);
       const res = this.resistanceValue();
-      if (res > 0) out = Math.max(1, out - res);
-      return out;
+      if (res > 0) return Math.max(1, afterDr * 0.1, afterDr - res);
+      return afterDr;
     }
 
     /** @param eff  'super' | 'weak' | null (tabla de tipos, sólo para enseñarlo) */

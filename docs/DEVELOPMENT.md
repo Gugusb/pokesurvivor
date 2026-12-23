@@ -34,6 +34,14 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.190 — 2026-12-23
+
+- **怪物抗性减免新增 10% 保底机制**（[js/entities/enemy.js](js/entities/enemy.js)、[tools/test_enemy_defense.cjs](tools/test_enemy_defense.cjs)、[js/data/changelog.js](js/data/changelog.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：
+  - 在 `Enemy.prototype.mitigateDamage` 中，先结算减伤率得到 `afterDr = amount × (1 - effectiveDr)`，再结算固定抗性时由 `Math.max(1, afterDr - res)` 调整为 `Math.max(1, afterDr * 0.1, afterDr - res)`，确保经抗性减免后的伤害最低保留减伤后伤害的 `10%`（例如原始伤害 `100`、减伤 `60%`、抗性 `50`：`afterDr = 40`，保底造成 `40 × 0.1 = 4` 点伤害）。
+- **验证**：
+  - `node --test tools/test_enemy_defense.cjs tools/test_monster_level.cjs` 全部通过（含 `100 / 60% DR / 50 Res -> 4`、部分超限 `100 / 0% DR / 95 Res -> 10` 及极小伤害保底 `1` 用例）。
+  - 完整构建 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 通过。
+
 ### v0.43.0-alpha.189 — 2026-12-23
 
 - **大幅下调单次事件基础分并同步重校战利品得分**（[js/systems/difficulty.js](js/systems/difficulty.js)、[js/data/changelog.js](js/data/changelog.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：

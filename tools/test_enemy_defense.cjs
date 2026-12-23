@@ -127,8 +127,24 @@ test("Flat resistance stacks additively after DR settlement: 1000 - 100 - 200 = 
   G.UniqueItems = { penetration: () => 0.40 };
   assert.equal(e.hurt(2000, "#fff", 1, 0, 0, null, {}, { damageClass: "special" }), 1100);
 
-  // Resistance floors positive hits at 1
-  assert.equal(e.hurt(100, "#fff", 1, 0, 0, null, {}, { damageClass: "special" }), 1);
+  // Resistance preserves at least 10% of post-DR damage (e.g. 100 * 0.7 = 70 => floor 7)
+  assert.equal(e.hurt(100, "#fff", 1, 0, 0, null, {}, { damageClass: "special" }), 7);
+
+  // User spec example: 100 raw, 60% DR => 40 post-DR, 50 resistance => floor 40 * 0.1 = 4
+  const e2 = new G.Enemy({ dex: 1, name: "TankMon", hp: 10000, spd: 40, dmg: 10, xp: 1 }, 0, 0, { hp: 1, spd: 1, dmg: 1 });
+  e2.baseDamageReduction = 0.60;
+  e2.addResistance(50);
+  G.UniqueItems = { penetration: () => 0 };
+  assert.equal(e2.hurt(100, "#fff", 1, 0, 0, null, {}, { damageClass: "physical" }), 4);
+
+  // Partial over-cap: 100 raw, 0% DR, 95 resistance => floor 10 (not 5)
+  e2.baseDamageReduction = 0;
+  e2.resMods = [];
+  e2.addResistance(95);
+  assert.equal(e2.hurt(100, "#fff", 1, 0, 0, null, {}, { damageClass: "physical" }), 10);
+
+  // Tiny hits still floor at 1 when 10% of post-DR < 1
+  assert.equal(e2.hurt(5, "#fff", 1, 0, 0, null, {}, { damageClass: "physical" }), 1);
 
   // True damage ignores both DR rate and resistance
   assert.equal(e.hurt(1000, "#fff", 1, 0, 0, null, {}, { damageClass: "physical", leaderTrue: true }), 1000);
