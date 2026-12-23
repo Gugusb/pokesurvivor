@@ -30,6 +30,7 @@ for (const f of [
   "js/systems/expedition-rules.js",
   "js/systems/difficulty.js",
   "js/systems/league-rank.js",
+  "js/systems/champion-road.js",
   "js/systems/failure-protection.js",
   "js/systems/offline.js",
   "js/data/upgrades.js",
@@ -192,6 +193,8 @@ function sanitize(input, old, name, options={}) {
   s.offline = clone(old.offline);
   s.failureProtection = clone(old.failureProtection||{});
   s.leagueRank=clone(old.leagueRank||{v:1,results:{}});
+  s.championRoad=clone(old.championRoad||{seasons:{}});
+  G.ChampionRoad?.normalize?.(s);
   s.titles=Array.isArray(s.titles)?s.titles.filter(t=>typeof t==='string'&&t.length<=64).slice(0,1500):[];
   s.avatars=Array.isArray(s.avatars)?s.avatars.map(Number).filter(d=>G.DEX_BY[d]).slice(0,500):[];
   s.avatarFrames=Array.isArray(old.avatarFrames)?clone(old.avatarFrames):[];

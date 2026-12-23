@@ -44,6 +44,9 @@ function openStore(file) {
     CREATE INDEX IF NOT EXISTS mystery_shop_invites_guest ON mystery_shop_invites(guest_uid,created);
     CREATE INDEX IF NOT EXISTS mystery_shop_invites_host ON mystery_shop_invites(cycle_id,host_uid,status);
     CREATE TABLE IF NOT EXISTS mystery_shop_purchases(cycle_id TEXT NOT NULL,host_uid TEXT NOT NULL,buyer_uid TEXT NOT NULL REFERENCES users(uid),slot_idx INTEGER NOT NULL,count INTEGER NOT NULL DEFAULT 0,updated INTEGER NOT NULL,PRIMARY KEY(cycle_id,host_uid,buyer_uid,slot_idx));
+    CREATE TABLE IF NOT EXISTS server_config(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS champion_road_medals(season TEXT NOT NULL,uid TEXT NOT NULL REFERENCES users(uid),family_dex INTEGER NOT NULL,run_id TEXT NOT NULL,score INTEGER NOT NULL DEFAULT 0,at INTEGER NOT NULL,PRIMARY KEY(season,uid,family_dex));
+    CREATE INDEX IF NOT EXISTS cr_medals_season_uid ON champion_road_medals(season,uid);
   `);
   // Existing hatches have no reliable shiny snapshot; preserve them as ordinary parents.
   const hatchColumns = db.prepare('PRAGMA table_info(nursery_hatches)').all();

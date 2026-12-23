@@ -183,7 +183,10 @@
       this.x = x; this.y = y;
       this.boss = boss;
       this.spawnTime = G.Game?.st?.time || 0;
-      this.scale = boss ? bossScale(this.spriteDex) : 1;
+      this.scale = def.exactScale || ((boss ? bossScale(this.spriteDex) : 1) * (def.scaleMul || 1));
+      this.immobile = !!def.immobile;
+      this.eternatus = !!def.eternatus;
+      this.hpFloorRatio = Number(def.hpFloorRatio) || 0;
       this.anim = new G.Sprites.Animator(this.spriteDex, this.scale);
       this.r = G.Sprites.bodyRadius(this.spriteDex, this.scale);
       this.bodyH = G.Sprites.bodyHeight(this.spriteDex, this.scale);
@@ -472,6 +475,10 @@
       const actualDealt=Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage;
       G.ExpeditionDamage?.record(attacker,attack,actualDealt,damageContext);G.SquadTraits?.hit(attacker,attack,eff==='crit',actualDealt);
       this.hp -= hpDamage;
+      if (this.eternatus && this.hpFloorRatio > 0 && G.Expedition?.isArceusAlive?.()) {
+        const floorHp = Math.max(1, Math.ceil(this.maxHp * this.hpFloorRatio));
+        if (this.hp < floorHp) this.hp = floorHp;
+      }
       if (attacker) this.lastAttacker = attacker;
       this.lastTypeBondAttack=attack;
       if(bond)G.TypeBonds.afterHit(attacker,this,attack,hpDamage+shieldDamage,bond);
@@ -720,6 +727,48 @@
       this.contactHold=Math.max(0,(this.contactHold||0)-dt);
       if(!this.boss&&!this.keepsDistance()&&this.behavior!=='bomber'&&this.behavior!=='thief'&&dist<=this.r+pl.r&&this.contactHold<=0)this.contactHold=.65;
       if(this.freezeT>0){this.freezeT=Math.max(0,this.freezeT-dt);this.kx=this.ky=0;this.anim.loop('Idle');return;}
+      // Immobile colossal Eternatus boss: anchored at top-center, fires varied cosmic ranged barrages
+      if (this.immobile) {
+        this.kx = 0; this.ky = 0; this.wallStuckT = 0;
+        const aim = Math.atan2(ry, rx);
+        this.anim.dir = G.Sprites.dirFromAngle(aim);
+        this.anim.loop('Idle', 1.1);
+        if (this.eternatus && !this.dead) {
+          this.shotCd = (this.shotCd || 1.6) - dt;
+          if (this.shotCd <= 0) {
+            this.etPattern = ((this.etPattern || 0) + 1) % 3;
+            this.shotCd = this.etPattern === 1 ? 2.6 : 2.1;
+            const dmgVal = G.Abilities.enemyDamage(this, this.shotDmg(), 'ranged');
+            const mtype = this.etPattern === 0 ? 'dragon' : 'poison';
+            const col = this.etPattern === 0 ? '#ff4fa3' : '#b76bff';
+            if (this.etPattern === 0) {
+              // 5-way aimed cosmic fan
+              const n = 5, spread = 0.72, sp = 185;
+              for (let i = 0; i < n; i++) {
+                const a = aim + (i / (n - 1) - 0.5) * spread;
+                G.Projectiles.spawn({ x: this.x, y: this.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: dmgVal, r: 9, life: 4.5, friendly: false, color: col, mtype, sourceId: this.id, vis: G.VFX.forType(mtype) });
+              }
+            } else if (this.etPattern === 1) {
+              // 12-bolt radial dark-tide nova ring
+              const n = 12, sp = 155, off = (this.etPhase = (this.etPhase || 0) + 0.26);
+              for (let i = 0; i < n; i++) {
+                const a = off + (i / n) * Math.PI * 2;
+                G.Projectiles.spawn({ x: this.x, y: this.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: dmgVal * 0.85, r: 8, life: 5.0, friendly: false, color: col, mtype, sourceId: this.id, vis: G.VFX.forType(mtype) });
+              }
+            } else {
+              // 3 high-speed aimed crimson-dragon lances
+              const sp = 240;
+              for (let i = -1; i <= 1; i++) {
+                const a = aim + i * 0.14;
+                G.Projectiles.spawn({ x: this.x, y: this.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: dmgVal * 1.15, r: 10, life: 4.2, friendly: false, color: '#ff3b78', mtype: 'dragon', sourceId: this.id, vis: G.VFX.forType('dragon') });
+              }
+            }
+            G.FX?.ring?.(this.x, this.y - this.bodyH * 0.35, 16, this.r * 1.4, col, 0.35, 3);
+            this.anim.play?.('Shoot', { hold: false });
+          }
+        }
+        return;
+      }
       // Duende del tesoro: huye de ti (en zigzag) en cuanto te acercas.
       if (this.behavior === 'thief') {
         this.zig = (this.zig || 0) + dt;
@@ -1507,7 +1556,7 @@
 
     function separate(dt) {
       for (const e of list) {
-        if (e.dead) continue;
+        if (e.dead || e.immobile) continue;
         const cx = Math.floor(e.x / CELL), cy = Math.floor(e.y / CELL);
         let px = 0, py = 0, n = 0;
         outer: for (let j = -1; j <= 1; j++) {

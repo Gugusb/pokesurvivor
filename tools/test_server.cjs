@@ -764,7 +764,7 @@ test('invalid, decreasing and implausible score counters are rejected without ad
     const r=await f.request('/run/beat',{...base,scoreCounts:{...base.scoreCounts,...bad}},a.cookie);assert.equal(r.status,400);
   }
   assert.equal((await f.request('/run/beat',{...base,kills:11},a.cookie)).status,400);
-  assert.equal(f.app.db.prepare('SELECT score_counts FROM runs WHERE id=?').get(start.data.id).score_counts,JSON.stringify(base.scoreCounts));
+  assert.equal(f.app.db.prepare('SELECT score_counts FROM runs WHERE id=?').get(start.data.id).score_counts,JSON.stringify(G.Difficulty.scoreCounts(base.scoreCounts)));
 });
 test('score ranking can place a shorter higher-tier run above a longer easy run; old time-only records stay archived',async t=>{
   const f=await fixture(t),a=await f.account('LongEasyScore'),b=await f.account('ShortHardScore');await f.seed(a);await f.seed(b);

@@ -327,16 +327,20 @@ function createApp(opts = {}) {
     let counts;
     if(b.scoreCounts!==undefined){
       if(!b.scoreCounts||Array.isArray(b.scoreCounts)||typeof b.scoreCounts!=='object')throw fail(400,'Invalid score counters');
-      for(const key of G.Difficulty.SCORE_KEYS)if(!Number.isSafeInteger(b.scoreCounts[key])||b.scoreCounts[key]<0||!stale&&b.scoreCounts[key]<previous[key]||b.scoreCounts[key]>2e6)throw fail(400,'Invalid score counters');
-      counts=G.Difficulty.scoreCounts(Object.fromEntries(G.Difficulty.SCORE_KEYS.map(k=>[k,Math.max(previous[k],b.scoreCounts[k])])));
+      for(const key of G.Difficulty.SCORE_KEYS){
+        if(b.scoreCounts[key]===undefined&&(key==='speedClear'||key==='loot'))continue;
+        if(!Number.isSafeInteger(b.scoreCounts[key])||b.scoreCounts[key]<0||!stale&&b.scoreCounts[key]<previous[key]||b.scoreCounts[key]>2e6)throw fail(400,'Invalid score counters');
+      }
+      counts=G.Difficulty.scoreCounts(Object.fromEntries(G.Difficulty.SCORE_KEYS.map(k=>[k,Math.max(previous[k],b.scoreCounts[k]===undefined?previous[k]:b.scoreCounts[k])])));
     }else counts={...previous,normal:previous.normal+Math.max(0,(b.kills||0)-previousKills)};
     const previousExpedition=JSON.parse(r.expedition||'{}');
-    const expedition=r.mode==='q'?{...G.ExpeditionRules.progress(b.expedition,previousExpedition),squadHp:b.expedition?.squadHp??null,leagueTier:previousExpedition.leagueTier??G.LeagueRank.view(saved(u.uid).save).tier}:null;
+    const expedition=r.mode==='q'?{...G.ExpeditionRules.progress(b.expedition,previousExpedition),squadHp:b.expedition?.squadHp??null,leagueTier:previousExpedition.leagueTier??G.LeagueRank.view(saved(u.uid).save).tier,championRoad:!!previousExpedition.championRoad,championRoadSeason:previousExpedition.championRoadSeason||null,championRoadFamily:previousExpedition.championRoadFamily||0,championRoadWon:!!(previousExpedition.championRoad&&(previousExpedition.championRoadWon||b.expedition?.championRoadWon===true))}:null;
     if(expedition&&expedition.squadHp!==null&&(!Number.isFinite(expedition.squadHp)||expedition.squadHp<0||expedition.squadHp>10000))throw fail(400,'Invalid squad HP');
     if(expedition?.arceus&&counts.boss<3&&counts.events<60)throw fail(400,'Invalid expedition victory');
     if(r.mode==='q'&&(!b.expedition||!Number.isSafeInteger(b.expedition.day)||b.expedition.day<0||b.expedition.day>10000))throw fail(400,'Invalid expedition progress');
     const totalKills=counts.normal+counts.elite+counts.boss+counts.rift;
-    if((b.kills!==undefined&&(!Number.isSafeInteger(b.kills)||b.kills<0||!stale&&b.kills!==totalKills))||totalKills>256+t*160||counts.boss+counts.rift>20+Math.floor(t/30)||counts.events>(r.mode==='q'?2+expedition.day:2+Math.floor(t/60)))throw fail(400,'Invalid score counters');
+    const maxSpeedClear=(counts.normal+counts.elite*5+counts.boss*100+counts.rift*120)*2+5000;
+    if((b.kills!==undefined&&(!Number.isSafeInteger(b.kills)||b.kills<0||!stale&&b.kills!==totalKills))||totalKills>256+t*160||counts.boss+counts.rift>20+Math.floor(t/30)||counts.events>(r.mode==='q'?2+expedition.day:2+Math.floor(t/60))||counts.speedClear>maxSpeedClear)throw fail(400,'Invalid score counters');
     exec('UPDATE runs SET score_counts=?,expedition=? WHERE id=?',JSON.stringify(counts),JSON.stringify(expedition||{}),r.id);
     const dirty = r.dirty || b.clean !== true;
     exec(
@@ -376,12 +380,23 @@ function createApp(opts = {}) {
       }
       rewards.seen={boss:r.counts.boss,rift:r.counts.rift};
       if (end) {
-        if(r.mode==='q')rewards.league=G.LeagueRank.settle(s,r.expedition,{id:r.id,clean:!r.dirty||allowDevRank,alive:b.alive===true&&b.failed!==true,stars:r.stars,at:now()});
+        if(r.mode==='q'){
+          rewards.league=G.LeagueRank.settle(s,r.expedition,{id:r.id,clean:!r.dirty||allowDevRank,alive:b.alive===true&&b.failed!==true,stars:r.stars,at:now()});
+          if(r.expedition?.championRoad&&r.expedition?.championRoadWon&&b.alive===true&&b.failed!==true&&(!r.dirty||allowDevRank)){
+            const crSeason=r.expedition.championRoadSeason||championRoadConfig().championRoadSeason;
+            const crFamily=r.expedition.championRoadFamily||G.ChampionRoad.familyRoot(r.dex);
+            const crScore=G.Difficulty.score(r.counts,r.t,r.stars).total;
+            if(crFamily){
+              exec("INSERT OR IGNORE INTO champion_road_medals(season,uid,family_dex,run_id,score,at) VALUES(?,?,?,?,?,?)",crSeason,u.uid,crFamily,r.id,crScore,now());
+              rewards.championRoad=G.ChampionRoad.recordLocalWin(s,crFamily,r.id,crScore,crSeason,now());
+            }
+          }
+        }
         if(!r.dirty||allowDevRank){const cycleDays=G.EconomyConfig?.cycleLengthDays||20,completedCycles=r.mode==='q'?Math.floor((r.expedition?.day||0)/cycleDays):0;rewards.hatches=services.accelerate(u.uid,completedCycles);}
         exec("UPDATE runs SET ended=1 WHERE id=?", r.id);
         if(!r.dirty&&r.mode==='s'&&r.t>=1){
           const result=G.Difficulty.score(r.counts,r.t,r.stars);
-          exec('INSERT INTO run_scores VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET score=excluded.score,stars=excluded.stars,t=excluded.t,dex=excluded.dex,lv=excluded.lv,kills=excluded.kills,run=excluded.run,at=excluded.at,breakdown=excluded.breakdown WHERE excluded.score>run_scores.score',
+          exec('INSERT INTO run_scores VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET score=excluded.score,stars=excluded.stars,t=excluded.t,dex=excluded.dex,lv=excluded.lv,kills=excluded.kills,run=excluded.run,at=excluded.at,breakdown=excluded.breakdown WHERE excluded.score>run_scores.score OR (excluded.score=run_scores.score AND excluded.t>run_scores.t)',
             u.uid,result.total,r.stars,Math.floor(r.t),r.dex,Math.max(1,Math.min(1000,b.lv|0)),r.counts.normal+r.counts.elite+r.counts.boss+r.counts.rift,r.id,now(),JSON.stringify(result));
         }
         if (
@@ -425,6 +440,53 @@ function createApp(opts = {}) {
   }
   const services = require('./social-services.cjs')({q,all,exec,atomic,saved,save,isFriend,now,fail,notifySocial,rng:opts.rewardRandom});
   const exchange = createExchange({db,G,q,all,exec,atomic,saved,save,displayName,isFriend,friendList,now,fail});
+  function getServerCfg(key) { const row = q("SELECT value FROM server_config WHERE key=?", key); return row ? row.value : null; }
+  function setServerCfg(key, val) { exec("INSERT INTO server_config(key,value,updated) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated", key, String(val), now()); }
+  function championRoadConfig() {
+    const en = getServerCfg("champion_road_enabled");
+    const se = getServerCfg("champion_road_season");
+    return {
+      championRoadEnabled: en !== null ? en === "1" : (opts.championRoadEnabled === true || process.env.CHAMPION_ROAD_ENABLED === "1"),
+      championRoadSeason: (se && /^[\w-]{1,24}$/.test(se)) ? se : (opts.championRoadSeason || process.env.CHAMPION_ROAD_SEASON || "S1"),
+    };
+  }
+  function championRoadHallData(viewerUid = null) {
+    const cfg = championRoadConfig();
+    const rows = all(
+      `SELECT m.uid, u.name, COUNT(DISTINCT m.family_dex) AS medals, SUM(m.score) AS total_score, MIN(m.at) AS first_at, GROUP_CONCAT(m.family_dex) AS families
+       FROM champion_road_medals m JOIN users u ON u.uid = m.uid
+       WHERE m.season = ? AND u.deleted = 0 AND u.ban = 0
+       GROUP BY m.uid
+       ORDER BY medals DESC, total_score DESC, first_at ASC
+       LIMIT 100`,
+      cfg.championRoadSeason
+    );
+    const personal = rows.map((row, idx) => {
+      const sv = saved(row.uid)?.save || {};
+      return {
+        rank: idx + 1,
+        uid: row.uid,
+        name: row.name,
+        medals: Number(row.medals) || 0,
+        totalScore: Number(row.total_score) || 0,
+        families: String(row.families || "").split(",").map(Number).filter(Boolean),
+        title: String(G.Namecard?.resolveTitleLabel ? G.Namecard.resolveTitleLabel(sv.profile?.title) : (sv.profile?.title || "")).slice(0, 40),
+        leagueRank: G.LeagueRank.view(sv),
+      };
+    });
+    let me = null;
+    if (viewerUid) {
+      const mine = personal.find(x => x.uid === viewerUid);
+      if (mine) me = mine;
+      else {
+        const myRows = all("SELECT family_dex, score FROM champion_road_medals WHERE season=? AND uid=?", cfg.championRoadSeason, viewerUid);
+        const uRow = q("SELECT name FROM users WHERE uid=?", viewerUid);
+        const sv = saved(viewerUid)?.save || {};
+        me = { rank: null, uid: viewerUid, name: uRow?.name || "", medals: myRows.length, totalScore: myRows.reduce((a, x) => a + (Number(x.score) || 0), 0), families: myRows.map(x => Number(x.family_dex)).filter(Boolean), title: String(G.Namecard?.resolveTitleLabel ? G.Namecard.resolveTitleLabel(sv.profile?.title) : (sv.profile?.title || "")).slice(0, 40), leagueRank: G.LeagueRank.view(sv) };
+      }
+    }
+    return { enabled: cfg.championRoadEnabled, season: cfg.championRoadSeason, personal, family: [], me };
+  }
   async function api(req, res, url) {
     checkOrigin(req);
     const route = url.pathname.slice(4),
@@ -438,7 +500,9 @@ function createApp(opts = {}) {
         relay: false,
         coopEnabled,
         localPacks:true,
+        ...championRoadConfig(),
       });
+    if (route === "/config" && method === "GET") return json(res, 200, { ok: true, ...championRoadConfig() });
     rate("api:" + clientIp(req), 6000, 60e3);
     const reads = [
       "/session",
@@ -448,6 +512,8 @@ function createApp(opts = {}) {
       "/exchange",
       "/mystery-shop",
       "/profile",
+      "/config",
+      "/champion-road/hall",
       "/admin/users",
       "/admin/reports",
       "/admin/expedition-dps",
@@ -549,7 +615,18 @@ function createApp(opts = {}) {
       throw fail(403,'Co-op invitations temporarily unavailable');
     rate("user:" + u.uid, 900, 60e3);
     if (route === "/session" && method === "GET")
-      return json(res, 200, { user: publicUser(u), ...saved(u.uid) });
+      return json(res, 200, { user: publicUser(u), ...saved(u.uid), ...championRoadConfig() });
+    if (route === "/champion-road/hall" && method === "GET") {
+      const cfg = championRoadConfig();
+      if (!cfg.championRoadEnabled && isProduction) throw fail(403, "Champion Road is not enabled");
+      return json(res, 200, championRoadHallData(u.uid));
+    }
+    if (route === "/admin/champion-road") {
+      if (u.role !== "admin" && isProduction) throw fail(403, "Admin only");
+      if (typeof b.enabled === "boolean") setServerCfg("champion_road_enabled", b.enabled ? "1" : "0");
+      if (typeof b.season === "string" && /^[\w-]{1,24}$/.test(b.season.trim())) setServerCfg("champion_road_season", b.season.trim());
+      return json(res, 200, { ok: true, ...championRoadConfig() });
+    }
     if (route === "/logout") {
       exec("DELETE FROM sessions WHERE token=?", digest(cookie(req)));
       for(const ws of connections.get(u.uid)||[])if(ws.session===digest(cookie(req)))ws.close(1000,'Signed out');
@@ -644,6 +721,15 @@ function createApp(opts = {}) {
       if(existing){if(existing.uid!==u.uid)throw fail(409,'Invalid run');return json(res,200,{id});}
       const s = saved(u.uid).save;
       const rootDex = G.MonProgression.rootFor(b.dex);
+      const wantChampRoad = b.mode === "q" && b.championRoad === true;
+      const crCfg = championRoadConfig();
+      if (wantChampRoad) {
+        if (!crCfg.championRoadEnabled && isProduction) throw fail(403, "Champion Road is not enabled");
+        if (G.LeagueRank.view(s).tier < 8) throw fail(403, "Requires Hall of Fame Master (R8)");
+        const locked = q("SELECT 1 FROM champion_road_medals WHERE season=? AND uid=? AND family_dex=?", crCfg.championRoadSeason, u.uid, rootDex);
+        if (locked || G.ChampionRoad.isFamilyLocked(s, rootDex, crCfg.championRoadSeason)) throw fail(409, "This family already earned a Champion Medal this season");
+        b.stars = 8;
+      }
       const hasMon = !!s.owned?.[b.dex] || Object.keys(s.owned).some(d=>G.MonProgression.rootFor(+d)===rootDex) || (s.invites?.[b.dex] > 0) || (s.invites?.[rootDex] > 0);
       if (
         !G.DEX_BY[b.dex] ||
@@ -675,7 +761,7 @@ function createApp(opts = {}) {
           r?.id || null,
         );
         exec('UPDATE runs SET speed=?,speed_owner=? WHERE id=?',initialSpeed,speedOwner,id);
-        if(b.mode==='q')exec('UPDATE runs SET expedition=? WHERE id=?',JSON.stringify({day:0,arceus:false,cashout:false,leagueTier:G.LeagueRank.view(s).tier}),id);
+        if(b.mode==='q')exec('UPDATE runs SET expedition=? WHERE id=?',JSON.stringify({day:0,arceus:false,cashout:false,leagueTier:G.LeagueRank.view(s).tier,championRoad:wantChampRoad,championRoadSeason:wantChampRoad?crCfg.championRoadSeason:null,championRoadFamily:wantChampRoad?rootDex:0,championRoadWon:false}),id);
       });
       return json(res, 200, { id });
     }
@@ -688,6 +774,25 @@ function createApp(opts = {}) {
       if (route === "/run/end" && old?.ended)
         {const rewards=JSON.parse(old.run_rewards||'{}');return json(res,200,{...saved(u.uid),alreadyEnded:true,runId:b.id,runLoot:rewards.packs||{},hatchAcceleration:rewards.hatches||[],leagueResult:rewards.league});}
       return json(res, 200, runUpdate(u, b, route === "/run/end"));
+    }
+    if (route === "/run/abandon") {
+      if (b.id) exec("UPDATE runs SET ended=1 WHERE id=? AND uid=? AND ended=0", String(b.id), u.uid);
+      else exec("UPDATE runs SET ended=1 WHERE uid=? AND ended=0", u.uid);
+      return json(res, 200, { ok: true });
+    }
+    if (route === "/dev/set-master-rank") {
+      if (isProduction) throw fail(404, "Not found");
+      const out = atomic(() => {
+        const current = saved(u.uid), s = current.save;
+        G.LeagueRank.normalize(s);
+        for (let i = 1; i <= 7; i++) {
+          const rid = "dev-master-rank-" + i;
+          s.leagueRank.results[rid] = { kind: "stars", award: 3, hp: 4, at: now() + i };
+        }
+        G.LeagueRank.syncRewards(s);
+        return save(u.uid, s);
+      });
+      return json(res, 200, out);
     }
     if (route === "/dev/unlock-difficulties") {
       if (isProduction) throw fail(404, "Not found");

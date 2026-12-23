@@ -3,7 +3,7 @@ G.Expedition = (() => {
   const R=G.ExpeditionRules;
   let run=null,draft=null,offer=[],note='',busy=false,lastHud=0,battleResult=null,battleOutro=null,eventSelectTimer=null,eventSelectOverlay=null,poolOverlay=null,poolReturnFocus=null,poolKeyHandler=null,prepModalOverlay=null,prepModalKeyHandler=null;
   const BATTLE_RESULT_MS=1500,EVENT_SELECT_MS=800,OUTRO_SLOWMO_S=1.5,OUTRO_DEPART_S=1.0,OUTRO_SPEED=0.5;
-  const eventAccent=k=>({battle:'#67cfff',elite:'#c7a3ff',rift:'#ff70d9',fate:'#e5a6ff',shop:'#f6d584','item-shop':'#e6b3ee',peddler:'#f4b38e',training:'#bb9df0','pokemon-training':'#7fe7ff',wild:'#7ddeb4',rest:'#6df0c2',boss:'#ff7894',start:'#94e6d4'})[k]||'#67cfff';
+  const eventAccent=k=>({battle:'#67cfff',elite:'#c7a3ff',rift:'#ff70d9',fate:'#e5a6ff',shop:'#f6d584','item-shop':'#e6b3ee',peddler:'#f4b38e',training:'#bb9df0','pokemon-training':'#7fe7ff',wild:'#7ddeb4',rest:'#6df0c2',boss:'#ff7894','dark-tide-boss':'#c94bff','dark-tide-final':'#ff4fa3',start:'#94e6d4'})[k]||'#67cfff';
   function clearEventSelect(){
     if(eventSelectTimer){clearTimeout(eventSelectTimer);eventSelectTimer=null;}
     if(eventSelectOverlay){eventSelectOverlay.remove();eventSelectOverlay=null;}
@@ -12,10 +12,10 @@ G.Expedition = (() => {
   }
   const T=s=>G.T(s),L=(es,en,zh)=>G.I18n.lang==='zh'?zh:G.I18n.lang==='en'?en:es;
   const $=id=>document.getElementById(id),node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
-  const eventName=k=>({battle:L('Combate','Battle','战斗'),elite:L('Combate de élite','Elite battle','精英战斗'),rift:L('Zona de grieta','Rift Zone','裂隙区域'),fate:L('Destino','Fate','命运'),shop:L('Tienda Pokémon','Pokémon shop','宝可梦商店'),'item-shop':L('Tienda de objetos','Supply shop','道具商店'),peddler:L('Mercader errante','Wandering merchant','流浪商人'),training:L('Dojo de movimientos','Skill training','技能修炼'),'pokemon-training':L('Sala Pokémon','Pokémon training room','宝可梦训练室'),wild:L('Exploración silvestre','Wild expedition','野外探险'),rest:L('Descanso','Rest stop','休整'),boss:L('Combate de jefe','Boss battle','BOSS战'),start:L('Partida','Start','出发')})[k];
-  const eventIcon=k=>({battle:'⚔',elite:'✦',rift:'◈',fate:'✧',shop:'▣','item-shop':'▧',peddler:'♧',training:'✎','pokemon-training':'★',wild:'❧',rest:'⛺',boss:'♛',start:'⚑'})[k];
+  const eventName=k=>({battle:L('Combate','Battle','战斗'),elite:L('Combate de élite','Elite battle','精英战斗'),rift:L('Zona de grieta','Rift Zone','裂隙区域'),fate:L('Destino','Fate','命运'),shop:L('Tienda Pokémon','Pokémon shop','宝可梦商店'),'item-shop':L('Tienda de objetos','Supply shop','道具商店'),peddler:L('Mercader errante','Wandering merchant','流浪商人'),training:L('Dojo de movimientos','Skill training','技能修炼'),'pokemon-training':L('Sala Pokémon','Pokémon training room','宝可梦训练室'),wild:L('Exploración silvestre','Wild expedition','野外探险'),rest:L('Descanso','Rest stop','休整'),boss:L('Combate de jefe','Boss battle','BOSS战'),'dark-tide-boss':L('Frente a la Marea Oscura','Face the Dark Tide','直面黑潮'),'dark-tide-final':L('Juntos contra la Marea Oscura','Stand Against Dark Tide','共抗黑潮'),start:L('Partida','Start','出发')})[k];
+  const eventIcon=k=>({battle:'⚔',elite:'✦',rift:'◈',fate:'✧',shop:'▣','item-shop':'▧',peddler:'♧',training:'✎','pokemon-training':'★',wild:'❧',rest:'⛺',boss:'♛','dark-tide-boss':'🌊','dark-tide-final':'✦',start:'⚑'})[k];
   const genNames=['Kanto','Johto','Hoenn','Sinnoh','Teselia','Kalos','Alola','Galar','Paldea'];
-  const summary=()=>run?{...R.progress({day:run.day,arceus:run.arceus,cashout:run.cashout}),squadHp:run.squadHp,leagueTier:run.leagueTier??1}:null;
+  const summary=()=>run?{...R.progress({day:run.day,arceus:run.arceus,cashout:run.cashout}),squadHp:run.squadHp,leagueTier:run.leagueTier??1,championRoad:!!run.championRoad,championRoadWon:!!run.championRoadWon,championRoadSeason:run.darkTide?.season||null}:null;
   function closePrepModal(){
     if(prepModalKeyHandler){removeEventListener('keydown',prepModalKeyHandler,true);prepModalKeyHandler=null;}
     if(prepModalOverlay){prepModalOverlay.remove();prepModalOverlay=null;}
@@ -125,7 +125,7 @@ G.Expedition = (() => {
     const labels=dims.map((d,i)=>{const [x,y]=pt(i,1.28);return `<text x="${x.toFixed(1)}" y="${(y+3).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#a8c7e4">${d.label}</text>`;}).join('');
     return `<svg viewBox="0 0 160 136" class="prep-radar-svg" xmlns="http://www.w3.org/2000/svg"><polygon points="${poly(1)}" fill="rgba(14,34,58,0.65)" stroke="rgba(120,170,220,0.3)" stroke-width="1"/><polygon points="${poly(0.66)}" fill="none" stroke="rgba(120,170,220,0.2)" stroke-width="1"/><polygon points="${poly(0.33)}" fill="none" stroke="rgba(120,170,220,0.16)" stroke-width="1"/>${axes}<polygon points="${valPoly}" fill="${accent}" fill-opacity="0.26" stroke="${accent}" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}</svg>`;
   }
-  function prepCaptain(mon){
+  function prepCaptain(mon,isChampionMode=false){
     const save=G.DB.save,perks=G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
     const section=node('section','journey-prep-card prep-v2-card prep-captain-card');
     const head=node('div','prep-card-head');
@@ -134,8 +134,9 @@ G.Expedition = (() => {
     select.setAttribute('aria-label',L('Cambiar capitán','Change captain','更换队长'));
     for(const p of G.DEX.filter(p=>(G.DB.canUse?G.DB.canUse(p.dex):G.DB.owns(p.dex))&&G.SPRITE_META[p.dex])){
       const inv=!G.DB.owns(p.dex)?(save.invites?.[p.dex]||0):0;
-      const option=node('option','',T(p.name)+(inv?' (✉ ×'+inv+')':''));
-      option.value=p.dex;option.selected=p.dex===mon.dex;select.append(option);
+      const locked=isChampionMode&&G.ChampionRoad?.isFamilyLocked?.(save,p.dex);
+      const option=node('option','',T(p.name)+(inv?' (✉ ×'+inv+')':'')+(locked?L(' 🏆 [Campeón temporada]',' 🏆 [Season Champion]',' 🏆 [本赛季冠军阵容]'):''));
+      option.value=p.dex;option.selected=p.dex===mon.dex;if(locked)option.disabled=true;select.append(option);
     }
     head.append(select);
     section.append(head);
@@ -638,12 +639,9 @@ G.Expedition = (() => {
       }
       const callout=node('div','fruit-group-box prep-pool-callout');
       callout.append(
-        node('b','',L('Genera la ruta para ver regiones y candidatos','Generate route to unlock regions & candidates','生成本局路线后解锁地区与候选图鉴')),
-        node('span','',L('Se sortearán 3 regiones para previsualizar todos los reclutables y encuentros.','Automatically rolls 3 generations so you can preview recruitable allies and encounters.','将自动抽取 3 个世代，并提前预览全部可招募伙伴与首领遭遇池。'))
+        node('b','',L('Las regiones se sortean al iniciar la partida','Regions roll live when you start','点击「开始游戏」后现场抽取本局世代')),
+        node('span','',L('Al pulsar «Iniciar partida» se sortearán 3 generaciones (la de tu capitán + 2 aleatorias) y quedará bloqueada la expedición.','Clicking "Start Game" rolls 3 generations (captain’s region + 2 random) and immediately locks the expedition.','配置完成后点击「开始游戏」，系统将滚动随机抽取本局 3 个世代（含队长世代 + 2 个随机世代）并锁定本局出征。'))
       );
-      if(onGenerate){
-        callout.append(button('🗺️ '+L('Generar regiones ahora','Generate Regions Now','立即生成本局世代'),onGenerate,'prep-btn coral'));
-      }
       wrap.append(slots,callout);
       return wrap;
     }
@@ -746,38 +744,56 @@ G.Expedition = (() => {
     renderList();
     return wrap;
   }
+  let genRollTimers=[];
+  function clearGenRollTimers(){for(const t of genRollTimers)clearTimeout(t);genRollTimers=[];}
   async function setup(){
     if(!await G.EconomyReady||G.TrainerTalentsReady&&!await G.TrainerTalentsReady){G.UI.toast(L('No se pudo cargar la economía. Recarga la página.','Economy configuration failed to load. Reload the page.','经济配置加载失败，请刷新页面。'));return;}
-    draft={dex:G.DB.save.partner,gens:null};
+    const crAccess=!!G.ChampionRoad?.canAccess?.(G.DB.save);
+    draft={dex:G.DB.save.partner,gens:null,mode:'normal'};
     const uiState={rTab:'fruits',mTab:'core',fruitFilter:'all',previewDiff:G.DB.save.difficulty?.selected||1,poolMode:'recruit',poolPage:0,poolQuery:''};
-    const doGenerate=()=>{
-      const mon=G.DEX_BY[draft.dex];
-      draft.gens=R.generations(mon);
-      uiState.rTab='pool';
-      uiState.poolPage=0;
-      G.Audio?.sfx?.('select');
-      render();
+    const pickEligibleCaptain=()=>{
+      const usable=G.DEX.filter(p=>(G.DB.canUse?G.DB.canUse(p.dex):G.DB.owns(p.dex))&&G.SPRITE_META[p.dex]);
+      const ok=usable.find(p=>!G.ChampionRoad?.isFamilyLocked?.(G.DB.save,p.dex));
+      return ok?ok.dex:draft.dex;
     };
     const render=()=>{
       const prevBodyScroll=$('journey-content')?.querySelector('.cabin-body')?.scrollTop||0;
-      const mon=G.DEX_BY[draft.dex],stars=G.DB.save.difficulty?.selected||1;
+      const isChamp=crAccess&&draft.mode==='champion';
+      if(isChamp&&G.ChampionRoad?.isFamilyLocked?.(G.DB.save,draft.dex)){
+        const alt=pickEligibleCaptain();
+        if(alt&&alt!==draft.dex)draft.dex=alt;
+      }
+      const mon=G.DEX_BY[draft.dex],stars=isChamp?8:(G.DB.save.difficulty?.selected||1);
       const mult=G.Difficulty?.scoreMultiplier?.(stars)||1;
       const affixCount=(G.Difficulty?.traits?.(stars)||[]).length;
       const fruitInfo=prepFruitsData();
       const itemInfo=prepItemsData();
+      const captainLocked=isChamp&&G.ChampionRoad?.isFamilyLocked?.(G.DB.save,draft.dex);
 
       const box=header(
-        L('Preparar expedición','Expedition Preparation','远征战前准备'),
-        L('Revisa al capitán, dificultad, pureza de frutas y candidatos antes de partir.','Review captain, difficulty affixes, fruit focus, and run candidates before setting out.','出发前确认队长、难度词条、果实纯度与本局候选。')
+        isChamp?L('Camino del Campeón','Champion Road','冠军之路 · 战前准备'):L('Preparar expedición','Expedition Preparation','远征战前准备'),
+        isChamp?L('Desafío N8 con Marea Oscura · Cada familia campeona solo puede salir una vez por temporada.','N8 Dark Tide Challenge · Each winning captain family is locked for the rest of the season.','固定 N8 难度 · 黑潮追击与无极汰那终局挑战 · 本赛季冠军阵容不可重复出战。')
+               :L('Ajusta tu capitán, dificultad y frutas, y pulsa Iniciar partida para sortear las regiones.','Configure captain, difficulty, and fruits, then click Start Game to roll regions and launch.','调整队长、难度与成长果实后点击「开始游戏」，现场随机本局世代并出征。')
       );
       box.classList.add('journey-prep-shell');
+      box.classList.toggle('prep-mode-champion',isChamp);
       document.body?.classList?.add('journey-prep-active');
       G.LeagueRankUI?.mountHeader(box.querySelector('.journey-head'));
 
-      // Mobile portrait 3-tab switcher (CSS shows only on narrow portrait screens)
+      // Mode switcher bar (ONLY visible when Master Switch is ON AND player is R8 Hall of Fame Master!)
+      if(crAccess){
+        const modeBar=node('nav','prep-mode-switcher');
+        const btnStd=button('⚡ '+L('Expedición normal','Standard Expedition','常规远征'),()=>{if(draft.mode==='normal')return;draft.mode='normal';G.Audio?.sfx?.('select');render();},'prep-mode-tab'+(draft.mode==='normal'?' active':''));
+        const btnCr=button('🏆 '+L('Camino del Campeón','Champion Road','冠军之路'),()=>{if(draft.mode==='champion')return;draft.mode='champion';if(G.ChampionRoad?.isFamilyLocked?.(G.DB.save,draft.dex))draft.dex=pickEligibleCaptain();G.Audio?.sfx?.('select');render();},'prep-mode-tab is-champ'+(draft.mode==='champion'?' active':''));
+        const hallBtn=button('🏛️ '+L('Salón de Honor','Hall of Fame','荣誉殿堂'),()=>G.ChampionRoadUI?.openHall?.(),'prep-mode-hall-btn');
+        modeBar.append(btnStd,btnCr,hallBtn);
+        box.append(modeBar);
+      }
+
+      // Mobile portrait 3-tab switcher
       const mNav=node('nav','prep-m-nav');
       for(const [k,lbl,badgeTxt] of [
-        ['core','⚡ '+L('Capitán','Core','队长与难度'),null],
+        ['core','⚡ '+L('Capitán','Core',isChamp?'队长与规则':'队长与难度'),null],
         ['fruits','🍓 '+L('Frutas','Fruits','果实'),`${fruitInfo.enabledCount}/${fruitInfo.total}`],
         ['pool','🗺️ '+L('Candidatos','Pool','候选与道具'),null]
       ]){
@@ -795,16 +811,17 @@ G.Expedition = (() => {
       const leftCol=node('div','journey-prep-col prep-col-left');
       const rightCol=node('div','journey-prep-col prep-col-right');
 
-      const {section:capSec,select:capSel}=prepCaptain(mon);
-      capSel.onchange=()=>{draft.dex=+capSel.value;draft.gens=null;render();$('journey-captain')?.focus();};
+      const {section:capSec,select:capSel}=prepCaptain(mon,isChamp);
+      capSel.onchange=()=>{draft.dex=+capSel.value;render();$('journey-captain')?.focus();};
       leftCol.append(capSec);
-      if(G.DifficultyUI?.prepCard)leftCol.append(G.DifficultyUI.prepCard(render,uiState));
+      if(isChamp&&G.ChampionRoadUI?.rulesCard)leftCol.append(G.ChampionRoadUI.rulesCard(G.DB.save));
+      else if(G.DifficultyUI?.prepCard)leftCol.append(G.DifficultyUI.prepCard(render,uiState));
 
       // Right 3-tab graphical config cabin
       const cabinTabs=node('div','cabin-tabs');
       for(const [k,lbl,badgeTxt,isReady] of [
         ['fruits','🍓 '+L('Frutas','Fruits','成长果实'),`${fruitInfo.enabledCount}/${fruitInfo.total}`,false],
-        ['pool','🗺️ '+L('Candidatos','Candidates','本局候选'),draft.gens?L(`${draft.gens.length} reg.`,`${draft.gens.length} reg.`,`${draft.gens.length} 地区`):L('Pendiente','Pending','待生成'),!!draft.gens],
+        ['pool','🗺️ '+L('Regiones','Regions','本局世代'),L('Al iniciar','On start','开局随机'),false],
         ['items','🎒 '+L('Objetos','Items','道具池'),`${itemInfo.available.length}/${itemInfo.total}`,false]
       ]){
         const tb=button('',()=>{uiState.rTab=k;render();},'cabin-tab'+(uiState.rTab===k?' active':''));
@@ -816,7 +833,7 @@ G.Expedition = (() => {
       }
       const cabinBody=node('div','cabin-body');
       if(uiState.rTab==='fruits')cabinBody.append(prepFruits(render,uiState));
-      else if(uiState.rTab==='pool')cabinBody.append(prepCandidates(draft.gens,doGenerate,uiState));
+      else if(uiState.rTab==='pool')cabinBody.append(prepCandidates(null,null,uiState));
       else cabinBody.append(prepItems());
       rightCol.append(cabinTabs,cabinBody);
 
@@ -832,26 +849,158 @@ G.Expedition = (() => {
         summaryRow.append(c);
       };
       addChip(L('Capitán','Captain','队长'),T(mon.name));
-      addChip(L('Dif.','Diff','难度'),`${stars}★ (×${mult.toFixed(2)})`);
-      addChip(L('Mod.','Affix','词条'),affixCount?L(`${affixCount}`,`${affixCount}`,`${affixCount} 项`):L('Estándar','Std','标准'));
+      addChip(L('Dif.','Diff','难度'),isChamp?'N8 (×10.00)':`${stars}★ (×${mult.toFixed(2)})`);
+      if(!isChamp)addChip(L('Mod.','Affix','词条'),affixCount?L(`${affixCount}`,`${affixCount}`,`${affixCount} 项`):L('Estándar','Std','标准'));
+      else addChip(L('Temporada','Season','赛季'),G.ChampionRoad.currentSeason(),'ready');
       addChip(L('Frutas','Fruits','果实'),`${fruitInfo.enabledCount} / ${fruitInfo.total}`);
-      addChip(L('Regiones','Regions','地区'),draft.gens?draft.gens.map(g=>T(genNames[g-1])).join('·'):L('Sin generar','Pending','未生成'),draft.gens?'ready':'');
 
       const actions=node('div','journey-actions journey-prep-actions');
       actions.append(button('← '+L('Volver','Back','返回'),()=>{closePrepModal();draft=null;G.MenuUI.open();},'prep-btn ghost'));
-      if(!draft.gens){
-        actions.append(button(L('Preparar ruta','Prepare route','生成本局世代'),doGenerate,'prep-btn coral prep-cta'));
-      }else{
-        const poolFooterBtn=button('🗺️ '+L('Pokémon de partida','Run Pokémon','本局宝可梦'),()=>openPoolModal(draft.gens,poolFooterBtn),'prep-btn');
-        poolFooterBtn.id='prep-footer-pool-btn';
-        actions.append(poolFooterBtn,button('⚡ '+L('¡En marcha!','Set out!','出发！'),async()=>{if(busy)return;if(G.ExpeditionSave?.hasSave&&!confirm(L('La nueva expedición reemplazará el archivo local. ¿Continuar?','A new expedition will replace the local checkpoint. Continue?','开始新远征会替换本机存档，是否继续？')))return;busy=true;try{closePrepModal();if(G.DB.save.partner!==draft.dex)G.DB.save.partnerShiny=false;G.DB.save.partner=draft.dex;G.DB.commit();await G.Game.startRun(null,true);}finally{busy=false;}},'prep-btn gold prep-cta'));
-      }
+      const startBtn=button(isChamp?('🏆 '+L('Iniciar Camino del Campeón','Start Champion Road','开始冠军之路')):('⚡ '+L('Iniciar partida','Start Game','开始游戏')),async()=>{
+        if(busy)return;
+        if(captainLocked){
+          G.UI.toast(L('Esta familia ya está en el Salón de Campeones esta temporada.','This family already won a Champion Medal this season.','该宝可梦家族已进入本赛季冠军阵容，请更换其他队长。'),4000);
+          return;
+        }
+        if(G.ExpeditionSave?.hasSave){
+          const ok=confirm(L(
+            'Tienes una expedición sin terminar. Iniciar una nueva partida finalizará inmediatamente la partida en curso. ¿Continuar?',
+            'You have an unfinished expedition in progress. Starting a new game will immediately end your current run. Continue?',
+            '你当前有一局尚未结束的远征对局，开始新游戏将立即结束正在进行的对局，是否确认？'
+          ));
+          if(!ok)return;
+          await G.ExpeditionSave.abandonSavedRun();
+        }
+        busy=true;
+        try{
+          closePrepModal();
+          if(G.DB.save.partner!==draft.dex)G.DB.save.partnerShiny=false;
+          G.DB.save.partner=draft.dex;
+          G.DB.commit();
+          await G.Game.startRun(null,true,{championRoad:isChamp,showGenRoll:true});
+        }finally{busy=false;}
+      },'prep-btn '+(isChamp?'champion':'gold')+' prep-cta');
+      startBtn.id='prep-start-btn';
+      if(captainLocked)startBtn.disabled=true;
+      actions.append(startBtn);
       footer.append(summaryRow,actions);
       box.append(scrollBody,footer);
       G.UI.show('scr-journey');
       if(prevBodyScroll)cabinBody.scrollTop=prevBodyScroll;
     };
     render();
+  }
+
+  function showGenRoll(instant=false){
+    if(!run)return;
+    clearGenRollTimers();
+    run.phase='gen-roll';
+    G.Game.expeditionPause();
+    const isChamp=!!run.championRoad;
+    const calm=instant||!!G.Settings?.get?.('calm');
+    const box=header(
+      isChamp?L('Camino del Campeón · Regiones','Champion Road · Regions','冠军之路 · 本局世代抽取'):L('Sorteando regiones de la expedición','Rolling Expedition Regions','正在随机本局世代'),
+      L('La partida ya ha comenzado y las regiones quedarán fijadas para esta expedición.','The expedition has begun — rolled regions are permanently locked for this run.','游戏已经开始，抽取到的本局世代将永久锁定，退出视为结束本局。')
+    );
+    box.classList.add('journey-prep-shell','gen-roll-shell');
+    box.classList.toggle('prep-mode-champion',isChamp);
+    document.body?.classList?.add('journey-prep-active');
+
+    const body=node('div','gen-roll-body');
+    const notice=node('div','gen-roll-lock-pill',L('🔒 Partida iniciada · No se puede retroceder para volver a sortear','🔒 Run locked · Cannot back out to re-roll','🔒 对局已锁定 · 不可返回重随'));
+    const strip=node('div','gen-reel-grid');
+    const slotEls=[];
+    for(let i=0;i<3;i++){
+      const targetGen=run.gens[i]||1;
+      const meta=PREP_REGION_META[targetGen-1]||{ico:'🗺️',col:'#62b5ff',desc:['Región','Region','远征世代']};
+      const slot=node('article','gen-reel-card'+(calm?' settled':' rolling'));
+      slot.style.setProperty('--rc',meta.col);
+      const viewport=node('div','gen-reel-viewport');
+      const track=node('div','gen-reel-track');
+      // Build spinning reel items ending on targetGen
+      const seq=[];
+      const spinSteps=calm?0:(10+i*4);
+      for(let sIdx=0;sIdx<spinSteps;sIdx++)seq.push(((targetGen+sIdx)%9)+1);
+      seq.push(targetGen);
+      for(const gNum of seq){
+        const gm=PREP_REGION_META[gNum-1]||{ico:'🗺️',col:'#62b5ff',desc:['','','']};
+        const item=node('div','gen-reel-item');
+        item.append(node('span','gen-reel-ico',gm.ico),node('b','',T(genNames[gNum-1])),node('small','',L(gm.desc[0],gm.desc[1],gm.desc[2])));
+        track.append(item);
+      }
+      if(calm){
+        track.style.transform='translateY(0px)';
+      }else{
+        track.style.transform='translateY(0px)';
+        const finalOffset=(seq.length-1)*108;
+        const durMs=620+i*360;
+        requestAnimationFrame(()=>{
+          track.style.transition=`transform ${durMs}ms cubic-bezier(0.14, 0.85, 0.22, 1)`;
+          track.style.transform=`translateY(-${finalOffset}px)`;
+        });
+      }
+      viewport.append(track);
+      slot.append(
+        node('span','gen-reel-idx',i===0?L('Región del capitán','Captain Region','队长所属世代'):L(`Región aleatoria ${i}`,`Random Region ${i}`,`随机世代 ${i}`)),
+        viewport
+      );
+      strip.append(slot);
+      slotEls.push({slot,durMs:620+i*360});
+    }
+
+    const poolInfo=node('div','gen-roll-pool-summary'+(calm?' ready':''));
+    const data=buildPoolData(run.gens);
+    poolInfo.append(
+      node('span','',L(`Familias reclutables: ${data.sources.recruit.length}`,`Recruitable families: ${data.sources.recruit.length}`,`本局可招募宝可梦：${data.sources.recruit.length} 家族`)),
+      node('span','',L(`Encuentros posibles: ${data.sources.enemy.length}`,`Possible encounters: ${data.sources.enemy.length}`,`本局战斗遭遇：${data.sources.enemy.length} 种`))
+    );
+    body.append(notice,strip,poolInfo);
+
+    // Sticky footer matching Prep screen CTA position!
+    const footer=node('footer','journey-prep-footer');
+    const sumRow=node('div','journey-prep-summary');
+    sumRow.append(node('span','sum-chip',L('Capitán ','Captain ','队长 ')+T(run.captain.mon.name)));
+    sumRow.append(node('span','sum-chip'+(isChamp?' ready':''),isChamp?'🏆 N8 · '+L('Marea Oscura','Dark Tide','黑潮'):`${run.stars}★`));
+
+    const actions=node('div','journey-actions journey-prep-actions');
+    const quitBtn=button(L('Terminar partida','End run','放弃并结束本局'),()=>{
+      if(confirm(L('Salir ahora contará como el fin de esta expedición. ¿Confirmar?','Exiting now ends this expedition immediately. Confirm?','游戏已开始，退出将直接结束本局远征，确定吗？'))){
+        clearGenRollTimers();
+        G.Game.expeditionEnd();
+      }
+    },'prep-btn ghost danger');
+    const poolBtn=button('🗺️ '+L('Pokémon de partida','Run Pool','本局宝可梦'),()=>openPoolModal(run.gens,poolBtn),'prep-btn');
+    poolBtn.disabled=!calm;
+    const departBtn=button('⚡ '+L('Comenzar expedición','Begin Expedition','开始出征'),()=>{
+      clearGenRollTimers();
+      G.Audio?.sfx?.('confirm');
+      showRoute();
+      G.ExpeditionSave?.mark?.();
+    },'prep-btn '+(isChamp?'champion':'gold')+' prep-cta');
+    departBtn.id='prep-depart-btn';
+    departBtn.disabled=!calm;
+    if(!calm)departBtn.textContent=L('Sorteando regiones…','Rolling regions…','正在抽取世代…');
+    actions.append(quitBtn,poolBtn,departBtn);
+    footer.append(sumRow,actions);
+    box.append(body,footer);
+    G.UI.show('scr-journey');
+
+    if(!calm){
+      slotEls.forEach(({slot,durMs},idx)=>{
+        genRollTimers.push(setTimeout(()=>{
+          slot.classList.remove('rolling');
+          slot.classList.add('settled');
+          G.Audio?.sfx?.('select');
+          if(idx===slotEls.length-1){
+            poolInfo.classList.add('ready');
+            poolBtn.disabled=false;
+            departBtn.disabled=false;
+            departBtn.textContent='⚡ '+L('Comenzar expedición','Begin Expedition','开始出征');
+            departBtn.focus();
+          }
+        },durMs+60));
+      });
+    }
   }
   const ARENA_HALF_W=30,ARENA_HALF_H=20;
   function initCycleMap(s,freshSeed=true){
@@ -872,11 +1021,15 @@ G.Expedition = (() => {
       G.World.setRectArena(cm);
     }
   }
-  function begin(captain){
-    clearBattleResult();clearEventSelect();
-    const gens=draft?.gens||R.generations(captain.mon),leagueTier=G.LeagueRank?.view(G.DB.save).tier||1,pool=R.pool(gens),stars=G.Difficulty?.level?.(G.Game?.challenge?.stars||G.Difficulty?.current||1)||1;run={...G.Economy.create(),...R.initMonsterState(),captain,gens,pool,stars,cycleType:R.rollCycleType(pool),fateWeights:R.initFateWeights(),fateSubKind:null,trainingModes:null,day:0,row:0,col:3,cycle:1,map:R.matrix(1,Math.random,leagueTier),leagueTier,phase:'route',xpJar:0,xpJarStored:0,xpJarSpent:0,arceus:false,cashout:false,history:[],kills:0,battlesCompleted:0};
+  function begin(captain,opts={}){
+    clearBattleResult();clearEventSelect();clearGenRollTimers();
+    const isChamp=!!opts?.championRoad;
+    const gens=R.generations(captain.mon),leagueTier=G.LeagueRank?.view(G.DB.save).tier||1,pool=R.pool(gens),stars=isChamp?8:(G.Difficulty?.level?.(G.Game?.challenge?.stars||G.Difficulty?.current||1)||1);
+    run={...G.Economy.create(),...R.initMonsterState(),captain,gens,pool,stars,championRoad:isChamp,championRoadWon:false,darkTide:isChamp?G.ChampionRoad?.createDarkTide?.():null,cycleType:R.rollCycleType(pool),fateWeights:R.initFateWeights(),fateSubKind:null,trainingModes:null,day:0,row:0,col:3,cycle:1,map:R.matrix(1,Math.random,leagueTier),leagueTier,phase:opts?.showGenRoll?'gen-roll':'route',xpJar:0,xpJarStored:0,xpJarSpent:0,arceus:false,cashout:false,history:[],kills:0,battlesCompleted:0};
     initCycleMap(run,true);applyCycleMap(run,true);
-    G.ExpeditionSupplies?.begin(run);G.RunLuck?.initRun?.(run,G.DB?.save);run.map=R.matrix(1,Math.random,leagueTier,run.permanentPerks?.events);offer=[];run.shopLocked=false;run.emblems={};G.Squad.begin(captain);G.TrainerTalents?.begin(run);run.unitPool=new G.UnitPool(run.pool);G.Squad.syncTrainer();G.LeaderAbilities?.begin(run);const starters=G.ExpeditionSupplies?.grantStartingCompanions?.(run)||[];G.ExpeditionRecorder?.beginRun();draft=null;note=starters.length?L('Compañeros iniciales: ','Starting companions: ','随行伙伴已加入：')+starters.map(p=>T(p.mon.name)).join(' / '):'';showRoute();G.ExpeditionSave?.begin();
+    G.ExpeditionSupplies?.begin(run);G.RunLuck?.initRun?.(run,G.DB?.save);run.map=R.matrix(1,Math.random,leagueTier,run.permanentPerks?.events);offer=[];run.shopLocked=false;run.emblems={};G.Squad.begin(captain);G.TrainerTalents?.begin(run);run.unitPool=new G.UnitPool(run.pool);G.Squad.syncTrainer();G.LeaderAbilities?.begin(run);const starters=G.ExpeditionSupplies?.grantStartingCompanions?.(run)||[];G.ExpeditionRecorder?.beginRun();draft=null;note=starters.length?L('Compañeros iniciales: ','Starting companions: ','随行伙伴已加入：')+starters.map(p=>T(p.mon.name)).join(' / '):'';
+    if(opts?.showGenRoll)showGenRoll(false);else showRoute();
+    G.ExpeditionSave?.begin();
   }
   function showRoute(){
     if(!run)return;run.phase='route';G.Game.expeditionPause();renderRoute();if(run.pendingTalentPicks?.length)G.TrainerTalentsUI?.showPickModal(renderRoute);
@@ -884,8 +1037,13 @@ G.Expedition = (() => {
   function renderRoute(){
     clearEventSelect();
     const box=header(L('Tu itinerario','Your itinerary','日程表'),L('Elige una carta adyacente de la siguiente fila.','Choose an adjacent card in the next row.','选择下一行相邻的事件，踏上新一天的旅程。'));
-    G.LeagueRank?.filterMap(run);box.classList.add('route-room');G.LeagueRankUI?.mountHeader(box.querySelector('.journey-head'));
+    G.LeagueRank?.filterMap(run);box.classList.add('route-room');
+    const inTide=!!G.ChampionRoad?.isInDarkTide?.(run);
+    box.classList.toggle('route-champion-road',!!run.championRoad);
+    box.classList.toggle('route-dark-tide',inTide);
+    G.LeagueRankUI?.mountHeader(box.querySelector('.journey-head'));
     const dashboard=node('div','route-dashboard'),left=node('aside','route-sidebar route-resources'),main=node('main','route-main'),right=node('aside','route-sidebar route-status');
+    if(run.darkTide?.enabled&&G.ChampionRoadUI?.darkTideBar){const tb=G.ChampionRoadUI.darkTideBar(run);if(tb)main.append(tb);}
     left.setAttribute('aria-label',L('Recursos y equipo','Resources and squad','资源与小队'));right.setAttribute('aria-label',L('Progreso de la expedición','Expedition progress','远征进度'));
     const wallet=node('section','route-wallet'),walletTitle=node('span','',L('Oro disponible','Available gold','可用金币'));wallet.append(G.ExpeditionEventUI.icon('coin',30),walletTitle,node('b','journey-gold',G.Economy.formatGold(run.gold)),node('small','','G'));left.append(wallet,squadShortcut(),box.querySelector('.expedition-progress'),xpJarPanel());
     const info=node('section','route-overview'),day=node('div','route-day-number');day.append(node('small','',L('Día','Day','远征天数')),node('b','',String(run.day)),node('span','',L('Ciclo ','Cycle ','第 ')+run.cycle+(G.I18n.lang==='zh'?' 周期':'')));info.append(day,node('div','route-boss-countdown',L('BOSS en ','BOSS in ','距BOSS ')+(G.EconomyConfig.cycleLengthDays-run.row)+L(' días',' days',' 天')),node('small','route-generations',run.gens.map(g=>T(genNames[g-1])).join(' · ')));const cycleTag=G.ExpeditionEventUI?.cycleTypeBadge?.(run,false);if(cycleTag){const wrap=node('div','route-cycle-type');wrap.append(cycleTag);info.append(wrap);}const scout=G.ExpeditionSupplies?.scoutPanel(run);if(scout)info.append(scout);right.append(info);
@@ -896,9 +1054,23 @@ G.Expedition = (() => {
     right.append(report);
     if(G.LeagueRank?.allows('pokemon-training')??true){const eggs=G.PokemonTraining?.eggPanel(run,renderRoute);if(eggs)right.append(eggs);else{const empty=node('section','journey-eggs route-eggs-empty');empty.append(node('h3','',L('Incubación','Incubation','孵蛋进度')),G.ExpeditionEventUI.icon('luckyegg',30),node('p','route-empty',L('No hay huevos en incubación.','No eggs incubating.','暂无孵化中的蛋')));right.append(empty);}}
     const layout=node('section','journey-layout journey-layout-wide'),route=node('div','journey-route'),grid=node('div','journey-grid');const mapHeading=node('div','route-map-heading');mapHeading.append(node('h3','',L('Mapa de ruta','Route map','日程地图')));const headCycle=G.ExpeditionEventUI?.cycleTypeBadge?.(run,false);if(headCycle)mapHeading.append(headCycle);mapHeading.append(node('small','',L('Desplázate para explorar','Scroll to explore','滚动查看完整路线')));route.tabIndex=0;route.setAttribute('aria-label',L('Mapa de ruta desplazable','Scrollable route map','可滚动日程地图'));layout.append(mapHeading);grid.setAttribute('role','group');grid.setAttribute('aria-label',L('Itinerario','Schedule','事件日程'));
+    const hasFinalTide=!!(run.darkTide?.finalBattleAvailable&&!run.darkTide?.finalBattleDone);
+    if(hasFinalTide){
+      const finalBanner=node('div','cr-final-day-banner');
+      finalBanner.append(
+        node('span','cr-final-day-kicker',L('DÍA 61 · BATALLA FINAL DEL CAMINO DEL CAMPEÓN','DAY 61 · CHAMPION ROAD FINALE','第 61 天 · 冠军之路终局之战')),
+        node('h4','',L('✦ Juntos contra la Marea Oscura','✦ Stand Against Dark Tide','✦ 共抗黑潮')),
+        node('p','',L('Arceus bendecirá los 4 Pilares Sagrados en las esquinas cada 20s: permanece 2s cerca de un pilar bendecido para sanar al equipo y lanzar 5 pilares de luz contra Eternatus (180s).','Arceus blesses 1 of the 4 corner Sacred Pillars every 20s: stand nearby for 2s to full-heal your squad and unleash 5 sacred light beams onto Eternatus (180s).','地图四角将出现四根圣柱，每隔 20 秒阿尔宙斯赐福其中一根；停留 2 秒即可激活圣柱回复全队全部生命，并于 5 秒后向无极汰那降下 5 道圣光柱（每道造成 5% 最大生命伤害并击破生得护盾，限时 180 秒）。'))
+      );
+      const goFinal=button('✦ '+L('Iniciar batalla: 共抗黑潮','Begin: Stand Against Dark Tide','出战 · 共抗黑潮'),()=>{
+        run.day=61;run.totalDay=61;run.eventKind='dark-tide-final';run.history.push({day:61,col:3,kind:'dark-tide-final'});startBattle('dark-tide-final');
+      },'btn gold cr-final-btn');
+      finalBanner.append(goFinal);
+      layout.append(finalBanner);
+    }
     const hasEliteScout=!!(G.Items?.count(run.captain,'elitescout')>0);
     for(const row of run.map)for(const cell of row){
-      const allowed=R.reachable(run.row,run.col,cell.row,cell.col),current=cell.row===run.row&&cell.col===run.col,visited=run.history.some(h=>h.day===cell.day&&h.col===cell.col);
+      const allowed=!hasFinalTide&&R.reachable(run.row,run.col,cell.row,cell.col),current=cell.row===run.row&&cell.col===run.col,visited=run.history.some(h=>h.day===cell.day&&h.col===cell.col);
       if(cell.kind==='elite'&&!cell.eliteType)cell.eliteType=G.U.pick(Object.keys(G.Types.CHART));
       const title=(cell.day>=60&&cell.day%60===0)&&cell.kind==='boss'?'Arceus':eventName(cell.kind),b=button('',()=>pickEvent(cell.row,cell.col,b),'journey-event '+cell.kind+(allowed?' reachable':'')+(current?' current':'')+(visited?' visited':''));
       b.dataset.row=cell.row;b.dataset.col=cell.col;b.dataset.event=cell.kind;b.disabled=!allowed;
@@ -1019,7 +1191,12 @@ G.Expedition = (() => {
     return true;
   }
   function restChoice(kind){
-    if(run?.phase!=='rest'||run.restUsed||!['sleep','exercise'].includes(kind))return false;run.restUsed=true;
+    if(run?.phase!=='rest'||run.restUsed||!['sleep','exercise','dark-tide'].includes(kind))return false;
+    if(kind==='dark-tide'){
+      if(!G.ChampionRoad?.isInDarkTide?.(run))return false;
+      run.restUsed=true;run.eventKind='dark-tide-boss';startBattle('dark-tide-boss');return true;
+    }
+    run.restUsed=true;
     const bonusXp=G.EconomyConfig.rest.trainerXp,baseXp=G.EconomyConfig.freeXpByEvent.REST||0;
     if(kind==='sleep')run.captain.heal(run.captain.maxHp*G.EconomyConfig.rest.healFraction);else G.Economy.addXp(run,bonusXp);
     const sbHeal=(G.SpecialBonds?.restBonusHealPct?.()||0)+(G.SpecialBonds?.restShopBonusHealPct?.()||0),sbGold=G.SpecialBonds?.restBonusGold?.()||0,sbXp=G.SpecialBonds?.restShopBonusXp?.()||0;
@@ -1033,11 +1210,17 @@ G.Expedition = (() => {
     const bonusXp=G.EconomyConfig.rest.trainerXp,baseXp=G.EconomyConfig.freeXpByEvent.REST||0;
     const sh=G.ExpeditionEventUI.shell(run,{title:L('Campamento de descanso','Rest stop','休整'),extraClasses:['rest-event-room']});
     const grid=node('div','shop-cards-grid event-rest-grid');
-    for(const [id,title,image,tag,desc,cta]of [
+    const restOptions=[
       ['sleep',L('Dormir','Sleep','睡觉'),'heart',L('Recuperación','Recovery','生命恢复'),L('Recupera un 50% de la vida máxima del capitán y recibe '+baseXp+' EXP al terminar.','Restore 50% of captain max HP and gain '+baseXp+' XP on completion.','恢复队长 50% 最大生命（不溢出），并获得事件结束保底 '+baseXp+' 点训练家经验。'),L('Descansar','Rest now','选择睡觉')],
       ['exercise',L('Ejercicio','Exercise','锻炼'),'star',L('Experiencia','Trainer XP','经验成长'),L('Gana '+bonusXp+' EXP extra ('+(bonusXp+baseXp)+' EXP en total).','Gain '+bonusXp+' bonus XP ('+(bonusXp+baseXp)+' trainer XP total).','额外获得 '+bonusXp+' 点训练家经验（含保底共计 '+(bonusXp+baseXp)+' 点），不额外回复生命。'),L('Entrenar','Exercise now','选择锻炼')]
-    ]){
-      const card=node('article','shop-mon-card event-choice-tile '+(id==='sleep'?'q-2':'q-4'));
+    ];
+    if(run.darkTide?.enabled&&!run.darkTide.defeated&&G.ChampionRoad?.isInDarkTide?.(run)){
+      const hpPct=Math.round((run.darkTide.eternatusHpRatio??1)*100);
+      restOptions.push(['dark-tide',L('Frente a la Marea Oscura','Face the Dark Tide','直面黑潮'),'skull',L('Jefe especial · 90s','Special Boss · 90s','特殊BOSS · 90秒'),L('Desafía a Eternatus gigante (PS actuales '+hpPct+'%). Si lo derrotas, la Marea Oscura desaparece; si fallas, pierdes 3 PS de entrenador pero conservas su desgaste.','Challenge colossal Eternatus (current HP '+hpPct+'%). Defeat it within 90s to dispel the Dark Tide; failure costs 3 Trainer HP but preserves its remaining HP (+1%/day regen).','挑战 2× 周期属性、+30% 减伤与 +30 抗性的巨型无极汰那（当前血量 '+hpPct+'%）。90 秒内击败将彻底消散黑潮；超时则损失 3 点训练家生命、本日不前进，但保留其剩余血量（每日恢复 1%）。'),L('Desafiar a Eternatus','Face Eternatus','直面黑潮')]);
+    }
+    if(restOptions.length>=3)grid.classList.add('is-3col');
+    for(const [id,title,image,tag,desc,cta]of restOptions){
+      const card=node('article','shop-mon-card event-choice-tile '+(id==='sleep'?'q-2':id==='dark-tide'?'q-5 cr-rest-dark-tide':'q-4'));
       const top=node('div','shop-card-top');top.append(node('span','shop-rarity-pill',tag),node('span','shop-status-pill owned',L('Gratis','Free','免费')));
       const hero=node('div','shop-card-hero'),st=node('div','shop-sprite-stage event-item-stage');st.append(G.ExpeditionEventUI.icon(image,42));hero.append(st,node('h3','shop-card-name',title));
       const body=node('div','shop-card-body');body.append(node('div','shop-card-trait',desc));
@@ -1451,7 +1634,17 @@ G.Expedition = (() => {
     if(run.pendingTalentPicks?.length)G.TrainerTalentsUI?.showPickModal(renderShop);
   }
   function startBattle(kind,eliteType=null){
-    run.phase='combat';run.squadHealing={};run.kind=kind;run.stars=G.Difficulty?.level?.(G.Game?.challenge?.stars||run.stars||G.Difficulty?.current||1)||1;G.Difficulty?.restore?.(run.stars);R.ensureMonsterState(run,run.stars);run.elapsed=0;run.spawned=0;run.acc=0;run.kills=0;run.wave=R.wave(run.day,kind,run.stars,run.monsterLv);run.bossDead=false;
+    const isTideBoss=kind==='dark-tide-boss',isTideFinal=kind==='dark-tide-final';
+    const isDay60Dual=!!(run.championRoad&&kind==='boss'&&run.day>=60&&run.day%60===0&&G.ChampionRoad?.isInDarkTide?.(run));
+    run.phase='combat';run.squadHealing={};run.kind=kind;run.stars=run.championRoad?8:(G.Difficulty?.level?.(G.Game?.challenge?.stars||run.stars||G.Difficulty?.current||1)||1);G.Difficulty?.restore?.(run.stars);R.ensureMonsterState(run,run.stars);run.elapsed=0;run.spawned=0;run.acc=0;run.kills=0;
+    const waveKind=(isTideBoss||isTideFinal)?'boss':kind;
+    run.wave=R.wave(Math.min(run.day,isTideFinal?60:run.day),waveKind,run.stars,run.monsterLv);
+    if(isTideBoss){run.wave.duration=G.ChampionRoad.ETERNATUS_REST_SECONDS;run.wave.enrageAt=9999;run.wave.standardDuration=run.wave.duration;}
+    else if(isTideFinal||isDay60Dual){run.wave.duration=G.ChampionRoad.ETERNATUS_FINAL_SECONDS;run.wave.enrageAt=9999;run.wave.standardDuration=run.wave.duration;}
+    run.bossDead=false;run.etDead=false;run.etWaveIdx=0;run.etSummonT=G.ChampionRoad?.ETERNATUS_SUMMON_INTERVAL||10;run.isDay60Dual=isDay60Dual;run._restEternatusFailed=false;run._justFoughtEternatus=isTideBoss||isTideFinal||isDay60Dual;
+    run.sacredPillars=isTideFinal?createSacredPillars():null;
+    run.sacredBeams=[];
+    G.Game.resetBattleScore?.();
     const poolTypes=[...new Set(run.pool.flatMap(p=>p.types))];
     if(!run.cycleType)run.cycleType=R.rollCycleType(run.pool);
     run.eliteType=kind==='elite'?(eliteType||G.U.pick(poolTypes.length?poolTypes:Object.keys(G.Types.CHART))):null;
@@ -1463,9 +1656,13 @@ G.Expedition = (() => {
     applyCycleMap(run,true);run.captain.x=0;run.captain.y=0;run.captain.vx=0;run.captain.vy=0;if(G.Camera){G.Camera.x=0;G.Camera.y=0;}G.Squad.recover();
     G.ExpeditionDamage?.beginBattle(run.day);G.TypeBonds?.beginStage();G.SquadTraits?.beginBattle();G.TrainerTalents?.beginBattle(run);G.SquadSupport?.beginBattle();G.LeaderAbilities?.beginBattle();G.ExpeditionGrowth?.beginBattle();G.ExpeditionRecorder?.beginBattle(run);G.UniqueItems?.beginBattle?.(G.Squad.actors());
     for(const p of G.Squad.actors())G.Abilities.resetStage(p,run.day);
-    if(kind==='boss'||kind==='rift'){
+    if(kind==='dark-tide-boss'||kind==='dark-tide-final'){
+      run.waveSchedule=null;
+      run.spawned=spawnEternatus(false)?1:0;
+    }else if(kind==='boss'||kind==='rift'){
       run.waveSchedule=null;
       run.spawned=spawn(true)?1:0;
+      if(run.isDay60Dual){spawnEternatus(true);}
     }else{
       const total=Math.max(3,run.wave.count||3);
       const c1=Math.max(1,Math.round(total*0.4));
@@ -1514,12 +1711,147 @@ G.Expedition = (() => {
       }
     }if(!free)return null;
     const behavior=boss?'chase':G.Enemies.behaviorOf(mon),def={dex:mon.dex,name:mon.name,hp:boss?3*(350+run.day*16):12+(mon.baseStats?.hp||60)*.2,spd:boss?55:48+(mon.baseStats?.spe||60)*.15,dmg:boss?14:4+Math.min(8,mon.rarity),xp:boss?80:10+Math.floor(run.day/2),behavior,shotDmg:boss?14:5,shotCd:3.5,range:200};
-    const e=new G.Enemy(def,x,y,{hp:wave.hp*(boss?1.35:1),spd:wave.speed,dmg:wave.dmg,dr:wave.dr,res:wave.res},boss);e.expedition=true;e.expeditionArceus=boss&&run.day>=60&&run.day%60===0;
+    const frenzy=G.ChampionRoad?.isInDarkTide?.(run)?G.ChampionRoad.frenzyProfile(R.cycleOf(run.day)):null;
+    const e=new G.Enemy(def,x,y,{hp:wave.hp*(boss?1.35:1),spd:wave.speed*(frenzy?1+frenzy.spdBonus:1),dmg:wave.dmg*(frenzy?1+frenzy.dmgBonus:1),dr:wave.dr,res:wave.res},boss);e.expedition=true;e.expeditionArceus=boss&&run.day>=60&&run.day%60===0;
     const eliteRatios=G.EconomyConfig?.eliteEnemyRatioByCycle||[.25,.35,.5],eliteRate=eliteRatios[Math.min(eliteRatios.length-1,Math.max(0,R.cycleOf(run.day)-1))];
     const promoteElite=run.kind==='elite'&&!boss&&(Math.floor((run.spawned+1)*eliteRate)>Math.floor(run.spawned*eliteRate));
     if(promoteElite)e.makeElite();if(!boss&&!e.elite&&Math.random()<G.Difficulty.eliteChance())e.makeElite();
     if(G.Sprites.hasShiny(mon.dex)&&Math.random()<G.Spawner.SHINY_RATE)e.makeShiny();
     run.pendingSpawns.push({enemy:e,left:2});G.Sprites.preload([mon.dex],8000,false,boss?G.Sprites.ANIMS:['Idle','Walk','Attack','Shoot','Hurt','Faint']);return e;
+  }
+  function spawnEternatus(hasArceusFloor=false){
+    const cr=G.ChampionRoad,mon=G.DEX_BY?.[cr.ETERNATUS_DEX];if(!mon||!run)return null;
+    const cyc=R.cycleOf(Math.min(run.day||1,60));
+    const bossDay=Math.max(20,cyc*20);
+    const bw=R.wave(bossDay,'boss',run.stars,run.monsterLv);
+    const ts=G.World?.TS||32,hh=(G.World?.arena?.halfH||ARENA_HALF_H)*ts;
+    const x=0,y=-Math.min(185,hh*0.32);
+    const frenzy=cr.isInDarkTide(run)?cr.frenzyProfile(cyc):null;
+    const def={dex:mon.dex,name:mon.name,hp:3*(350+bossDay*16)*2,spd:0,dmg:14*2,xp:240,behavior:'ranged',shotDmg:16*2,shotCd:2.2,range:1400,immobile:true,eternatus:true,exactScale:4.6,hpFloorRatio:hasArceusFloor?cr.ETERNATUS_ARCEUS_HP_FLOOR:0};
+    const e=new G.Enemy(def,x,y,{hp:bw.hp*1.35,spd:1,dmg:bw.dmg*(frenzy?1+frenzy.dmgBonus:1),dr:bw.dr,res:bw.res},true);
+    e.addDamageReduction?.(cr.ETERNATUS_EXTRA_DR,0,'eternatus_dr');
+    e.addResistance?.(cr.ETERNATUS_EXTRA_RES,0,'eternatus_res');
+    e.expedition=true;e.eternatus=true;e.immobile=true;
+    const ratio=Math.max(0.05,Math.min(1,run.darkTide?.eternatusHpRatio??1));
+    e.hp=Math.max(1,Math.round(e.maxHp*ratio));
+    run.pendingSpawns.push({enemy:e,left:1.5});
+    G.Sprites.preload([mon.dex],8000,false,G.Sprites.ANIMS);
+    return e;
+  }
+  function spawnNearPoint(ax,ay){
+    const wave=run.wave,candidates=R.encounterCandidates(run.pool,Math.min(run.day||1,60),false);
+    const mon=G.U.pick(candidates.length?candidates:run.pool);if(!mon)return null;
+    const a=Math.random()*Math.PI*2,d=75+Math.random()*135;
+    const ts=G.World?.TS||32,hw=((G.World?.arena?.halfW||ARENA_HALF_W)-2)*ts,hh=((G.World?.arena?.halfH||ARENA_HALF_H)-2)*ts;
+    const x=G.U.clamp(ax+Math.cos(a)*d,-hw,hw),y=G.U.clamp(ay+Math.sin(a)*d,-hh,hh);
+    const frenzy=G.ChampionRoad?.isInDarkTide?.(run)?G.ChampionRoad.frenzyProfile(R.cycleOf(Math.min(run.day||1,60))):null;
+    const def={dex:mon.dex,name:mon.name,hp:12+(mon.baseStats?.hp||60)*.2,spd:48+(mon.baseStats?.spe||60)*.15,dmg:4+Math.min(8,mon.rarity),xp:10+Math.floor(Math.min(run.day||1,60)/2),behavior:G.Enemies.behaviorOf(mon),shotDmg:5,shotCd:3.5,range:200};
+    const e=new G.Enemy(def,x,y,{hp:wave.hp,spd:wave.speed*(frenzy?1+frenzy.spdBonus:1),dmg:wave.dmg*(frenzy?1+frenzy.dmgBonus:1),dr:wave.dr,res:wave.res},false);
+    e.expedition=true;if(Math.random()<0.18)e.makeElite();
+    run.pendingSpawns.push({enemy:e,left:1.4});
+    return e;
+  }
+  function createSacredPillars(){
+    const ts=G.World?.TS||32,hw=((G.World?.arena?.halfW||ARENA_HALF_W)-5)*ts,hh=((G.World?.arena?.halfH||ARENA_HALF_H)-4)*ts;
+    return {blessTimer:6,activeIdx:-1,pillars:[{x:-hw,y:-hh,charge:0},{x:hw,y:-hh,charge:0},{x:-hw,y:hh,charge:0},{x:hw,y:hh,charge:0}]};
+  }
+  function isArceusAlive(){
+    if(!run||run.phase!=='combat')return false;
+    return G.EnemyMgr.all().some(e=>e.expeditionArceus&&!e.dead)||(run.pendingSpawns||[]).some(w=>w.enemy?.expeditionArceus);
+  }
+  let eternatusVfx=null,darkFogTex=null;
+  function triggerEternatusDefeat(e){
+    eternatusVfx={x:e?.x||0,y:e?.y||0,t:0,dur:2.2};
+    G.Camera.shake=Math.max(G.Camera.shake||0,14);
+    G.Audio?.sfx?.('legend');
+  }
+  function drawDarkTideFog(ctx,w,h){
+    if(!run||run.phase!=='combat'&&run.phase!=='battle-outro')return;
+    if(!G.ChampionRoad?.isInDarkTide?.(run)&&run.kind!=='dark-tide-boss'&&run.kind!=='dark-tide-final')return;
+    if(!darkFogTex&&typeof document!=='undefined'){
+      const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
+      const rg=g.createRadialGradient(128,128,36,128,128,136);
+      rg.addColorStop(0,'rgba(12,6,22,0.06)');
+      rg.addColorStop(0.52,'rgba(16,8,30,0.34)');
+      rg.addColorStop(0.84,'rgba(8,4,18,0.68)');
+      rg.addColorStop(1,'rgba(4,2,10,0.88)');
+      g.fillStyle=rg;g.fillRect(0,0,256,256);darkFogTex=c;
+    }
+    if(!darkFogTex)return;
+    const reduce=!!G.Settings?.get?.('reduceEnvFx');
+    const breath=reduce?0.62:(0.84+0.12*Math.sin(performance.now()/950));
+    ctx.save();ctx.globalAlpha=breath;ctx.imageSmoothingEnabled=true;ctx.drawImage(darkFogTex,0,0,w,h);ctx.restore();
+  }
+  function drawSacredPillars(ctx){
+    const sp=run?.sacredPillars;if(!sp||run.phase!=='combat'&&run.phase!=='battle-outro')return;
+    const t=performance.now()/1000,cr=G.ChampionRoad;
+    ctx.save();
+    sp.pillars.forEach((p,idx)=>{
+      const blessed=sp.activeIdx===idx;
+      ctx.save();ctx.translate(p.x,p.y);
+      if(blessed){
+        const pulse=0.75+0.25*Math.sin(t*6);
+        ctx.fillStyle='rgba(255,222,108,'+(0.16*pulse)+')';
+        ctx.beginPath();ctx.arc(0,0,cr.PILLAR_STAND_RADIUS,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='rgba(255,232,140,'+(0.75*pulse)+')';ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.arc(0,0,cr.PILLAR_STAND_RADIUS,0,Math.PI*2);ctx.stroke();
+        if(p.charge>0){
+          const prog=Math.min(1,p.charge/cr.PILLAR_STAND_SECONDS);
+          ctx.strokeStyle='#fff5c2';ctx.lineWidth=5;
+          ctx.beginPath();ctx.arc(0,0,cr.PILLAR_STAND_RADIUS-6,-Math.PI/2,-Math.PI/2+Math.PI*2*prog);ctx.stroke();
+        }
+        ctx.fillStyle='rgba(255,244,190,'+(0.22*pulse)+')';
+        ctx.fillRect(-16,-220,32,220);
+      }
+      ctx.fillStyle=blessed?'#ffe48f':'#6a7fa8';
+      ctx.strokeStyle=blessed?'#fff7d1':'#253452';ctx.lineWidth=2;
+      ctx.fillRect(-11,-34,22,36);ctx.strokeRect(-11,-34,22,36);
+      ctx.fillStyle=blessed?'#ffffff':'#9cb6dc';
+      ctx.beginPath();ctx.arc(0,-38,7,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    });
+    for(const bm of (run.sacredBeams||[])){
+      if(bm.strikeT>0){
+        const k=bm.strikeT/0.55;
+        ctx.fillStyle='rgba(255,246,196,'+(0.85*k)+')';
+        ctx.fillRect(bm.tx-18,bm.ty-340,36,350);
+        ctx.strokeStyle='rgba(255,220,100,'+k+')';ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(bm.tx,bm.ty,38*(1.3-k*0.6),0,Math.PI*2);ctx.stroke();
+      }else if(bm.delay>0){
+        const prog=1-bm.delay/cr.PILLAR_BEAM_DELAY;
+        ctx.strokeStyle='rgba(255,232,126,'+(0.3+0.5*prog)+')';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(bm.sx,bm.sy-36);ctx.lineTo(bm.tx,bm.ty-40);ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function drawEternatusDefeat(ctx,w,h){
+    if(!eternatusVfx)return;
+    const p=eternatusVfx.t/eternatusVfx.dur;
+    const cam=G.Camera;
+    const sx=w/2+(eternatusVfx.x-cam.x+(cam._sx||0))*cam.scale;
+    const sy=h/2+(eternatusVfx.y-cam.y+(cam._sy||0))*cam.scale;
+    ctx.save();
+    if(p<0.65){
+      const k=p/0.65,maxR=Math.hypot(w,h)*k*1.1;
+      ctx.save();ctx.translate(sx,sy);
+      const rays=14;
+      for(let i=0;i<rays;i++){
+        const a=(i/rays)*Math.PI*2+k*0.5;
+        ctx.fillStyle=i%2?'rgba(255,248,214,0.72)':'rgba(255,140,210,0.52)';
+        ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,maxR,a-0.06,a+0.06);ctx.closePath();ctx.fill();
+      }
+      ctx.fillStyle='rgba(255,255,255,'+Math.min(1,k*1.35)+')';
+      ctx.beginPath();ctx.arc(0,0,Math.max(20,maxR*0.65),0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    }
+    const whiteAlpha=p<0.4?0:p<0.68?(p-0.4)/0.28:Math.max(0,1-(p-0.68)/0.32);
+    if(whiteAlpha>0.01){
+      ctx.globalAlpha=Math.min(1,whiteAlpha)*(G.Settings?.get?.('calm')?0.65:1);
+      ctx.fillStyle='#ffffff';
+      ctx.fillRect(0,0,w,h);
+    }
+    ctx.restore();
   }
   function requeueEnemy(enemy,anchor=run?.captain){
     if(!run||run.phase!=='combat'||!enemy||!anchor)return false;
@@ -1556,8 +1888,90 @@ G.Expedition = (() => {
       G.EnemyMgr.add(enemy);
       run.appeared.add(enemy.dex);
     }
+    if(eternatusVfx){eternatusVfx.t+=dt;if(eternatusVfx.t>=eternatusVfx.dur)eternatusVfx=null;}
+    // Dark Tide silent HP decay (2% current HP/s, no hurt flash or dmg numbers, applies to bosses too)
+    if(G.ChampionRoad?.isInDarkTide?.(run)){
+      const keep=Math.exp(-G.ChampionRoad.FRENZY_DECAY_PER_SEC*dt);
+      const arceusUp=isArceusAlive();
+      for(const e of G.EnemyMgr.all()){
+        if(e.dead||!e.expedition)continue;
+        const minHp=(e.eternatus&&e.hpFloorRatio>0&&arceusUp)?Math.max(1,Math.ceil(e.maxHp*e.hpFloorRatio)):1;
+        if(e.hp>minHp)e.hp=Math.max(minHp,e.hp*keep);
+      }
+    }
+    // Eternatus 10s summon waves
+    const liveEt=G.EnemyMgr.all().find(e=>e.eternatus&&!e.dead);
+    if(liveEt){
+      run.etSummonT=(run.etSummonT??10)-dt;
+      if(run.etSummonT<=0){
+        run.etSummonT=G.ChampionRoad.ETERNATUS_SUMMON_INTERVAL;
+        const cnt=G.ChampionRoad.eternatusSummonCount(run.etWaveIdx||0);
+        run.etWaveIdx=(run.etWaveIdx||0)+1;
+        for(let i=0;i<cnt;i++)spawnNearPoint(liveEt.x,liveEt.y);
+      }
+    }
+    // Sacred Pillars (Day 61 共抗黑潮)
+    const sp=run.sacredPillars;
+    if(sp){
+      const cr=G.ChampionRoad;
+      if(sp.activeIdx<0){
+        sp.blessTimer-=dt;
+        if(sp.blessTimer<=0){
+          sp.blessTimer=cr.PILLAR_BLESS_INTERVAL;
+          sp.activeIdx=Math.floor(Math.random()*sp.pillars.length);
+          sp.pillars[sp.activeIdx].charge=0;
+          G.Audio?.sfx?.('select');
+        }
+      }else{
+        const pil=sp.pillars[sp.activeIdx];
+        const near=Math.hypot(run.captain.x-pil.x,run.captain.y-pil.y)<=cr.PILLAR_STAND_RADIUS;
+        if(near)pil.charge+=dt;else pil.charge=Math.max(0,pil.charge-dt*0.5);
+        if(pil.charge>=cr.PILLAR_STAND_SECONDS){
+          pil.charge=0;sp.activeIdx=-1;sp.blessTimer=cr.PILLAR_BLESS_INTERVAL;
+          for(const ally of G.Squad.actors())if(ally&&!ally.dead)ally.heal(ally.maxHp);
+          G.Audio?.sfx?.('legend');
+          G.FX?.ring?.(pil.x,pil.y,12,120,'#ffe788',0.6,4);
+          const et=G.EnemyMgr.all().find(e=>e.eternatus&&!e.dead);
+          if(et){
+            for(let bi=0;bi<cr.PILLAR_BEAM_COUNT;bi++){
+              run.sacredBeams.push({sx:pil.x,sy:pil.y,tx:et.x+(bi-2)*18,ty:et.y,delay:cr.PILLAR_BEAM_DELAY+bi*0.18,strikeT:0,fired:false});
+            }
+          }
+        }
+      }
+      for(let i=(run.sacredBeams||[]).length-1;i>=0;i--){
+        const bm=run.sacredBeams[i];
+        if(!bm.fired){
+          bm.delay-=dt;
+          if(bm.delay<=0){
+            bm.fired=true;bm.strikeT=0.55;
+            const et=G.EnemyMgr.all().find(e=>e.eternatus&&!e.dead);
+            if(et){
+              bm.tx=et.x;bm.ty=et.y;
+              const dmgVal=Math.max(1,Math.round(et.maxHp*cr.PILLAR_BEAM_HP_PCT));
+              if(et.innateShield>0){et.innateShield=0;et.innateShieldBroken=true;G.BossCombat?.onShieldBreak?.(et);}
+              if(et.shield>0)et.shield=0;
+              et.hp-=dmgVal;
+              G.FX?.dmgText?.(et.x,et.y-(et.bodyH||40)-8,dmgVal,'#ffe788',1.45);
+              G.FX?.ring?.(et.x,et.y,16,95,'#fff1a8',0.45,4);
+              G.Audio?.sfx?.('boom');
+              if(et.hp<=0)et.die();
+            }
+          }
+        }else{
+          bm.strikeT-=dt;
+          if(bm.strikeT<=0)run.sacredBeams.splice(i,1);
+        }
+      }
+    }
     applyPressure();
-    if(run.kind!=='boss'&&run.kind!=='rift'){
+    if(run.kind==='dark-tide-boss'||run.kind==='dark-tide-final'||run.isDay60Dual){
+      const anyBossAlive=G.EnemyMgr.all().some(e=>e.boss&&!e.dead)||(run.pendingSpawns||[]).some(w=>w.enemy?.boss);
+      const anyAlive=G.EnemyMgr.all().some(e=>!e.dead)||(run.pendingSpawns||[]).length>0;
+      const cleared=run.kind==='dark-tide-boss'?(run.etDead&&!anyBossAlive):(!anyAlive&&run.spawned>0);
+      if(cleared){if(!G.Capture?.hasActive())beginBattleOutro(true);}
+      else if(run.elapsed>=run.wave.duration){beginBattleOutro(false);}
+    }else if(run.kind!=='boss'&&run.kind!=='rift'){
       const sched=run.waveSchedule;
       if(sched&&sched.length){
         const fieldEmpty=G.EnemyMgr.count===0&&!(run.pendingSpawns?.length)&&!G.EnemyMgr.all().some(e=>!e.dead);
@@ -1702,6 +2116,7 @@ G.Expedition = (() => {
     if(!run||run.phase!=='combat'||!e.expedition)return;
     run.kills++;
     if(e.boss){run.bossDead=true;G.Mega?.onBossDefeated?.(run.captain);}
+    if(e.eternatus){run.etDead=true;if(run.darkTide)run.darkTide.eternatusHpRatio=0;triggerEternatusDefeat(e);}
   }
   function clearBattleOutro(){battleOutro=null;}
   function beginBattleOutro(cleared){
@@ -1716,6 +2131,7 @@ G.Expedition = (() => {
     if(!battleOutro)return null;
     if(run!==battleOutro.run||run?.phase!=='battle-outro'||run.captain?.dead||['over','ui'].includes(G.Game.state)){clearBattleOutro();return null;}
     const dt=Math.max(0,Math.min(0.1,Number(realDt)||0));
+    if(eternatusVfx){eternatusVfx.t+=dt;if(eternatusVfx.t>=eternatusVfx.dur)eternatusVfx=null;}
     if(battleOutro.stage==='slowmo'){
       battleOutro.elapsed+=dt;
       if(battleOutro.elapsed>=battleOutro.slowmoDur-1e-9){
@@ -1755,7 +2171,21 @@ G.Expedition = (() => {
     G.Mega?.finish?.(run.captain,true);
     run.captain?.clearPower?.();
     G.LeaderAbilities?.finishBattle();G.ExpeditionGrowth?.endBattle();
-    const damage=precomputedDamage||(run.kind==='rift'&&!cleared?{normal:0,elite:0,boss:0,raw:0,cap:0,applied:0}:R.squadDamage([...G.EnemyMgr.all(),...(run.pendingSpawns||[]).map(w=>w.enemy)],R.cycleOf(run.day),!!cleared));
+    const isTideBoss=run.kind==='dark-tide-boss',isTideFinal=run.kind==='dark-tide-final',isDual60=!!run.isDay60Dual;
+    // Save Eternatus remaining HP ratio if Rest challenge failed
+    if(isTideBoss&&!cleared&&run.darkTide){
+      const liveEt=G.EnemyMgr.all().find(e=>e.eternatus&&!e.dead);
+      if(liveEt&&liveEt.maxHp>0)run.darkTide.eternatusHpRatio=Math.max(0.01,Math.min(1,liveEt.hp/liveEt.maxHp));
+      run._restEternatusFailed=true;
+    }
+    if(cleared&&(isTideBoss||isTideFinal||isDual60)&&run.darkTide){run.darkTide.defeated=true;run.darkTide.eternatusHpRatio=0;}
+    // Failure on Day 60 Dual Boss or Day 61 共抗黑潮 = immediate Champion Road expedition defeat
+    if(!cleared&&(isTideFinal||isDual60)){G.ExpeditionRecorder?.finish('defeat');run.phase='squad-defeat';run.pendingSpawns=[];G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Game.expeditionDefeat();return;}
+    // Speed-clear score bonus
+    const remainRatio=cleared?Math.max(0,Math.min(1,(run.wave.duration-run.elapsed)/Math.max(1,run.wave.duration))):0;
+    run.lastRemainRatio=remainRatio;
+    if(cleared)G.Game.awardSpeedClear?.(remainRatio,['boss','dark-tide-boss','dark-tide-final'].includes(run.kind));
+    const damage=isTideBoss&&!cleared?{normal:0,elite:0,boss:1,raw:3,cap:3,applied:G.ChampionRoad.ETERNATUS_REST_FAIL_HEARTS}:(precomputedDamage||(run.kind==='rift'&&!cleared?{normal:0,elite:0,boss:0,raw:0,cap:0,applied:0}:R.squadDamage([...G.EnemyMgr.all(),...(run.pendingSpawns||[]).map(w=>w.enemy)],R.cycleOf(run.day),!!cleared)));
     G.ExpeditionSupplies?.absorb(run,damage);damage.before=run.squadHp;run.squadHp=Math.max(0,Math.round((run.squadHp-damage.applied)*100)/100);damage.after=run.squadHp;run.squadDamage=damage;
     if(run.squadHp<=0&&G.DivineGrace?.trigger?.(run)){damage.after=run.squadHp;damage.divineGrace=true;}
     if(run.squadHp<=0){G.ExpeditionRecorder?.finish('defeat');run.phase='squad-defeat';run.pendingSpawns=[];G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.Game.expeditionDefeat();return;}
@@ -1764,15 +2194,35 @@ G.Expedition = (() => {
     if(run.kind==='boss'&&(G.LeagueRank?.allows('types')??true)){const types=Object.keys(G.U.TYPE_NAME);run.bossEmblemChoices=[];while(run.bossEmblemChoices.length<G.EconomyConfig.bossEmblem.choices)run.bossEmblemChoices.push(types.splice(Math.floor(Math.random()*types.length),1)[0]);run.bossEmblemClaimed=false;}
     run.remainingHpRatio=precomputedHpRatio!=null?precomputedHpRatio:Math.max(0,run.captain.hp/run.captain.maxHp);
     const isArceusBoss=cleared&&run.kind==='boss'&&run.day>=60&&run.day%60===0;
+    if(run.championRoad&&cleared){
+      if(isTideFinal||isDual60){run.arceus=true;run.championRoadWon=true;if(run.darkTide)run.darkTide.finalBattleDone=true;}
+      else if(isArceusBoss){
+        if(run.darkTide?.defeated){run.championRoadWon=true;}
+        else if(run.darkTide){run.darkTide.finalBattleAvailable=true;}
+      }
+    }
     if(cleared)G.Mega?.onBattleClear?.(run.captain,run.kind);
     G.SquadTraits?.finishBattle(cleared);if(isArceusBoss){run.arceus=true;if(run.day===G.EconomyConfig.cycleLengthDays*G.EconomyConfig.clearCycleThreshold)run.cashout=true;run.arceusDefeats=(run.arceusDefeats||0)+1;run.arceusSquadSlots=(run.arceusSquadSlots||0)+1;G.Squad.syncTrainer();run.loot.arceusSlot=(run.loot.arceusSlot||0)+1;}run.phase='battle-result';run.pendingSpawns=[];
     G.EnemyMgr.update(0,G.Squad.actors());
-    bankGroundXp();G.TrainerTalents?.battleEnd(run);G.ExpeditionSupplies?.battleEnd(run,cleared);
+    if(G.ChampionRoad?.isInDarkTide?.(run)){
+      let directXp=0;
+      for(const pk of [...(G.Pickups.all?.()||[])]){if(pk.kind==='xp'||pk.kind==='xpBig'){G.Pickups.removeId(pk.id);const v=Number(pk.value);if(Number.isFinite(v)&&v>0)directXp+=v;}}
+      if(directXp>0)G.Game.expeditionGainXp?.(directXp);
+      bankGroundXp();
+    }else{
+      bankGroundXp();
+    }
+    G.TrainerTalents?.battleEnd(run);G.ExpeditionSupplies?.battleEnd(run,cleared);
     note=(cleared?L('¡Todos derrotados!','All foes defeated!','全歼奖励！'):run.kind==='rift'?L('Expulsado de la grieta (sin pérdida de PS ent.)','Expelled from rift (no Trainer HP lost)','未能清理裂隙（不损失训练家生命）'):L('Expedición fallida (−1 PS ent.)','Expedition failed (-1 Trainer HP)','出征失败（未能清理全部敌人，失去 1 点训练家生命）'))+(isArceusBoss?L(' ¡Arceus derrotado: +1 plaza de equipo!',' Arceus defeated: +1 squad slot!',' 击败阿尔宙斯：额外获得 +1 队伍位置！'):'');
     G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Hazards.clear();G.FX?.clear?.();
     if(G.Sprites?.sheetCount>140)G.Sprites.trim([run.captain.spriteDex||run.captain.dex,...(G.Squad?.roster||[]).map(p=>p.spriteDex||p.dex)],90);
     const rewards=G.EconomyConfig.compatibility,itemCount=cleared&&run.kind==='elite'?rewards.eliteVictoryItems+(G.LeaderAbilities?.extraEliteItems()||0):cleared&&run.kind==='battle'?rewards.normalClearItems:0;
-    for(let i=0;i<itemCount;i++)G.Pickups.drop('item',run.captain.x,run.captain.y,G.Items.roll());
+    let dropTotal=itemCount;
+    if(cleared&&G.ChampionRoad?.isInDarkTide?.(run)){
+      const ch=G.ChampionRoad.frenzyProfile(R.cycleOf(Math.min(run.day||1,60))).itemChance;
+      if(Math.random()<ch)dropTotal++;
+    }
+    for(let i=0;i<dropTotal;i++)G.Pickups.drop('item',run.captain.x,run.captain.y,G.Items.roll());
     G.Research?.recordBattle(run,cleared);
     showBattleResult(cleared);
   }
@@ -1885,12 +2335,19 @@ G.Expedition = (() => {
   function finishStage(message=''){
     if(!run)return;run.fateSubKind=null;run.trainingModes=null;if(run.traitNeedsUpgrades){run.traitNeedsUpgrades=false;note=message||note;run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();return;}if(!run.settledDays.has(run.day)){G.Economy.settleDay(run,{eventType:run.eventKind});G.Squad.syncTrainer();}R.settleMonsterDayXp(run,{eventKind:run.eventKind,cleared:!!run.battleCleared,day:run.day});G.ExpeditionSupplies?.eventEnd(run);if(run.traitNeedsUpgrades){finishStage(message);return;}G.SquadTraits?.dayEnd();G.Game.scoreEvent();G.TypeBonds?.beginStage();G.Squad.recover();note=message;if(run.settlement?.investmentReturn)note+=' '+L('Retorno de inversión +','Investment repayment +','投资回收 +')+G.Economy.formatGold(run.settlement.investmentReturn)+' G';
     const hatched=G.PokemonTraining?.hatch(run)||0;if(hatched&&(G.LeagueRank?.allows('pokemon-training')??true))note+=' '+L('Huevos eclosionados: ','Hatched companions: ','孵化伙伴：')+hatched;
+    if(run.darkTide?.enabled&&!run.darkTide.finalBattleAvailable){
+      const wasCombat=['battle','elite','rift','boss','dark-tide-boss','dark-tide-final'].includes(run.eventKind||run.kind);
+      G.ChampionRoad.advanceAfterDay(run,{isCombat:wasCombat,cleared:!!run.battleCleared,remainRatio:run.lastRemainRatio||0,restEternatusFailed:!!run._restEternatusFailed,justFoughtEternatus:!!run._justFoughtEternatus,day:run.day,cycle:R.cycleOf(run.day)});
+      run._restEternatusFailed=false;run._justFoughtEternatus=false;
+    }
+    if(run.championRoad&&run.championRoadWon){G.Game.expeditionEnd();return;}
+    if(run.championRoad&&run.darkTide?.finalBattleAvailable&&!run.darkTide.finalBattleDone){showRoute();G.ExpeditionSave?.auto();return;}
     if(run.day%G.EconomyConfig.cycleLengthDays===0&&run.day>0){run.cycle++;R.settleMonsterCycleEndXp(run,run.stars);run.cycleType=R.rollCycleType(run.pool,run.cycleType);initCycleMap(run,true);G.Economy.addXp(run,0);G.Squad.syncTrainer();run.map=R.matrix(run.cycle,Math.random,run.leagueTier,run.permanentPerks?.events);run.row=0;run.history=[{day:run.day,col:run.col}];const cName=T(G.U.TYPE_NAME?.[run.cycleType]||run.cycleType);note+=' '+L('Un nuevo ciclo (tipo '+cName+'): los rivales se han fortalecido.','A new cycle ('+cName+' type): foes have grown much stronger.','新的周期开始了（本周期属性：'+cName+'），对手变得更强了。');}
     if(run.day===G.EconomyConfig.cycleLengthDays*G.EconomyConfig.clearCycleThreshold&&run.cashout){G.Game.expeditionVictory();return;}
     if(run.freeShopPending){run.freeShopPending=false;openShop(true);}else showRoute();G.ExpeditionSave?.auto();
   }
   function continueAfterVictory(){if(!run)return;run.cashout=false;G.Server?.heartbeat?.().catch(()=>{});if(run.freeShopPending){run.freeShopPending=false;openShop(true);}else showRoute();}
-  function reset(){if(G.World?.arena?.shape==='rect')G.World.setArena(null);G.TrainerTalentsUI?.reset();G.ExpeditionLootUI?.reset?.();G.SquadUI?.closeCandidateDetail?.(false);closePoolModal(false);clearBattleOutro();clearBattleResult();clearEventSelect();G.ExpeditionRecorder?.reset();G.ExpeditionDamage?.reset?.();run=null;G.Squad.reset();G.ExpeditionSave?.reset();$('journey-content')?.replaceChildren();$('squad-list')?.replaceChildren();const el=$('journey-status');if(el)el.hidden=true;const xp=$('expedition-progress-hud');if(xp)xp.hidden=true;}
+  function reset(){clearGenRollTimers();eternatusVfx=null;if(G.World?.arena?.shape==='rect')G.World.setArena(null);G.TrainerTalentsUI?.reset();G.ExpeditionLootUI?.reset?.();G.SquadUI?.closeCandidateDetail?.(false);closePoolModal(false);clearBattleOutro();clearBattleResult();clearEventSelect();G.ExpeditionRecorder?.reset();G.ExpeditionDamage?.reset?.();run=null;G.Squad.reset();G.ExpeditionSave?.reset();$('journey-content')?.replaceChildren();$('squad-list')?.replaceChildren();const el=$('journey-status');if(el)el.hidden=true;const xp=$('expedition-progress-hud');if(xp)xp.hidden=true;}
   function hud(){
     const inCombatPlaying=run?.phase==='combat'&&G.Game.state==='playing';
     const xp=$('expedition-progress-hud');if(xp){
@@ -1911,7 +2368,7 @@ G.Expedition = (() => {
     let objective=seconds+'s';
     if(pressure==='chase')objective+=L(' · Enemigos señalados',' · Enemies marked',' · 已标记屏外敌人');
     else if(pressure==='enraged')objective+=L(' · Furia ',' · Enrage ',' · 激怒 ')+(1+Math.floor(Math.max(0,run.elapsed-run.wave.enrageAt)/G.EconomyConfig.battleTiming.enrageStepSeconds));
-    else if(run.kind!=='battle')objective+=L(' · Furia en ',' · Enrage in ',' · 距激怒 ')+Math.max(0,Math.ceil(run.wave.enrageAt-run.elapsed))+'s';
+    else if(run.kind!=='battle'&&run.wave.enrageAt<9000)objective+=L(' · Furia en ',' · Enrage in ',' · 距激怒 ')+Math.max(0,Math.ceil(run.wave.enrageAt-run.elapsed))+'s';
     el.dataset.pressure=pressure||'';
     el.dataset.timerWarn=seconds<=10?'10':seconds<=20?'20':'';
     const top=node('div','journey-status-timer'),meta=node('div','journey-status-meta');
@@ -1922,7 +2379,7 @@ G.Expedition = (() => {
     el.replaceChildren(top,meta);
   }
   function restoreData(saved,goods){run=saved;run.stars=G.Difficulty?.level?.(run.stars||G.Game?.challenge?.stars||1)||1;G.Difficulty?.restore?.(run.stars);R.ensureMonsterState(run,run.stars);G.LeaderAbilities?.restore?.();G.ExpeditionSupplies?.restore(run);run.leagueTier??=G.LeagueRank?.view(G.DB.save).tier||1;if(run.luck==null)G.RunLuck?.initRun?.(run,G.DB?.save);if(!run.cycleType)run.cycleType=R.rollCycleType(run.pool);if(!run.cycleMap||run.cycleMap.cycle!==run.cycle)initCycleMap(run,!run.cycleMap);applyCycleMap(run,false);run.fateWeights=R.initFateWeights(run.fateWeights);G.LeagueRank?.filterMap(run);if(!(G.LeagueRank?.allows('types',run)??true))run.bossEmblemChoices=null;if(!(G.LeagueRank?.allows(run.phase,run)??true)){run.phase='rest';run.eventKind='rest';}offer=goods||[];draft=null;note='';clearBattleOutro();clearBattleResult();}
-  function restoreView(){G.Game.expeditionPause();if(run.phase==='training')G.ExpeditionTraining.open(run,()=>finishStage(),true);else if(run.phase==='pokemon-training')G.PokemonTraining.open(run,()=>{if(run.labChoice==='train'){run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();}else finishStage();});else if(run.phase==='rest')openRest();else refreshScreen();if(run.pendingTalentPicks?.length)G.TrainerTalentsUI.showPickModal(()=>restoreView());}
+  function restoreView(){G.Game.expeditionPause();if(run.phase==='gen-roll')showGenRoll(true);else if(run.phase==='training')G.ExpeditionTraining.open(run,()=>finishStage(),true);else if(run.phase==='pokemon-training')G.PokemonTraining.open(run,()=>{if(run.labChoice==='train'){run.phase='upgrades';G.UI.hideAll();G.Game.expeditionResume();}else finishStage();});else if(run.phase==='rest')openRest();else refreshScreen();if(run.pendingTalentPicks?.length)G.TrainerTalentsUI.showPickModal(()=>restoreView());}
   return {restoreData,restoreView,skillLabel:kind=>G.SquadBonds.label(kind),tags,talentText,progressPanel,refreshScreen,restChoice,recordPokemonXp,recordPickup,queueChestItem,resolveChestItem,bankGroundXp,takeStoredXp,showLoot,claimCompanion,onCaptainDown,setup,begin,reset,choose,pickEvent,EVENT_SELECT_MS,OUTRO_SLOWMO_S,OUTRO_DEPART_S,OUTRO_SPEED,openPoolModal,closePoolModal,poolModalOpen,filterRunPool,buy,refreshShop,toggleShopLock,upgrade,tick,tickOutro,tickPresentation,enemyDepartProgress,allyTeleportProgress,killed,depart,continueAfterVictory,hud,summary,showRoute,
-    drawWarnings,drawEnemyPointers,requeueEnemy,get active(){return !!run;},get inCombat(){return run?.phase==='combat';},get inOutro(){return run?.phase==='battle-outro'&&!!battleOutro;},get outroStage(){return run?.phase==='battle-outro'&&battleOutro?battleOutro.stage:null;},get phase(){return run?.phase;},get run(){return run;},get offers(){return offer;}};
+    drawWarnings,drawEnemyPointers,drawDarkTideFog,drawSacredPillars,drawEternatusDefeat,isArceusAlive,requeueEnemy,get active(){return !!run;},get inCombat(){return run?.phase==='combat';},get inOutro(){return run?.phase==='battle-outro'&&!!battleOutro;},get outroStage(){return run?.phase==='battle-outro'&&battleOutro?battleOutro.stage:null;},get phase(){return run?.phase;},get run(){return run;},get offers(){return offer;}};
 })();

@@ -105,7 +105,8 @@ G.Game = (() => {
   /** @param coop  { seed, host, members } para una partida en grupo */
   let startingRun=false, inviteRunIVs=null;
   const inviteIVsFor = dex => inviteRunIVs?.[dex] || inviteRunIVs?.default || null;
-  async function startRun(coop = null, expeditionReady = false) {
+  async function startRun(coop = null, expeditionReady = false, runOpts = null) {
+    const isChampRoad = !coop && !!runOpts?.championRoad;
     if(!coop&&!expeditionReady){G.Expedition.setup();return;}
     G.Expedition.reset();
     G.BossRewards.reset();openMastery=false;
@@ -119,7 +120,7 @@ G.Game = (() => {
     protectionRunId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,14);
     if(G.DB.mode==='server'&&G.DB.online){
       startingRun=true;
-      try{const prepared=await G.Server.prepareRun(coop?'g':'q',startDex,coop?.difficulty??save.difficulty.selected,!coop||coop.host===G.Net?.uid);protectionRunId=prepared.id;}
+      try{const prepared=await G.Server.prepareRun(coop?'g':'q',startDex,isChampRoad?8:(coop?.difficulty??save.difficulty.selected),!coop||coop.host===G.Net?.uid,isChampRoad?{championRoad:true}:null);protectionRunId=prepared.id;}
       catch(e){G.UI.toast(e.message,6000);G.MenuUI.open();return;}
       finally{startingRun=false;}
     }
@@ -137,7 +138,7 @@ G.Game = (() => {
     }
     const evolutionPath = G.MonProgression ? G.MonProgression.pathFor(save.partner) : [startDex];
     const mon = G.DEX_BY[startDex];
-    challenge = G.Difficulty ? G.Difficulty.begin(save, mon.dex, coop?.difficulty ?? (coop ? 1 : undefined)) : null;
+    challenge = G.Difficulty ? G.Difficulty.begin(save, mon.dex, isChampRoad ? 8 : (coop?.difficulty ?? (coop ? 1 : undefined))) : null;
     const perks = G.Upgrades.perks(G.DB.upgradesOf(startDex));
 
     G.UI.hideAll();
@@ -160,7 +161,7 @@ G.Game = (() => {
     biome = 0;
     time = 0; pendingLevels = 0;openItem=null;laterItems.length=0;
     victoryBusy=false;hitStopUntil=0;
-    runSpeed = (!coop||coop.host===G.Net?.uid)&&G.CardPacks?.speedAllowed(save,G.Settings.get('runSpeed'))?G.Settings.get('runSpeed'):1; speedBonus = 0; speedK = 1; scoreCounters={normal:0,elite:0,boss:0,rift:0,events:0};runLoot={gems:0,stones:{},duplicateStones:{},packs:{},hatchAcceleration:[]};
+    runSpeed = (!coop||coop.host===G.Net?.uid)&&G.CardPacks?.speedAllowed(save,G.Settings.get('runSpeed'))?G.Settings.get('runSpeed'):1; speedBonus = 0; speedK = 1; scoreCounters={normal:0,elite:0,boss:0,rift:0,events:0,speedClear:0,loot:0};battleKillScore=0;runLoot={gems:0,stones:{},duplicateStones:{},packs:{},hatchAcceleration:[]};
     runReal = performance.now(); tampered = !!(G.Dev && G.Dev.enabled);
 
     pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(save.partner), save.partner);
@@ -197,7 +198,7 @@ G.Game = (() => {
     deathT = 0;
 
     state = 'playing';
-    if(!coop){challenge.mode='q';challenge.expedition={day:0,arceus:false,cashout:false};G.Expedition.begin(pl);}else G.UniqueItems?.beginBattle?.([pl]);
+    if(!coop){challenge.mode='q';challenge.championRoad=isChampRoad;challenge.expedition={day:0,arceus:false,cashout:false,championRoad:isChampRoad};G.Expedition.begin(pl,{championRoad:isChampRoad,showGenRoll:!!runOpts?.showGenRoll});}else G.UniqueItems?.beginBattle?.([pl]);
   }
 
   function checkpoint(){return {time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered,homesteadTransferred:G.Capture?.runTransferred?G.Capture.runTransferred():[],realElapsed:Math.max(0,(performance.now()-runReal)/1000)};}
@@ -256,17 +257,29 @@ G.Game = (() => {
     if(G.ZMoves&&everyone().some(G.ZMoves.busy)||['scr-levelup','scr-item','scr-bond','scr-pause'].some(G.UI.isOpen))return false;
     victoryChoice();if(G.Coop.active)G.Coop.holdStart();return true;
   }
-  let scoreCounters={normal:0,elite:0,boss:0,rift:0,events:0};
+  let scoreCounters={normal:0,elite:0,boss:0,rift:0,events:0,speedClear:0,loot:0};
+  let battleKillScore=0;
+  function resetBattleScore(){battleKillScore=0;}
+  function awardSpeedClear(remainRatio=0,isBossBattle=false){
+    const r=Math.max(0,Math.min(1,Number(remainRatio)||0));
+    const mult=isBossBattle?Math.min(2,(r/0.5)*2):Math.min(1,r/0.5);
+    const pts=Math.round(battleKillScore*mult);
+    if(pts>0)scoreCounters.speedClear=(scoreCounters.speedClear||0)+pts;
+    return pts;
+  }
   function scoreCounts(){
     const c=G.Difficulty.scoreCounts(scoreCounters);
     const counted=c.normal+c.elite+c.boss+c.rift;
-    c.normal+=Math.max(0,(pl?.kills||0)-counted);return c;
+    c.normal+=Math.max(0,(pl?.kills||0)-counted);
+    const lootInfo=G.Difficulty.computeLootScore?.(pl?.level||1,pl?.specialItems);
+    if(lootInfo){c.loot=Math.max(c.loot||0,lootInfo.total);scoreCounters.loot=c.loot;}
+    return c;
   }
   function runScore(){return G.Difficulty.score(scoreCounts(),time,challenge?.stars);}
   let runLoot={gems:0,stones:{},duplicateStones:{},packs:{},hatchAcceleration:[]};
   function recordLoot(kind,id,n=1){if(!pl||!Number.isFinite(n)||n<=0)return;if(kind==='gems')runLoot.gems+=n;else if(runLoot[kind]&&typeof runLoot[kind]==='object')runLoot[kind][id]=(runLoot[kind][id]||0)+n;G.ExpeditionSave?.recordLoot(runLoot);}
   function recordServerLoot(packs,hatches){if(state==='playing')for(const [id,n]of Object.entries(packs))if(n>(runLoot.packs[id]||0))G.UI.toast(G.CardPacks.local(G.CardPacks.packBy[id]?.name||id)+' +'+(n-(runLoot.packs[id]||0)));runLoot.packs={...packs};if(hatches)runLoot.hatchAcceleration=hatches;if(state==='over')G.RunUI?.updateLoot?.(runLoot);}
-  function scoreKill(e){scoreCounters[e.legend?'rift':e.boss?'boss':e.elite?'elite':'normal']++;
+  function scoreKill(e){const k=e.legend?'rift':e.boss?'boss':e.elite?'elite':'normal';scoreCounters[k]++;battleKillScore+=k==='rift'?120:k==='boss'?100:k==='elite'?5:1;
     if(e.boss&&G.DB.mode!=='server'&&G.ExpeditionSave?.rewardOnce('boss-pack',scoreCounters.boss+scoreCounters.rift)!==false){const pack=G.CardPacks?.rollBoss(!!e.legend);if(pack){G.CardPacks.grantToken(G.DB.save,pack);recordLoot('packs',pack);G.DB.commit(true);}}
   }
   function scoreEvent(){scoreCounters.events++;}
@@ -472,6 +485,8 @@ G.Game = (() => {
     const expedition=G.Expedition?.active?G.Expedition.summary():null,leagueOptions={id:protectionRunId,clean:rankClean,alive:!dead&&!pl.dead,stars:challenge?.stars};
     const serverAccount = G.DB.mode === 'server' && !G.DB.guest;
     const leagueResult=expedition?(serverAccount?{...G.LeagueRank.preview(save,expedition,leagueOptions),pending:true}:G.LeagueRank.settle(save,expedition,leagueOptions)):null;
+    const champRoadWin = !!(expedition?.championRoad && expedition?.championRoadWon && !dead && !pl.dead && rankClean);
+    if (champRoadWin && G.ChampionRoad?.recordLocalWin) G.ChampionRoad.recordLocalWin(save, pl.dex, protectionRunId, score.total);
     const progressExcluded=challenge&&!challenge.victory?(tampered&&!devRankOk?'debug':!challenge.eligible?'locked':!ok&&!devRankOk?'validation':null):null;
     const coins=base+victoryBonus;
     const record = score.total > (save.stats.bestScore || 0);
@@ -1141,7 +1156,7 @@ G.Game = (() => {
   function drawScene(cam, extra) {
     const t = performance.now() / 1000;
     G.World.drawGround(ctx, cam);G.Expedition?.drawWarnings(ctx);G.EnemyMgr?.drawWarnings?.(ctx);
-    G.World.drawLiquid(ctx, cam, t);
+    G.World.drawLiquid(ctx, cam, t);G.Expedition?.drawSacredPillars?.(ctx);
     G.Hazards.draw(ctx);
     const dimAlly = !!G.Settings?.get?.('dimSkillFx');
     G.Combat.drawGroundFields(ctx);
@@ -1203,7 +1218,7 @@ G.Game = (() => {
     G.Judgment.drawAir(ctx);
     ctx.restore();
 
-    G.Weather.draw(ctx, w, h, frameDt);
+    G.Weather.draw(ctx, w, h, frameDt);G.Expedition?.drawDarkTideFog?.(ctx, w, h);
     G.World.drawVignette(ctx, w, h);
     // Niebla: la viñeta se cierra un poco (sin tapar el centro).
     const fog = G.Weather.vignette;
@@ -1233,6 +1248,7 @@ G.Game = (() => {
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     }
+    G.Expedition?.drawEternatusDefeat?.(ctx, w, h);
   }
 
   // ---------------- fondo de los menús ----------------
@@ -1337,7 +1353,7 @@ G.Game = (() => {
   })();
 
   return {
-    checkpoint,restoreCheckpoint,suspendExpedition,expeditionPause,expeditionResume,expeditionGainXp,expeditionEnd,expeditionDefeat,expeditionVictory, init, startRun, everyone, inviteIVsFor, scoreKill,recordLoot,recordServerLoot,scoreEvent,scoreCounts,runScore, levelXp, flash, hitStop, offerBond, offerSpecialChoice, setSpeed,cycleSpeed, runClean:clean, get challenge() { return challenge; }, get speed() { return runSpeed; },
+    checkpoint,restoreCheckpoint,suspendExpedition,expeditionPause,expeditionResume,expeditionGainXp,expeditionEnd,expeditionDefeat,expeditionVictory, init, startRun, everyone, inviteIVsFor, scoreKill,resetBattleScore,awardSpeedClear,recordLoot,recordServerLoot,scoreEvent,scoreCounts,runScore, levelXp, flash, hitStop, offerBond, offerSpecialChoice, setSpeed,cycleSpeed, runClean:clean, get challenge() { return challenge; }, get speed() { return runSpeed; },
     debugMark() { tampered = true; },
     /** Para pruebas: salta el reloj de la run. */
     debugTime(t) { tampered = true; time = t; },

@@ -177,6 +177,7 @@ G.Dev = (() => {
       '<label>测试伙伴 <select id="dev-partner">' + G.DEX.map(m=>m.dex).map(d => '<option value="' + d + '">' + G.T(G.DEX_BY[d].name) + '</option>').join('') + '</select></label>' +
       '<button class="btn small" data-dev="partner">选择伙伴（局外）</button>' +
       (G.Difficulty?'<h4>难度与精英测试</h4><label>测试难度 <select id="dev-difficulty">'+Array.from({length:8},(_,i)=>'<option value="'+(i+1)+'"'+(G.Difficulty.current===i+1?' selected':'')+'>'+(i+1)+'★</option>').join('')+'</select></label><div class="row wrap"><button class="btn small" data-dev="difficulty">本局切换难度</button><button class="btn small" data-dev="elite">生成测试精英</button></div>':'')+
+      (G.ChampionRoad?'<h4>冠军之路本地预览（F2 仅调试）</h4><div class="row wrap"><button class="btn small" data-dev="cr-toggle">冠军之路开关：'+(G.ChampionRoad.isEnabled()?'开':'关')+'</button><button class="btn small" data-dev="cr-r8">设为殿堂大师 (R8)</button><button class="btn small" data-dev="cr-overtake">测试黑潮吞噬</button><button class="btn small" data-dev="cr-day60">跳转第60天</button></div>':'')+
       '<label>指定勋章 <select id="dev-medal">' + G.AbilityDefs.LIST.map(m => '<option value="' + m.id + '">' + G.T(G.DEX_BY[m.dex].name) + ' · ' + G.T(m.name) + '</option>').join('') + '</select></label>' +
       '<div class="row wrap"><button class="btn small" data-dev="force">下次抽出此勋章</button><button class="btn small" data-dev="equip">装备此勋章（局外）</button></div>' +
       '<p>' + G.Abilities.status(G.Game.player) + '</p>' +
@@ -219,6 +220,41 @@ G.Dev = (() => {
           case 'medals': for (const m of G.AbilityDefs.LIST) s.abilityMedals[m.id] = s.abilityMedals[m.id] || { at: Date.now(), from: 'dev' }; break;
           case 'all-pokemon': unlockAllPokemon();G.UI.toast('已解锁全部宝可梦');break;
           case 'all-difficulties': unlockAllDifficulties();G.UI.toast('已解锁全部难度（1★–8★）');break;
+          case 'cr-toggle': {
+            const next = !G.ChampionRoad.devPreview;
+            G.ChampionRoad.setDevPreview(next);
+            if (G.DB.mode === 'server' && G.DB.online) G.Server?.championRoadAdmin?.({ enabled: next }).catch(() => {});
+            G.UI.toast('冠军之路本地预览已' + (next ? '开启' : '关闭'));
+            break;
+          }
+          case 'cr-r8': {
+            G.LeagueRank?.normalize?.(s);
+            for (let i = 1; i <= 7; i++) s.leagueRank.results['dev-master-rank-' + i] = { kind: 'stars', award: 3, hp: 4, at: Date.now() + i };
+            G.LeagueRank?.syncRewards?.(s);
+            G.LeagueRankUI?.refreshBadges?.();
+            if (G.DB.mode === 'server' && G.DB.online) G.Server?.api?.('/dev/set-master-rank', {}).catch(() => {});
+            G.UI.toast('已设为殿堂大师 (R8)');
+            break;
+          }
+          case 'cr-overtake': {
+            const run = G.Expedition?.run;
+            if (!run?.darkTide?.enabled) { G.UI.toast('请先进入冠军之路对局'); break; }
+            run.darkTide.defeated = false;
+            run.darkTide.tidePos = Math.max(run.darkTide.tidePos, run.darkTide.playerPos + 80);
+            if (run.phase === 'route') G.Expedition.refreshScreen?.();
+            G.UI.toast('已将黑潮推进至玩家前方（当前处于黑潮中）');
+            break;
+          }
+          case 'cr-day60': {
+            const run = G.Expedition?.run;
+            if (!run) { G.UI.toast('请先进入远征对局'); break; }
+            run.day = 59; run.cycle = 3; run.row = 19;
+            run.map = G.ExpeditionRules.matrix(3, Math.random, run.leagueTier, run.permanentPerks?.events);
+            run.history = [{ day: 59, col: run.col }];
+            if (run.phase === 'route') G.Expedition.refreshScreen?.();
+            G.UI.toast('已跳转至第 59 天（下一格即第 60 天阿尔宙斯战）');
+            break;
+          }
           case 'grant-pokeballs':
             s.pokeballs ||= { pokeball: 5, masterball: 0 };
             s.pokeballs.pokeball = Math.min(9999, (s.pokeballs.pokeball || 0) + 10);

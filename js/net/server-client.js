@@ -293,6 +293,7 @@ G.Server = (() => {
       const h = await api("/health");
       coopEnabled=h.coopEnabled===true;
       localPacksSupported=h.localPacks===true;
+      G.ChampionRoad?.setServerConfig?.(h);
       available = h?.ok === true && h.protocol === 2 && h.transport === "p2p";
       probeStatus = available ? 200 : 503;
       return available;
@@ -305,7 +306,9 @@ G.Server = (() => {
   }
   async function restore() {
     try {
-      return open(await api("/session"));
+      const ses = await api("/session");
+      G.ChampionRoad?.setServerConfig?.(ses);
+      return open(ses);
     } catch (e) {
       if (e.status !== 401) error(e);
       return false;
@@ -452,13 +455,30 @@ G.Server = (() => {
   function storeReceipt(b){const all=receipts(),i=all.findIndex(x=>x.id===b.id);if(i<0)all.push(b);else all[i]=b;localStorage.setItem('ps.pending-runs.'+user.uid,JSON.stringify(all));}
   function removeReceipt(id){localStorage.setItem('ps.pending-runs.'+user.uid,JSON.stringify(receipts().filter(x=>x.id!==id)));}
   async function ensureStarted(target){if(!target.started){await api('/run/start',target.start||target,5000);target.started=true;}return target;}
-  async function prepareRun(mode,dex,stars,controlsSpeed=true){
+  async function prepareRun(mode,dex,stars,controlsSpeed=true,extra=null){
     clearInterval(beatTimer);++runGeneration;
-    const start={id:ident(),clientStarted:Date.now(),dex,stars,mode,clean:!G.Dev?.enabled,speed:controlsSpeed&&G.CardPacks?.speedAllowed(G.DB.save,G.Settings.get('runSpeed'))?G.Settings.get('runSpeed'):1};
+    const start={id:ident(),clientStarted:Date.now(),dex,stars,mode,clean:!G.Dev?.enabled,speed:controlsSpeed&&G.CardPacks?.speedAllowed(G.DB.save,G.Settings.get('runSpeed'))?G.Settings.get('runSpeed'):1,...(extra&&typeof extra==='object'?extra:{})};
     const current={id:start.id,start,started:false};run=current;displayRun=current.id;runPromise=Promise.resolve(current);
     if(mode==='g'){await flush();await ensureStarted(current);}
     else flush().then(()=>retryRuns().catch(error)).then(()=>enqueue(()=>ensureStarted(current))).catch(error);
     return current;
+  }
+  async function abandonRun(id=null){
+    clearInterval(beatTimer);
+    const targetId=id||run?.id||null;
+    if(!id||run?.id===id){run=null;runPromise=null;}
+    if(!G.DB.online||G.DB.mode!=='server')return {ok:true};
+    try{return await api('/run/abandon',targetId?{id:targetId}:{});}catch{return {ok:false};}
+  }
+  async function championRoadHall(){
+    if(!G.DB.online||G.DB.mode!=='server')return null;
+    return api('/champion-road/hall');
+  }
+  async function championRoadAdmin(payload){
+    if(!G.DB.online||G.DB.mode!=='server')return null;
+    const r=await api('/admin/champion-road',payload||{});
+    G.ChampionRoad?.setServerConfig?.(r);
+    return r;
   }
   function startRun(){if(!G.DB.online||G.DB.mode!=='server'||!run)return;clearInterval(beatTimer);beatTimer=setInterval(()=>heartbeat().catch(error),60000);}
   async function heartbeat(){
@@ -556,6 +576,9 @@ G.Server = (() => {
     checkpointRun:()=>run?{id:run.id,start:{...run.start}}:null,pauseCheckpoint:()=>clearInterval(beatTimer),
     async restoreCheckpoint(saved){if(!user||!saved?.start||saved.start.mode!=='q'||typeof saved.id!=='string'||!/^[\w-]{8,100}$/.test(saved.id)||saved.id!==saved.start.id)throw Error('Invalid saved run');clearInterval(beatTimer);++runGeneration;run={id:saved.id,start:{...saved.start},started:false};displayRun=run.id;runPromise=Promise.resolve(run);await enqueue(()=>ensureStarted(run));await heartbeat();startRun();},
     prepareRun,
+    abandonRun,
+    championRoadHall,
+    championRoadAdmin,
     startRun,
     heartbeat,
     recordDps,

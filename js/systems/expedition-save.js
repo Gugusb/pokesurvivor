@@ -1,6 +1,6 @@
 /* Account-isolated local checkpoints. Combat saves restart the selected event. */
 G.ExpeditionSave=(()=>{
- const FORMAT=1,MAX_BYTES=2e6,stable=new Set(['route','shop','item-shop','peddler','wild','rest','training','pokemon-training','loot']);
+ const FORMAT=1,MAX_BYTES=2e6,stable=new Set(['gen-roll','route','shop','item-shop','peddler','wild','rest','training','pokemon-training','loot']);
  const L=(es,en,zh)=>G.I18n.lang==='zh'?zh:G.I18n.lang==='en'?en:es;
  let point=null,restoring=false,busy=false,lastError='';
  const owner=()=>G.DB.loggedIn?(G.DB.mode+':'+(G.DB.fb?.uid||G.DB.user||'guest')):null;
@@ -41,6 +41,13 @@ G.ExpeditionSave=(()=>{
  function auto(){const r=G.Expedition.run;if(restoring||!r||!stable.has(r.phase)||r.day<1||r.day%5||!r.settledDays.has(r.day)||r.lastAutoSaveDay===r.day)return;r.lastAutoSaveDay=r.day;if(!save(true))r.lastAutoSaveDay=null;}
  function begin(){point=null;if(!restoring)save(true);}
  function clear(){try{localStorage.removeItem(key());}catch{}point=null;}
+ async function abandonSavedRun(){
+   let runId=null;
+   try{const slot=read();if(slot?.payload){const d=parse(slot.payload);runId=d?.server?.id||d?.game?.protectionRunId||null;}}catch{}
+   clear();
+   if(G.DB?.mode==='server'&&G.DB?.online)await G.Server?.abandonRun?.(runId);
+   return true;
+ }
  function ledger(id=G.Game.checkpoint()?.protectionRunId){try{return JSON.parse(localStorage.getItem(ledgerKey(id))||'{}');}catch{return {};}}
  function recordLoot(loot){if(!G.Expedition.active)return;try{const id=G.Game.checkpoint().protectionRunId,l=ledger(id);l.loot=loot;localStorage.setItem(ledgerKey(id),JSON.stringify(l));}catch{}}
  function recordBanked(bank,id){if(!G.Expedition?.active||!owner())return;try{const l=ledger(id);l.t1=Math.max(l.t1||0,bank.t1||0);l.t10=Math.max(l.t10||0,bank.t10||0);localStorage.setItem(ledgerKey(id),JSON.stringify(l));}catch{}}
@@ -57,5 +64,5 @@ G.ExpeditionSave=(()=>{
   for(const [id,label,fn,enabled]of [['checkpoint-save',L('Guardar ahora','Save now','手动保存'),()=>{save();settings(box);},active],['checkpoint-resume',L('Continuar','Continue expedition','继续远征'),resume,!!s&&['ui','over'].includes(G.Game.state)],['checkpoint-exit',L('Guardar y salir al menú','Save and return to menu','保存并返回主菜单'),()=>{if(G.Game.suspendExpedition()){G.SettingsUI.close();menu();}},active]]){const b=document.createElement('button');b.id=id;b.className='btn';b.textContent=label;b.disabled=!enabled;b.onclick=fn;box.append(b);}
  }
  addEventListener('pagehide',()=>{if(G.Expedition?.active&&!['ui','over'].includes(G.Game.state))save(true);});
- return {capture,hydrate,restoreState,mark,beforeEvent,save,auto,begin,clear,read,resume,menu,settings,ledger,recordBanked,recordLoot,rewardOnce,get restoring(){return restoring;},get hasSave(){return !!read();},reset(){point=null;}};
+ return {capture,hydrate,restoreState,mark,beforeEvent,save,auto,begin,clear,abandonSavedRun,read,resume,menu,settings,ledger,recordBanked,recordLoot,rewardOnce,get restoring(){return restoring;},get hasSave(){return !!read();},reset(){point=null;}};
 })();

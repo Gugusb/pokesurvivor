@@ -9,17 +9,37 @@ G.Difficulty = (() => {
   const factors = (n = current) => ({ hp: 0.7 * (level(n) === 1 ? 0.8 : 1), dmg: 0.8 * (level(n) <= 2 ? 0.5 : 1), spd: level(n) <= 3 ? 0.67 : 1 });
   const HP_CAP=[8,10,13,17,22,28,35,43], DMG_CAP=[1.6,2.1,2.8,3.6,4.5,5.6,6.9,8.4];
   const SCORE_MULT=[.8,1.2,1.8,2.6,3.8,5.2,7.2,10];
-  const SCORE_KEYS=['normal','elite','boss','rift','events'];
+  const SCORE_KEYS=['normal','elite','boss','rift','events','speedClear','loot'];
   function scoreCounts(input={}) {
     return Object.fromEntries(SCORE_KEYS.map(k=>[k,Math.max(0,Math.min(2e6,Math.floor(Number(input[k])||0)))]));
   }
   const scoreMultiplier=(n=current)=>SCORE_MULT[level(n)-1];
+  function computeLootScore(captainLevel=1, specialItems=null) {
+    const lv=Math.max(1,Math.min(500,Math.floor(Number(captainLevel)||1)));
+    const levelScore=lv*220;
+    let itemScore=0, itemCount=0, bossItemCount=0;
+    if(specialItems&&typeof specialItems==='object'){
+      for(const [id,raw] of Object.entries(specialItems)){
+        const cnt=Math.max(0,Math.floor(Number(raw)||0));
+        if(!cnt)continue;
+        const def=G.Items?.BY?.[id];
+        const isBoss=!!def?.boss;
+        const unitPts=isBoss?850:(id.startsWith('u_')||id.startsWith('bond_'))?420:320;
+        itemScore+=unitPts*cnt;
+        itemCount+=cnt;
+        if(isBoss)bossItemCount+=cnt;
+      }
+    }
+    return { levelScore, itemScore, itemCount, bossItemCount, total: Math.min(2e6, levelScore + itemScore) };
+  }
   function score(input={},time=0,n=current) {
-    const counts=scoreCounts(input),t=Math.max(0,Math.min(7200,Number(time)||0));
+    const counts=scoreCounts(input);
     const kills=counts.normal+counts.elite*5+counts.boss*100+counts.rift*120;
-    const survival=Math.floor(2*t+t*t/1200),events=counts.events*450;
-    const base=kills+survival+events,multiplier=scoreMultiplier(n);
-    return {version:1,counts,kills,survival,events,base,multiplier,total:Math.floor(base*multiplier)};
+    const speedClear=counts.speedClear;
+    const events=counts.events*450;
+    const loot=counts.loot;
+    const base=kills+speedClear+events+loot,multiplier=scoreMultiplier(n);
+    return {version:2,counts,kills,speedClear,events,loot,survival:0,base,multiplier,total:Math.floor(base*multiplier)};
   }
   const rewardCoins=points=>Math.floor(Math.max(0,points)*.1);
   function growth(t, kind='normal', n=current){
@@ -170,7 +190,7 @@ G.Difficulty = (() => {
     return Object.values(rows).some(r => r.won) ? 'gold' : '';
   }
   const completedCount = s => Object.keys(s.difficultyRecords || {}).filter(d => G.DEX_BY[d] && frame(s,+d) === 'ruby').length;
-  return { WIN, level, factors, growth, expeditionProfile, damageReduction, rewards, scoreCounts,scoreMultiplier,score,rewardCoins,SCORE_KEYS, eliteChance, treasureChance, corruptionChance, traits, onHurt,debugLevel,
+  return { WIN, level, factors, growth, expeditionProfile, damageReduction, rewards, scoreCounts,scoreMultiplier,computeLootScore,score,rewardCoins,SCORE_KEYS, eliteChance, treasureChance, corruptionChance, traits, onHurt,debugLevel,
     normalize, merge, unlocked, select, partyLevel, restore, begin, record, highest, frame,completedCount,cashoutTotal,bonusAvailable,claimBonus,
     get current() { return current; } };
 })();

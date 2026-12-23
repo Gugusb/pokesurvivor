@@ -34,6 +34,26 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.187 — 2026-12-23
+
+- **远征开局流程重做与对局锁定**（[js/systems/expedition.js](js/systems/expedition.js)、[js/systems/expedition-save.js](js/systems/expedition-save.js)、[js/game.js](js/game.js)、[css/expedition.css](css/expedition.css)）：
+  - 移除准备界面中的「生成本局世代」预抽按钮，配置完成后直接点击「开始游戏」立即开启并锁定对局（写入 `gen-roll` 检查点，不可退回重随，退出即视为结束本局）。
+  - 新增三格世代滚动轮盘界面（`showGenRoll`），抽取「队长所属世代 + 2 个随机世代」后原底部主按钮切换为「开始出征」进入日程表。
+  - 若已有未结束的远征存档，点击「开始游戏」时弹出确认提示，确认后调用 `G.ExpeditionSave.abandonSavedRun()` 与 `/api/run/abandon` 立即结束旧对局并开启新局。
+- **计分规则重构（移除生存分，新增速清分与战利品分）**（[js/systems/difficulty.js](js/systems/difficulty.js)、[js/game.js](js/game.js)、[js/ui/run-ui.js](js/ui/run-ui.js)、[server/server.cjs](server/server.cjs)）：
+  - 移除 `survival` 时间生存分（`survival = 0`）；首领击杀得分调整为 `100`（小怪 `1` / 精英 `5` / 首领 `100` / 裂隙 `120`）。
+  - 新增 `speedClear` 速清分：单场战斗全歼清场后按剩余时间发放 `0–1×` 本场清怪分（首领战 `0–2×`，剩余时间 `≥ 50%` 封顶）。
+  - 新增 `loot` 战利品分（`computeLootScore(captainLevel, items)`）：队长等级 `lv × 220` + 持有特殊道具（首领道具 `850` / 唯一与羁绊道具 `420` / 常规道具 `320`），常规 60 天局占比约 30%；结算界面 `#scr-over` 更新为「击败 / 速清 / 事件 / 战利品」四段堆叠比例条，后端 `checkRun` 同步支持新计数并兼容旧载荷。
+- **冠军之路系统与黑潮／无极汰那终局玩法**（[js/systems/champion-road.js](js/systems/champion-road.js)、[js/ui/champion-road-ui.js](js/ui/champion-road-ui.js)、[js/systems/expedition.js](js/systems/expedition.js)、[js/entities/enemy.js](js/entities/enemy.js)、[js/net/server-client.js](js/net/server-client.js)、[js/systems/save-sync.js](js/systems/save-sync.js)、[js/ui/developer.js](js/ui/developer.js)、[server/store.cjs](server/store.cjs)、[server/domain.cjs](server/domain.cjs)、[server/server.cjs](server/server.cjs)、[tools/champion_road_admin.cjs](tools/champion_road_admin.cjs)、[tools/test_champion_road.cjs](tools/test_champion_road.cjs)）：
+  - **后端总开关与管理员工具**：在 SQLite 新增 `server_config` 与 `champion_road_medals` 表，默认关闭（`champion_road_enabled = 0`，未开启前所有客户端不显示入口），可通过 `CHAMPION_ROAD_ENABLED=1`、`/api/admin/champion-road` 或 `node tools/champion_road_admin.cjs enable|disable|season <id>` 控制；`/api/config`、`/health` 与 `/session` 同步状态至客户端。
+  - **准备页独立页签、赛季冠军阵容与荣誉殿堂**：晋升 `R8 殿堂大师` 且总开关开启后显示独立「冠军之路」页签（黑曜紫绯主题，以规则说明卡替代难度卡，锁定 N8）；通关后为队长所属进化家族颁发本赛季冠军勋章并计入荣誉殿堂，同赛季禁止重复作为队长出战；新增荣誉殿堂弹窗（个人阶按本赛季勋章数排行，家族阶保留占位页）。
+  - **黑潮追击与狂躁环境**：前 2 天自由推进，第 3 天起黑潮以 `50 / 70 / 80` 单位/天（按周期递增）追击，非战斗日玩家 `+100`（每 20 单位 1 格），战斗日按剩余时间 `0–120`（`≥ 65%` 满额，超时 `0`）；日程表顶部展示独立黑潮进度条。被超越后战场覆盖轻量预烘焙黑雾，怪物进入狂躁（伤害 `+50/100/150%`、移速 `+10/30/50%`、每秒静默流失 `2%` 当前生命且对首领生效），战后地面经验直接归入队长且额外获得 `5/10/15%` 随机道具掉落。
+  - **休整「直面黑潮」、第 60 天双首领与第 61 天「共抗黑潮」**：黑潮状态下休整三卡并排新增「直面黑潮」90 秒特殊首领战（巨型固定无极汰那，`+400%` 体型、远程弹幕、2× 周期首领攻血、`+30%` 减伤、`+30` 抗性、每 10 秒召唤 `5/8/10...` 波次；击败后黑潮消散，超时扣 3 点训练家生命、本日不前进并保留血量比例且每日回血 `1%`）。第 60 天若仍处黑潮则开启 180 秒阿尔宙斯 + 无极汰那双首领战（阿尔宙斯存活时无极汰那锁血最低 `5%`）；若未处黑潮且尚未击败无极汰那，通关第 60 天后解锁第 61 天「共抗黑潮」180 秒终局战（四角圣柱每 20 秒赐福其一，停留 2 秒全队满血并在 5 秒后降下 5 道圣光柱各造成 5% 最大生命伤害并击破生得护盾），并实现无极汰那由内而外放射光柱接全屏白屏渐隐的击败演出。
+- **验证**：
+  - 单元测试：`node --test tools/test_champion_road.cjs tools/test_server.cjs` 全部 `22/22` 通过（覆盖新计分与 ~30% 战利品占比、总开关默认关闭与管理员切换、R8 门禁与赛季家族锁定、黑潮与无极汰那数值状态机、荣誉殿堂排行与跨赛季重置、全套服务端回归用例）。
+  - 无头 Edge 9 场景端到端视觉与功能验证：总开关关闭态准备页、开局世代轮盘与未结束对局确认弹窗、冠军之路准备页（黑曜紫绯横幅与规则卡 + 锁定家族）、荣誉殿堂弹窗、日程表黑潮进度条、休整三卡「直面黑潮」、巨型无极汰那实机战斗与黑雾、第 61 天「共抗黑潮」四角圣柱 + 白光击败演出、新四段得分结算页，均 0 页面报错。
+  - 完整构建与生产冒烟：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与生产入口验证通过。
+
 ### v0.43.0-alpha.186 — 2026-12-23
 
 - **远征结束结算界面全面升级：完整局内构筑档案与图形化数据呈现**（[js/systems/expedition-growth.js](js/systems/expedition-growth.js)、[js/systems/expedition-damage.js](js/systems/expedition-damage.js)、[js/game.js](js/game.js)、[dev.html](dev.html)、[js/ui/run-ui.js](js/ui/run-ui.js)、[css/expedition.css](css/expedition.css)）：

@@ -351,7 +351,7 @@ G.RunUI = (() => {
 
       // Card B: Score composition stacked bar
       const cB = mk('article', 'over-hero-tile over-hero-score');
-      const sc = r.score || { total: 0, kills: 0, survival: 0, events: 0, multiplier: 1 };
+      const sc = r.score || { total: 0, kills: 0, speedClear: 0, events: 0, loot: 0, multiplier: 1 };
       const scHead = mk('div', 'over-score-head');
       const scTitle = mk('div');
       scTitle.append(mk('span', 'over-tile-label', tr('Puntuación de aventura', 'Adventure Score', '冒险得分')));
@@ -360,11 +360,12 @@ G.RunUI = (() => {
       scBadges.append(mk('span', 'over-mul-pill', `×${sc.multiplier ?? 1}`));
       if (r.record) scBadges.append(mk('span', 'over-rec-pill', tr('RÉCORD', 'BEST', '新纪录')));
       scHead.append(scTitle, scBadges);
-      const sumParts = Math.max(1, (sc.kills || 0) + (sc.survival || 0) + (sc.events || 0));
+      const sumParts = Math.max(1, (sc.kills || 0) + (sc.speedClear || 0) + (sc.events || 0) + (sc.loot || 0));
       const segs = [
         { k: 'kills', label: tr('Derrotas', 'Kills', '击败'), val: sc.kills || 0, color: '#ff8a65' },
-        { k: 'survival', label: tr('Supervivencia', 'Survival', '生存'), val: sc.survival || 0, color: '#4fc3f7' },
-        { k: 'events', label: tr('Eventos', 'Events', '事件'), val: sc.events || 0, color: '#b388ff' }
+        { k: 'speed', label: tr('Velocidad', 'Speed Clear', '速清'), val: sc.speedClear || 0, color: '#4fc3f7' },
+        { k: 'events', label: tr('Eventos', 'Events', '事件'), val: sc.events || 0, color: '#b388ff' },
+        { k: 'loot', label: tr('Botín', 'Loot', '战利品'), val: sc.loot || 0, color: '#ffd166' }
       ];
       const bar = mk('div', 'over-stack-bar');
       for (const sg of segs) {
@@ -776,7 +777,7 @@ G.RunUI = (() => {
       ${r.expedition ? `<div class="over-days-card"><span>${G.I18n.lang==='zh'?'远征天数':G.I18n.lang==='en'?'Expedition days':'Días de expedición'}</span><b>${r.expedition.day}</b></div>`:''}
       ${r.difficulty && !r.expedition ? `<div><span>Dificultad</span><b>${r.difficulty}★ · ${r.victory ? G.T('Victoria') : r.completed ? G.T('Objetivo cumplido, sin registrar') : G.T('Sin superar')}</b></div>` : ''}
       ${r.progressExcluded ? `<p class="note" style="grid-column:1/-1">${G.T('Esta aventura no cuenta para las medallas.')}</p>` : ''}
-      ${r.score?`<div class="run-score-result" style="grid-column:1/-1"><span>${G.T('Puntuación de aventura')}</span><b class="gold">${r.score.total.toLocaleString()}</b><small>${G.T('Derrotas')} ${r.score.kills.toLocaleString()} · ${G.T('Supervivencia')} ${r.score.survival.toLocaleString()} · ${G.T('Eventos')} ${r.score.events.toLocaleString()} · ×${r.score.multiplier}</small></div>`:''}
+      ${r.score?`<div class="run-score-result" style="grid-column:1/-1"><span>${G.T('Puntuación de aventura')}</span><b class="gold">${r.score.total.toLocaleString()}</b><small>${G.T('Derrotas')} ${(r.score.kills||0).toLocaleString()} · ${tr('Velocidad','Speed','速清')} ${(r.score.speedClear||0).toLocaleString()} · ${G.T('Eventos')} ${(r.score.events||0).toLocaleString()} · ${tr('Botín','Loot','战利品')} ${(r.score.loot||0).toLocaleString()} · ×${r.score.multiplier}</small></div>`:''}
       <div><span>Tiempo</span><b>${G.U.mmss(r.time)}</b></div>
       <div><span>Nivel</span><b>${r.level}</b></div>
       <div><span>Derrotados</span><b>${r.kills}</b></div>
