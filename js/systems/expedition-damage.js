@@ -99,7 +99,8 @@ G.ExpeditionDamage=(()=>{
     if(el.hidden)el.hidden=false;
     if(performance.now()-last<200)return;last=performance.now();render(el,null,'live');
   }
+  function actorDamage(p){const id=actors.get(p);return id?(rows.get(id)?.damage||0):0;}
   function checkpoint(people){return {rows:[...rows],battle:[...battle],serial,battleDay,bindings:people.map(p=>actors.get(p)||null)};}
   function restore(s,people){reset();if(!s)return;rows=new Map(s.rows);battle=new Map(s.battle);serial=s.serial;battleDay=s.battleDay;people.forEach((p,i)=>{if(s.bindings[i])actors.set(p,s.bindings[i]);});}
-  return {checkpoint,restore,reset,beginBattle,record,snapshot,render,tick,get battleDay(){return battleDay;}};
+  return {checkpoint,restore,reset,beginBattle,record,snapshot,actorDamage,render,tick,get battleDay(){return battleDay;}};
 })();

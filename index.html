@@ -77,15 +77,15 @@
 }
 </script>
 
-<link rel="stylesheet" href="css/style.css?v=57959517f7">
-<link rel="stylesheet" href="css/expedition.css?v=57959517f7">
-<link rel="stylesheet" href="css/trainer-talents.css?v=57959517f7">
+<link rel="stylesheet" href="css/style.css?v=3dd31d7a50">
+<link rel="stylesheet" href="css/expedition.css?v=3dd31d7a50">
+<link rel="stylesheet" href="css/trainer-talents.css?v=3dd31d7a50">
 <link rel="stylesheet" href="css/league-rank.css">
 <link rel="stylesheet" href="css/leader-abilities.css">
 <link rel="stylesheet" href="css/hoenn-market.css">
-<link rel="stylesheet" href="css/pokedex.css?v=57959517f7">
-<link rel="stylesheet" href="css/dashboard-ui.css?v=57959517f7">
-<link rel="stylesheet" href="css/namecard.css?v=57959517f7">
+<link rel="stylesheet" href="css/pokedex.css?v=3dd31d7a50">
+<link rel="stylesheet" href="css/dashboard-ui.css?v=3dd31d7a50">
+<link rel="stylesheet" href="css/namecard.css?v=3dd31d7a50">
 </head>
 <body>
 
@@ -847,18 +847,30 @@
     <header class="over-head">
       <div id="over-eyebrow" class="inrun-eyebrow">EXPEDICIÓN</div>
       <h2 id="over-title">Has caído…</h2>
+      <div id="over-meta" class="over-meta-pills" translate="no"></div>
     </header>
-    <div class="over-grid">
-      <div class="over-col over-col-side">
-        <aside id="over-fish" class="over-fish" translate="no" aria-labelledby="over-fish-title">
-          <span class="over-fish-mark" aria-hidden="true">◕</span>
-          <div><h3 id="over-fish-title"></h3><p id="over-fish-text"></p><p id="over-fish-group" class="over-fish-group" hidden></p></div>
-        </aside>
-        <div id="over-league-slot"></div>
-        <div id="over-loot" class="run-loot"></div>
-      </div>
-      <div class="over-col over-col-main">
-        <div id="over-stats" class="stats"></div>
+    <div class="over-scroll">
+      <section id="over-hero" class="over-hero-grid hidden" translate="no"></section>
+      <section id="over-squad" class="over-card over-squad-card hidden" translate="no"></section>
+      <div class="over-grid">
+        <div class="over-col over-col-side">
+          <aside id="over-fish" class="over-fish" translate="no" aria-labelledby="over-fish-title">
+            <span class="over-fish-mark" aria-hidden="true">◕</span>
+            <div><h3 id="over-fish-title"></h3><p id="over-fish-text"></p><p id="over-fish-group" class="over-fish-group" hidden></p></div>
+          </aside>
+          <div id="over-league-slot"></div>
+          <div id="over-loot" class="run-loot"></div>
+          <section id="over-damage-card" class="over-card over-damage-card hidden" translate="no">
+            <div id="over-damage-chart" class="over-damage-chart"></div>
+            <section id="over-damage"></section>
+          </section>
+        </div>
+        <div class="over-col over-col-main">
+          <section id="over-talents" class="over-card over-growth-card hidden" translate="no"></section>
+          <section id="over-fruits" class="over-card over-growth-card hidden" translate="no"></section>
+          <section id="over-items" class="over-card over-growth-card hidden" translate="no"></section>
+          <div id="over-stats" class="stats"></div>
+        </div>
       </div>
     </div>
     <footer class="over-foot">
@@ -875,6 +887,6 @@
 <button id="squad-open" class="bag-open squad-open hidden" type="button">♧<kbd>T</kbd></button>
 
 <!-- datos generados -->
-<script defer src="js/app.min.js?v=57959517f7"></script>
+<script defer src="js/app.min.js?v=3dd31d7a50"></script>
 </body>
 </html>

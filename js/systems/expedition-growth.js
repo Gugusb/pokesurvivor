@@ -50,7 +50,14 @@ G.ExpeditionGrowth=(()=>{
     if(changed&&save===G.DB?.save)G.DB.commit?.(true);
     return changed;
   }
-  function fruits(create=false){const r=G.Expedition?.run;if(!G.Squad?.active||!r)return null;if(create)r.fruitBonuses||={crit:0,critDamage:0,types:{},skills:{},slots:{},nextPP:0};return r.fruitBonuses;}
+  function fruits(create=false){const r=G.Expedition?.run;if(!G.Squad?.active||!r)return null;if(create)r.fruitBonuses||={crit:0,critDamage:0,types:{},skills:{},slots:{},nextPP:0,picks:0,rarities:{}};return r.fruitBonuses;}
+  function recordPick(tier=1){
+    const f=fruits(true);if(!f)return;
+    const t=Math.max(1,Math.min(5,Number(tier)||1));
+    f.picks=(f.picks||0)+1;
+    f.rarities||={};
+    f.rarities[t]=(f.rarities[t]||0)+1;
+  }
   const belongs=p=>!!p&&people().includes(p);
   const crit=p=>belongs(p)?(fruits()?.crit||0)*.01:0;
   const critDamage=p=>belongs(p)?(fruits()?.critDamage||0)*.02:0;
@@ -104,7 +111,7 @@ G.ExpeditionGrowth=(()=>{
         title:L('Baya Crítica de Equipo','Team Crit Fruit','全队暴击果实'),
         desc:L(`Todo el equipo: crítico +${v}%.`,`Whole squad: crit chance +${v}%.`,`全队暴击率 +${v}%`),
         tag:L('Todo el equipo','Whole squad','全队成长'),
-        apply:()=>fruitReward('crit',null,mult)};
+        apply:()=>{recordPick(rarity?.tier);fruitReward('crit',null,mult);}};
     }
     if(kind==='critDamage'){
       const v=fmtPct(2*mult);
@@ -112,7 +119,7 @@ G.ExpeditionGrowth=(()=>{
         title:L('Baya Potente de Equipo','Team Crit Damage Fruit','全队爆伤果实'),
         desc:L(`Todo el equipo: daño crítico +${v}%.`,`Whole squad: crit damage +${v}%.`,`全队暴击伤害 +${v}%`),
         tag:L('Todo el equipo','Whole squad','全队成长'),
-        apply:()=>fruitReward('critDamage',null,mult)};
+        apply:()=>{recordPick(rarity?.tier);fruitReward('critDamage',null,mult);}};
     }
     if(kind==='hormone'){
       const v=Math.round(10*mult);
@@ -120,7 +127,7 @@ G.ExpeditionGrowth=(()=>{
         title:L('Baya Hormona de Equipo','Team Hormone Fruit','全队激素果实'),
         desc:L(`Todo el equipo: +${v} PP temporales en el próximo combate.`,`Whole squad: +${v} temporary PP next battle.`,`全队下场战斗临时PP +${v}`),
         tag:L('Todo el equipo · 1 combate','Whole squad · next battle','全队 · 下场消耗'),
-        apply:()=>fruitReward('hormone',null,mult)};
+        apply:()=>{recordPick(rarity?.tier);fruitReward('hormone',null,mult);}};
     }
     const v=fmtPct(1*mult);
     const label=kind==='type'?G.T(G.U.TYPE_NAME[target]):kind==='skill'?G.SquadBonds.label(target):String(target);
@@ -137,7 +144,7 @@ G.ExpeditionGrowth=(()=>{
       :L('Todo el equipo · '+label,'Whole squad · '+label,'全队 · '+label);
     return {w:1,category:'stat',type:'stat',key:`fruit:${kind}:${target}`,icon:fruitIcon(`${kind}:${target}`,kind==='slot'?'cards':'berry'),
       color:kind==='type'?(G.U.TYPE_COLOR[target]||'#d7acdc'):(fruitColors[kind]||'#d7acdc'),target,fruitRarity:rarity,title,desc,tag,
-      apply:()=>fruitReward(kind,target,mult)};
+      apply:()=>{recordPick(rarity?.tier);fruitReward(kind,target,mult);}};
   }
 
   function makeBaseStatCard(s,rarity){
@@ -151,7 +158,7 @@ G.ExpeditionGrowth=(()=>{
       tag:L('Todo el equipo','Whole squad','全队成长'),
       title:G.T?G.T(s.title):s.title,
       desc:['Todo el equipo: ','Whole squad: ','全队'][i]+(names[s.stat]?.[i]||s.stat)+' +'+v+'%',
-      apply:p=>{reward(s.stat,s.amount*mult);p.statsTaken[s.id]=(p.statsTaken[s.id]||0)+1;}
+      apply:p=>{recordPick(rarity?.tier);reward(s.stat,s.amount*mult);p.statsTaken[s.id]=(p.statsTaken[s.id]||0)+1;}
     };
   }
 
@@ -303,12 +310,35 @@ G.ExpeditionGrowth=(()=>{
       a.expeditionGrowth=desired;syncSlot(a);
     }
   }
+  function summary(pl){
+    const f=fruits()||{};
+    const base={
+      hp:fmtPct((berries.hp||0)*100),
+      atk:fmtPct((berries.atk||0)*100),
+      spa:fmtPct((berries.spa||0)*100),
+      defense:fmtPct((berries.defense||0)*100),
+      spdef:fmtPct((berries.spdef||0)*100)
+    };
+    const types=Object.entries(f.types||{}).filter(([,v])=>v>0).map(([type,v])=>({type,pct:fmtPct(v)})).sort((a,b)=>b.pct-a.pct);
+    const skills=Object.entries(f.skills||{}).filter(([,v])=>v>0).map(([kind,v])=>({kind,pct:fmtPct(v)})).sort((a,b)=>b.pct-a.pct);
+    const slots=Object.entries(f.slots||{}).filter(([,v])=>v>0).map(([slot,v])=>({slot:+slot,pct:fmtPct(v)})).sort((a,b)=>a.slot-b.slot);
+    const statsTaken={...(pl?.statsTaken||{})};
+    const rarities={...(f.rarities||{})};
+    const inferredPicks=(statsTaken.hp||0)+(statsTaken.atk||0)+(statsTaken.def||0)+(f.crit>0?1:0)+(f.critDamage>0?1:0)+types.length+skills.length+slots.length;
+    return {
+      base,statsTaken,
+      crit:fmtPct(f.crit||0),
+      critDamage:fmtPct((f.critDamage||0)*2),
+      types,skills,slots,rarities,
+      totalPicks:Math.max(f.picks||0,inferredPicks)
+    };
+  }
   function reset(){berries={};}
   function reward(stat,amount){const keys={hp:['hp'],attacks:['atk','spa'],defenses:['defense','spdef']}[stat];if(!G.Squad?.active||!keys||!Number.isFinite(amount)||amount<=0)return false;for(const key of keys)berries[key]=(berries[key]||0)+amount*.5;sync();return true;}
   return {
     restore:saved=>{berries={...saved};},KEYS,FRUIT_RARITIES,rollRarity,
     isFruitDisabled,setFruitDisabled,toggleFruitDisabled,setFruitsDisabled,
-    sync,reset,reward,fruits,fruitReward,levelCards,offerFruits,
+    sync,reset,reward,fruits,fruitReward,summary,levelCards,offerFruits,
     crit,critDamage,typeFruitBonus,damageFactor,buffFactor,beginBattle,endBattle,spendTemp,
     get berries(){return {...berries};}
   };

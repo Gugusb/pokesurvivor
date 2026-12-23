@@ -504,9 +504,86 @@ G.Game = (() => {
                : ranked && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team })) : null;
     if (sent) sent.then(b => { if (b && b.some(p => p !== 'a')) G.DB.commit(true); }).catch(() => {});
 
+    const damageRun = G.Expedition?.active ? (G.ExpeditionDamage?.snapshot() || []) : [];
+    const buildRunSnapshot = () => {
+      if (!pl) return null;
+      const run = G.Expedition?.active ? G.Expedition.run : null;
+      const snapMon = (u, isCap) => {
+        const traitDef = !isCap && u.traitId ? G.SquadTraitDefs?.BY?.[u.traitId] : null;
+        return {
+          dex: u.dex,
+          spriteDex: u.spriteDex || u.dex,
+          name: u.mon?.name || G.DEX_BY?.[u.dex]?.name || "",
+          shiny: !!u.shiny,
+          isCaptain: !!isCap,
+          rank: isCap ? (u.trainerRank || 1) : (u.rank || 1),
+          quality: G.ExpeditionQuality?.quality?.(u) || 1,
+          qualityColor: G.ExpeditionQuality?.color?.(u) || "#8aa4c8",
+          types: (u.mon?.types || G.DEX_BY?.[u.dex]?.types || []).slice(),
+          level: u.level || pl.level || 1,
+          dp: G.PlayerStats?.dp?.(u) ?? null,
+          damage: G.ExpeditionDamage?.actorDamage?.(u) || 0,
+          moves: (u.moves || []).map(m => ({ id: m.id, name: m.name, type: m.type, kind: m.kind, lvl: m.lvl, evolved: !!m.evolved })),
+          trait: traitDef ? { id: traitDef.id, name: traitDef.name, desc: traitDef.desc } : null
+        };
+      };
+      const items = Object.entries(pl.specialItems || {})
+        .filter(([id, n]) => n > 0 && G.Items?.BY?.[id])
+        .map(([id, count]) => ({ id, count, boss: !!G.Items.BY[id].boss }))
+        .sort((a, b) => Number(b.boss) - Number(a.boss) || b.count - a.count || a.id.localeCompare(b.id));
+      if (!run) {
+        return { expedition: false, items, fruits: null, talents: [], divineGrace: null, squad: null, bonds: null };
+      }
+      G.SquadBonds?.refresh?.();
+      G.SpecialBonds?.refresh?.(true);
+      const deployed = [snapMon(pl, true), ...(G.Squad?.deployed?.() || []).map(m => snapMon(m, false))];
+      const reserves = (G.Squad?.reserves?.() || []).map(m => snapMon(m, false));
+      const typeBonds = Object.keys(G.U?.TYPE_NAME || {}).map(t => {
+        const st = G.TypeBonds?.state?.(t);
+        return st && st.tier > 0 ? { id: t, tier: st.tier, count: st.count, layers: Math.floor(st.level || 0) } : null;
+      }).filter(Boolean).sort((a, b) => b.tier - a.tier || b.count - a.count || b.layers - a.layers);
+      const classBonds = (G.SquadBonds?.KINDS || []).map(k => {
+        const st = G.SquadBonds?.state?.(k);
+        const th = G.SquadBonds?.thresholds?.(k) || [3, 7];
+        return st && st.tier > 0 ? { id: k, tier: st.tier, t1: th[0], t2: th[1], count: st.count, layers: Math.floor(st.layers || 0) } : null;
+      }).filter(Boolean).sort((a, b) => (b.tier >= b.t2 ? 1 : 0) - (a.tier >= a.t2 ? 1 : 0) || b.count - a.count || b.layers - a.layers);
+      const specialBonds = (G.SpecialBonds?.active?.() || []).map(b => ({
+        id: b.id, name: b.name, desc: b.desc, families: (b.families || []).slice()
+      }));
+      const talents = (run.trainerTalents || []).map(a => {
+        const def = G.TrainerTalents?.definition?.(a.id, a.enhanced);
+        if (!def) return null;
+        if (G.TrainerTalents?.permitted && !G.TrainerTalents.permitted(G.TrainerTalents.by(a.id), run)) return null;
+        return {
+          id: a.id, tier: def.tier || a.tier || "silver", enhanced: !!a.enhanced,
+          level: a.acquiredAtLevel || 1, day: a.day || 0
+        };
+      }).filter(Boolean);
+      const maxHp = G.TrainerTalents?.maxHp?.(run) || G.ExpeditionSupplies?.maxHp?.(run) || 4;
+      return {
+        expedition: true,
+        squad: {
+          deployed, reserves,
+          capacity: G.Squad?.capacity || deployed.length,
+          trainerLevel: run.trainerLevel || 1,
+          squadHp: run.squadHp ?? 0,
+          maxSquadHp: maxHp,
+          gold: run.gold || 0,
+          cycle: G.ExpeditionRules?.cycleOf?.(run.day) || run.cycle || 1,
+          stars: run.stars || challenge?.stars || 1,
+          battlesCompleted: run.battlesCompleted || 0
+        },
+        bonds: { type: typeBonds, class: classBonds, special: specialBonds },
+        items,
+        talents,
+        divineGrace: run.divineGraceChoice || null,
+        fruits: G.ExpeditionGrowth?.summary?.(pl) || null
+      };
+    };
+
     G.RunUI.showOver({
       dead, time, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge,
-      leagueResult,expedition:G.Expedition?.summary(),damage:G.Expedition?.active?G.ExpeditionDamage?.snapshot():[],damageBattle:G.Expedition?.active?G.ExpeditionDamage?.snapshot('battle'):[],damageBattleDay:G.ExpeditionDamage?.battleDay,loot:runLoot,moves: pl.moves, caught: caught.concat(confirmed.map(c => ({ ...c, captured: true }))), homesteadTransferred: G.Capture?.runTransferred ? G.Capture.runTransferred() : [], difficulty: challenge?.stars, victory: !!challenge?.victory, completed, progressExcluded, rankingExcluded: !ranked, score,
+      leagueResult,expedition:G.Expedition?.summary(),damage:damageRun,damageBattle:G.Expedition?.active?G.ExpeditionDamage?.snapshot('battle'):[],damageBattleDay:G.ExpeditionDamage?.battleDay,build:buildRunSnapshot(),loot:runLoot,moves: pl.moves, caught: caught.concat(confirmed.map(c => ({ ...c, captured: true }))), homesteadTransferred: G.Capture?.runTransferred ? G.Capture.runTransferred() : [], difficulty: challenge?.stars, victory: !!challenge?.victory, completed, progressExcluded, rankingExcluded: !ranked, score,
       breakdown: Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') +
                  (pl.coinMul > 1 ? ` · ×${pl.coinMul.toFixed(2)} Fortuna` : '')+
                  (victoryBonus>0?` · ×2 ${G.T('Bonificación de victoria')}`:'')

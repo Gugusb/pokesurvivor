@@ -34,6 +34,21 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.186 — 2026-12-23
+
+- **远征结束结算界面全面升级：完整局内构筑档案与图形化数据呈现**（[js/systems/expedition-growth.js](js/systems/expedition-growth.js)、[js/systems/expedition-damage.js](js/systems/expedition-damage.js)、[js/game.js](js/game.js)、[dev.html](dev.html)、[js/ui/run-ui.js](js/ui/run-ui.js)、[css/expedition.css](css/expedition.css)）：
+  - **局内成长快照与果实稀有度记录**：
+    - `G.ExpeditionGrowth` 在选果时向 `run.fruitBonuses` 记录选择总次数 `picks` 与 5 档品质计数 `rarities`（随存档检查点自动持久化），新增 `G.ExpeditionGrowth.summary(pl)` 导出基础属性果、暴击／爆伤果、属性／技能／站位果及品质分布汇总。
+    - `G.ExpeditionDamage` 新增 `actorDamage(p)` 精确返回单名单位整局伤害；`G.Game.endRun()` 在结算前构建不可变 `build` 快照，完整捕获出战／备战阵容（星级、品质、DP、招式、单人伤害）、已激活特殊／属性／职业羁绊、持有特殊道具、训练家潜能与神眷选择，以及全部果实成长。
+  - **图形化数据与构筑档案展示（`#scr-over`）**：
+    - **顶部图形化总览条（`#over-hero`）**：包含远征天数 SVG 进度圆环（含 C1–C3 / 无尽周期节点、训练家生命条与耗时／战斗数）、冒险得分 SVG 堆叠比例条（击败／生存／事件三色构成与倍率／新纪录徽章），以及击败数／首领／宝可币／总伤害四宫格。
+    - **最终阵容与激活羁绊（`#over-squad`）**：含阵容属性占比彩带、出战单位卡片网格（立绘、品质色顶边、星级、DP、招式、伤害占比微缩条与最高伤害 `MVP` 标识）、备战仓库条及特殊／属性／职业羁绊胶囊栏。
+    - **伤害分布环形图与互动成长面板**：左栏在 `#over-damage` 之上新增 SVG 环形占比图与 Top 5 图例；右栏分块展示「本局潜能（含神眷时刻）」「局内果实成长（7 项属性水平柱状图 + 属性／技能／站位果胶囊 + 五档品质分布堆叠条）」与「本局持有道具（图标陈列格 + 点击／悬停详情预览栏）」。非远征模式与旧单测自动回退至原 `#over-stats` 统计网格。
+- **验证**：
+  - 无头 Edge 视觉巡检（桌面 `1280×800` 上/中/下屏 + 手机竖屏 `390×844`）覆盖 6 出战 + 2 备战、三类激活羁绊、5 潜能 + 神眷、7 项果实柱状条 + 品质分布、交互道具预览及 SVG 进度环 / 伤害甜甜圈：`overflowX: 0`，滚动区与底栏间距 ≥ 10px，0 页面报错。
+  - 单元测试：`node --test tools/test_fish_quips.cjs` 中 `showOver` 结算 DOM 与文案测试及 `tools/test_bloom_perf.cjs` 全部通过。
+  - 完整构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 与生产构建冒烟验证全部通过。
+
 ### v0.43.0-alpha.185 — 2026-12-23
 
 - **局内界面统一升级为深色半透明玻璃风格（保留主菜单与顶栏）**（[dev.html](dev.html)、[css/expedition.css](css/expedition.css)、[js/ui/run-ui.js](js/ui/run-ui.js)、[js/ui/league-rank-ui.js](js/ui/league-rank-ui.js)、[js/data/lang-en.js](js/data/lang-en.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：
