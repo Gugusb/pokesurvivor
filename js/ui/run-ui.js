@@ -170,6 +170,8 @@ G.RunUI = (() => {
   }
 
   function showVictory(stars,bonus,team,waiting,onCashout,onContinue){
+    const vEye=byId('victory-eyebrow');
+    if(vEye)vEye.textContent=G.Expedition?.active?tr('✦ VICTORIA DE EXPEDICIÓN','✦ EXPEDITION VICTORY','✦ 远征通关 · 抉择'):tr(`✦ VICTORIA · ${stars}★`,`✦ VICTORY · ${stars}★`,`✦ 挑战通关 · ${stars}★`);
     $('victory-title').textContent=G.T(waiting?'El equipo ha cumplido el objetivo de supervivencia.':'¡Has ganado esta partida!');
     for(const id of ['victory-unlock','victory-question','victory-bonus'])$(id).classList.toggle('hidden',waiting);
     $('victory-question').textContent=G.Expedition?.active?(G.I18n.lang==='zh'?'阿尔宙斯已被击败！现在收获战果，还是继续下一段远征？':G.I18n.lang==='en'?'Arceus has been defeated! Collect your rewards now or continue the expedition?':'¡Arceus ha sido derrotado! ¿Cobrar ahora o continuar la expedición?'):G.T(bonus?'¿Terminar ahora con el doble de monedas o seguir sobreviviendo hasta el jefe más poderoso?':'¿Terminar ahora o seguir sobreviviendo hasta el jefe más poderoso?');
@@ -217,9 +219,21 @@ G.RunUI = (() => {
     $('over-title').textContent = r.victory ? 'Dificultad superada' : r.completed ? G.T('Objetivo de supervivencia cumplido') : r.dead ? 'Has caído…' : 'Run terminada';
     if(r.expedition&&!r.dead)$('over-title').textContent=G.I18n.lang==='zh'?(r.completed?'远征成功结算':'远征结束'):G.I18n.lang==='en'?(r.completed?'Expedition cleared':'Expedition ended'):(r.completed?'Expedición completada':'Expedición finalizada');
     if(G.Expedition?.run?.phase==='squad-defeat')$('over-title').textContent=G.I18n.lang==='zh'?'训练家生命耗尽':G.I18n.lang==='en'?'Trainer HP exhausted':'PS de entrenador agotados';
+    const isWin = !!(r.victory || r.completed || (r.expedition && !r.dead));
+    const overScr = byId('scr-over');
+    if (overScr?.classList) {
+      overScr.classList.toggle('over-win', isWin);
+      overScr.classList.toggle('over-defeat', !isWin);
+    }
+    const overEye = byId('over-eyebrow');
+    if (overEye) {
+      overEye.textContent = isWin
+        ? tr('✦ RESUMEN DE EXPEDICIÓN · VICTORIA', '✦ EXPEDITION SUMMARY · CLEARED', '✦ 远征结算 · 凯旋')
+        : tr('RESUMEN DE EXPEDICIÓN · FINAL', 'EXPEDITION SUMMARY · ENDED', '远征结算 · 结束');
+    }
     if(G.ExpeditionDamage){let damage=document.getElementById('over-damage');if(!damage){damage=document.createElement('section');damage.id='over-damage';$('over-stats').insertAdjacentElement('afterend',damage);}damage.hidden=!r.damage?.length;if(r.damage?.length)G.ExpeditionDamage.render(damage,{run:r.damage,battle:r.damageBattle||[],day:r.damageBattleDay||0},'result');}
     $('over-stats').innerHTML = `
-      ${r.expedition ? `<div><span>${G.I18n.lang==='zh'?'远征天数':G.I18n.lang==='en'?'Expedition days':'Días de expedición'}</span><b>${r.expedition.day}</b></div>`:''}
+      ${r.expedition ? `<div class="over-days-card"><span>${G.I18n.lang==='zh'?'远征天数':G.I18n.lang==='en'?'Expedition days':'Días de expedición'}</span><b>${r.expedition.day}</b></div>`:''}
       ${r.difficulty && !r.expedition ? `<div><span>Dificultad</span><b>${r.difficulty}★ · ${r.victory ? G.T('Victoria') : r.completed ? G.T('Objetivo cumplido, sin registrar') : G.T('Sin superar')}</b></div>` : ''}
       ${r.progressExcluded ? `<p class="note" style="grid-column:1/-1">${G.T('Esta aventura no cuenta para las medallas.')}</p>` : ''}
       ${r.score?`<div class="run-score-result" style="grid-column:1/-1"><span>${G.T('Puntuación de aventura')}</span><b class="gold">${r.score.total.toLocaleString()}</b><small>${G.T('Derrotas')} ${r.score.kills.toLocaleString()} · ${G.T('Supervivencia')} ${r.score.survival.toLocaleString()} · ${G.T('Eventos')} ${r.score.events.toLocaleString()} · ×${r.score.multiplier}</small></div>`:''}
@@ -351,7 +365,7 @@ G.RunUI = (() => {
 
   function showPause(coop = false) {
     G.UI.soundControls($('pause-sound'));
-    const bag=$('pause-items');if(bag){const entries=Object.entries(G.Game.player?.specialItems||{});bag.innerHTML='<h3>'+G.T('Objetos especiales')+'</h3>'+entries.map(([id,n])=>'<div>'+G.Icons.html(G.Items.icon(id),24)+' <b>'+G.T(G.Items.BY[id].name)+' ×'+n+'</b><small>'+G.T(G.Items.BY[id].desc)+'</small></div>').join('');}
+    const bag=$('pause-items');if(bag){const entries=Object.entries(G.Game.player?.specialItems||{}).filter(([,n])=>n>0);bag.classList?.toggle('is-empty',!entries.length);bag.innerHTML=entries.length?('<h3>'+G.T('Objetos especiales')+' <small>'+entries.length+'</small></h3><div class="pause-items-grid">'+entries.map(([id,n])=>'<div class="pause-item-chip">'+G.Icons.html(G.Items.icon(id),24)+'<div class="pause-item-copy"><b>'+G.T(G.Items.BY[id].name)+(n>1?' ×'+n:'')+'</b><small>'+G.T(G.Items.BY[id].desc)+'</small></div></div>').join('')+'</div>'):'';}
     $('pause-coop').classList.toggle('hidden', !coop);
     $('btn-quit').textContent = G.Expedition?.active?(G.I18n.lang==='zh'?'保存并返回主菜单':G.I18n.lang==='en'?'Save and return to menu':'Guardar y salir al menú'):coop ? 'Salir de la partida' : 'Abandonar run';
     const speed = $('btn-run-speed');

@@ -738,34 +738,54 @@
 </section>
 
 <button id="backpack-open" class="bag-open hidden" title="Abrir mochila" aria-label="Abrir mochila">▣<kbd>E</kbd></button>
-<section id="scr-backpack" class="scr dim hidden">
-  <div class="box bag-panel">
-    <header class="bag-header"><div><h2>Mochila de combate</h2><small id="backpack-mode"></small></div><button id="backpack-close" class="btn">Cerrar · E</button></header>
+<section id="scr-backpack" class="scr dim hidden inrun-overlay">
+  <div class="box bag-panel inrun-panel">
+    <header class="bag-header">
+      <div class="bag-header-copy">
+        <div class="inrun-eyebrow">ESTADO DE COMBATE</div>
+        <div class="bag-header-row"><h2>Mochila de combate</h2><small id="backpack-mode" class="inrun-mode-pill"></small></div>
+      </div>
+      <button id="backpack-close" class="btn ghost small">Cerrar · E</button>
+    </header>
     <div class="bag-columns">
-      <div class="bag-profile"><div class="bag-mon"><div id="backpack-portrait"></div><div><h3 id="backpack-name"></h3><p id="backpack-vital"></p></div></div>
+      <div class="bag-profile"><div class="bag-mon"><div id="backpack-portrait" class="bag-portrait-frame"></div><div class="bag-mon-meta"><h3 id="backpack-name"></h3><p id="backpack-vital"></p></div></div>
         <p class="bag-legend">Base · mejoras · bayas · movimientos · otros</p><div id="backpack-stats"></div><p id="backpack-def-note" class="bag-note"></p>
       </div>
       <div class="bag-content"><h3>Movimientos</h3><div id="backpack-moves"></div><h3>Objeto equipado</h3><div id="backpack-active"></div><h3>Objetos especiales</h3><div id="backpack-passive"></div><p id="backpack-tokens" class="bag-note"></p></div>
-    </div><footer class="bag-note">Mochila: E · Cambiar: Q / Tab</footer>
+    </div><footer class="bag-note bag-footer">Mochila: E · Cambiar: Q / Tab</footer>
   </div>
 </section>
-<section id="scr-specialization" class="scr dim hidden">
-  <div class="box mastery-panel"><div class="eyebrow">Especialización</div><h2 id="specialization-title"></h2><p id="specialization-help" class="muted"></p><div id="specialization-cards"></div><button id="specialization-reroll" class="btn hidden"></button></div>
+<section id="scr-specialization" class="scr dim hidden inrun-overlay inrun-choice-overlay mastery-overlay">
+  <div class="box mastery-panel inrun-panel inrun-choice-panel">
+    <div class="inrun-choice-head">
+      <div class="eyebrow inrun-eyebrow">Especialización</div>
+      <h2 id="specialization-title"></h2>
+      <p id="specialization-help" class="muted"></p>
+    </div>
+    <div id="specialization-cards"></div>
+    <div class="inrun-choice-foot"><button id="specialization-reroll" class="btn small ghost hidden"></button></div>
+  </div>
 </section>
-<section id="scr-bond" class="scr dim hidden">
-  <div class="box center">
-    <h2 class="bond-title">¡Vínculo!</h2>
-    <p class="sub bond-hint">Los movimientos unidos se lanzan a la vez y ocupan un solo hueco</p>
-    <p id="bond-sub" class="sub"></p>
+<section id="scr-bond" class="scr dim hidden inrun-overlay inrun-choice-overlay bond-overlay">
+  <div class="box center inrun-panel inrun-choice-panel bond-panel">
+    <div class="inrun-choice-head">
+      <div class="inrun-eyebrow">VÍNCULO DE MOVIMIENTOS</div>
+      <h2 class="bond-title">¡Vínculo!</h2>
+      <p class="sub bond-hint">Los movimientos unidos se lanzan a la vez y ocupan un solo hueco</p>
+      <p id="bond-sub" class="sub"></p>
+    </div>
     <div id="bond-cards" class="cards"></div>
-    <div class="row" style="justify-content:center"><button id="bond-back" class="btn hidden">Atrás</button></div>
+    <div class="row inrun-choice-foot" style="justify-content:center"><button id="bond-back" class="btn small ghost hidden">Atrás</button></div>
   </div>
 </section>
 
-<section id="scr-item" class="scr dim hidden">
-  <div class="box center">
-    <h2>Objetos especiales</h2>
-    <p class="sub">Elige un objeto especial para esta aventura.</p>
+<section id="scr-item" class="scr dim hidden inrun-overlay inrun-choice-overlay item-overlay">
+  <div class="box center inrun-panel inrun-choice-panel item-panel">
+    <div class="inrun-choice-head">
+      <div class="inrun-eyebrow">TESORO DE EXPEDICIÓN</div>
+      <h2>Objetos especiales</h2>
+      <p class="sub">Elige un objeto especial para esta aventura.</p>
+    </div>
     <div id="item-cards" class="cards"></div>
   </div>
 </section>
@@ -786,48 +806,66 @@
   </div>
 </section>
 
-<section id="scr-victory" class="scr dim hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
-  <div class="box center" style="width:min(540px,100%)">
+<section id="scr-victory" class="scr dim hidden inrun-overlay victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+  <div class="box center inrun-panel victory-panel">
+    <div id="victory-eyebrow" class="inrun-eyebrow victory-eyebrow">✦ VICTORY</div>
     <h2 id="victory-title">¡Has ganado esta partida!</h2>
-    <p id="victory-unlock" class="sub"></p>
-    <p id="victory-question" class="sub">¿Terminar ahora o seguir sobreviviendo hasta el jefe más poderoso?</p>
-    <p id="victory-bonus" class="note"></p>
+    <p id="victory-unlock" class="sub victory-unlock-pill"></p>
+    <p id="victory-question" class="sub victory-question"></p>
+    <p id="victory-bonus" class="note victory-bonus"></p>
     <p id="victory-team" class="note hidden"></p>
-    <div class="row wrap" style="justify-content:center;margin-top:18px">
+    <div class="row wrap victory-actions">
       <button id="victory-cashout" class="btn gold">Terminar y cobrar el doble de monedas</button>
-      <button id="victory-continue" class="btn">Seguir luchando</button>
+      <button id="victory-continue" class="btn ghost">Seguir luchando</button>
     </div>
     <p id="victory-status" class="note" role="status"></p>
   </div>
 </section>
 
-<section id="scr-pause" class="scr dim hidden">
-  <div class="box center" style="width:min(460px,100%)">
-    <h2>Pausa</h2>
-    <p class="sub kbd-hint"><kbd>WASD</kbd> moverse · <kbd>1</kbd>–<kbd>4</kbd> movimiento · <kbd>Q</kbd>/<kbd>Tab</kbd> ciclar · <kbd>E</kbd> Mochila de combate · <kbd>Esc</kbd> pausa</p>
-    <p class="sub touch-hint">Arrastra el dedo para moverte · toca un ataque para cambiarlo</p>
-    <p id="pause-coop" class="note hidden">Partida en grupo: el juego sigue mientras estás aquí.</p>
-    <div id="pause-items" class="special-items-list"></div>
-    <div id="pause-sound" class="sound-inline"></div>
-    <div class="row" style="justify-content:center">
-      <button id="btn-resume" class="btn gold">Continuar</button>
-      <button id="btn-run-speed" class="btn">Velocidad: 1×</button>
-      <button id="btn-pause-settings" class="btn">Ajustes</button>
-      <button id="btn-quit" class="btn">Abandonar run</button>
+<section id="scr-pause" class="scr dim hidden inrun-overlay pause-overlay">
+  <div class="box center inrun-panel pause-panel">
+    <div class="pause-head">
+      <div class="inrun-eyebrow">PAUSA TÁCTICA</div>
+      <h2>Pausa</h2>
+      <p id="pause-coop" class="note pause-coop-pill hidden">Partida en grupo: el juego sigue mientras estás aquí.</p>
+    </div>
+    <p class="sub kbd-hint pause-hint"><kbd>WASD</kbd> moverse · <kbd>1</kbd>–<kbd>4</kbd> movimiento · <kbd>Q</kbd>/<kbd>Tab</kbd> ciclar · <kbd>E</kbd> Mochila de combate · <kbd>Esc</kbd> pausa</p>
+    <p class="sub touch-hint pause-hint">Arrastra el dedo para moverte · toca un ataque para cambiarlo</p>
+    <div id="pause-sound" class="sound-inline pause-section"></div>
+    <div id="pause-items" class="special-items-list pause-section"></div>
+    <div class="pause-actions">
+      <button id="btn-resume" class="btn gold pause-primary">Continuar</button>
+      <div class="pause-secondary-row">
+        <button id="btn-run-speed" class="btn">Velocidad: 1×</button>
+        <button id="btn-pause-settings" class="btn ghost">Ajustes</button>
+        <button id="btn-quit" class="btn danger">Abandonar run</button>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="scr-over" class="scr dim hidden">
-  <div class="box center" style="width:min(480px,100%)">
-    <h2 id="over-title">Has caído…</h2>
-    <aside id="over-fish" class="over-fish" translate="no" aria-labelledby="over-fish-title">
-      <span class="over-fish-mark" aria-hidden="true">◕</span>
-      <div><h3 id="over-fish-title"></h3><p id="over-fish-text"></p><p id="over-fish-group" class="over-fish-group" hidden></p></div>
-    </aside>
-    <div id="over-loot" class="run-loot"></div>
-    <div id="over-stats" class="stats"></div>
-    <button id="btn-again" class="btn gold">Volver al menú</button>
+<section id="scr-over" class="scr dim hidden inrun-overlay over-overlay">
+  <div class="box center inrun-panel over-panel">
+    <header class="over-head">
+      <div id="over-eyebrow" class="inrun-eyebrow">EXPEDICIÓN</div>
+      <h2 id="over-title">Has caído…</h2>
+    </header>
+    <div class="over-grid">
+      <div class="over-col over-col-side">
+        <aside id="over-fish" class="over-fish" translate="no" aria-labelledby="over-fish-title">
+          <span class="over-fish-mark" aria-hidden="true">◕</span>
+          <div><h3 id="over-fish-title"></h3><p id="over-fish-text"></p><p id="over-fish-group" class="over-fish-group" hidden></p></div>
+        </aside>
+        <div id="over-league-slot"></div>
+        <div id="over-loot" class="run-loot"></div>
+      </div>
+      <div class="over-col over-col-main">
+        <div id="over-stats" class="stats"></div>
+      </div>
+    </div>
+    <footer class="over-foot">
+      <button id="btn-again" class="btn gold over-back-btn">Volver al menú</button>
+    </footer>
   </div>
 </section>
 

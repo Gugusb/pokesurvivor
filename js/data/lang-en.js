@@ -4,6 +4,10 @@
  * son los oficiales en inglés.
  */
 G.I18n.add({
+  "ESTADO DE COMBATE": "COMBAT STATUS",
+  "VÍNCULO DE MOVIMIENTOS": "MOVE LINK",
+  "TESORO DE EXPEDICIÓN": "EXPEDITION TREASURE",
+  "PAUSA TÁCTICA": "TACTICAL PAUSE",
   "Progreso guardado aquí; pendiente de sincronizar": "Progress saved here; waiting to sync",
 
   "minutos": "minutes",

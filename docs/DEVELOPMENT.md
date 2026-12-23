@@ -34,6 +34,21 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.185 — 2026-12-23
+
+- **局内界面统一升级为深色半透明玻璃风格（保留主菜单与顶栏）**（[dev.html](dev.html)、[css/expedition.css](css/expedition.css)、[js/ui/run-ui.js](js/ui/run-ui.js)、[js/ui/league-rank-ui.js](js/ui/league-rank-ui.js)、[js/data/lang-en.js](js/data/lang-en.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：
+  - **作用域隔离**：通过 `:where(#scr-over, #scr-pause, #scr-backpack, #scr-victory, #scr-item, #scr-bond, #scr-specialization, #scr-journey, #scr-squad, #scr-levelup, .squad-modal, .talent-modal, .prep-info-modal) .btn` 与 `.inrun-overlay` / `.inrun-panel` 类统一翻新点击「开始游戏」后的局内所有旧深蓝 `.box`/`.btn` 界面，`#scr-menu` 主菜单与 `#topbar` 顶栏保持原样不受影响。
+  - **逐页视觉与结构重塑**：
+    - **远征结算页（`#scr-over`）**：重构为桌面端双栏驾驶舱布局（左侧：大肥鱼碎碎念 + `#over-league-slot` 联盟段位评定 + 战利品胶囊；右侧：单行远征天数卡 + 冒险得分 + 核心统计网格 + 伤害统计），按胜负动态切换凯旋金 / 结束绯红主题与眉标，头尾固定、中间内容独立滚动，杜绝底部按钮遮挡。
+    - **战斗暂停页（`#scr-pause`）**：新增快捷键胶囊条、全宽音频滑块区（`#pause-sound`）、网格化特殊道具一览（空时自动隐藏）以及主次分明的操作区（全宽金色「继续」+ 三列次级按钮）。
+    - **战斗背包（`#scr-backpack` + `#backpack-open`）**：更换左侧书签按钮为深色玻璃胶囊，主面板重构为双栏卡片式结构，加入队长精灵框、独立滚动区与固定页眉页脚。
+    - **通关抉择弹窗（`#scr-victory`）**：改为金色荣光主题面板、段位解锁胶囊与等宽双按钮行动栏。
+    - **局内三选一 / 招式联结 / 技能专精（`#scr-item`、`#scr-bond`、`#scr-specialization`）**：与新版升级果子界面对齐为统一深色玻璃多列卡片模态框（含专属主题眉标、快捷键角标与悬停高光）。
+    - **杂项细节与层级修复**：统一翻新局内成就弹窗（`.ach-pop.box`）与日程设置按钮（`.journey-settings-button`）；将 `.scr.inrun-overlay` 层级提升至 `z-index: 30`，修复 `#expedition-damage`（`z-index: 22`）悬浮窗遮挡局内弹窗的问题；补齐桌面端、手机竖屏（`<= 820px`）与手机横屏（`max-height: 520px`）响应式规则及 `body.calm` 减弱动画兼容。
+- **验证**：
+  - 无头 Edge 自动化视觉巡检（桌面 `1280×800` 与手机竖屏 `390×844`）覆盖 `#scr-backpack`、`#scr-pause`、`#scr-item`、`#scr-bond`、`#scr-specialization`、`#scr-victory`、`#scr-over`（凯旋/失败/竖屏）共 9 组截图并人工复核：`#scr-menu` 保持原 3px 旧框，全部局内弹窗 `z-index: 30 > #expedition-damage: 22`，无横向溢出、无底栏重叠、0 页面报错。
+  - 完整构建产物：`node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 全部通过，并完成生产构建首页与中文更新日志冒烟验证。
+
 ### v0.43.0-alpha.184 — 2026-12-22
 
 - **绽放类技能与高频受击路径深度性能优化**（[js/systems/expedition-rules.js](js/systems/expedition-rules.js)、[js/systems/trainer-talents.js](js/systems/trainer-talents.js)、[js/data/leader-medals.js](js/data/leader-medals.js)、[js/systems/leader-abilities.js](js/systems/leader-abilities.js)、[js/data/items.js](js/data/items.js)、[js/systems/special-bonds.js](js/systems/special-bonds.js)、[js/systems/type-bonds.js](js/systems/type-bonds.js)、[js/systems/unique-items.js](js/systems/unique-items.js)、[js/systems/expedition-damage.js](js/systems/expedition-damage.js)、[js/systems/abilities.js](js/systems/abilities.js)、[js/core/audio.js](js/core/audio.js)、[js/entities/enemy.js](js/entities/enemy.js)、[js/systems/combat.js](js/systems/combat.js)、[js/entities/fx.js](js/entities/fx.js)）：
