@@ -4,8 +4,8 @@ G.ChampionRoad = (() => {
   const NON_COMBAT_MOVE = 100;
   const COMBAT_MAX_MOVE = 120;
   const COMBAT_FULL_REMAIN_RATIO = 0.65;
-  const TIDE_START_DAY = 3; // Player acts 2 days freely; Dark Tide starts advancing from Day 3.
-  const TIDE_SPEEDS = Object.freeze([50, 70, 80]); // Units per day for Cycle 1 / 2 / 3+
+  const TIDE_START_DAY = 2; // Player acts Day 1 freely; Dark Tide starts advancing from Day 2.
+  const TIDE_SPEEDS = Object.freeze([90, 110, 180]); // Units per day for Cycle 1 / 2 / 3+
   const FRENZY_DMG = Object.freeze([0.5, 1.0, 1.5]); // +50% / +100% / +150%
   const FRENZY_SPD = Object.freeze([0.1, 0.3, 0.5]); // +10% / +30% / +50%
   const FRENZY_ITEM_CHANCE = Object.freeze([0.05, 0.10, 0.15]); // +5% / +10% / +15%
@@ -196,7 +196,7 @@ G.ChampionRoad = (() => {
     dt.playerPos += playerGain;
     dt.daysActed = (dt.daysActed || 0) + 1;
 
-    // Dark Tide starts advancing from Day 3 (after 2 days of player actions)
+    // Dark Tide starts advancing from Day 2 (after Day 1 of player action)
     if (!dt.defeated && day >= TIDE_START_DAY) {
       tideGain = tideSpeed(cycle);
       dt.tidePos += tideGain;

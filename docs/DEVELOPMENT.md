@@ -34,6 +34,15 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.191 — 2026-12-23
+
+- **冠军之路黑潮追击节奏调整**（[js/systems/champion-road.js](js/systems/champion-road.js)、[js/ui/champion-road-ui.js](js/ui/champion-road-ui.js)、[tools/test_champion_road.cjs](tools/test_champion_road.cjs)、[js/data/changelog.js](js/data/changelog.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：
+  - `TIDE_START_DAY` 从第 `3` 天调整为第 `2` 天（第 1 天自由推进，第 2 天起黑潮开始移动）。
+  - `TIDE_SPEEDS` 三个周期速度由 `[50, 70, 80]` 调整为 `[90, 110, 180]` 单位/天，并同步更新准备页规则说明文案与进度条提示。
+- **验证**：
+  - `node --test tools/test_champion_road.cjs tools/test_server.cjs` 22/22 全部通过。
+  - 完整构建 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 并重启本地服务生效。
+
 ### v0.43.0-alpha.190 — 2026-12-23
 
 - **怪物抗性减免新增 10% 保底机制**（[js/entities/enemy.js](js/entities/enemy.js)、[tools/test_enemy_defense.cjs](tools/test_enemy_defense.cjs)、[js/data/changelog.js](js/data/changelog.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：

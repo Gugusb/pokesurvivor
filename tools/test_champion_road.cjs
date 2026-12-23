@@ -45,31 +45,31 @@ test("Champion Road master flag, R8 gate, and seasonal family roster lock", () =
   assert.equal(cr.isFamilyLocked(r8Save, 25, "S2"), false);
 });
 
-test("Dark Tide waits 2 days, advances 50/70/80 from Day 3, and handles combat/rest movement + Eternatus HP regen", () => {
+test("Dark Tide waits Day 1, advances 90/110/180 from Day 2, and handles combat/rest movement + Eternatus HP regen", () => {
   const cr = G.ChampionRoad;
   const run = { day: 1, cycle: 1, darkTide: cr.createDarkTide("S1") };
   assert.equal(cr.isInDarkTide(run), false);
 
-  // Day 1 & Day 2: tide does not move yet
+  // Day 1: tide does not move yet
   let step = cr.advanceAfterDay(run, { isCombat: false, day: 1, cycle: 1 });
   assert.equal(step.playerGain, 100);
   assert.equal(step.tideGain, 0);
-  step = cr.advanceAfterDay(run, { isCombat: true, cleared: true, remainRatio: 0.7, day: 2, cycle: 1 });
-  assert.equal(step.playerGain, 120);
-  assert.equal(step.tideGain, 0);
-  assert.equal(run.darkTide.playerPos, 220);
+  assert.equal(run.darkTide.playerPos, 100);
   assert.equal(run.darkTide.tidePos, 0);
 
-  // Day 3+: tide advances 50 (C1), 70 (C2), 80 (C3)
-  step = cr.advanceAfterDay(run, { isCombat: true, cleared: false, remainRatio: 0, day: 3, cycle: 1 });
-  assert.equal(step.playerGain, 0);
-  assert.equal(step.tideGain, 50);
+  // Day 2+: tide advances 90 (C1), 110 (C2), 180 (C3)
+  step = cr.advanceAfterDay(run, { isCombat: true, cleared: true, remainRatio: 0.7, day: 2, cycle: 1 });
+  assert.equal(step.playerGain, 120);
+  assert.equal(step.tideGain, 90);
+  assert.equal(run.darkTide.playerPos, 220);
+  assert.equal(run.darkTide.tidePos, 90);
 
   step = cr.advanceAfterDay(run, { isCombat: true, cleared: false, remainRatio: 0, day: 25, cycle: 2 });
-  assert.equal(step.tideGain, 70);
+  assert.equal(step.playerGain, 0);
+  assert.equal(step.tideGain, 110);
 
   step = cr.advanceAfterDay(run, { isCombat: true, cleared: false, remainRatio: 0, day: 45, cycle: 3 });
-  assert.equal(step.tideGain, 80);
+  assert.equal(step.tideGain, 180);
 
   // Push tide past player -> overtaken!
   run.darkTide.tidePos = run.darkTide.playerPos + 20;
