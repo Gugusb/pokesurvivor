@@ -780,6 +780,36 @@ function createApp(opts = {}) {
       else exec("UPDATE runs SET ended=1 WHERE uid=? AND ended=0", u.uid);
       return json(res, 200, { ok: true });
     }
+    if (route === "/dev/set-league-rank") {
+      if (isProduction) throw fail(404, "Not found");
+      if (req.method !== "POST") throw fail(405, "Method not allowed");
+      const mode = ["up", "star", "set"].includes(b.mode) ? b.mode : "up";
+      const out = atomic(() => {
+        const current = saved(u.uid), s = current.save;
+        G.LeagueRank.normalize(s);
+        const cur = G.LeagueRank.view(s), ts = now(), uid = randomBytes(4).toString("hex");
+        if (mode === "set") {
+          const t = Math.max(1, Math.min(8, Math.floor(Number(b.tier) || 1)));
+          s.leagueRank.results = {};
+          for (let i = 1; i < t; i++) {
+            s.leagueRank.results["dev-rank-set-" + i + "-" + ts] = { kind: "stars", award: 3, hp: 4, at: ts + i };
+          }
+        } else if (mode === "star") {
+          if (cur.points < 21) s.leagueRank.results["dev-rank-star-" + ts + "-" + uid] = { kind: "stars", award: 1, hp: 4, at: ts };
+          else if (cur.protocol < 20) s.leagueRank.results["dev-rank-prot-" + ts + "-" + uid] = { kind: "protocol", award: 1, hp: 4, at: ts };
+        } else {
+          if (cur.tier < 8) {
+            const need = Math.max(1, Math.min(3, cur.tier * 3 - cur.points));
+            s.leagueRank.results["dev-rank-up-" + ts + "-" + uid] = { kind: "stars", award: need, hp: 4, at: ts };
+          } else if (cur.protocol < 20) {
+            s.leagueRank.results["dev-rank-prot-" + ts + "-" + uid] = { kind: "protocol", award: 1, hp: 4, at: ts };
+          }
+        }
+        G.LeagueRank.syncRewards(s);
+        return save(u.uid, s);
+      });
+      return json(res, 200, out);
+    }
     if (route === "/dev/set-master-rank") {
       if (isProduction) throw fail(404, "Not found");
       const out = atomic(() => {

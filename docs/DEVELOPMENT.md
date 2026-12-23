@@ -34,6 +34,16 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.188 — 2026-12-23
+
+- **开发者调试面板新增联盟段位调整功能**（[js/ui/developer.js](js/ui/developer.js)、[server/server.cjs](server/server.cjs)、[tools/test_champion_road.cjs](tools/test_champion_road.cjs)）：
+  - 在 F2 开发者调试面板中新增「联盟段位调整」区块，实时显示当前联盟段位与星数／冠军之路阶数，提供目标段位下拉选择（`R1–R8`）与三个快捷操作：**「提升 1 段」**（未满 R8 时晋升至下一段位，满 R8 后递增冠军之路阶数至 P20）、**「+1 星」** 与 **「设为所选段位」**，自动同步发放段位奖励并刷新主菜单、徽章与远征准备页。
+  - 在非生产环境下新增 `/api/dev/set-league-rank` 调试接口（生产环境返回 `404`），确保本地登录账号调整段位后与 SQLite 存档一致，不因同步回滚。
+  - 标准生产构建保持剔除 `js/ui/developer.js` 与 `/dev.html`。
+- **验证**：
+  - `node --test tools/test_champion_road.cjs tools/test_server.cjs` 全部通过（含 `/api/dev/set-league-rank` 的 `set / star / up` 用例）。
+  - 无头 Edge 验证 `/dev.html` 开启 F2 调试面板后点击「提升 1 段」「+1 星」「设为所选段位」，段位徽章与奖励实时更新且 0 页面报错。
+
 ### v0.43.0-alpha.187 — 2026-12-23
 
 - **远征开局流程重做与对局锁定**（[js/systems/expedition.js](js/systems/expedition.js)、[js/systems/expedition-save.js](js/systems/expedition-save.js)、[js/game.js](js/game.js)、[css/expedition.css](css/expedition.css)）：

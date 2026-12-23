@@ -108,6 +108,48 @@ G.Dev = (() => {
     }
     return true;
   }
+  function adjustLeagueRank(mode='up',targetTier=null){
+    if(!canUse()||!G.DB?.save||!G.LeagueRank)return false;
+    G.Game.debugMark();
+    const save=G.DB.save;
+    G.LeagueRank.normalize(save);
+    const cur=G.LeagueRank.view(save),ts=Date.now(),uid=Math.floor(Math.random()*1e6);
+    if(mode==='set'){
+      const t=Math.max(1,Math.min(8,Math.floor(Number(targetTier)||1)));
+      save.leagueRank.results={};
+      for(let i=1;i<t;i++)save.leagueRank.results['dev-rank-set-'+i+'-'+ts]={kind:'stars',award:3,hp:4,at:ts+i};
+    }else if(mode==='star'){
+      if(cur.points<21)save.leagueRank.results['dev-rank-star-'+ts+'-'+uid]={kind:'stars',award:1,hp:4,at:ts};
+      else if(cur.protocol<20)save.leagueRank.results['dev-rank-prot-'+ts+'-'+uid]={kind:'protocol',award:1,hp:4,at:ts};
+      else {G.UI.toast('联盟段位已达最高阶（R8 · P20）');return false;}
+    }else{
+      if(cur.tier<8){
+        const need=Math.max(1,Math.min(3,cur.tier*3-cur.points));
+        save.leagueRank.results['dev-rank-up-'+ts+'-'+uid]={kind:'stars',award:need,hp:4,at:ts};
+      }else if(cur.protocol<20){
+        save.leagueRank.results['dev-rank-prot-'+ts+'-'+uid]={kind:'protocol',award:1,hp:4,at:ts};
+      }else{
+        G.UI.toast('联盟段位已达最高阶（R8 · P20）');return false;
+      }
+    }
+    G.LeagueRank.syncRewards(save);
+    const after=G.LeagueRank.view(save);
+    const refreshRankViews=()=>{
+      G.LeagueRankUI?.refreshBadges?.();
+      G.DifficultyUI?.menu?.();
+      if(G.UI?.isOpen?.('scr-journey')&&!G.Expedition?.active)G.Expedition?.setup?.();
+      if(G.UI?.isOpen?.('scr-menu'))G.MenuUI?.open?.();
+      if(panel&&!panel.classList.contains('hidden'))renderPanel();
+    };
+    refreshRankViews();
+    if(G.DB.mode==='server'&&!G.DB.guest&&G.Server?.api){
+      G.Server.api('/dev/set-league-rank',{mode,tier:targetTier}).then(r=>{
+        if(r?.save){G.Server.accept(r,true);refreshRankViews();}
+      }).catch(()=>{});
+    }
+    G.UI.toast('当前段位：'+(after.protocol?`R8 · P${after.protocol}`:`R${after.tier} (${after.stars}/3星)`)+' · '+after.name);
+    return true;
+  }
   function unlockAllCards(){
     if(!canUse()||!G.CardPacks)return false;G.Game.debugMark();const save=G.DB.save,pack=G.CardPacks.normalize(save);
     for(const c of G.CardPacks.cards){const missing=Math.max(0,c.max-(pack.taken[c.id]||0));pack.taken[c.id]=c.max;
@@ -177,6 +219,7 @@ G.Dev = (() => {
       '<label>测试伙伴 <select id="dev-partner">' + G.DEX.map(m=>m.dex).map(d => '<option value="' + d + '">' + G.T(G.DEX_BY[d].name) + '</option>').join('') + '</select></label>' +
       '<button class="btn small" data-dev="partner">选择伙伴（局外）</button>' +
       (G.Difficulty?'<h4>难度与精英测试</h4><label>测试难度 <select id="dev-difficulty">'+Array.from({length:8},(_,i)=>'<option value="'+(i+1)+'"'+(G.Difficulty.current===i+1?' selected':'')+'>'+(i+1)+'★</option>').join('')+'</select></label><div class="row wrap"><button class="btn small" data-dev="difficulty">本局切换难度</button><button class="btn small" data-dev="elite">生成测试精英</button></div>':'')+
+      (G.LeagueRank?(()=>{const lv=G.LeagueRank.view(save);return '<h4>联盟段位调整</h4><p class="note">当前：'+(lv.protocol?'R8 · P'+lv.protocol:'R'+lv.tier+'（'+lv.stars+'/3星）')+' · '+lv.name+'</p><label>目标段位 <select id="dev-league-tier">'+G.LeagueRank.TIERS.map(t=>'<option value="'+t.tier+'"'+(lv.tier===t.tier?' selected':'')+'>R'+t.tier+' · '+G.LeagueRank.local(t.name)+'</option>').join('')+'</select></label><div class="row wrap"><button class="btn small" data-dev="rank-up">提升 1 段</button><button class="btn small" data-dev="rank-star">+1 星</button><button class="btn small" data-dev="rank-set">设为所选段位</button></div>';})():'')+
       (G.ChampionRoad?'<h4>冠军之路本地预览（F2 仅调试）</h4><div class="row wrap"><button class="btn small" data-dev="cr-toggle">冠军之路开关：'+(G.ChampionRoad.isEnabled()?'开':'关')+'</button><button class="btn small" data-dev="cr-r8">设为殿堂大师 (R8)</button><button class="btn small" data-dev="cr-overtake">测试黑潮吞噬</button><button class="btn small" data-dev="cr-day60">跳转第60天</button></div>':'')+
       '<label>指定勋章 <select id="dev-medal">' + G.AbilityDefs.LIST.map(m => '<option value="' + m.id + '">' + G.T(G.DEX_BY[m.dex].name) + ' · ' + G.T(m.name) + '</option>').join('') + '</select></label>' +
       '<div class="row wrap"><button class="btn small" data-dev="force">下次抽出此勋章</button><button class="btn small" data-dev="equip">装备此勋章（局外）</button></div>' +
@@ -227,15 +270,10 @@ G.Dev = (() => {
             G.UI.toast('冠军之路本地预览已' + (next ? '开启' : '关闭'));
             break;
           }
-          case 'cr-r8': {
-            G.LeagueRank?.normalize?.(s);
-            for (let i = 1; i <= 7; i++) s.leagueRank.results['dev-master-rank-' + i] = { kind: 'stars', award: 3, hp: 4, at: Date.now() + i };
-            G.LeagueRank?.syncRewards?.(s);
-            G.LeagueRankUI?.refreshBadges?.();
-            if (G.DB.mode === 'server' && G.DB.online) G.Server?.api?.('/dev/set-master-rank', {}).catch(() => {});
-            G.UI.toast('已设为殿堂大师 (R8)');
-            break;
-          }
+          case 'rank-up': adjustLeagueRank('up'); break;
+          case 'rank-star': adjustLeagueRank('star'); break;
+          case 'rank-set': adjustLeagueRank('set', +panel.querySelector('#dev-league-tier').value); break;
+          case 'cr-r8': adjustLeagueRank('set', 8); break;
           case 'cr-overtake': {
             const run = G.Expedition?.run;
             if (!run?.darkTide?.enabled) { G.UI.toast('请先进入冠军之路对局'); break; }
@@ -333,6 +371,6 @@ G.Dev = (() => {
       '<button class="btn ' + (enabled ? 'gold' : '') + '" id="dev-enable">开发者模式：' + (enabled ? '开' : '关') + '</button>';
     box.querySelector('#dev-enable').onclick = () => { setEnabled(!enabled); renderSettings(box); };
   }
-  return { init, canUse, setEnabled, setView, adjustCurrency, unlockAllPokemon, unlockAllDifficulties, unlockAllCards, expeditionAction, renderSettings,
+  return { init, canUse, setEnabled, setView, adjustCurrency, unlockAllPokemon, unlockAllDifficulties, adjustLeagueRank, unlockAllCards, expeditionAction, renderSettings,
     get viewMultiplier() { return viewMultiplier; }, get enabled() { return enabled; }, get invincible() { return canUse() && god; } };
 })();

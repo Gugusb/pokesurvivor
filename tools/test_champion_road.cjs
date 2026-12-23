@@ -166,6 +166,17 @@ test("Server Champion Road flag, seasonal roster enforcement, and Hall of Fame r
     const hall2 = await call("/api/champion-road/hall");
     assert.equal(hall2.data.season, "S2");
     assert.equal(hall2.data.personal.length, 0);
+
+    // 8. Dev set-league-rank supports set / star / up cleanly in non-prod
+    const rSet = await call("/api/dev/set-league-rank", "POST", { mode: "set", tier: 3 });
+    assert.equal(rSet.status, 200);
+    assert.equal(G.LeagueRank.view(rSet.data.save).tier, 3);
+    const rStar = await call("/api/dev/set-league-rank", "POST", { mode: "star" });
+    assert.equal(rStar.status, 200);
+    assert.equal(G.LeagueRank.view(rStar.data.save).stars, 1);
+    const rUp = await call("/api/dev/set-league-rank", "POST", { mode: "up" });
+    assert.equal(rUp.status, 200);
+    assert.equal(G.LeagueRank.view(rUp.data.save).tier, 4);
   } finally {
     await srv.close();
   }
