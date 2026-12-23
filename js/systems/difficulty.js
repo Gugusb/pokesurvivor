@@ -16,7 +16,7 @@ G.Difficulty = (() => {
   const scoreMultiplier=(n=current)=>SCORE_MULT[level(n)-1];
   function computeLootScore(captainLevel=1, specialItems=null) {
     const lv=Math.max(1,Math.min(500,Math.floor(Number(captainLevel)||1)));
-    const levelScore=lv*220;
+    const levelScore=lv*50;
     let itemScore=0, itemCount=0, bossItemCount=0;
     if(specialItems&&typeof specialItems==='object'){
       for(const [id,raw] of Object.entries(specialItems)){
@@ -24,7 +24,7 @@ G.Difficulty = (() => {
         if(!cnt)continue;
         const def=G.Items?.BY?.[id];
         const isBoss=!!def?.boss;
-        const unitPts=isBoss?850:(id.startsWith('u_')||id.startsWith('bond_'))?420:320;
+        const unitPts=isBoss?180:(id.startsWith('u_')||id.startsWith('bond_'))?85:65;
         itemScore+=unitPts*cnt;
         itemCount+=cnt;
         if(isBoss)bossItemCount+=cnt;
@@ -36,7 +36,7 @@ G.Difficulty = (() => {
     const counts=scoreCounts(input);
     const kills=counts.normal+counts.elite*5+counts.boss*100+counts.rift*120;
     const speedClear=counts.speedClear;
-    const events=counts.events*450;
+    const events=counts.events*25;
     const loot=counts.loot;
     const base=kills+speedClear+events+loot,multiplier=scoreMultiplier(n);
     return {version:2,counts,kills,speedClear,events,loot,survival:0,base,multiplier,total:Math.floor(base*multiplier)};

@@ -34,6 +34,15 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.189 — 2026-12-23
+
+- **大幅下调单次事件基础分并同步重校战利品得分**（[js/systems/difficulty.js](js/systems/difficulty.js)、[js/data/changelog.js](js/data/changelog.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：
+  - 将 `G.Difficulty.score` 中的单次事件基础分由 `450` 下调至 `25`（60 天约 `1,500` 基础分，占比由 ~55% 降至 ~15%），使战斗击败 + 速清合计占比回到 ~52%–55%。
+  - 同步按比例重校 `computeLootScore(captainLevel, specialItems)`：队长等级 `lv × 50`，特殊道具改为首领 `180` / 唯一与羁绊 `85` / 常规 `65`，保持 60 天常规局战利品分稳定在约 ~30% 占比。
+- **验证**：
+  - `node --test tools/test_champion_road.cjs tools/test_server.cjs` 22/22 全部通过（含 60 天局战利品分占比 24%–36% 区间校验）。
+  - 完整执行 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 并重启本地服务生效。
+
 ### v0.43.0-alpha.188 — 2026-12-23
 
 - **开发者调试面板新增联盟段位调整功能**（[js/ui/developer.js](js/ui/developer.js)、[server/server.cjs](server/server.cjs)、[tools/test_champion_road.cjs](tools/test_champion_road.cjs)）：
