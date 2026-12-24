@@ -2,10 +2,12 @@
 G.ChampionRoad = (() => {
   const CELL_UNITS = 20;
   const NON_COMBAT_MOVE = 100;
-  const COMBAT_MAX_MOVE = 120;
+  const COMBAT_CLEAR_MIN_MOVE = 20;
+  const COMBAT_MAX_MOVE = 160;
   const COMBAT_FULL_REMAIN_RATIO = 0.65;
   const TIDE_START_DAY = 2; // Player acts Day 1 freely; Dark Tide starts advancing from Day 2.
-  const TIDE_SPEEDS = Object.freeze([90, 110, 180]); // Units per day for Cycle 1 / 2 / 3+
+  const TIDE_SPEEDS = Object.freeze([100, 140, 150]); // Units per day for Cycle 1 / 2 / 3+
+  const MAX_TIDE_LEAD = 160; // Cap how far ahead Dark Tide can pull past player (8 cells) so comeback stays viable.
   const FRENZY_DMG = Object.freeze([0.5, 1.0, 1.5]); // +50% / +100% / +150%
   const FRENZY_SPD = Object.freeze([0.1, 0.3, 0.5]); // +10% / +30% / +50%
   const FRENZY_ITEM_CHANCE = Object.freeze([0.05, 0.10, 0.15]); // +5% / +10% / +15%
@@ -168,7 +170,7 @@ G.ChampionRoad = (() => {
     if (!cleared) return 0;
     const r = Math.max(0, Math.min(1, Number(remainRatio) || 0));
     if (r >= COMBAT_FULL_REMAIN_RATIO) return COMBAT_MAX_MOVE;
-    return Math.round(COMBAT_MAX_MOVE * (r / COMBAT_FULL_REMAIN_RATIO));
+    return Math.round(COMBAT_CLEAR_MIN_MOVE + (COMBAT_MAX_MOVE - COMBAT_CLEAR_MIN_MOVE) * (r / COMBAT_FULL_REMAIN_RATIO));
   }
 
   function isInDarkTide(run) {
@@ -200,6 +202,9 @@ G.ChampionRoad = (() => {
     if (!dt.defeated && day >= TIDE_START_DAY) {
       tideGain = tideSpeed(cycle);
       dt.tidePos += tideGain;
+      if (dt.tidePos > dt.playerPos + MAX_TIDE_LEAD) {
+        dt.tidePos = dt.playerPos + MAX_TIDE_LEAD;
+      }
     }
 
     // Eternatus slowly recovers 1% max HP per day if wounded and still alive
@@ -217,8 +222,8 @@ G.ChampionRoad = (() => {
   }
 
   return {
-    CELL_UNITS, NON_COMBAT_MOVE, COMBAT_MAX_MOVE, COMBAT_FULL_REMAIN_RATIO,
-    TIDE_START_DAY, TIDE_SPEEDS, FRENZY_DMG, FRENZY_SPD, FRENZY_ITEM_CHANCE, FRENZY_DECAY_PER_SEC,
+    CELL_UNITS, NON_COMBAT_MOVE, COMBAT_CLEAR_MIN_MOVE, COMBAT_MAX_MOVE, COMBAT_FULL_REMAIN_RATIO,
+    TIDE_START_DAY, TIDE_SPEEDS, MAX_TIDE_LEAD, FRENZY_DMG, FRENZY_SPD, FRENZY_ITEM_CHANCE, FRENZY_DECAY_PER_SEC,
     ETERNATUS_DEX, ETERNATUS_SCALE, ETERNATUS_REST_SECONDS, ETERNATUS_FINAL_SECONDS,
     ETERNATUS_EXTRA_DR, ETERNATUS_EXTRA_RES, ETERNATUS_REST_FAIL_HEARTS,
     ETERNATUS_DAILY_HEAL, ETERNATUS_ARCEUS_HP_FLOOR, ETERNATUS_SUMMON_INTERVAL, ETERNATUS_SUMMON_COUNTS,

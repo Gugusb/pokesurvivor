@@ -198,9 +198,9 @@ G.ChampionRoadUI = (() => {
       {
         ico: '🌊',
         t: L('黑潮追击进度', 'Dark Tide Pursuit', 'Persecución de Marea Oscura'),
-        d: L('第 1 天自由推进，第 2 天起黑潮以 90 / 110 / 180 单位/天（每周期提升）追击；非战斗日 +100（5 格），战斗日按剩余时间最多 +120（超时 +0）。',
-          'Free advance on Day 1; from Day 2, Dark Tide advances at 90 / 110 / 180 units/day per cycle. Non-combat days move +100 (5 cells); combat clears move up to +120 (0 on timeout).',
-          'Desde el día 2 la Marea avanza 90/110/180 por día según ciclo. Días sin combate +100; combates hasta +120 (0 si expira).')
+        d: L('第 1 天自由推进，第 2 天起黑潮以 100 / 140 / 150 单位/天（每周期提升）追击；非战斗日 +100（5 格），战斗清场 +20~+160（剩余 ≥65% 满额，超时 +0）。黑潮最多领先 8 格，极速清场仍可反超摆脱。',
+          'Free advance on Day 1; from Day 2, Dark Tide advances at 100 / 140 / 150 units/day per cycle. Non-combat days move +100 (5 cells); combat clears move +20 to +160 (full at ≥65% time left, 0 on timeout). Tide lead caps at 8 cells so fast clears can still break free.',
+          'Desde el día 2 la Marea avanza 100/140/150 por día según ciclo. Días sin combate +100; combates despejados +20 a +160 (0 si expira). La ventaja de la Marea tiene tope de 8 casillas.')
       },
       {
         ico: '🌫️',

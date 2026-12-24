@@ -34,6 +34,16 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.192 — 2026-12-24
+
+- **冠军之路黑潮追逐节奏与翻盘上限平衡**（[js/systems/champion-road.js](js/systems/champion-road.js)、[js/ui/champion-road-ui.js](js/ui/champion-road-ui.js)、[tools/test_champion_road.cjs](tools/test_champion_road.cjs)、[js/data/changelog.js](js/data/changelog.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：
+  - 调整玩家战斗移动区间：`COMBAT_CLEAR_MIN_MOVE = 20`（压线清场保底 1 格）、`COMBAT_MAX_MOVE = 160`（剩余时间 `≥ 65%` 满额 8 格，超时仍为 `0`）；非战斗日保持 `NON_COMBAT_MOVE = 100`（5 格）。
+  - 调整黑潮三周期速度：`TIDE_SPEEDS` 由 `[90, 110, 180]` 调整为 `[100, 140, 150]`（第 2 天起前进），使第一周期顺畅发育可轻松领先 ~20 格、即便有 3 场压线清场亦仅临近被追；第二周期清图偏慢则在中期（约第 29 天）被反超，清图较快则周期末被追至身前约 5 格；第三周期非极速清图将很快被反超，持续极速清图方可极限领跑。
+  - 新增黑潮最大领先上限 `MAX_TIDE_LEAD = 160`（8 格），防止被无限甩开导致放弃抵抗，阵容成型后连续极速清图（`+160` vs `140/150`）仍可正面追回摆脱黑潮。
+- **验证**：
+  - `node --test tools/test_champion_road.cjs tools/test_server.cjs` 22/22 全部通过。
+  - 完整构建 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 并重启本地服务生效。
+
 ### v0.43.0-alpha.191 — 2026-12-23
 
 - **冠军之路黑潮追击节奏调整**（[js/systems/champion-road.js](js/systems/champion-road.js)、[js/ui/champion-road-ui.js](js/ui/champion-road-ui.js)、[tools/test_champion_road.cjs](tools/test_champion_road.cjs)、[js/data/changelog.js](js/data/changelog.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：
