@@ -59,7 +59,7 @@ function setupBloom() {
   return { s, G, cap, fxCalls };
 }
 
-test('1. Public Nova (r=32, dmg=5.4) & Aura (r=480, dmg=14.7) base stats and PP=5 match updated spec', () => {
+test('1. Public Nova and Aura apply the base damage buff with the same radius, cooldown and PP', () => {
   const { G } = setupBloom();
   assert.equal(G.MovePP.baseMax({ kind: 'nova' }), 5);
   assert.equal(G.MovePP.baseMax({ kind: 'aura' }), 5);
@@ -70,13 +70,13 @@ test('1. Public Nova (r=32, dmg=5.4) & Aura (r=480, dmg=14.7) base stats and PP=
   assert.equal(pubAuras.length, 18);
 
   for (const m of pubNovas) {
-    close(m.dmg, 5.4);
+    close(m.dmg, 5.4 * 1.35);
     close(m.cd, 1.2);
     close(m.radius, 32);
     assert.equal(m.count, 2);
   }
   for (const m of pubAuras) {
-    close(m.dmg, 14.7);
+    close(m.dmg, 14.7 * 1.25);
     close(m.cd, 2.0);
     close(m.radius, 480);
   }
@@ -238,7 +238,7 @@ test('5. Unique item u_bloom_seedpod distributes half (rounded up) of defeated f
   assert.equal(fxCalls.blooms.length, 1);
 });
 
-test('6. All 43 innate Nova (r 30-38, dmg 4.8-6) & 36 innate Aura (r 460-550, dmg 13.3-16.8) have valid redesigned stats', () => {
+test('6. Innate Nova and Aura retain their ranges and levels with scaled base damage', () => {
   const { G } = setupBloom();
   const innNova = G.Moves.INNATE.filter(m => m.kind === 'nova');
   const innAura = G.Moves.INNATE.filter(m => m.kind === 'aura');
@@ -246,12 +246,12 @@ test('6. All 43 innate Nova (r 30-38, dmg 4.8-6) & 36 innate Aura (r 460-550, dm
   assert.equal(innAura.length, 36);
 
   for (const m of innNova) {
-    assert.ok(m.dmg >= 4.5 && m.dmg <= 6.5, `${m.id} dmg=${m.dmg}`);
+    assert.ok(m.dmg >= 4.5 * 1.35 && m.dmg <= 6.5 * 1.35, `${m.id} dmg=${m.dmg}`);
     assert.ok(m.radius >= 28 && m.radius <= 40, `${m.id} radius=${m.radius}`);
     assert.equal(G.Moves.levelsFor(m.id).length, 6);
   }
   for (const m of innAura) {
-    assert.ok(m.dmg >= 13 && m.dmg <= 17.5, `${m.id} dmg=${m.dmg}`);
+    assert.ok(m.dmg >= 13 * 1.25 && m.dmg <= 17.5 * 1.25, `${m.id} dmg=${m.dmg}`);
     assert.ok(m.radius >= 450 && m.radius <= 560, `${m.id} radius=${m.radius}`);
     assert.equal(G.Moves.levelsFor(m.id).length, 6);
   }

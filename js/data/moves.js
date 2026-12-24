@@ -1126,9 +1126,34 @@
   const POOL = {};
   for (const m of RAW) (POOL[m.type] = POOL[m.type] || []).push(m.id);
 
+  // Base damage, Lv.2–3 damage growth, Lv.4–5 damage growth.
+  const DAMAGE_GROWTH = {
+    melee: [1.05, 1.08, 1.12],
+    dash:  [1.07, 1.12, 1.18],
+    beam:  [1.18, 1.25, 1.40],
+    chain: [1.08, 1.16, 1.24],
+    trail: [1.08, 1.13, 1.20],
+    nova:  [1.35, 1.55, 1.85],
+    aura:  [1.25, 1.45, 1.75],
+    mine:  [1.08, 1.15, 1.25],
+  };
+
+  function applyDamageGrowth(move) {
+    const factors = DAMAGE_GROWTH[move.kind];
+    if (!factors || !(move.dmg > 0)) return;
+    const [base, early, late] = factors;
+    move.dmg *= base;
+    move.ups = move.ups.map((step, index) => {
+      if (!(step.m?.dmg > 1)) return step;
+      const bonus = (step.m.dmg - 1) * (index < 2 ? early : late);
+      return { ...step, m: { ...step.m, dmg: 1 + bonus }, adjustedDamageBonus: bonus };
+    });
+  }
+
   const BY_ID = {};
   for (const m of RAW) {
     m.ups = LADDERS[m.kind];
+    applyDamageGrowth(m);
     m.maxLvl = m.ups.length + 1;
     BY_ID[m.id] = m;
   }
@@ -1391,12 +1416,22 @@
     return true;
   }
 
+  function localizedMoveText(t) {
+    return t && typeof t === 'object' ? (t[G.I18n?.lang] || t.zh || t.en || t.es) : t;
+  }
+
+  function upgradeText(step) {
+    const original = localizedMoveText(step.t);
+    if (step.adjustedDamageBonus == null || typeof original !== 'string') return original;
+    const text = G.T?.(original) ?? original;
+    const percent = Number((100 * step.adjustedDamageBonus).toFixed(4));
+    return text.replace(/(?<=伤害)\+\d+(?:[.,]\d+)?%|\+\d+(?:[.,]\d+)?%(?=\s*(?:伤害|damage|daño))/g, '+' + percent + '%');
+  }
+
   /** Texto de la próxima mejora, para la carta de subida de nivel. */
   function nextUpText(s) {
     if (s.lvl >= s.def.maxLvl) return null;
-    const t = s.def.ups[s.lvl - 1].t;
-    if (t && typeof t === 'object') return t[G.I18n?.lang] || t.zh || t.en || t.es;
-    return t;
+    return upgradeText(s.def.ups[s.lvl - 1]);
   }
 
   /** Movimiento inicial según el tipo principal (si el Pokémon no trae uno). */
@@ -1777,6 +1812,7 @@
         combineInnateStep(m.kind, [m1, c1, c2])
       ];
       m.maxLvl = 5;
+      applyDamageGrowth(m);
       const evo = combineInnateStep(m.kind, [m1, m1, c1, c2]);
       m.evoMod = evo.m;
       m.evoText = evo.t;
@@ -1791,7 +1827,6 @@
     const id = typeof idOrMove === 'string' ? idOrMove : idOrMove?.id;
     const def = BY_ID[id];
     if (!def) return [];
-    const pickText = txt => txt && typeof txt === 'object' ? (txt[G.I18n?.lang] || txt.zh || txt.en || txt.es) : txt;
     const s = instance(id, 1);
     const stages = [{ stage: 'Lv.1', lvl: 1, isEvo: false, delta: null, params: { ...s } }];
     delete stages[0].params.def;
@@ -1799,7 +1834,7 @@
       applyMods(s, def.ups[i].m);
       s.lvl++;
       const snap = { ...s }; delete snap.def;
-      stages.push({ stage: `Lv.${s.lvl}`, lvl: s.lvl, isEvo: false, delta: pickText(def.ups[i].t), params: snap });
+      stages.push({ stage: `Lv.${s.lvl}`, lvl: s.lvl, isEvo: false, delta: upgradeText(def.ups[i]), params: snap });
     }
     if (EVO[id] || def.evoMod) {
       const evoMod = def.evoMod || EVO_MODS[def.kind]?.m;
@@ -1809,7 +1844,7 @@
         stages.push({
           stage: '超武', lvl: def.maxLvl + 1, isEvo: true,
           needs: EVO[id]?.[1] || null, needName: EVO[id]?.[1] ? NEED_NAME[EVO[id][1]] : null,
-          delta: pickText(def.evoText || EVO_MODS[def.kind]?.t),
+          delta: localizedMoveText(def.evoText || EVO_MODS[def.kind]?.t),
           params: snap
         });
       }
