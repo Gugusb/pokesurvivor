@@ -3,20 +3,43 @@ G.ExpeditionRules = (() => {
   const DAYS=20, COLS=7, MAX_SHOP=6, FINAL_CHASE=20;
   const days=()=>G.EconomyConfig?.cycleLengthDays||DAYS;
   const weights=[['battle',10],['elite',2],['shop',5],['rest',1.875],['fate',2]];
-  const FATE_EVENTS=Object.freeze(['item-shop','peddler','wild','fate-captain-skill','fate-member-replace','fate-specialize','fate-link','pokemon-training']);
+  const FATE_EVENTS=Object.freeze([
+    'item-shop','peddler','wild','fate-captain-skill','fate-member-replace','fate-specialize','fate-link','pokemon-training',
+    'fate-treasure','fate-barter','fate-berry-manor','fate-berry-plant','fate-mystery-egg','fate-contest'
+  ]);
+  const FATE_WEIGHTS=Object.freeze({
+    'item-shop':128,'peddler':128,'wild':128,'fate-captain-skill':128,'fate-member-replace':128,'fate-specialize':128,'fate-link':128,'pokemon-training':128,
+    'fate-treasure':128,'fate-barter':128,'fate-berry-manor':64,'fate-berry-plant':64,'fate-mystery-egg':64,'fate-contest':64
+  });
   function fateSubEvents(){return G.EconomyConfig?.fate?.subEvents?.length?G.EconomyConfig.fate.subEvents:FATE_EVENTS;}
+  function fateInitialWeight(id){return G.EconomyConfig?.fate?.initialWeights?.[id]??FATE_WEIGHTS[id]??128;}
   function initFateWeights(existing=null){
     const out={};
-    for(const k of fateSubEvents()){const v=Number(existing?.[k]);out[k]=Number.isFinite(v)&&v>0?v:1;}
+    for(const k of fateSubEvents()){const v=Number(existing?.[k]);out[k]=Number.isFinite(v)&&v>0?v:fateInitialWeight(k);}
     return out;
   }
-  function rollFate(fateWeights,rng=Math.random){
-    const keys=fateSubEvents(),w=initFateWeights(fateWeights);
-    const total=keys.reduce((s,k)=>s+(w[k]||0),0);
-    let n=rng()*total,picked=keys[0];
-    for(const k of keys){n-=(w[k]||0);if(n<0){picked=k;break;}}
+  function isFateEligible(id,run=null){
+    if(id==='fate-link'){
+      const moves=run?.captain?.moves?.length??0;
+      return moves>=2;
+    }
+    if(id==='fate-barter'){
+      if(G.FateEvents?.hasBarterItems)return G.FateEvents.hasBarterItems(run?.captain);
+      const held=run?.captain?.specialItems||{};
+      return Object.entries(held).some(([itemId,cnt])=>cnt>0&&G.Items?.BY?.[itemId]?.infinite===false);
+    }
+    return true;
+  }
+  function rollFate(fateWeights,rng=Math.random,run=null){
+    if(typeof rng==='object'&&rng!==null){run=rng;rng=Math.random;}
+    const w=initFateWeights(fateWeights);
+    const keys=fateSubEvents().filter(k=>isFateEligible(k,run));
+    const pool=keys.length?keys:fateSubEvents();
+    const total=pool.reduce((s,k)=>s+(w[k]||0),0);
+    let n=rng()*total,picked=pool[0];
+    for(const k of pool){n-=(w[k]||0);if(n<0){picked=k;break;}}
     const decay=G.EconomyConfig?.fate?.decayFactor??0.5;
-    w[picked]=(w[picked]||1)*decay;
+    w[picked]=Math.max(1,(w[picked]||fateInitialWeight(picked))*decay);
     if(fateWeights&&typeof fateWeights==='object')Object.assign(fateWeights,w);
     return picked;
   }
@@ -251,5 +274,5 @@ G.ExpeditionRules = (() => {
     const applied=cleared===true?0:cleared===false?1:Math.min(raw,cap);
     return {...counts,raw,cap,applied};
   }
-  return {squadDamage,DAYS,COLS,MAX_SHOP,FINAL_CHASE,DIFF_HP,difficultyHp,monsterCfg,monsterDifficultyProfile,monsterCycleXpMult,monsterXpMult,initMonsterState,ensureMonsterState,estimateMonsterLevelForDay,addMonsterXp,onPotentialPicked,settleMonsterDayXp,settleMonsterCycleEndXp,weights,FATE_EVENTS,fateSubEvents,initFateWeights,rollFate,rollCycleType,matrix,reachable,cycleOf,capacity,upgradeCost,wave,generations,pool,next,border,formForRank,shopFamilies,encounterCandidates,shopMon,lootCompanion,shopRank,rankRates,qualityRates,monCost,progress};
+  return {squadDamage,DAYS,COLS,MAX_SHOP,FINAL_CHASE,DIFF_HP,difficultyHp,monsterCfg,monsterDifficultyProfile,monsterCycleXpMult,monsterXpMult,initMonsterState,ensureMonsterState,estimateMonsterLevelForDay,addMonsterXp,onPotentialPicked,settleMonsterDayXp,settleMonsterCycleEndXp,weights,FATE_EVENTS,FATE_WEIGHTS,fateSubEvents,fateInitialWeight,isFateEligible,initFateWeights,rollFate,rollCycleType,matrix,reachable,cycleOf,capacity,upgradeCost,wave,generations,pool,next,border,formForRank,shopFamilies,encounterCandidates,shopMon,lootCompanion,shopRank,rankRates,qualityRates,monCost,progress};
 })();

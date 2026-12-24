@@ -28,7 +28,7 @@ G.SquadUI=(()=>{
   const all=()=>[leader(),...G.Squad.roster].filter(Boolean);
   const id=p=>p.isSquadMember?String(p.squadId):'captain';
   const deployed=p=>G.Squad.actors().includes(p);
-  const canEdit=()=>editable&&['route','shop','loot','wild'].includes(G.Expedition.phase);
+  const canEdit=()=>editable&&(['route','shop','loot','wild','rest','item-shop','peddler','training'].includes(G.Expedition.phase)||!!G.Expedition.phase?.startsWith('fate-'));
   function status(p){return p===leader()?L('Capitán','Captain','队长'):!deployed(p)?L('Suplente','Reserve','候补'):p.dead?L('Caído · rasgo inactivo','Fainted · trait inactive','已倒下 · 特性暂停'):L('En formación','Deployed','已上阵');}
   function button(text,fn,cls='btn'){const b=node('button',cls,text);b.type='button';b.onclick=fn;return b;}
   function portrait(p,size){const canvas=node('canvas');canvas.width=canvas.height=size;const view=G.UI.sprite(canvas,p.spriteDex||p.dex,{scale:3,hero:true,shiny:!!p.shiny,lively:false,anim:'Walk'});if(p.dead){view.a.play('Faint',{hold:true});canvas.style.filter='grayscale(1)';}canvas.setAttribute('aria-hidden','true');return canvas;}
@@ -209,8 +209,7 @@ G.SquadUI=(()=>{
     const itemsBtn=button('',()=>openItemsModal(itemsBtn),'btn small squad-items-btn');
     itemsBtn.id='squad-items-btn';itemsBtn.dataset.squadItemsBtn='true';
     itemsBtn.append(node('span','',L('Objetos','Held items','持有道具')),node('b','squad-items-count',String(heldCount)));
-    bar.append(itemsBtn);
-    bar.append(node('span','',canEdit()?L('Arrastra para organizar · toca para ver detalles','Drag to arrange · select for details','拖拽调整编队 · 点击查看详情'):L('Combate en pausa · consulta del equipo','Combat paused · squad inspection','战斗已暂停 · 查看小队')));root.append(bar);
+    bar.append(itemsBtn);root.append(bar);
     const list=node('div','squad-formation-surface');list.id='squad-list';root.append(list);renderList();
     drag=G.ReorderGrid.bind(list,{enabled:()=>canEdit()&&!detailsOpen(),onDrop:(key,drop)=>{
       const p=G.Squad.roster.find(p=>id(p)===key);if(!p||!canEdit())return;let changed=false;
@@ -220,7 +219,6 @@ G.SquadUI=(()=>{
       else if(drop.startsWith('unit:'))changed=G.Squad.swap(p,G.Squad.roster.find(q=>id(q)===drop.slice(5)));
       if(changed){renderList();bar.firstChild.textContent=(G.Squad.deployed().length+1)+' / '+G.Squad.capacity+' · '+L('Plazas','Squad limit','编队上限');}
     }});
-    root.append(node('p','note squad-help',canEdit()?L('En móvil, arrastra el asa de puntos. El capitán conserva su puesto.','On touchscreens, drag the dotted grip. The captain keeps the lead slot.','手机可拖动圆点把手；队长位置固定，队员可在出战队伍与候补间拖放。'):L('Reorganiza el equipo en el itinerario o la tienda. T o Esc para volver.','Rearrange the squad in the itinerary or shop. T or Esc to return.','可在日程或商店阶段调整编队；按 T 或 Esc 返回。')));
   }
   function playReleaseGoldFx(amount,origin){
     if(!(amount>0)||typeof document==='undefined')return;
@@ -270,7 +268,8 @@ G.SquadUI=(()=>{
     renderDetails();modal.classList.remove('hidden');$('squad-member-close').focus();
   }
   function unit(p,bench=false){
-    const article=node('div','squad-unit squad-card'+(bench?' squad-bench-card':'')+(p.dead?' fainted':'')+(p===leader()?' captain':''));article.style.setProperty('--unit-color',G.U.TYPE_COLOR[p.mon.types[0]]||'#67b9ec');article.style.setProperty('--quality-color',G.ExpeditionQuality.color(p));article.dataset.quality=G.ExpeditionQuality.quality(p);article.dataset.cardLang=G.I18n.lang;
+    const article=node('div','squad-unit squad-card'+(bench?' squad-bench-card':'')+(p.dead?' fainted':'')+(p===leader()?' captain':'')+(p.transcendent?' is-transcendent':''));article.style.setProperty('--unit-color',G.U.TYPE_COLOR[p.mon.types[0]]||'#67b9ec');article.style.setProperty('--quality-color',G.ExpeditionQuality.color(p));article.dataset.quality=G.ExpeditionQuality.quality(p);article.dataset.cardLang=G.I18n.lang;
+    if(p.transcendent)article.append(node('span','squad-transcendent-pill','✦ '+L('Trascendente','Transcendent','超凡')));
     if(p.isSquadMember){article.dataset.dragKey=id(p);if(bench)article.dataset.squadDrop='unit:'+id(p);}
     const pick=button('',()=>choose(p),'squad-pick'+(p===selected?' selected':''));pick.dataset.squadSelect=id(p);pick.setAttribute('aria-pressed',String(p===selected));
     let dpText='';
@@ -320,10 +319,39 @@ G.SquadUI=(()=>{
     viewport.append(grid);board.append(viewport);list.append(board);viewport.scrollTop=scrollState.board;
     const bonds=node('aside','squad-bonds');bonds.id='squad-bonds';list.append(bonds);renderBonds();
     const warehouse=node('section','squad-warehouse');
-    const label=node('div','squad-warehouse-label');label.append(node('h3','',L('Reserva de compañeros','Companion reserves','候补仓库')+' '+G.Squad.reserves().length+' / '+G.Squad.RESERVE_LIMIT));
+    const eggs=G.Squad.mysteryEggs?G.Squad.mysteryEggs():[];
+    const usedReserve=G.Squad.reserveUsed?G.Squad.reserveUsed():(G.Squad.reserves().length+eggs.length);
+    const label=node('div','squad-warehouse-label');label.append(node('h3','',L('Reserva de compañeros','Companion reserves','候补仓库')+' '+usedReserve+' / '+G.Squad.RESERVE_LIMIT));
     warehouse.append(label);
     const strip=node('div','squad-warehouse-strip'),reserve=G.Squad.reserves();strip.dataset.squadDrop='bench';strip.style.setProperty('--reserve-rows',Math.max(1,Math.ceil(G.Squad.RESERVE_LIMIT/2)));
-    for(let i=0;i<G.Squad.RESERVE_LIMIT;i++){const slot=node('div','squad-reserve-slot');slot.dataset.squadDrop='bench';slot.dataset.reserveSlot=i;if(reserve[i])slot.append(unit(reserve[i],true));else slot.append(node('div','squad-bench-empty','+ '+L('Reserva','Reserve','候补空位')));strip.append(slot);}warehouse.append(strip);list.append(warehouse);strip.scrollTop=scrollState.warehouse;
+    const benchItems=[...reserve.map(p=>({kind:'mon',p})),...eggs.map(egg=>({kind:'egg',egg}))];
+    for(let i=0;i<G.Squad.RESERVE_LIMIT;i++){
+      const slot=node('div','squad-reserve-slot');slot.dataset.squadDrop='bench';slot.dataset.reserveSlot=i;
+      const entry=benchItems[i];
+      if(entry?.kind==='mon')slot.append(unit(entry.p,true));
+      else if(entry?.kind==='egg'){
+        const eg=entry.egg;
+        const card=node('div','squad-unit squad-card squad-bench-card squad-megg-card');
+        card.dataset.mysteryEgg=eg.id;
+        card.style.setProperty('--egg-hue',String(eg.hue||260));
+        card.append(
+          node('div','squad-megg-ico','🥚'),
+          node('b','squad-unit-name',L('Huevo misterioso','Mystery Egg','神秘的蛋')),
+          node('span','squad-megg-days',L(`Faltan ${eg.daysLeft}d`,`${eg.daysLeft}d left`,`剩余 ${eg.daysLeft} 天`))
+        );
+        if(canEdit()){
+          const relBtn=button(L('Soltar +5G','Release +5G','放生 +5G'),e=>{
+            e.stopPropagation();
+            const rect=relBtn.getBoundingClientRect?.();
+            const earned=G.Squad.releaseMysteryEgg(eg.id);
+            if(earned){render();playReleaseGoldFx(earned,rect?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null);}
+          },'btn small squad-megg-release');
+          card.append(relBtn);
+        }
+        slot.append(card);
+      }else slot.append(node('div','squad-bench-empty','+ '+L('Reserva','Reserve','候补空位')));
+      strip.append(slot);
+    }warehouse.append(strip);list.append(warehouse);strip.scrollTop=scrollState.warehouse;
     const finish=node('div','squad-finish');finish.append(button(canEdit()?L('Formación lista','Formation ready','完成编队'):L('Volver al combate','Return to battle','返回战斗'),close,'btn gold'));list.append(finish);
   }
   function renderBonds(){
@@ -361,8 +389,8 @@ G.SquadUI=(()=>{
         row.append(memRow,node('p','squad-bond-effect '+(st.active?'is-met':'is-unmet'),desc));
         rows.append(row);
       }
-      if(!items.length)rows.append(node('p','note',L('Ningún Pokémon de tu equipo pertenece a un vínculo especial todavía.','None of your current Pokémon belong to a Special Bond yet.','当前队伍宝可梦暂无对应的特殊羁绊。')));
-      box.append(rows,node('p','note',L('Solo muestra vínculos de tus Pokémon actuales; se activa al desplegar a todo el grupo.','Shows Special Bonds matching your current Pokémon; activates when all members are deployed.','仅显示当前队伍宝可梦相关的特殊羁绊；全员上阵后生效，不设层数与二级。')));
+      if(!items.length)rows.append(node('p','note',L('Sin vínculos especiales','No Special Bonds','暂无特殊羁绊')));
+      box.append(rows);
       rows.scrollTop=previous;
       return;
     }

@@ -1,6 +1,6 @@
 /* Account-isolated local checkpoints. Combat saves restart the selected event. */
 G.ExpeditionSave=(()=>{
- const FORMAT=1,MAX_BYTES=2e6,stable=new Set(['gen-roll','route','shop','item-shop','peddler','wild','rest','training','pokemon-training','loot']);
+ const FORMAT=1,MAX_BYTES=2e6,stable=new Set(['gen-roll','route','shop','item-shop','peddler','wild','rest','training','pokemon-training','loot','fate-treasure','fate-barter','fate-berry-manor','fate-berry-plant','fate-mystery-egg','fate-contest']);
  const L=(es,en,zh)=>G.I18n.lang==='zh'?zh:G.I18n.lang==='en'?en:es;
  let point=null,restoring=false,busy=false,lastError='';
  const owner=()=>G.DB.loggedIn?(G.DB.mode+':'+(G.DB.fb?.uid||G.DB.user||'guest')):null;

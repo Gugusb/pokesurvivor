@@ -84,8 +84,8 @@ G.Game = (() => {
     if(G.SquadUI?.isOpen()){G.SquadUI.close();return;}
     if(!pl||pl.dead||!G.Expedition?.active||!['playing','journey','paused'].includes(state)||G.Expedition?.phase==='battle-result'||G.ZMoves?.busy(pl)||G.SettingsUI?.isOpen)return;
     const previous=state;state='squad';G.Touch.reset();
-    G.SquadUI.show({editable:['route','shop','item-shop','peddler','loot','wild'].includes(G.Expedition.phase),onClose:()=>{
-      const expeditionMenu=G.Expedition?.active&&['route','shop','item-shop','peddler','loot','wild'].includes(G.Expedition.phase);
+    G.SquadUI.show({editable:['route','shop','item-shop','peddler','loot','wild','rest','training'].includes(G.Expedition.phase)||!!G.Expedition.phase?.startsWith?.('fate-'),onClose:()=>{
+      const expeditionMenu=G.Expedition?.active&&(['route','shop','item-shop','peddler','loot','wild','rest','training'].includes(G.Expedition.phase)||!!G.Expedition.phase?.startsWith?.('fate-'));
       state=expeditionMenu?'journey':previous;G.Touch.reset();
       if(expeditionMenu||previous==='journey')G.Expedition.refreshScreen();else if(previous==='paused')G.UI.show('scr-pause');
     }});
@@ -1156,7 +1156,7 @@ G.Game = (() => {
   function drawScene(cam, extra) {
     const t = performance.now() / 1000;
     G.World.drawGround(ctx, cam);G.Expedition?.drawWarnings(ctx);G.EnemyMgr?.drawWarnings?.(ctx);
-    G.World.drawLiquid(ctx, cam, t);G.Expedition?.drawSacredPillars?.(ctx);
+    G.World.drawLiquid(ctx, cam, t);G.Expedition?.drawSacredPillars?.(ctx);G.Expedition?.drawPlantedTrees?.(ctx);
     G.Hazards.draw(ctx);
     const dimAlly = !!G.Settings?.get?.('dimSkillFx');
     G.Combat.drawGroundFields(ctx);

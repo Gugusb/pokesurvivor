@@ -412,7 +412,7 @@
         mergeOut(G.Abilities.outgoingDamage(attacker,attack,bypass));
         const talOut=G.TrainerTalents?.outgoing(attacker)??1;if(talOut!==1)mergeOut(talOut);
         const expOut=G.ExpeditionGrowth?.damageFactor(attacker,attack)??1;if(expOut!==1)mergeOut(expOut);
-        outBonus+=(G.UniqueItems?.outgoingBonus?.(attacker,this,attack)||0)+(G.SpecialBonds?.outgoingBonus?.(attacker,this,attack)||0);
+        outBonus+=(G.UniqueItems?.outgoingBonus?.(attacker,this,attack)||0)+(G.SpecialBonds?.outgoingBonus?.(attacker,this,attack)||0)+(G.FateEvents?.dmgBonus?.(attacker)||0);
       }
       amount*=Math.max(0,1+outBonus)*outPenalty;
       if (!this.remote && !attack.typeBondFraction) {

@@ -3847,3 +3847,271 @@ body.calm #scr-specialization .mastery-card {
   .cr-hall-row .cr-hall-fam-row { grid-column: 1 / -1; }
   .prep-mode-switcher { flex-wrap: wrap; }
 }
+
+/* ============ New Fate Events, Reserve Mystery Eggs & Transcendent Pokémon ============ */
+.fate-center-stage {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 320px;
+}
+.fate-chest-card { width: min(360px, 100%); }
+.fate-chest-ico {
+  font-size: 46px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.fate-result-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.fate-result-grid.is-single { grid-template-columns: minmax(260px, 380px) !important; justify-content: center; }
+.fate-result-grid.is-double { grid-template-columns: repeat(2, minmax(240px, 360px)) !important; justify-content: center; }
+.fate-barter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 460px;
+  padding-right: 4px;
+}
+.fate-barter-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(128, 166, 218, .3);
+  background: linear-gradient(155deg, rgba(20, 36, 62, .88), rgba(10, 20, 38, .92));
+  color: #eef6ff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .14s ease, border-color .14s ease;
+}
+.fate-barter-card:hover { transform: translateY(-2px); border-color: #ffd46b; }
+.fate-barter-ico { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(8, 18, 34, .82); }
+.fate-barter-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fate-barter-info b { font-size: 13.5px; color: #f6faff; }
+.fate-barter-info small { font-size: 11px; color: #a8c4e0; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fate-barter-cta { padding: 4px 10px; border-radius: 8px; background: rgba(255, 210, 96, .16); border: 1px solid rgba(255, 210, 96, .48); color: #ffe594; font-size: 12px; font-weight: 700; flex: none; }
+.fate-swap-showcase {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex: 1;
+}
+.fate-swap-showcase .shop-mon-card { width: min(300px, 44%); }
+.fate-swap-arrow { font-size: 34px; color: #ffd978; font-weight: 800; }
+
+/* Berry Manor 3x2 Fruit Cards */
+.fate-manor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  flex: 1;
+  align-content: start;
+}
+.fate-fruit-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--fc, #6de6a8) 55%, #2a4668);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--fc, #6de6a8) 20%, #142842), #0a182b 78%);
+  color: #eff7ff;
+  cursor: pointer;
+  text-align: center;
+  transition: transform .14s ease, border-color .14s ease, opacity .2s ease;
+}
+.fate-fruit-card:hover:not(:disabled) { transform: translateY(-2px); border-color: #ffd778; }
+.fate-fruit-card.tier-3 { border-color: #58b4ff; }
+.fate-fruit-card.tier-4 { border-color: #c084ff; box-shadow: 0 0 16px rgba(192, 132, 255, .2); }
+.fate-fruit-card.tier-5 { border-color: #ffd166; box-shadow: 0 0 20px rgba(255, 209, 102, .28); }
+.fate-fruit-card.is-eaten { opacity: 0.45; filter: saturate(0.45); cursor: default; transform: none; }
+.fate-fruit-top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; }
+.fate-fruit-rar { padding: 1px 7px; border-radius: 999px; background: rgba(10, 22, 40, .82); color: #dceeff; font-weight: 700; }
+.fate-fruit-done { color: #7af0b8; font-weight: 800; }
+.fate-fruit-ico { width: 42px; height: 42px; display: grid; place-items: center; }
+.fate-fruit-card b { font-size: 13.5px; color: #fff; }
+.fate-fruit-card small { font-size: 11.5px; color: #bad6f0; line-height: 1.35; }
+
+/* Fun Contest Roster & Result */
+.fate-contest-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: rgba(14, 28, 52, .84);
+  border: 1px solid rgba(118, 166, 222, .3);
+}
+.fate-contest-bar b { font-size: 15px; color: #ffe79e; }
+.fate-contest-bar span { font-size: 12px; color: #a9c7e4; }
+.fate-contest-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 410px;
+}
+.fate-contest-mon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 8px;
+  border-radius: 13px;
+  border: 1.5px solid rgba(110, 152, 204, .32);
+  background: linear-gradient(160deg, rgba(18, 34, 60, .86), rgba(9, 18, 34, .92));
+  color: #eff7ff;
+  cursor: pointer;
+  transition: transform .14s ease, border-color .14s ease;
+}
+.fate-contest-mon:hover { transform: translateY(-2px); border-color: #ffd778; }
+.fate-contest-mon.has-adv { border-color: rgba(255, 212, 102, .72); background: linear-gradient(160deg, rgba(56, 42, 20, .62), rgba(14, 24, 46, .92)); }
+.fate-contest-mon b { font-size: 13px; }
+.fate-adv-pill { padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; background: rgba(255, 210, 92, .2); border: 1px solid rgba(255, 210, 92, .62); color: #ffe89e; }
+.fate-contest-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex: 1;
+  text-align: center;
+}
+.fate-contest-result h3 { margin: 0; font-size: 24px; color: #ffe99e; }
+.fate-win-gold { font-size: 28px; font-weight: 900; color: #ffd866; }
+.fate-consolation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(680px, 100%); }
+.fate-consolation-chip {
+  padding: 12px 10px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--fc, #6de6a8) 55%, #304c6e);
+  background: rgba(14, 28, 48, .86);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fate-consolation-chip b { font-size: 13px; color: #f4f9ff; }
+.fate-consolation-chip small { font-size: 11.5px; color: #b2d0ea; }
+
+/* Reserve Mystery Egg Card & Transcendent Pokémon Rainbow Shimmer */
+.squad-megg-card {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 8px !important;
+  border-color: hsla(var(--egg-hue, 260), 82%, 68%, .62) !important;
+  background: radial-gradient(ellipse at 50% 20%, hsla(var(--egg-hue, 260), 70%, 38%, .32), rgba(12, 20, 38, .92) 76%) !important;
+  text-align: center;
+}
+.squad-megg-ico { font-size: 32px; line-height: 1; filter: drop-shadow(0 0 8px hsla(var(--egg-hue, 260), 90%, 72%, .65)); }
+.squad-megg-days { font-size: 11px; font-weight: 700; color: #ffe49c; }
+.squad-megg-release { font-size: 11px !important; padding: 3px 9px !important; min-height: 24px !important; margin-top: 2px; }
+
+.squad-unit.is-transcendent {
+  border-color: transparent !important;
+  background-image: linear-gradient(160deg, rgba(24, 34, 62, .94), rgba(14, 18, 38, .96)),
+    linear-gradient(125deg, #ff70a6, #ffd166, #6df2b0, #6bc8ff, #c58cff, #ff70a6) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  box-shadow: 0 0 18px rgba(196, 134, 255, .36) !important;
+}
+.squad-transcendent-pill {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  z-index: 3;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #101222;
+  background: linear-gradient(90deg, #ff99c8, #ffe58f, #8bf7c6, #8cd8ff, #d4a6ff);
+  pointer-events: none;
+}
+.squad-bench-card .squad-transcendent-pill {
+  top: 27px;
+  left: 6px;
+  padding: 0 6px;
+  font-size: 9.5px;
+  line-height: 15px;
+}
+
+/* Standalone Mystery Egg Hatch Animation Modal */
+.megg-hatch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: radial-gradient(circle at 50% 42%, rgba(44, 24, 80, .86), rgba(4, 8, 20, .95) 70%);
+}
+.megg-hatch-card {
+  width: min(440px, 94vw);
+  padding: 24px 22px;
+  border-radius: 22px;
+  border: 1.5px solid rgba(255, 214, 108, .55);
+  background: linear-gradient(165deg, rgba(24, 20, 48, .98), rgba(10, 14, 30, .99));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .75);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.megg-hatch-card.is-transcendent {
+  border-color: #ffe28a;
+  box-shadow: 0 0 42px rgba(206, 134, 255, .45), 0 24px 64px rgba(0, 0, 0, .8);
+}
+.megg-hatch-kicker { font-size: 12px; font-weight: 800; letter-spacing: .06em; color: #ffe494; }
+.megg-hatch-stage { position: relative; width: 220px; height: 196px; display: grid; place-items: center; }
+.megg-hatch-egg {
+  font-size: 86px;
+  line-height: 1;
+  filter: drop-shadow(0 0 20px hsla(var(--egg-hue, 260), 92%, 72%, .75));
+}
+.megg-hatch-egg.wobble { animation: meggWobble 0.95s ease-in-out; }
+@keyframes meggWobble {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  15% { transform: rotate(-14deg) scale(1.04); }
+  32% { transform: rotate(15deg) scale(1.06); }
+  50% { transform: rotate(-18deg) scale(1.1); }
+  70% { transform: rotate(16deg) scale(1.14); }
+  88% { transform: rotate(-8deg) scale(1.22); }
+}
+.megg-hatch-flash {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(255, 232, 152, .85) 45%, transparent 72%);
+  opacity: 0;
+  transform: scale(0.2);
+  pointer-events: none;
+}
+.megg-hatch-card.is-transcendent .megg-hatch-flash {
+  background: radial-gradient(circle, #fff 0%, #ff99d6 30%, #8ce4ff 55%, transparent 76%);
+}
+.megg-hatch-flash.boom { animation: meggFlash 0.55s ease-out forwards; }
+@keyframes meggFlash {
+  0% { opacity: 0; transform: scale(0.2); }
+  45% { opacity: 1; transform: scale(1.45); }
+  100% { opacity: 0; transform: scale(2.0); }
+}
+.megg-hatch-reveal { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: meggPop .38s cubic-bezier(.16, 1, .3, 1); }
+@keyframes meggPop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+.megg-hatch-reveal h3 { margin: 0; font-size: 21px; color: #fff4cc; }
+.megg-hatch-tag { padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; background: rgba(96, 168, 240, .2); border: 1px solid rgba(126, 198, 255, .48); color: #d8f0ff; }
+.megg-hatch-tag.rainbow { background: linear-gradient(90deg, #ff99c8, #ffe58f, #8bf7c6, #8cd8ff, #d4a6ff); color: #121224; border: none; }
+.megg-hatch-btn { min-width: 180px; }
+
+@media (max-width: 760px) {
+  .fate-manor-grid, .fate-result-grid, .fate-consolation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .fate-swap-showcase { flex-direction: column; }
+  .fate-swap-showcase .shop-mon-card { width: 100%; }
+}

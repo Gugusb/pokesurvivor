@@ -162,7 +162,8 @@ G.Player = class Player {
       + (m ? ((G.LeaderAbilities?.agility(this, m) || 1) - 1) : 0)
       + (m && this.isSquadMember ? (G.SquadBonds?.agilityPct ? G.SquadBonds.agilityPct(this, m) : ((G.SquadBonds?.agility(this, m) || 1) - 1)) : 0)
       + (G.UniqueItems?.agilityBonus?.(this) || 0)
-      + (G.SpecialBonds?.agilityBonus?.(this) || 0);
+      + (G.SpecialBonds?.agilityBonus?.(this) || 0)
+      + (G.FateEvents?.agilityBonus?.(this) || 0);
     const extra = (G.Items?.agilityBonus?.(this) || 0)
       + (G.SquadTraits?.flat(this, 'agility') || 0)
       + (G.SquadTraits?.agilityExtra?.(this) || 0)
@@ -504,6 +505,7 @@ G.Player = class Player {
     drBonus += G.TrainerTalents?.incomingReduction ? G.TrainerTalents.incomingReduction(this, source) : Math.max(0, 1 - (G.TrainerTalents?.incoming(this, source) || 1));
     drBonus += G.SquadSupport?.reductionBonus ? G.SquadSupport.reductionBonus(this) : Math.max(0, 1 - (G.SquadSupport?.reduction(this) || 1));
     drBonus += G.UniqueItems?.drBonus?.(this) || 0;
+    drBonus += G.FateEvents?.drBonus?.(this) || 0;
 
     const drCtx = { dr: drBonus, vuln: 1, zero: false };
     const leaderSplit = typeof G.LeaderAbilities?.incomingMod === 'function';

@@ -1162,6 +1162,7 @@ G.Combat = (() => {
       + (G.Items?.critBonus(pl) || 0)
       + (G.UniqueItems?.critBonus?.(pl, m, e) || 0)
       + (G.Specialization?.stats(m).crit || 0)
+      + (G.FateEvents?.critBonus?.(pl) || 0)
     );
     return chance > 0 && Math.random() < chance;
   };

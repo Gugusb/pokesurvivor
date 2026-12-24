@@ -34,6 +34,26 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.193 — 2026-12-24
+
+- **无极汰那免疫黑雾扣血**（[js/systems/expedition.js](js/systems/expedition.js)）：
+  - 在黑潮狂躁每秒 2% 静默掉血结算中排除 `e.eternatus`，确保无极汰那 BOSS 在「直面黑潮」「第 60 天双 BOSS」与「共抗黑潮」战斗中不受黑雾扣血影响。
+- **命运事件池重配与 6 个全新命运子事件**（[js/systems/fate-events.js](js/systems/fate-events.js)、[js/systems/expedition-rules.js](js/systems/expedition-rules.js)、[config/economy_config.json](config/economy_config.json)、[js/systems/expedition.js](js/systems/expedition.js)、[js/systems/expedition-growth.js](js/systems/expedition-growth.js)、[js/systems/squad.js](js/systems/squad.js)、[js/ui/squad-ui.js](js/ui/squad-ui.js)、[js/entities/enemy.js](js/entities/enemy.js)、[js/entities/player.js](js/entities/player.js)、[js/systems/combat.js](js/systems/combat.js)、[js/systems/expedition-save.js](js/systems/expedition-save.js)、[js/game.js](js/game.js)、[css/expedition.css](css/expedition.css)、[dev.html](dev.html)）：
+  - 现有 8 个命运子事件权重统一设为 `128`，保持触发后权重折半（`×0.5`）；「招式联结」（`fate-link`）增加前置条件：仅当队长拥有至少 2 个技能时才进入抽取池。
+  - **发现宝藏！**（`fate-treasure`，权 `128`）：开启宝箱随机获得 1 个特殊道具；若编队中存在爱冒险的宝可梦则额外再获 1 个道具。
+  - **以物易物**（`fate-barter`，权 `128`）：仅当玩家持有非无限特殊道具（`def.infinite === false`）时出现，可选 1 件置换为不同的随机特殊道具。
+  - **发现树果庄园！**（`fate-berry-manor`，权 `64`）：从全树果池（包含开战前未启用或未解锁的果子）随机生成 6 张树果卡片，依次点击食用后出现「再来一批！」，费用按 `10 / 20 / 30 / ... G` 递增。
+  - **树果种植活动**（`fate-berry-plant`，权 `64`）：支付 `5G` 后从 7 种果树中三选一种植到当前周期战场（切周期重置），每场战斗首次靠近触发一次：樱子果树（全员技能增伤 +50% 基础乘区 20s）、零余果树（全员减伤倍率 +50% 20s）、桃桃果树（全员每秒回血 +40 20s）、莓莓果树（全员暴击率 +50% 20s）、利木果树（立即恢复全队 50% 最大生命）、柿仔果树（全员敏捷基础乘区 +50% 20s）、木子果树（全队无敌 5s）。
+  - **神秘的蛋**（`fate-mystery-egg`，权 `64`）：花费 `10G / 20G / 30G` 购买 1 / 2 / 3 颗占用候补席槽位的神秘蛋（放生返还 `5G`）；每颗随机 `10–30` 天孵化，到期弹出独立孵化动画窗；结果分布为 `25%` 1★ 随机、`35%` 1★ 队伍已有、`25%` 2★ 随机、`10%` 3★ 随机、`5%` 1★ 随机**超凡宝可梦**（战斗中带旋转彩虹光晕与星点特效、小队卡片带彩虹描边与 `✦ 超凡` 徽章，从等级获得的属性成长翻倍，合成升星继承超凡标记）。同时开放命运及非战斗事件阶段进入小队编辑/放生。
+  - **趣味竞赛**（`fate-contest`，权 `64`）：三选一（「格斗大赛」/「赛跑大赛」/「选美大赛」）并支付 `10G` 入场费后选择 1 只宝可梦参赛；`30%` 直接获胜，否则有优势 `50%` / 无优势 `10%` 获胜；胜出得 `20–30G` + 1 随机道具，落败返还 3 颗随机树果。
+- **胜利文案与 UI 文案精简原则**（[AGENTS.md](AGENTS.md)、[js/systems/expedition.js](js/systems/expedition.js)、[js/ui/expedition-loot-ui.js](js/ui/expedition-loot-ui.js)、[js/ui/squad-ui.js](js/ui/squad-ui.js)）：
+  - 战斗胜利横幅与战利品面板中的「全灭敌人」「全歼敌人」统一调整为「出征成功」。
+  - 在 `AGENTS.md` 固化「UI 文案精简原则」，并裁剪远征休整、小队、日程及新命运事件中的冗余解释性副标题与提示段。
+- **验证**：
+  - 新增并运行单元测试 `node --test tools/test_fate_events.cjs tools/test_champion_road.cjs tools/test_server.cjs`，全部通过。
+  - 通过隔离无头 Edge 端到端验证全部 6 个新命运事件、候补席神秘蛋放生 `+5G`、独立孵化动画窗、超凡卡片/光晕、战场果树渲染与无极汰那在黑潮黑雾中血量 `17747 -> 17747` 零扣血，0 页内报错。
+  - 完整构建 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 并重启本地服务冒烟确认。
+
 ### v0.43.0-alpha.192 — 2026-12-24
 
 - **冠军之路黑潮追逐节奏与翻盘上限平衡**（[js/systems/champion-road.js](js/systems/champion-road.js)、[js/ui/champion-road-ui.js](js/ui/champion-road-ui.js)、[tools/test_champion_road.cjs](tools/test_champion_road.cjs)、[js/data/changelog.js](js/data/changelog.js)、[js/data/lang-zh.js](js/data/lang-zh.js)）：

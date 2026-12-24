@@ -288,6 +288,43 @@ G.ExpeditionGrowth=(()=>{
     return picked;
   }
 
+  /** Roll n growth fruits from the FULL pool (ignoring card-pack locks and pre-run disabledFruits), used by Berry Manor & Contest consolation. */
+  function rollAllFruits(pl,n=6,rng=Math.random){
+    if(!fruits())fruits(true);
+    const baseDefs=(G.LevelUp?.TEAM_STATS||[]).filter(s=>s.stat);
+    const allTypes=Object.keys(G.U.TYPE_NAME||{});
+    const allSkills=(G.SquadBonds?.KINDS||[]).slice();
+    const allSlots=Array.from({length:Math.max(0,(G.Squad?.capacity||1)-1)},(_,i)=>i+2);
+    const pickFrom=arr=>arr[Math.min(arr.length-1,Math.floor(rng()*arr.length))];
+    const chosenKeys=new Set();
+    const out=[];
+    for(let i=0;i<n;i++){
+      const builders=[];
+      for(const s of baseDefs){
+        const key='stat:'+s.id;
+        if(!chosenKeys.has(key))builders.push({w:1.2,build:()=>makeBaseStatCard(s,rollRarity(rng))});
+      }
+      if(!chosenKeys.has('fruit:crit'))builders.push({w:1,build:()=>makeAdvancedCard('crit',null,rollRarity(rng))});
+      if(!chosenKeys.has('fruit:critDamage'))builders.push({w:1,build:()=>makeAdvancedCard('critDamage',null,rollRarity(rng))});
+      if(!chosenKeys.has('fruit:hormone'))builders.push({w:0.85,build:()=>makeAdvancedCard('hormone',null,rollRarity(rng))});
+      const availTypes=allTypes.filter(t=>!chosenKeys.has('fruit:type:'+t));
+      if(availTypes.length)builders.push({w:2.2,build:()=>makeAdvancedCard('type',pickFrom(availTypes),rollRarity(rng))});
+      const availSkills=allSkills.filter(k=>!chosenKeys.has('fruit:skill:'+k));
+      if(availSkills.length)builders.push({w:2.0,build:()=>makeAdvancedCard('skill',pickFrom(availSkills),rollRarity(rng))});
+      const availSlots=allSlots.filter(sl=>!chosenKeys.has('fruit:slot:'+sl));
+      if(availSlots.length)builders.push({w:1.0,build:()=>makeAdvancedCard('slot',pickFrom(availSlots),rollRarity(rng))});
+      if(!builders.length)break;
+      const total=builders.reduce((s,b)=>s+b.w,0);
+      let r=rng()*total,pick=builders[builders.length-1];
+      for(const b of builders){r-=b.w;if(r<=0){pick=b;break;}}
+      const card=pick.build();
+      if(!card)continue;
+      chosenKeys.add(card.key);
+      out.push(card);
+    }
+    return out;
+  }
+
   function sync(p){
     if(!G.Squad?.active)return;
     const list=p?[p]:[...G.Squad.actors(),...G.Squad.reserves()];
@@ -295,9 +332,10 @@ G.ExpeditionGrowth=(()=>{
       const level=G.Game?.player?.level||G.Squad.actors()[0]?.level||a.level;
       const desired={...berries};
       const levelsGained=Math.max(0,level-1);
+      const levelMul=a.transcendent?2:1;
       for(const key of KEYS){
         const perLevel=G.EconomyConfig.levelGrowth[key];
-        desired[key]=(desired[key]||0)+levelsGained*perLevel;
+        desired[key]=(desired[key]||0)+levelsGained*perLevel*levelMul;
       }
       const old=a.expeditionGrowth||{};
       for(const key of new Set([...Object.keys(old),...Object.keys(desired)])){
@@ -338,7 +376,7 @@ G.ExpeditionGrowth=(()=>{
   return {
     restore:saved=>{berries={...saved};},KEYS,FRUIT_RARITIES,rollRarity,
     isFruitDisabled,setFruitDisabled,toggleFruitDisabled,setFruitsDisabled,
-    sync,reset,reward,fruits,fruitReward,summary,levelCards,offerFruits,
+    sync,reset,reward,fruits,fruitReward,summary,levelCards,offerFruits,rollAllFruits,
     crit,critDamage,typeFruitBonus,damageFactor,buffFactor,beginBattle,endBattle,spendTemp,
     get berries(){return {...berries};}
   };
