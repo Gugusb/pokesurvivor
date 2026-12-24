@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { context } = require('./battle_fixture.cjs');
 
-test('eight move kinds receive the configured base and level damage boosts', () => {
+test('eight move kinds round base power and damage upgrades upward', () => {
   const { G } = context('zh');
   const examples = [
     ['tackle',       16, 1.05, .40 * 1.08, .50 * 1.12],
@@ -17,18 +17,39 @@ test('eight move kinds receive the configured base and level damage boosts', () 
   const close = (actual, expected, id) => assert.ok(Math.abs(actual - expected) < 1e-9, id);
   for (const [id, original, base, early, late] of examples) {
     const move = G.Moves.instance(id);
-    close(move.dmg, original * base, id);
+    const power = Math.ceil(original * base - 1e-9);
+    const earlyBonus = Math.ceil(early * 100 - 1e-9) / 100;
+    const lateBonus = Math.ceil(late * 100 - 1e-9) / 100;
+    close(move.dmg, power, id);
     G.Moves.levelUp(move);
     G.Moves.levelUp(move);
-    close(move.dmg, original * base * (1 + early), id);
+    close(move.dmg, Math.ceil(power * (1 + earlyBonus) - 1e-9), id);
     G.Moves.levelUp(move);
     G.Moves.levelUp(move);
-    close(move.dmg, original * base * (1 + early + late), id);
+    close(move.dmg, Math.ceil(power * (1 + earlyBonus + lateBonus) - 1e-9), id);
     close(G.Moves.instance(id, 5).dmg, move.dmg, id);
   }
-  assert.match(G.Moves.nextUpText(G.Moves.instance('tackle')), /43\.2%/);
-  assert.match(G.Moves.levelsFor('thunderbolt')[4].delta, /49\.6%/);
+  assert.match(G.Moves.nextUpText(G.Moves.instance('tackle')), /44%/);
+  assert.match(G.Moves.levelsFor('thunderbolt')[4].delta, /50%/);
   assert.match(G.Moves.levelsFor('thunderbolt')[4].delta, /跳跃目标/);
   close(G.Moves.instance('ember', 1).dmg, 18, 'unaffected projectile');
   close(G.Moves.instance('ember', 5).dmg, 26.1, 'unaffected projectile growth');
+});
+
+test('integer power preserves additive upgrades with overclock and leader bonuses', () => {
+  const s = context('zh'), {G} = s;
+  s.load('js/systems/combat.js');
+  G.Specialization = { move: (p,m) => m };
+  G.LeaderAbilities = { move: (p,m) => ({ ...m, dmg: m.dmg * 1.2 }) };
+  const p = s.player(25);
+  const m = G.Moves.instance('hydro-pump',3);
+  m.overclock = 1;
+  const rate = G.EconomyConfig.endless.overclockDamagePerPurchase;
+  const raw = m.baseDmgBase * (1 + m.baseDmgBonus + rate);
+  const expected = Math.ceil(m.baseDmgBase * (1 + m.baseDmgBonus + rate + .2) - 1e-9);
+  assert.ok(raw > m.dmg);
+  const view = G.Combat.resolveMove(p,m);
+  assert.equal(view.dmg,expected);
+  assert.equal(G.Combat.resolveMove(p,m).dmg,expected);
+  assert.equal(m.dmg,G.Moves.instance(m.id,3).dmg);
 });

@@ -1142,10 +1142,11 @@
     const factors = DAMAGE_GROWTH[move.kind];
     if (!factors || !(move.dmg > 0)) return;
     const [base, early, late] = factors;
-    move.dmg *= base;
+    move.integerDamage = true;
+    move.dmg = Math.ceil(move.dmg * base - 1e-9);
     move.ups = move.ups.map((step, index) => {
       if (!(step.m?.dmg > 1)) return step;
-      const bonus = (step.m.dmg - 1) * (index < 2 ? early : late);
+      const bonus = Math.ceil((step.m.dmg - 1) * (index < 2 ? early : late) * 100 - 1e-9) / 100;
       return { ...step, m: { ...step.m, dmg: 1 + bonus }, adjustedDamageBonus: bonus };
     });
   }
@@ -1372,6 +1373,7 @@
         else if (m[k] >= 1) s.baseDmgBonus = (s.baseDmgBonus || 0) + (m[k] - 1);
         else s.baseDmgPenalty = (s.baseDmgPenalty ?? 1) * m[k];
         s.dmg = s.baseDmgBase * Math.max(0, 1 + (s.baseDmgBonus || 0)) * (s.baseDmgPenalty ?? 1);
+        if (s.integerDamage) s.dmg = Math.ceil(s.dmg - 1e-9);
       } else if (k === 'radius' && AREA_KINDS.has(s.kind) && s.radius != null) {
         if (!(s.areaRadiusBase > 0)) {
           s.areaRadiusBase = (s.def?.radius > 0 ? s.def.radius : s.radius);

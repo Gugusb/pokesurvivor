@@ -54,7 +54,9 @@ G.Combat = (() => {
 
     const hasDmg = Number.isFinite(m?.dmg) && m.dmg > 0;
     const hasDmgTracked = hasDmg && Number.isFinite(m.baseDmgBase) && m.baseDmgBase > 0 && Number.isFinite(m.baseDmgBonus)
-      && Math.abs(m.dmg - m.baseDmgBase * Math.max(0, 1 + m.baseDmgBonus) * (m.baseDmgPenalty ?? 1)) < 1e-4;
+      && Math.abs(m.dmg - (m.integerDamage
+        ? Math.ceil(m.baseDmgBase * Math.max(0, 1 + m.baseDmgBonus) * (m.baseDmgPenalty ?? 1) - 1e-9)
+        : m.baseDmgBase * Math.max(0, 1 + m.baseDmgBonus) * (m.baseDmgPenalty ?? 1))) < 1e-4;
     const baseDmg = hasDmg ? (hasDmgTracked ? m.baseDmgBase : m.dmg) : 0;
     let b1Bonus = hasDmgTracked ? m.baseDmgBonus : 0;
     let b1Penalty = hasDmgTracked ? (m.baseDmgPenalty ?? 1) : 1;
@@ -166,6 +168,7 @@ G.Combat = (() => {
     if (cur.kind === 'melee' && cur.radius > 0 && pl?.r > 14) {
       cur = { ...cur, radius: cur.radius + Math.min(12, (pl.r - 14) * 0.5) };
     }
+    if (cur.integerDamage && cur.dmg > 0) cur = { ...cur, dmg: Math.ceil(cur.dmg - 1e-9) };
     return cur;
   }
 
