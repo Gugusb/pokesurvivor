@@ -29,7 +29,7 @@ G.SquadBonds=(()=>{
   function addLayer(category,id,amount){return Number.isFinite(amount)&&amount>0&&setLayer(category,id,Math.min(10000,layer(category,id)+amount));}
   const scale=n=>1+.25*Math.log2(Math.max(1,n));
   function value(id,stat,n=layer('skill',id)){
-    const v=cfg()[group(id)]?.[stat];if(!Array.isArray(v))return v||0;const [a,b,c]=cfg().layerNodes;
+    const v=cfg()[group(id)]?.[stat]??cfg()[stat];if(!Array.isArray(v))return v||0;const [a,b,c]=cfg().layerNodes;
     return n<=b?v[0]+(v[1]-v[0])*(n-a)/(b-a):n<=c?v[1]+(v[2]-v[1])*(n-b)/(c-b):v[2]+(v[2]-v[0])/(c-a)*(n-c)*cfg().after500SlopeFactor;
   }
   function thresholds(kind){kind=group(kind);const t=cfg()[kind]?.thresholds||cfg().thresholds||[3,7];return [t[0]??3,t[1]??7];}
@@ -37,6 +37,22 @@ G.SquadBonds=(()=>{
   const applies=(p,m)=>!!p?.isSquadMember&&G.Squad?.active&&G.Squad.deployed().includes(p)&&!m?.zMove;
   function stats(p,m){return applies(p,m)?state(m?.kind):{count:0,layers:0,tier:0,scale:0};}
   const isTier2=b=>!!(b?.tier&&b.tier>=thresholds(b.kind)[1]);
+  function tier1ClassKind(p,m){
+    if(!G.Squad?.active||!p||!m||m.zMove||m.typeBondDirect||m.typeBondSecondary||m.talentPulse)return null;
+    if(m.statusKind&&!m.bloomDetonate)return null;
+    if(!G.Squad.actors().includes(p))return null;
+    const k=group(m.kind);
+    if(!k||k==='buff'||!KINDS.includes(k))return null;
+    return state(k).tier>0?k:null;
+  }
+  function finalDamageFactor(p,m){
+    const k=tier1ClassKind(p,m);
+    return k?1+value(k,'tier1FinalDamage'):1;
+  }
+  function resistIgnore(p,m){
+    const k=tier1ClassKind(p,m);
+    return k?Math.max(0,Math.min(1,Number(cfg().tier1ResistIgnore??0.4))):0;
+  }
   function bloomMarkRatio(){const c=cfg().bloom||{};if(G.Squad?.active&&state('bloom').tier>=thresholds('bloom')[0])return value('bloom','markDamage');return c.baseMarkDamage??3;}
   function bloomTier2(){return !!(G.Squad?.active&&isTier2(state('bloom')));}
   function bloomMaxMarks(){return cfg().bloom?.maxStacks||10;}
@@ -87,6 +103,7 @@ G.SquadBonds=(()=>{
     if(k==='buff')return L('3 aliados: multiplicador de reducción de daño del equipo +','3 allies: squad damage reduction multiplier +','3人激活：全队减伤倍率提高 ')+pct(val('buff','reduction'))+sep+L('5 aliados: cada apoyo gana una venda cada 5s; cura al aliado con menos del 50% de vida por el 10% de la vida máxima total de apoyos.','5 allies: each support gains a bandage every 5s; heal an ally below half HP for 10% of support total max HP.','5人激活：辅助队员每5秒获得绷带；友方生命低于50%时，消耗绷带治疗辅助队员最大生命总和的10%。');
     if(!KINDS.includes(k))return L('Sin efecto activo todavía.','No active effect yet.','暂不激活羁绊效果。');
     if(!tier)return L('Se activa con '+t1+' especies.','Activates with '+t1+' species.',t1+'名不同宝可梦激活。')+(k==='bloom'?L(' Las habilidades de Floración rompen Escudo Innato +150% más rápido.',' Bloom moves break Innate Shield 150% faster.',' 绽放类技能削弱生得护盾效率+150%。'):'');
+    const cname=label(k),t1Extra=L('; daño final '+cname+' +','; '+cname+' final DMG +','；'+cname+'技能最终伤害+')+pct(val(k,'tier1FinalDamage'))+L(' (multiplicador de vínculo), ignora ',' (bond multiplier), ignore ','（独立羁绊乘区），无视')+pct(c.tier1ResistIgnore??0.4)+L(' de resistencia de tipo',' type resistance','属性抵抗');
     const base={
       projectile:()=>L('Agilidad base +','Base agility +','基础敏捷+')+pct(val(k,'agility'))+L(', aguante +',', stamina +','，结算耐力+')+pct(val(k,'stamina')),
       melee:()=>L('Alcance de impacto +','Splash range +','溅射范围+')+pct(val(k,'range')),
@@ -96,7 +113,7 @@ G.SquadBonds=(()=>{
       bloom:()=>L('Multiplicador de explosión de Marca de Floración (10 capas, escala con At.+At.Esp. del capitán) aumentado a ','Bloom Mark (10-stack, scales with captain Atk+Sp.Atk) explosion multiplier raised to ','满层绽放标记爆炸倍率提高至 ')+pct(val(k,'markDamage'))+L(', ruptura de Escudo Innato +150%',', Innate Shield break +150%','（按队长物攻+特攻结算），削弱生得护盾效率+150%'),
       orbit:()=>L('Radio +','Orbit radius +','环绕半径+')+pct(c.orbit.radiusBonus)+L(', daño +',', damage +','，伤害+')+pct(val(k,'damage')),
       summon:()=>L('Duración +','Lifetime +','持续时间+')+pct(val(k,'life'))+L(', límite +',', capacity +','，数量上限+')+pct(val(k,'quantity'))
-    }[k]();
+    }[k]()+t1Extra;
     if(tier<t2)return base+sep+L('El segundo efecto requiere '+t2+' especies.','The second effect requires '+t2+' species.',t2+'名不同宝可梦解锁二级效果。');
     const extra={
       projectile:()=>L('Penetración +'+c.projectile.pierceBonus+', los golpes críticos infligen ×'+c.projectile.critDamageMultiplier+' de daño crítico; al alcanzar su distancia o duración máxima, si el proyectil conserva penetración, regresa al lanzador y desaparece al agotarla.','Pierce +'+c.projectile.pierceBonus+', critical hits deal '+c.projectile.critDamageMultiplier+'× crit damage; upon reaching maximum distance or lifetime, projectiles with remaining pierce return to the caster and vanish once pierce is spent.','穿透+'+c.projectile.pierceBonus+'，造成'+c.projectile.critDamageMultiplier+'倍的暴击伤害；投射物飞行至极限距离或极限寿命后若仍有穿透次数，则折返召回至发射者身边，穿透次数耗尽后消失。'),
@@ -138,9 +155,14 @@ G.SquadBonds=(()=>{
       orbit:()=>[T(L('Repone aro y dispara en arco · Pen. +2 · Daño ×'+c.orbit.launchDamage,'Refills ring & launches curved shots (+2 pierce, ×'+c.orbit.launchDamage+' dmg)','冷却补满并飞出 · 穿透 +2 · 伤害 ×'+c.orbit.launchDamage))],
       summon:()=>[T(L('Torreta: +'+c.summon.turretTargetsBonus+' obj. / ×'+c.summon.fireRateMultiplier+' cad. / +','Turret +'+c.summon.turretTargetsBonus+' targets/×'+c.summon.fireRateMultiplier+' rate/+','炮台：目标+'+c.summon.turretTargetsBonus+' 射速×'+c.summon.fireRateMultiplier+' 伤+')),S(pct(val(k,'turretDamage'))),T(L('; Mina: +'+pct(c.summon.mineRadiusBonus)+' rad. / +','; Mine +'+pct(c.summon.mineRadiusBonus)+' size/+','；地雷：范围+'+pct(c.summon.mineRadiusBonus)+' 伤+')),S(pct(val(k,'mineDamage'))),T(L(' / '+c.summon.mineStunSeconds+'s',' / stun '+c.summon.mineStunSeconds+'s',' 晕'+c.summon.mineStunSeconds+'s'))]
     }[k]();
-    return [mk(t1,cnt>=t1,p1),mk(t2,cnt>=t2,p2)];
+    const cname=label(k),t1Common=[
+      T(L(' · Daño final '+cname+' +',' · '+cname+' final DMG +',' · '+cname+'技能最终伤害 +')),
+      S(pct(val(k,'tier1FinalDamage'))),
+      T(L(' · Ignora '+pct(c.tier1ResistIgnore??0.4)+' resist. de tipo',' · Ignore '+pct(c.tier1ResistIgnore??0.4)+' type resist',' · 无视 '+pct(c.tier1ResistIgnore??0.4)+' 属性抵抗'))
+    ];
+    return [mk(t1,cnt>=t1,[...p1,...t1Common]),mk(t2,cnt>=t2,p2)];
   }
   function description(kind){const b=state(kind);return describeAt(b.kind,b.layers,b.tier);}
   function restore(saved){reset();for(const [k,n]of Object.entries(saved||{})){const i=k.indexOf(':');setLayer(k.slice(0,i),k.slice(i+1),n);}refresh();}
-  return {snapshot:()=>({...layers}),restore,GROUPS,KINDS,ALL_KINDS,group,label,thresholds,reset,refresh,count,layer,setLayer,addLayer,state,stats,scale,value,crowd,agility,agilityPct,stamina,sustain,move,afterHit,onPierce,bloomMarkRatio,bloomTier2,bloomMaxMarks,describeAt,tiersFor,description,palette:id=>cfg().visuals[id.replace('class:','')],get revision(){return revision;}};
+  return {snapshot:()=>({...layers}),restore,GROUPS,KINDS,ALL_KINDS,group,label,thresholds,reset,refresh,count,layer,setLayer,addLayer,state,stats,scale,value,crowd,agility,agilityPct,stamina,sustain,move,afterHit,onPierce,finalDamageFactor,resistIgnore,bloomMarkRatio,bloomTier2,bloomMaxMarks,describeAt,tiersFor,description,palette:id=>cfg().visuals[id.replace('class:','')],get revision(){return revision;}};
 })();

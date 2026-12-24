@@ -436,6 +436,12 @@
     ],
     "after500SlopeFactor": 0.25,
     "bossStunFactor": 0.5,
+    "tier1FinalDamage": [
+      0.3,
+      0.6,
+      1
+    ],
+    "tier1ResistIgnore": 0.4,
     "projectile": {
       "thresholds": [
         3,

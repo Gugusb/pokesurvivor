@@ -415,6 +415,10 @@
         outBonus+=(G.UniqueItems?.outgoingBonus?.(attacker,this,attack)||0)+(G.SpecialBonds?.outgoingBonus?.(attacker,this,attack)||0)+(G.FateEvents?.dmgBonus?.(attacker)||0);
       }
       amount*=Math.max(0,1+outBonus)*outPenalty;
+      if(!directBond&&!this.remote&&attacker&&!attack.typeBondFraction&&!attack.talentPulse&&!settledKalos){
+        const classBondMul=G.SquadBonds?.finalDamageFactor?.(attacker,attack)??1;
+        if(classBondMul!==1)amount*=classBondMul;
+      }
       if (!this.remote && !attack.typeBondFraction) {
         const pen = directBond
           ? G.U.clamp(attack.directPenetration || 0, 0, 1)

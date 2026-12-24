@@ -66,8 +66,8 @@ G.ExpeditionGrowth=(()=>{
     const f=fruits();
     return f && belongs(p) ? .01*typeFruitPoints(p,f) : 0;
   }
-  function damageFactor(p,m={}){const f=fruits();return !f||!belongs(p)?1:1+.01*(typeFruitPoints(p,f)+(f.skills?.[G.SquadBonds.group(m.kind)]||0));}
-  const buffFactor=(p,m)=>m.kind==='buff'&&belongs(p)?1+.01*(fruits()?.skills?.buff||0):1;
+  function damageFactor(p,m={}){const f=fruits();return !f||!belongs(p)?1:1+.01*typeFruitPoints(p,f)+.02*(f.skills?.[G.SquadBonds.group(m.kind)]||0);}
+  const buffFactor=(p,m)=>m.kind==='buff'&&belongs(p)?1+.02*(fruits()?.skills?.buff||0):1;
   function fruitReward(kind,target,mult=1){
     const f=fruits(true);if(!f)return false;
     const m=Number.isFinite(Number(mult))&&Number(mult)>0?Number(mult):1;
@@ -129,7 +129,7 @@ G.ExpeditionGrowth=(()=>{
         tag:L('Todo el equipo · 1 combate','Whole squad · next battle','全队 · 下场消耗'),
         apply:()=>{recordPick(rarity?.tier);fruitReward('hormone',null,mult);}};
     }
-    const v=fmtPct(1*mult);
+    const v=fmtPct((kind==='skill'?2:1)*mult);
     const label=kind==='type'?G.T(G.U.TYPE_NAME[target]):kind==='skill'?G.SquadBonds.label(target):String(target);
     const title=kind==='type'?L('Baya '+label+' de Equipo','Team '+label+' Fruit','全队'+label+'属性果实'):kind==='skill'?L('Baya '+label+' de Equipo','Team '+label+' Fruit','全队'+label+'技能果实'):L('Fruta de Puesto '+label,'Team Slot '+label+' Fruit','全队'+label+'号位果实');
     const desc=kind==='type'
@@ -358,7 +358,7 @@ G.ExpeditionGrowth=(()=>{
       spdef:fmtPct((berries.spdef||0)*100)
     };
     const types=Object.entries(f.types||{}).filter(([,v])=>v>0).map(([type,v])=>({type,pct:fmtPct(v)})).sort((a,b)=>b.pct-a.pct);
-    const skills=Object.entries(f.skills||{}).filter(([,v])=>v>0).map(([kind,v])=>({kind,pct:fmtPct(v)})).sort((a,b)=>b.pct-a.pct);
+    const skills=Object.entries(f.skills||{}).filter(([,v])=>v>0).map(([kind,v])=>({kind,pct:fmtPct(v*2)})).sort((a,b)=>b.pct-a.pct);
     const slots=Object.entries(f.slots||{}).filter(([,v])=>v>0).map(([slot,v])=>({slot:+slot,pct:fmtPct(v)})).sort((a,b)=>a.slot-b.slot);
     const statsTaken={...(pl?.statsTaken||{})};
     const rarities={...(f.rarities||{})};

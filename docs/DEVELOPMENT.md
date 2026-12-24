@@ -34,6 +34,19 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.194 — 2026-12-24
+
+- **技能类成长果实基础效果翻倍**（[js/systems/expedition-growth.js](js/systems/expedition-growth.js)、[js/data/expedition-cards.js](js/data/expedition-cards.js)）：
+  - 全部 9 种技能类果实（`projectile`、`melee`、`beam`、`chain`、`area`、`bloom`、`orbit`、`summon`、`buff`）的基础效果由 `1%` 提升至 `2%`（继续按果实品质倍率 `×1 / ×1.2 / ×2 / ×3 / ×5` 放大），同步更新 `damageFactor`、`buffFactor`、选果卡片文案、结算 `summary().skills` 与卡包/备战描述。
+- **职业羁绊 1 级新增独立最终伤害乘区与无视 40% 属性抵抗**（[config/economy_config.json](config/economy_config.json)、[js/systems/squad-bonds.js](js/systems/squad-bonds.js)、[js/entities/enemy.js](js/entities/enemy.js)、[js/systems/combat.js](js/systems/combat.js)、[AGENTS.md](AGENTS.md)）：
+  - 除 `buff`（辅助）外的全部 8 个职业羁绊（投射物、近战、能量柱、连锁、区域打击、绽放、环绕、召唤）在激活 1 级羁绊后新增两条效果：
+    1. **独立羁绊最终伤害乘区**：`tier1FinalDamage = [0.3, 0.6, 1.0]`（沿用 `[0, 400, 800]` 层三段插值与 800 层后 25% 斜率），在 `Enemy.prototype.hurt` 中作为独立乘区累乘（不与基础增伤加算池合并）。
+    2. **无视 40% 属性抵抗**：`tier1ResistIgnore = 0.4`，在 `Combat.typeK` 中对 `0 < k < 1` 的属性克制倍率按 `1 - (1 - k) × (1 - 0.4)` 结算（例如 `0.5 → 0.7`、`0.25 → 0.55`、`0.3 → 0.58`；中立与克制不变）。
+  - 同步更新小队职业羁绊卡片与羁绊图鉴（`tiersFor`、`describeAt`）的三语文案与叠层数值高亮，并更新 `AGENTS.md` 最终伤害乘区公式记录。
+- **验证**：
+  - 新增并运行单元测试 `node --test tools/test_skill_fruits_class_bonds.cjs tools/test_fate_events.cjs tools/test_champion_road.cjs tools/test_server.cjs`，全部通过。
+  - 完整构建 `node tools/build.js`、`node tools/export_data.js`、`py -3.14 tools/make_seo_pages.py` 并重启本地服务冒烟确认。
+
 ### v0.43.0-alpha.193 — 2026-12-24
 
 - **无极汰那免疫黑雾扣血**（[js/systems/expedition.js](js/systems/expedition.js)）：

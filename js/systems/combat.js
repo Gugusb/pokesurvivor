@@ -344,14 +344,20 @@ G.Combat = (() => {
   /** Tabla de tipos × clima para un ataque de tipo `type` contra `e`. */
   function typeK(type, e, pl, m, leaderActive = null) {
     if (m?.sinnohZ && m.neutral) return 1;
-    const k = G.Abilities.outgoingType(pl, type, e.types);
+    let k = G.Abilities.outgoingType(pl, type, e.types);
     const la = leaderActive == null ? !!(G.LeaderAbilities && G.LeaderAbilities.active()) : leaderActive;
-    if (!la) return k * G.Weather.mult(type);
-    const j = G.LeaderJohto?.typeFactor(pl, type, e, k) ?? k;
-    const h = G.LeaderHoenn?.typeFactor(pl, type, e, j, m) ?? j;
-    const s = G.LeaderSinnoh?.typeFactor(pl, type, e, h, m) ?? h;
-    const last = G.LeaderUnova?.typeFactor(pl, type, e, s, m) ?? s;
-    return (G.LeaderKalos?.clampType(pl, type, e, last) ?? last) * G.Weather.mult(type);
+    if (la) {
+      const j = G.LeaderJohto?.typeFactor(pl, type, e, k) ?? k;
+      const h = G.LeaderHoenn?.typeFactor(pl, type, e, j, m) ?? j;
+      const s = G.LeaderSinnoh?.typeFactor(pl, type, e, h, m) ?? h;
+      const last = G.LeaderUnova?.typeFactor(pl, type, e, s, m) ?? s;
+      k = G.LeaderKalos?.clampType(pl, type, e, last) ?? last;
+    }
+    if (k > 0 && k < 1 && G.SquadBonds?.resistIgnore) {
+      const ig = G.SquadBonds.resistIgnore(pl, m);
+      if (ig > 0) k = 1 - (1 - k) * (1 - ig);
+    }
+    return k * G.Weather.mult(type);
   }
 
   function counterTackle(pl, attacker) {
@@ -1328,9 +1334,9 @@ G.Combat = (() => {
         if(p.bondOrbitShot)p.pierce=Math.max(0,G.EconomyConfig.classBonds.orbit.launchPierce-(p.hits.size-1));
         if(raw<=0){if(p.bondOrbitShot&&p.pierce===0){G.Projectiles.remove(p);break;}continue;}
         const crit=p.specMove?.zCrit||p.specMove?.hoennBurnCrit&&e.burn>0||p.specMove?.hoennPoisonCrit&&e.poison>0||p.specMove?.johtoCritOnStun&&e.classStunT>0||p.back&&p.specMove?.leaderReturnCrit||G.TypeBonds?.forceCrit(owner,e)||isCrit(owner,p.specMove,e);
-        const k = (p.back?(p.specMove?.leaderReturn||1):1) * (p.mtype ? typeK(p.mtype, e, owner,p.specMove) : 1) * (crit ? critMul(owner,p.specMove,e) : 1);
+        const k = (p.back?(p.specMove?.leaderReturn||1):1) * (p.mtype ? typeK(p.mtype, e, owner, p.specMove || { kind: p.moveKind || (p.orb ? 'orbit' : 'projectile') }) : 1) * (crit ? critMul(owner,p.specMove,e) : 1);
         const dealt = e.hurt(raw * k, p.color, p.vx || (e.x - owner.x), p.vy || (e.y - owner.y), p.knock,
-               crit ? 'crit' : p.mtype ? G.Types.label(G.Abilities.outgoingType(owner, p.mtype, e.types)) : null, owner, {leaderGenerated:!!p.specMove?.leaderGenerated,leaderCrit:crit,leaderReturning:!!p.back,leaderBounced:!!p.leaderBounced,bondOrbitShot:!!p.bondOrbitShot, id: p.moveId, type: p.mtype, kind: p.moveKind || (p.orb ? 'orbit' : 'projectile'), damageClass:p.damageClass, evolved:!!p.evolved,typeCastId:p.typeCastId||0,johtoBaton:!!p.specMove?.johtoBaton,leaderTrue:!!p.specMove?.leaderTrue,hoennZ:!!p.specMove?.hoennZ,sinnohZ:!!p.specMove?.sinnohZ,kalosZ:!!p.specMove?.kalosZ,kalosCast:p.specMove?.kalosCast,kalosReturnStun:p.specMove?.kalosReturnStun,kalosBurnBlast:!!p.specMove?.kalosBurnBlast,kalosSecondary:!!p.specMove?.kalosSecondary,unovaSerial:p.specMove?.unovaSerial,unovaSmelt:!!p.specMove?.unovaSmelt,unovaDarkBoost:!!p.specMove?.unovaDarkBoost,unovaSecondary:!!p.specMove?.unovaSecondary,sinnohVulnerable:p.specMove?.sinnohVulnerable,sinnohSoul:!!p.specMove?.sinnohSoul,sinnohSecondary:!!p.specMove?.sinnohSecondary,sinnohCut:p.specMove?.sinnohCut,sinnohBreak:!!p.specMove?.sinnohBreak,sinnohExecute:p.specMove?.sinnohExecute,hoennExecute:p.specMove?.hoennExecute,hoennShieldCut:p.specMove?.hoennShieldCut,hoennSoften:p.specMove?.hoennSoften,hoennSpdefZero:p.specMove?.hoennSpdefZero,hoennTeamAttack:p.specMove?.hoennTeamAttack,hoennPen:p.specMove?.hoennPen,typeBondSecondary:!!p.typeBondSecondary,noDragonCount:!!p.noDragonCount,typeBondCritApplied:true,bondDamageContributions:p.bondDamageContributions,bondDamageKind:p.bondDamageKind }) || 0;
+               crit ? 'crit' : p.mtype ? G.Types.label(G.Abilities.outgoingType(owner, p.mtype, e.types)) : null, owner, {leaderGenerated:!!p.specMove?.leaderGenerated,zMove:!!p.specMove?.zMove,leaderCrit:crit,leaderReturning:!!p.back,leaderBounced:!!p.leaderBounced,bondOrbitShot:!!p.bondOrbitShot, id: p.moveId, type: p.mtype, kind: p.moveKind || (p.orb ? 'orbit' : 'projectile'), damageClass:p.damageClass, evolved:!!p.evolved,typeCastId:p.typeCastId||0,johtoBaton:!!p.specMove?.johtoBaton,leaderTrue:!!p.specMove?.leaderTrue,hoennZ:!!p.specMove?.hoennZ,sinnohZ:!!p.specMove?.sinnohZ,kalosZ:!!p.specMove?.kalosZ,kalosCast:p.specMove?.kalosCast,kalosReturnStun:p.specMove?.kalosReturnStun,kalosBurnBlast:!!p.specMove?.kalosBurnBlast,kalosSecondary:!!p.specMove?.kalosSecondary,unovaSerial:p.specMove?.unovaSerial,unovaSmelt:!!p.specMove?.unovaSmelt,unovaDarkBoost:!!p.specMove?.unovaDarkBoost,unovaSecondary:!!p.specMove?.unovaSecondary,sinnohVulnerable:p.specMove?.sinnohVulnerable,sinnohSoul:!!p.specMove?.sinnohSoul,sinnohSecondary:!!p.specMove?.sinnohSecondary,sinnohCut:p.specMove?.sinnohCut,sinnohBreak:!!p.specMove?.sinnohBreak,sinnohExecute:p.specMove?.sinnohExecute,hoennExecute:p.specMove?.hoennExecute,hoennShieldCut:p.specMove?.hoennShieldCut,hoennSoften:p.specMove?.hoennSoften,hoennSpdefZero:p.specMove?.hoennSpdefZero,hoennTeamAttack:p.specMove?.hoennTeamAttack,hoennPen:p.specMove?.hoennPen,typeBondSecondary:!!p.typeBondSecondary,noDragonCount:!!p.noDragonCount,typeBondCritApplied:true,bondDamageContributions:p.bondDamageContributions,bondDamageKind:p.bondDamageKind }) || 0;
         if (Math.random() < 0.5) G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
         owner.dmgDealt += dealt;
         owner.onDealt(dealt);G.LeaderGalarZ?.projectileHit(owner,e,p.specMove);G.LeaderPaldeaZ?.projectileHit(owner,e,p.specMove);
@@ -1375,7 +1381,7 @@ G.Combat = (() => {
     }
   }
 
-  return { METEOR_BASE_FALL, MINE_ARM_TIME, moveKnock, deployMines, onEnemyBloomDeath, resolveMove, reach, tick, cooldownSpeedParts, cooldownSpeed, effectiveCooldown, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
+  return { METEOR_BASE_FALL, MINE_ARM_TIME, moveKnock, typeK, deployMines, onEnemyBloomDeath, resolveMove, reach, tick, cooldownSpeedParts, cooldownSpeed, effectiveCooldown, cooldownFactor, resolve, ghostCast, ghostOrbit, counterTackle, updateFields, drawGroundFields, drawAirFields, clearFields,
            leaderCast(pl,m){run(pl,m,Math.max(.15,m.cd||1));},
            zHit(pl, e, dmg, m) { hit(pl,e,dmg,moveColor(m),e.x-pl.x,e.y-pl.y,moveKnock(m),{...m,zMove:true}); },
            get fieldCount() { return fields.length; } };
