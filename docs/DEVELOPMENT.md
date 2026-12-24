@@ -34,6 +34,12 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.195 — 2026-12-24
+
+- 五品队员的羁绊层数型双攻、双防、全属性三类特性，开战时分享自身结算后的物攻、特攻、物防、特防和最大生命的 30%。仅对开战时其他已出战且存活的非神兽队员生效。分享值加在接收者各乘区之后，先读取所有来源面板再同时应用，持续 999 秒或至战斗结算。
+- [单体 DPS 基准](SINGLE_TARGET_DPS_ALPHA_195.md) 覆盖 1,577 个形态与星级组合，分别使用正常 PP 和不限 PP 两组 30 秒模拟，按品质列出样本数及中位数。场景为固定单靶，无羁绊、道具和状态跳伤，数据不代表实战追击、多目标和长期战斗。
+- 本地隔离浏览器验证两名分享者的快照叠加、排除队长及神兽、到期回收。通过标准构建、数据导出、SEO 生成与新增分享测试，复跑正常 PP 基准与报告源数据逐行一致。队员特性、战斗面板及能力测试合计 83 项通过，25 项历史失败与 alpha.194 对照一致。
+
 ### v0.43.0-alpha.194 — 2026-12-24
 
 - **技能类成长果实基础效果翻倍**（[js/systems/expedition-growth.js](js/systems/expedition-growth.js)、[js/data/expedition-cards.js](js/data/expedition-cards.js)）：

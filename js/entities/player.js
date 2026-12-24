@@ -226,7 +226,8 @@ G.Player = class Player {
     const quality = this.isSquadMember ? (G.ExpeditionQuality?.factors(this).hp || 1) : 1;
     const mega = G.Mega?.statFactor?.(this, 'hp') || 1;
     const flat = (this.flatHpBonus || 0) + (this.hoennPaidHp || 0);
-    const total = Math.max(1, (base * Math.max(0.1, 1 + add) * penalty * typeBond + flat) * quality * mega);
+    const total = Math.max(1, (base * Math.max(0.1, 1 + add) * penalty * typeBond + flat) * quality * mega)
+      + (G.SquadTraits?.shared?.(this, 'hp') || 0);
     return { base, add, penalty, typeBond, flat, quality, mega, total };
   }
   syncMaxHp(preserveRatio = true) {
@@ -281,7 +282,8 @@ G.Player = class Player {
     merge(G.LeaderAbilities?.factor(this, key) || 1);
     const typeBond = G.TypeBonds?.statFactor?.(this, key) || 1;
     const mega = G.Mega?.statFactor?.(this, key) || 1;
-    const total = Math.max(0.1, base * Math.max(0, 1 + add) * penalty * typeBond * mega);
+    const total = Math.max(0.1, base * Math.max(0, 1 + add) * penalty * typeBond * mega)
+      + (G.SquadTraits?.shared?.(this, key) || 0);
     return { base, add, penalty, typeBond, mega, total };
   }
   defenseFor(source) {

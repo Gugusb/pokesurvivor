@@ -1652,8 +1652,9 @@ G.Expedition = (() => {
     run.extraStart=JSON.parse(JSON.stringify(G.Game.loot||{}));
     run.pendingSpawns=[];G.EnemyMgr.clear();G.Projectiles.clear();G.Combat.clearFields();G.Pickups.clear();G.Hazards.clear();G.Path.clear();G.Weather?.reset?.();G.Capture?.reset();
     applyCycleMap(run,true);run.captain.x=0;run.captain.y=0;run.captain.vx=0;run.captain.vy=0;if(G.Camera){G.Camera.x=0;G.Camera.y=0;}G.Squad.recover();
-    G.ExpeditionDamage?.beginBattle(run.day);G.TypeBonds?.beginStage();G.SquadTraits?.beginBattle();G.TrainerTalents?.beginBattle(run);G.SquadSupport?.beginBattle();G.LeaderAbilities?.beginBattle();G.ExpeditionGrowth?.beginBattle();G.ExpeditionRecorder?.beginBattle(run);G.UniqueItems?.beginBattle?.(G.Squad.actors());G.FateEvents?.beginBattle?.(run);
+    G.ExpeditionDamage?.beginBattle(run.day);G.TypeBonds?.beginStage();G.TrainerTalents?.beginBattle(run);G.SquadSupport?.beginBattle();G.LeaderAbilities?.beginBattle();G.ExpeditionGrowth?.beginBattle();G.ExpeditionRecorder?.beginBattle(run);G.UniqueItems?.beginBattle?.(G.Squad.actors());G.FateEvents?.beginBattle?.(run);
     for(const p of G.Squad.actors())G.Abilities.resetStage(p,run.day);
+    G.SquadTraits?.beginBattle();
     if(kind==='dark-tide-boss'||kind==='dark-tide-final'){
       run.waveSchedule=null;
       run.spawned=spawnEternatus(false)?1:0;

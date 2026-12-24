@@ -52,8 +52,8 @@ G.Squad = (() => {
       const ids=G.Moves.poolFor(this.mon),fixed=G.FIXED_SKILLS?.[dex];this.addMove(moveId&&(moveId===fixed||ids.includes(moveId))?moveId:(fixed||G.Moves.startFor(this.mon)));
       const legal=G.LeaderAbilities?.legalFixed(this.mon,this.moves[0].id);if(legal&&legal!==this.moves[0].id){this.moves=[];this.slots=[];this.addMove(legal);}this.moveId=this.moves[0].id;G.SquadTraits?.assign(this);rankMove(this);G.ExpeditionQuality?.sync(this);this.invuln=1;
     }
-    get atk(){return super.atk*(G.ExpeditionQuality?.factors(this).ad||1);}
-    get spa(){return super.spa*(G.ExpeditionQuality?.factors(this).ad||1);}
+    get atk(){return super.atk*(G.ExpeditionQuality?.factors(this).ad||1)+(G.SquadTraits?.shared?.(this,'atk')||0);}
+    get spa(){return super.spa*(G.ExpeditionQuality?.factors(this).ad||1)+(G.SquadTraits?.shared?.(this,'spa')||0);}
     isPrimaryMove(){return false;}
     staminaFor(m){return super.staminaFor(m)*(G.SquadBonds?.stamina(this,m)||1);}
     ppIntervalFor(m){return G.MonProgression.ppInterval(this.staminaFor(m));}

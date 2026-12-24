@@ -172,3 +172,32 @@ test('trait discounts stack by duration and apply after the refresh price is cal
   assert.equal(g.Economy.refreshCost(r),Math.max(0,g.Economy.refreshCost({...r,traitRefreshDiscounts:0})-1));
  }
 });
+
+test('qualifying five-quality bond traits share five final stats once and expire',()=>{
+ const {g,p,q,T,cap}=setup();
+ const senders=[p,q], other=g.Squad.recruit(19),legend=g.Squad.recruit(150);
+ for(const [i,m] of senders.entries())m.squadTraitOverride=['indep_bond_type_def','indep_legendary_all'][i];
+ g.ExpeditionQuality.quality=m=>senders.includes(m)?5:1;
+ assert.ok(g.Squad.deployed().includes(legend)&&g.Squad.deployed().includes(other));
+ const stats=m=>[m.atk,m.spa,m.defenseParts('defense').total,m.defenseParts('spdef').total,m.maxHp];
+ const keys=['atk','spa','defense','spdef','hp'];
+ const [a,b,target]=[stats(p),stats(q),stats(other)];
+ assert.match(T.description(p),/999/);
+ assert.doesNotMatch(T.textFor(T.def(p),T.value(p),3),/999/);
+ T.beginBattle();
+ stats(other).forEach((v,i)=>close(v,target[i]+.3*(a[i]+b[i])));
+ keys.forEach((key,i)=>{
+  close(T.shared(p,key),.3*b[i]);close(T.shared(q,key),.3*a[i]);
+  assert.equal(T.shared(legend,key),0);assert.equal(T.shared(cap,key),0);
+ });
+ p.statGrowth.atk+=1;
+ close(T.shared(other,'atk'),.3*(a[0]+b[0]));
+ T.tick(998);
+ assert.ok(T.shared(other,'hp')>0);
+ T.tick(1);
+ stats(other).forEach((v,i)=>close(v,target[i]));
+ T.beginBattle();
+ assert.ok(T.shared(other,'hp')>0);
+ T.finishBattle(false);
+ assert.equal(T.shared(other,'hp'),0);
+});
