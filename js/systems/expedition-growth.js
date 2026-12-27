@@ -66,8 +66,12 @@ G.ExpeditionGrowth=(()=>{
     const f=fruits();
     return f && belongs(p) ? .01*typeFruitPoints(p,f) : 0;
   }
-  function damageFactor(p,m={}){const f=fruits();return !f||!belongs(p)?1:1+.01*typeFruitPoints(p,f)+.02*(f.skills?.[G.SquadBonds.group(m.kind)]||0);}
-  const buffFactor=(p,m)=>m.kind==='buff'&&belongs(p)?1+.02*(fruits()?.skills?.buff||0):1;
+  function damageFactor(p){return 1+typeFruitBonus(p);}
+  function skillDamageFactor(p,m={}){
+    const f=fruits();
+    return !f||!belongs(p)?1:1+.02*(f.skills?.[G.SquadBonds.group(m.kind)]||0);
+  }
+  const buffFactor=(p,m)=>m.kind==='buff'?skillDamageFactor(p,m):1;
   function fruitReward(kind,target,mult=1){
     const f=fruits(true);if(!f)return false;
     const m=Number.isFinite(Number(mult))&&Number(mult)>0?Number(mult):1;
@@ -137,7 +141,7 @@ G.ExpeditionGrowth=(()=>{
       :kind==='skill'
         ?(target==='buff'
           ?L(`Todo el equipo (apoyo): efecto +${v}%.`,`Whole squad (support): effect +${v}%.`,`全队辅助技能效果 +${v}%`)
-          :L(`Todo el equipo (${label}): daño +${v}%.`,`Whole squad (${label}): skill damage +${v}%.`,`全队${label}技能伤害 +${v}%`))
+          :L(`Todo el equipo (${label}): daño (multiplicativo) +${v}%.`,`Whole squad (${label}): skill damage (multiplicative) +${v}%.`,`全队${label}技能伤害（独立乘区） +${v}%`))
         :L(`Todo el equipo (puesto ${label}): atributos +${v}%.`,`Whole squad (slot ${label}): all stats +${v}%.`,`全队${label}号位全属性 +${v}%`);
     const tag=kind==='slot'?L('Todo el equipo · Puesto '+label,'Whole squad · Slot '+label,'全队 · '+label+'号位')
       :kind==='type'?L('Todo el equipo · '+label,'Whole squad · '+label,'全队 · '+label+'属性')
@@ -377,7 +381,7 @@ G.ExpeditionGrowth=(()=>{
     restore:saved=>{berries={...saved};},KEYS,FRUIT_RARITIES,rollRarity,
     isFruitDisabled,setFruitDisabled,toggleFruitDisabled,setFruitsDisabled,
     sync,reset,reward,fruits,fruitReward,summary,levelCards,offerFruits,rollAllFruits,
-    crit,critDamage,typeFruitBonus,damageFactor,buffFactor,beginBattle,endBattle,spendTemp,
+    crit,critDamage,typeFruitBonus,damageFactor,skillDamageFactor,buffFactor,beginBattle,endBattle,spendTemp,
     get berries(){return {...berries};}
   };
 })();

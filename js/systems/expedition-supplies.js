@@ -128,5 +128,18 @@ G.ExpeditionSupplies=(()=>{
     if(s.phase!=='peddler'||G.TrainerTalentsUI?.busy)return false;const o=s.merchantOffers?.[index];if(!o||o.sold||s.gold<o.cost)return false;if(!G.Squad.recruit(o.dex,o.moveId,o.rank,{poolCopies:o.poolCopies??1}))return false;s.gold-=o.cost;o.sold=true;return true;
   }
   function leave(s){for(const o of s.merchantOffers||[])s.unitPool.putBack(o);s.merchantOffers=null;s.merchantMode=null;s.itemShopOffers=null;s.itemShopRefreshed=false;s.itemShopRefreshesUsed=0;}
-  return {snapshot,perks,reserveLimit,maxHp,jarMax,extraction,deposit,begin,grantStartingCompanions,restore,canGain,gained,battleEnd,absorb,refreshed,eventEnd,inviteBonus,xpFactor,bossDex,scoutPanel,unlimited,itemPrice,prepareItems,canRefreshItems,refreshItems,buyItem,premium,merchant,buyMon,leave};
+  function chestChoices(s,id,rng=Math.random){
+    const out=[id],extra=s?.cycle>=2?Math.min(2,perks(s).chestChoices|0):0;
+    if(extra<=0)return out;
+    // Reserve unique drops already waiting in other chests.
+    const pool=G.Items.LIST.filter(it=>!it.boss&&it.id!==id&&G.Items.permitted(it)&&
+      (!(it.infinite===false||it.unique||it.uniquePool)||(!s.pendingChestItems?.includes(it.id)&&!G.Items.count(s.captain,it.id))));
+    while(out.length<=extra&&pool.length){
+      const pick=G.RunLuck?.pickItem?.(pool,s,rng)||pool[Math.floor(rng()*pool.length)];
+      out.push(pick.id);
+      pool.splice(pool.indexOf(pick),1);
+    }
+    return out;
+  }
+  return {chestChoices,snapshot,perks,reserveLimit,maxHp,jarMax,extraction,deposit,begin,grantStartingCompanions,restore,canGain,gained,battleEnd,absorb,refreshed,eventEnd,inviteBonus,xpFactor,bossDex,scoutPanel,unlimited,itemPrice,prepareItems,canRefreshItems,refreshItems,buyItem,premium,merchant,buyMon,leave};
 })();

@@ -700,6 +700,9 @@ button:not(:disabled),summary{transition:border-color .13s,background-color .13s
 .loot-chest-stage[data-chest-state=opening] .loot-chest-flash{animation:lootChestFlash .48s ease-out forwards}
 .loot-chest-stage[data-chest-state=opening] .loot-chest-rays,.loot-chest-stage[data-chest-state=open] .loot-chest-rays{opacity:1;transform:scale(1);animation:lootChestSpin 14s linear infinite}
 .loot-chest-reveal{position:relative;padding:18px;border:1px solid #ffd87a77;border-radius:16px;background:radial-gradient(ellipse at 50% 0,rgba(255,214,102,.18),transparent 65%),linear-gradient(160deg,#162f49,#0c1d31);box-shadow:inset 0 1px #ffffff22,0 12px 30px #0006;opacity:0;transform:translateY(22px) scale(.92);transition:opacity .32s ease,transform .36s cubic-bezier(.16,1.12,.3,1)}
+.loot-chest-options{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.loot-chest-options .btn{flex:1 1 100px;white-space:normal;font-size:14px;padding:8px}
+.loot-chest-options .btn[aria-pressed=true]{color:#ffdf85;border-color:#ffcf63;background:#584320}
 .loot-chest-reveal.is-shown{opacity:1;transform:none}
 .loot-chest-reveal.is-accepted{border-color:#7ef5b8;box-shadow:0 0 36px rgba(102,227,162,.55);transform:translateY(-10px) scale(1.03);opacity:.25;transition:all .24s ease-out}
 .loot-chest-reveal.is-discarded{opacity:0;transform:translateX(-30px) scale(.94);filter:grayscale(.8);transition:all .24s ease-in}

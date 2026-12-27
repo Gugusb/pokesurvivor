@@ -395,7 +395,7 @@
       const damageContext=(hasBondC||hasTermC||isExec)?{contributions:(hasBondC&&hasTermC)?[...bond.contributions,...terminal.contributions]:hasBondC?bond.contributions:hasTermC?terminal.contributions:[],execute:isExec,executionSource:terminal?.execute?terminal.executionSource:'fairy'}:null;
       if (knock > 0 && (attack?.kind || attack?.moveId || attack?.id || attack?.zMove)) knock *= 2.5;
       if(G.TypeBonds&&this.typeBondState?.weightless>0)knock*=G.TypeBonds.knock(attacker,attack,this);
-      // Merge C3 (leader outgoing) + C4 (unpacked type bonds) + C5 (abilities/items) + C6 (talents) + C7 (expedition fruits) into one additive bucket; <1 penalties multiply independently.
+      // Merge C3 (leader outgoing) + C4 (unpacked type bonds) + C5 (abilities/items) + C6 (talents) + C7 (type fruits) into one additive bucket; <1 penalties multiply independently.
       let outBonus=0,outPenalty=1;
       const mergeOut=f=>{if(!Number.isFinite(f))return;if(f<=0){outPenalty=0;return;}if(f>=1)outBonus+=(f-1);else outPenalty*=f;};
       if(leaderFactor!==1)mergeOut(leaderFactor);
@@ -416,6 +416,7 @@
       }
       amount*=Math.max(0,1+outBonus)*outPenalty;
       if(!directBond&&!this.remote&&attacker&&!attack.typeBondFraction&&!attack.talentPulse&&!settledKalos){
+        amount*=G.ExpeditionGrowth?.skillDamageFactor?.(attacker,attack)??1;
         const classBondMul=G.SquadBonds?.finalDamageFactor?.(attacker,attack)??1;
         if(classBondMul!==1)amount*=classBondMul;
       }

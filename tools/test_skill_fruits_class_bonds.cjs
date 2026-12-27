@@ -57,6 +57,7 @@ function createHarness() {
   for (const rel of [
     "js/data/types.js",
     "js/data/expedition-cards.js",
+    "js/systems/expedition-supplies.js",
     "js/systems/squad-bonds.js",
     "js/systems/expedition-growth.js",
     "js/entities/enemy.js",
@@ -69,7 +70,7 @@ function createHarness() {
 
 const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `expected ${a} ≈ ${b}`);
 
-test("All skill fruits have 2% base effect across damageFactor, buffFactor, summary, and card definitions", () => {
+test("Skill fruits accumulate in an independent 2% multiplier and support scales its effect", () => {
   const G = createHarness();
   const cap = { dex: 4, mon: { name: "Charmander", types: ["fire"] }, moves: [{ kind: "projectile", type: "fire" }], isSquadMember: false, growStat() {}, hp: 100, maxHp: 100 };
   G.Squad.actors = () => [cap];
@@ -91,9 +92,12 @@ test("All skill fruits have 2% base effect across damageFactor, buffFactor, summ
   G.ExpeditionGrowth.fruitReward("skill", "buff", 2);          // rare: +4%
   G.ExpeditionGrowth.fruitReward("type", "fire", 1);           // type stays +1%
 
-  close(G.ExpeditionGrowth.damageFactor(cap, { kind: "projectile" }), 1 + 0.01 + 0.044);
-  close(G.ExpeditionGrowth.damageFactor(cap, { kind: "boomerang" }), 1 + 0.01 + 0.044); // boomerang maps to projectile
-  close(G.ExpeditionGrowth.damageFactor(cap, { kind: "melee" }), 1 + 0.01);
+  close(G.ExpeditionGrowth.damageFactor(cap, { kind: "projectile" }), 1.01);
+  close(G.ExpeditionGrowth.skillDamageFactor(cap, { kind: "projectile" }), 1.044);
+  close(G.ExpeditionGrowth.damageFactor(cap, { kind: "boomerang" }), 1.01);
+  close(G.ExpeditionGrowth.skillDamageFactor(cap, { kind: "boomerang" }), 1.044); // boomerang maps to projectile
+  close(G.ExpeditionGrowth.damageFactor(cap, { kind: "melee" }), 1.01);
+  close(G.ExpeditionGrowth.skillDamageFactor(cap, { kind: "melee" }), 1);
   close(G.ExpeditionGrowth.buffFactor(cap, { kind: "buff" }), 1 + 0.04);
 
   const sum = G.ExpeditionGrowth.summary(cap);
@@ -214,5 +218,28 @@ test("Combat.typeK ignores 40% of type resistance and Enemy.hurt multiplies Clas
   foe.baseResistance = 0;
   // Raw 100 * outBonus(2.0) * classBondT1(1.3 at 0 layers) = 260 (NOT 100 * (1 + 1.0 + 0.3) = 230!)
   const dealt = foe.hurt(100, "#fff", 0, 0, 0, null, u1, move);
+  G.ExpeditionGrowth.fruitReward("type", "fire", 10);
+  G.ExpeditionGrowth.fruitReward("skill", "projectile", 10);
+  assert.equal(foe.hurt(1000, "#fff", 0, 0, 0, null, u1, move), 3276); // 1000 × 2.1 × 1.2 × 1.3
   assert.equal(dealt, 260, "Class Bond T1 must multiply independently of additive outBonus bucket");
+});
+
+test("Chest Selection adds distinct eligible choices from cycle two, capped at two extra", () => {
+  const G = createHarness();
+  const card = G.ExpeditionCards.PERKS.find(c => c.key === "chestChoices");
+  assert.equal(card.max, 2);
+  G.CardPacks = {normalize: () => ({taken: {[card.id]: 2}})};
+  const s = {cycle: 1, permanentPerks: G.ExpeditionSupplies.snapshot({}), pendingChestItems: ["a", "reserved"]};
+  G.Items = {LIST: [{id:"a"}, {id:"locked"}, {id:"boss",boss:true}, {id:"reserved",unique:true}, {id:"b"}, {id:"c"}, {id:"d"}],
+    permitted: it => it.id !== "locked", count: () => 0};
+  const choices = () => [...G.ExpeditionSupplies.chestChoices(s, "a", () => 0)];
+  assert.deepEqual(choices(), ["a"]);
+  s.cycle = 2;
+  assert.deepEqual(choices(), ["a","b","c"]);
+  for(const n of [0,1,2,3]){
+    s.permanentPerks.chestChoices = n;
+    assert.equal(choices().length, 1 + Math.min(n,2));
+  }
+  G.Items.LIST.length = 5;
+  assert.deepEqual(choices(), ["a","b"]);
 });

@@ -112,7 +112,7 @@ G.ExpeditionLootUI=(()=>{
     document.body.append(overlay);
     chestOverlay=overlay;
     const decisions=queue.map(()=>'pending');
-    let index=0,locked=false,revealed=false;
+    let selected,index=0,locked=false,revealed=false;
 
     const finishAll=()=>{
       closeChestModal();
@@ -123,7 +123,7 @@ G.ExpeditionLootUI=(()=>{
       if(locked||!revealed||index>=queue.length)return;
       locked=true;
       for(const b of modal.querySelectorAll('button'))b.disabled=true;
-      const id=queue[index];
+      const id=selected;
       decisions[index]=accept?'accepted':'discarded';
       G.Expedition?.resolveChestItem?.(id,accept);
       G.Audio?.sfx?.(accept?'confirm':'select');
@@ -179,26 +179,41 @@ G.ExpeditionLootUI=(()=>{
       stage.append(chestGraphic());
 
       const reveal=node('article','loot-chest-reveal');
-      reveal.dataset.itemId=id;
-      const itemTop=node('div','loot-chest-item-top');
-      const ic=node('div','loot-chest-item-icon');
-      ic.innerHTML=G.Icons.html(G.Items.icon(id),56);
-      ic.setAttribute('aria-hidden','true');
-      const itemTitle=node('div','loot-chest-item-title');
-      const isUnique=it.infinite===false||!!it.unique||!!it.uniquePool;
-      itemTitle.append(
-        node('span','loot-chest-kind',isUnique?L('Objeto único','Unique item','唯一道具'):L('Objeto acumulable','Stackable item','可叠加道具')),
-        node('h3','',T(it.name))
-      );
-      const tags=G.Items.tagsOf?.(id)||[];
-      if(tags.length){
-        const tg=node('div','item-tags loot-chest-tags');
-        for(const k of tags)tg.append(node('span','',G.Items.tagLabel(k)));
-        itemTitle.append(tg);
-      }
-      itemTop.append(ic,itemTitle);
-      reveal.append(itemTop,node('p','loot-chest-item-desc',T(it.desc||'')));
+      const choices=G.ExpeditionSupplies?.chestChoices?.(s,id)||[id];
+      const tabs=node('div','loot-chest-options');
+      function preview(id){
+        selected=id;
+        const it=G.Items.BY[id];
+        reveal.dataset.itemId=id;
+        reveal.replaceChildren();
+        if(choices.length>1)reveal.append(tabs);
+        for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.itemId===id));
+        const itemTop=node('div','loot-chest-item-top');
+        const ic=node('div','loot-chest-item-icon');
+        ic.innerHTML=G.Icons.html(G.Items.icon(id),56);
+        ic.setAttribute('aria-hidden','true');
+        const itemTitle=node('div','loot-chest-item-title');
+        const isUnique=it.infinite===false||!!it.unique||!!it.uniquePool;
+        itemTitle.append(
+          node('span','loot-chest-kind',isUnique?L('Objeto único','Unique item','唯一道具'):L('Objeto acumulable','Stackable item','可叠加道具')),
+          node('h3','',T(it.name))
+        );
+        const tags=G.Items.tagsOf?.(id)||[];
+        if(tags.length){
+          const tg=node('div','item-tags loot-chest-tags');
+          for(const k of tags)tg.append(node('span','',G.Items.tagLabel(k)));
+          itemTitle.append(tg);
+        }
+        itemTop.append(ic,itemTitle);
+        reveal.append(itemTop,node('p','loot-chest-item-desc',T(it.desc||'')));
 
+      }
+      if(choices.length>1)for(const cid of choices){
+        const b=button(T(G.Items.BY[cid].name),()=>{if(revealed&&!locked)preview(cid);},'btn');
+        b.dataset.itemId=cid;
+        tabs.append(b);
+      }
+      preview(id);
       const actions=node('div','loot-chest-actions');
       const acceptBtn=button(L('Aceptar objeto','Accept item','接收道具'),()=>decide(true),'btn gold loot-chest-accept');
       acceptBtn.dataset.chestAction='accept';
