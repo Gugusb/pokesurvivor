@@ -38,6 +38,7 @@ G.LeaderAbilitiesUI=(()=>{
   const d=G.LeaderAbilities.definition(dex);if(!d)return null;
   const unlocked=G.LeaderMedals.unlocked(dex),box=node('section','leader-ability-card');box.dataset.leaderFamily=d.root;if(!unlocked)box.classList.add('is-locked');
   const head=node('header'),name=node('div');name.append(node('small','',L('队长特性 · 进化链共享','Captain ability · family shared','Habilidad de capitán · compartida por familia')),node('h3','',d.name[G.I18n.lang]||d.name.en));head.append(node('span','leader-ability-seal','✦'),name,node('b','leader-medal-state',unlocked?L('特性与 Z 已解锁','Ability & Z unlocked','Habilidad y Z desbloqueados'):L('需解锁特性宝石','Requires ability gem','Requiere gema de habilidad')));box.append(head);
+  if(G.LeaderTags)box.append(G.LeaderTags.render(d));
   const lesson=G.HoennMarket?.lessonText?.(d.root);
   if(lesson){
     const progress=G.Expedition?.run?.hoennMarket?.lesson;

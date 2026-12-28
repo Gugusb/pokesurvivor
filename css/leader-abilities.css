@@ -3,3 +3,10 @@
 .squad-talent .leader-ability-card{margin:5px 0}.squad-talent .leader-ability-grid{grid-template-columns:1fr}.journey-prep-card>.leader-ability-card .leader-ability-grid{grid-template-columns:1fr}
 @media(max-width:650px){.leader-ability-card{padding:11px}.leader-ability-grid{grid-template-columns:1fr}.leader-ability-card h3{font-size:19px}.leader-medal-state{max-width:92px}.leader-ability-part{padding:10px}}
 @media(prefers-reduced-motion:no-preference){.leader-ability-card{animation:leader-card-enter .22s ease-out}@keyframes leader-card-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}}
+
+.captain-tags{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:6px 0 9px;min-width:0}
+.captain-tags .captain-tag{display:inline-block;max-width:100%;font:inherit;font-size:11px;font-weight:700;line-height:1.4;padding:2px 7px;border-radius:8px;border:1px solid #417568;color:#98eed0;background:#123832;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.captain-tags .captain-tag-skill{background:#192f50;border-color:#3d6597;color:#acdaff}
+.captain-tags .captain-tag-bond{background:#352848;border-color:#76549e;color:#e1c0ff}
+.captain-tags button.captain-tag{cursor:pointer}
+.captain-tags button.captain-tag:is(:hover,:focus-visible){color:white;border-color:currentColor}

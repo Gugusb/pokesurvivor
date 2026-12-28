@@ -44,6 +44,7 @@ G.DexUI = (() => {
   let dexCat = 'all';   // 'all' | 'own' | 'miss' | 'shiny'
   let dexRarity = 'all'; // 'all' | '1'..'5'
   let dexSearch = '';
+  let leaderFilter = '';
   let dexSel = null;
   let activeTab = 'overview'; // overview | moves | stats | types | abilities | research
   let traitPreviewRank = 1; // 1 | 2 | 3
@@ -77,30 +78,31 @@ G.DexUI = (() => {
     return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
   }
 
-  function inScope(p, s) {
-    const q = dexSearch.trim().toLowerCase();
-    const mSet = megaDexes();
+  function inScope(p, s, words, mSet) {
     if (dexGen === 'mega') {
       if (!mSet.has(p.dex)) return false;
-    } else if (!q && dexGen !== 'all') {
+    } else if (!words.length && dexGen !== 'all') {
       if (p.gen !== dexGen) return false;
     }
     if (dexCat === 'own' && !s.owned[p.dex]) return false;
     if (dexCat === 'miss' && s.owned[p.dex]) return false;
     if (dexCat === 'shiny' && !s.shiny?.[p.dex]) return false;
     if (/^\d$/.test(dexRarity) && p.rarity !== +dexRarity) return false;
-    if (q) {
-      const num = String(p.dex);
-      const pad = num.padStart(3, '0');
-      const en = (p.name || '').toLowerCase();
-      const loc = (monName(p) || '').toLowerCase();
-      if (!en.includes(q) && !loc.includes(q) && !num.includes(q) && !pad.includes(q)) return false;
-    }
-    return true;
+    if (!words.length && !leaderFilter) return true;
+    const entry = G.LeaderTags.entry(G.LeaderAbilities.definition(p.dex));
+    if (leaderFilter && !entry?.tags.includes(leaderFilter)) return false;
+    const num = String(p.dex).padStart(3, '0');
+    const names = G.LeaderTags.normalize(p.name + ' ' + monName(p));
+    return words.every(word => {
+      if (/^#?\d+$/.test(word)) return word.startsWith('#') ? +word.slice(1)===p.dex : num.includes(word);
+      return names.includes(word) || !!entry?.text.includes(word);
+    });
   }
 
   function visibleList(s = G.DB.save) {
-    return G.DEX.filter(p => inScope(p, s));
+    const words = G.LeaderTags.normalize(dexSearch).split(/\s+/).filter(Boolean);
+    const mSet = dexGen==='mega' ? megaDexes() : null;
+    return G.DEX.filter(p => inScope(p, s, words, mSet));
   }
 
   function researchSummary(dex, s) {
@@ -386,6 +388,7 @@ G.DexUI = (() => {
     if (scr) scr.scrollTop = 0;
     renderTopNav();
     wireGenStrip();
+    $('dex-leader-count').hidden=true;
     if (dexMode === 'pokemon') {
       const fBtn = $('dex-filter-toggle');
       if (fBtn) fBtn.classList.remove('hidden');
@@ -406,6 +409,7 @@ G.DexUI = (() => {
     const s = G.DB.save;
     if (opts && opts.dex != null && G.DEX_BY[opts.dex]) {
       dexMode = 'pokemon';
+      dexSearch = leaderFilter = '';
       dexSel = opts.dex;
       dexGen = G.DEX_BY[opts.dex].gen || 1;
       if (opts.tab) activeTab = opts.tab;
@@ -449,7 +453,7 @@ G.DexUI = (() => {
     if (fBtn) {
       fBtn.onclick = () => {
         filterOpen = !filterOpen;
-        fBtn.classList.toggle('on', filterOpen || dexRarity !== 'all');
+        fBtn.classList.toggle('on', filterOpen || !!leaderFilter || dexRarity !== 'all');
         $('dex-filters')?.classList.toggle('collapsed', !filterOpen);
       };
     }
@@ -470,14 +474,14 @@ G.DexUI = (() => {
     if (updateSearchPlaceholder) {
       const search = $('dex-search');
       if (search) {
-        search.placeholder = L('Buscar por nombre o nº...', 'Search name or #...', '按名称或编号搜索...');
+        search.placeholder = L('Nombre, nº o habilidad de capitán', 'Name, # or captain ability', '名称、编号、队长特性或标签');
         search.value = dexSearch;
       }
       $('dex-search-clear')?.classList.toggle('hidden', !dexSearch);
       const fBtn = $('dex-filter-toggle');
       if (fBtn) {
         fBtn.innerHTML = L('Filtrar ▾', 'Filter ▾', '筛选 ▾');
-        fBtn.classList.toggle('on', filterOpen || dexRarity !== 'all');
+        fBtn.classList.toggle('on', filterOpen || !!leaderFilter || dexRarity !== 'all');
       }
       const rnd = $('dex-random');
       if (rnd) rnd.innerHTML = '↻ ' + L('Aleatorio', 'Random', '随机');
@@ -489,6 +493,13 @@ G.DexUI = (() => {
 
     const vis = visibleList(s);
     if (!vis.some(p => p.dex === dexSel)) dexSel = vis[0]?.dex ?? null;
+    const count=$('dex-leader-count');
+    if(count){
+      count.hidden=!(leaderFilter || dexSearch.trim());
+      count.textContent=(leaderFilter?G.LeaderTags.label(leaderFilter)+' · ':'')+L('Resultados','Matches','匹配')+' '+vis.length+'   ×';
+      count.title=L('Borrar búsqueda y etiqueta','Clear search and tag','清除搜索和特性标签');
+      count.onclick=()=>{dexSearch=leaderFilter='';renderAll();};
+    }
     renderGrid(vis);
     renderRosterFooter();
     if (dexSel != null) showDetail(dexSel);
@@ -559,6 +570,13 @@ G.DexUI = (() => {
     syncGenStrip(true);
   }
 
+  function filterByLeader(key) {
+    leaderFilter = key;
+    if (key && dexGen !== 'mega') dexGen = 'all';
+    filterOpen = true;
+    renderAll();
+  }
+
   function renderRarityFilters() {
     const fb = $('dex-filters');
     if (!fb) return;
@@ -576,11 +594,28 @@ G.DexUI = (() => {
         : label;
       c.onclick = () => {
         dexRarity = k;
-        $('dex-filter-toggle')?.classList.toggle('on', filterOpen || dexRarity !== 'all');
+        $('dex-filter-toggle')?.classList.toggle('on', filterOpen || !!leaderFilter || dexRarity !== 'all');
         renderAll(false);
       };
       fb.appendChild(c);
     }
+    const select=document.createElement('select');
+    select.id='dex-leader-filter';
+    select.setAttribute('aria-label',L('Habilidad de capitán','Captain ability tag','队长特性标签'));
+    select.add(new Option(L('Todas las habilidades de capitán','All captain tags','全部队长特性标签'),''));
+    const tags=G.LeaderTags;
+    for(const [section,ids] of Object.entries(tags.options())){
+      const group=document.createElement('optgroup');
+      group.label=section==='bond'?L('Vínculos de clase','Class bonds','职业羁绊'):tags.title(section);
+      for(const id of ids){
+        const key=section+':'+id;
+        group.append(new Option(tags.title(section)+' · '+tags.label(key),key));
+      }
+      select.append(group);
+    }
+    select.value=leaderFilter;
+    select.onchange=()=>filterByLeader(select.value);
+    fb.append(select);
   }
 
   function renderGrid(vis) {
@@ -1088,7 +1123,7 @@ G.DexUI = (() => {
     leftCard.className = 'dex-card';
     if (def) {
       const titleName = def.name?.[G.I18n?.lang] || def.name?.zh || def.name?.en || '';
-      const baseLines = leaderText(def, 'base');
+      const baseLines = [...leaderText(def, 'base')];
       const costLines = leaderText(def, 'cost');
       leftCard.innerHTML = `
         <div class="dex-card-title">
@@ -1097,6 +1132,9 @@ G.DexUI = (() => {
         </div>
         <div class="dex-ability-headline"><h4>${titleName}</h4></div>
       `;
+      leftCard.append(G.LeaderTags.render(def,filterByLeader));
+      const lesson=G.HoennMarket?.lessonText?.(def.root);
+      if(lesson)baseLines.push(lesson);
       const desc = document.createElement('p');
       desc.className = 'dex-ability-desc';
       appendFormattedText(desc, baseLines.join(' '));

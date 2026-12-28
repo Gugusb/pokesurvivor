@@ -627,7 +627,7 @@
       <div class="dex-cat-bar" id="dex-cat-bar"></div>
       <div class="dex-toolbar">
         <div class="dex-search-wrap">
-          <input id="dex-search" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar por nombre o nº...">
+          <input id="dex-search" type="search" autocomplete="off" spellcheck="false" placeholder="Nombre, nº o habilidad de capitán">
           <button type="button" id="dex-search-clear" class="dex-search-clear hidden" aria-label="Clear">×</button>
         </div>
         <button type="button" id="dex-filter-toggle" class="dex-tool-btn">Filtrar ▾</button>
@@ -639,6 +639,7 @@
         <button type="button" class="dex-gen-arrow next" id="dex-gen-next" aria-label="Scroll right">›</button>
       </div>
       <div class="filters dex-filter-tray collapsed" id="dex-filters"></div>
+      <button type="button" hidden id="dex-leader-count"></button>
       <div class="grid dex-roster-grid" id="dex-grid"></div>
       <div class="dex-roster-foot">
         <div class="dex-prog-row">
@@ -1040,6 +1041,7 @@
 <script defer src="js/systems/leader-paldea.js"></script>
 <script defer src="js/systems/leader-paldea-z.js"></script>
 <script defer src="js/ui/leader-kalos-ui.js"></script>
+<script defer src="js/data/leader-tags.js"></script>
 <script defer src="js/ui/leader-abilities-ui.js"></script>
 <script defer src="js/systems/ability-gacha.js"></script>
 <script defer src="js/systems/exchange.js"></script>

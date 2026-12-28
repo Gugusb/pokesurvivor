@@ -2760,3 +2760,6 @@ body.calm .dex-tm-spark {
     animation: none !important;
   }
 }
+
+#dex-leader-filter{width:100%;min-width:0;max-width:100%;font:inherit;font-size:12px;padding:5px 8px;background:#141929;color:#c9e1ff;border:1px solid #415581;border-radius:8px}
+#dex-leader-count:not([hidden]){align-self:flex-start;margin:0 10px 5px;padding:3px 8px;border-radius:8px;background:#1b334a;color:#a5e3ff;border:1px solid #33648b;font:inherit;font-weight:700;font-size:11px;cursor:pointer}
