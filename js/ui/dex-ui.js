@@ -1333,7 +1333,8 @@ G.DexUI = (() => {
       if (m.cd) metrics.push([L('Recarga', 'CD', '冷却'), `${m.cd}s`]);
       if (m.radius) metrics.push([L('Alcance', 'Radius', '范围'), String(m.radius)]);
       if (m.pierce) metrics.push([L('Perf.', 'Pierce', '穿透'), String(m.pierce)]);
-      if (m.dur) metrics.push([L('Dur.', 'Dur.', '持续'), `${m.dur}s`]);
+      if(m.kind==='turret')metrics.push([L('Dur.', 'Dur.', '持续'),'∞'],[L('Radio explosivo','Blast radius','爆炸半径'),String(80+(m.blastBonus||0))]);
+      else if (m.dur) metrics.push([L('Dur.', 'Dur.', '持续'), `${m.dur}s`]);
       if (m.burn) metrics.push([L('Quemar', 'Burn', '灼伤'), `+${m.burn}`]);
       if (m.poison) metrics.push([L('Veneno', 'Poison', '中毒'), `+${m.poison}`]);
       if (m.slow) metrics.push([L('Lento', 'Slow', '减速'), `${Math.round(m.slow * 100)}%`]);

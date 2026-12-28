@@ -13,7 +13,7 @@
  *   chain       golpea a uno y salta a los `count` siguientes más cercanos
  *   mine        minas en el suelo que estallan al pisarlas
  *   meteor      caen `count` meteoros sobre enemigos cercanos (avisa la sombra)
- *   turret      deja algo que dispara solo durante `dur` segundos
+ *   turret      torretas permanentes con salvas explosivas
  *   dash        cruzas hacia el enemigo golpeando todo el camino (sin recibir daño)
  *   trail       vas dejando charcos que dañan a lo que los pisa
  *   cone        muchos disparos cortos en abanico (aliento, chorro...)
@@ -93,7 +93,7 @@
       { t: '+50% daño',                     m: { dmg: 1.50 } },
       { t: 'Dispara un 35% más rápido',     m: { rate: 0.74 } },
       { t: '+1 a la vez',                   m: { count: 1 } },
-      { t: '+50% duración y +40% daño',     m: { dur: 1.50, dmg: 1.40 } }
+      { t: {zh:'爆炸半径+40码，伤害+40%',en:'+40 blast radius, +40% damage',es:'+40 de radio explosivo y +40% daño'}, m: { blastBonus: 40, dmg: 1.40 } }
     ],
     dash: [
       { t: '+40% daño',                     m: { dmg: 1.40 } },
@@ -1347,7 +1347,7 @@
   }
 
   const MULT = ['dmg', 'cd', 'speed', 'radius', 'dur', 'amount', 'arc', 'width', 'spread', 'life', 'size', 'rate'];
-  const ADD = ['count', 'pierce', 'stacks', 'cdSpeed'];
+  const ADD = ['blastBonus', 'count', 'pierce', 'stacks', 'cdSpeed'];
 
   function applyMods(s, m) {
     for (const k in m) {
@@ -1416,6 +1416,22 @@
     applyMods(s, s.def.ups[s.lvl - 1].m);
     s.lvl++;
     return true;
+  }
+
+  function restoreInstance(saved) {
+    const move=Object.assign(instance(saved.id),saved);
+    const def=BY_ID[saved.id];
+    if(def?.kind==='turret'){
+      // Checkpoints also serialize the old definition and its future level steps.
+      move.def=def;
+      move.prefs=def.prefs;
+      if(move.blastBonus==null){
+        const upgraded=instance(saved.id,saved.lvl);
+        if(saved.evolved)evolve(upgraded);
+        move.blastBonus=upgraded.blastBonus||0;
+      }
+    }
+    return move;
   }
 
   function localizedMoveText(t) {
@@ -1741,8 +1757,7 @@
       capacity: { m: { count: 1 }, zh: '+1上限', en: '+1 capacity', es: '+1 torreta' },
       count:    { m: { count: 1 }, zh: '+1上限', en: '+1 capacity', es: '+1 torreta' },
       rate:     { m: { rate: 0.75 }, zh: '射速+33%(-25%间隔)', en: '-25% fire interval', es: '-25% intervalo' },
-      duration: { m: { dur: 1.5 }, zh: '持续+50%', en: '+50% duration', es: '+50% duración' },
-      dur:      { m: { dur: 1.5 }, zh: '持续+50%', en: '+50% duration', es: '+50% duración' }
+      blastBonus: { m: { blastBonus: 40 }, zh: '爆炸半径+40码', en: '+40 blast radius', es: '+40 de radio explosivo' }
     },
     mine: {
       damage: { m: { dmg: 1.35 }, zh: '伤害+35%', en: '+35% damage', es: '+35% daño' },
@@ -1786,6 +1801,7 @@
         return e[lang].replace(/[+-]\d+%/, (pct >= 0 ? '+' : '-') + Math.abs(pct) + '%');
       }
       const addKey = Object.keys(m).find(x => ADD.includes(x));
+      if(addKey==='blastBonus')return e[lang].replace('+40','+'+m.blastBonus*n);
       if (addKey) return e[lang].replace(/^\+\d+/, '+' + (m[addKey] * n));
       const mulKey = Object.keys(m).find(x => MULT.includes(x));
       if (mulKey) {
@@ -1806,6 +1822,7 @@
     for (const raw of entries) {
       if (!raw || !raw.id) continue;
       const m = applyTrailMineBalance(applyBloomBalance(Object.assign({}, raw, { innate: true })));
+      if(m.kind==='turret')m.prefs=m.prefs.map(k=>k==='duration'||k==='dur'?'blastBonus':k);
       const [m1, c1, c2] = m.prefs || [];
       m.ups = [
         combineInnateStep(m.kind, [m1]),
@@ -1912,6 +1929,6 @@
   };
   const classLabel=m=>{const text=m.damageClass==='physical'?'Físico':m.damageClass==='special'?'Especial':'Estado';return G.T?G.T(text):text;};
   G.Moves = { ALL: RAW, PUBLIC: RAW, INNATE, INNATE_BY_ID, INNATE_DELTAS, BY_ID, POOL, poolFor, basePoolBreakdown,
-              instance, levelUp, nextUpText, startFor, KIND_LABELS, kindLabel, classLabel, EVO, NEED_NAME, evoInfo, evolve,
+              instance, restoreInstance, levelUp, nextUpText, startFor, KIND_LABELS, kindLabel, classLabel, EVO, NEED_NAME, evoInfo, evolve,
               registerInnate, levelsFor, syncInnateForm, BLOOM_BALANCE, TRAIL_MINE_BALANCE };
 })();

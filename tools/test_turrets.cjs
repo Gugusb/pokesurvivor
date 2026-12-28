@@ -1,0 +1,77 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+function setup(){
+  const x=require('./battle_fixture.cjs').context(),G=x.G;
+  x.load('js/entities/projectile.js');x.load('js/systems/combat.js');
+  G.VFX={forMove:()=>({})};G.Types.color=()=> '#fff';Object.assign(G.Camera,{w:640,h:360,x:0,y:0,sees:()=>true});
+  Object.assign(G.World,{arena:{shape:'rect',halfW:30,halfH:20},TS:32,projectileBlock:()=>null,propsInCircle:()=>[]});
+  const p=x.player(137),m=G.Moves.instance('substitute');p.moves=[m];p.x=p.y=0;m.t=100;m.count=2;
+  const e=x.enemy();e.x=100;e.y=0;e.r=12;x.enemies=[e];
+  G.EnemyMgr.queryCircle=(cx,cy,r)=>x.enemies.filter(a=>Math.hypot(cx-a.x,cy-a.y)<=r+a.r);
+  G.Combat.tick(.01,p,0);G.Combat.updateFields(.31);
+  const volley=()=>{G.Projectiles.clear();G.Combat.updateFields(.6);return G.Projectiles.all()};
+  return {x,G,p,m,e,volley,cast:()=>G.Combat.leaderCast(p,m)};
+}
+
+test('full permanent battery without casting, no idle charge loss, queue whole volleys',()=>{
+  const {x,G,p,m,e,volley,cast}=setup();
+  assert.equal(G.Projectiles.all().length,2);
+  assert.equal(m.t>90,true);
+  G.Combat.updateFields(60);
+  m.bondTargets=2;x.enemies=[];cast();cast();
+  assert.equal(volley().length,0);
+  x.enemies=[e,{...e,x:90}];
+  G.UniqueItems={turretScatter:()=>true};
+  for(const radius of [80,80,0]){
+    const shots=volley();
+    assert.equal(shots.length,24);
+    assert.ok(shots.every(s=>s.turretBlast===radius));
+  }
+  p.dead=true;
+  assert.equal(volley().length,0);
+});
+
+test('only distant turrets recalled on cast, queued charges survive',()=>{
+  const {G,p,e,cast,volley}=setup();
+  cast();p.x=e.x=G.Camera.x=1100;
+  assert.equal(volley().length,0);
+  cast();
+  for(const radius of [80,80,0]){
+    const shots=volley();
+    assert.equal(shots.length,2);
+    assert.ok(shots.every(s=>Math.abs(s.x-1100)<320&&Math.abs(s.y)<180&&s.turretBlast===radius));
+  }
+});
+
+test('one 500% area hit per projectile, no extra direct hit, range endpoint clamped',()=>{
+  const {x,G,p,e,cast,volley}=setup();
+  Object.defineProperty(p,'critChance',{value:0});
+  for(const expire of [false,true]){
+    cast();
+    const shots=volley(),s=shots[0],hits=[];
+    shots.length=1;
+    const endX=s.x+s.vx*s.life,endY=s.y+s.vy*s.life;
+    const target={...e,x:expire?endX+40:100,y:expire?endY:0,hurt:d=>hits.push(d)};
+    x.enemies=[target,{...target,y:target.y+45},{...target,y:target.y+200}];
+    G.Projectiles.update(1.6,p,x.enemies);G.Combat.resolve(.01,p,2);
+    assert.equal(shots.length,0);
+    assert.equal(hits.length,2);
+    assert.ok(hits.every(d=>Math.abs(d-s.dmg*5)<1e-6));
+    if(expire)assert.ok(Math.abs(s.x-endX)<1e-6);
+    x.enemies=[e];
+  }
+});
+
+test('all turret definitions and old checkpoints use additive radius upgrades',()=>{
+  const {G}=setup();
+  for(const def of Object.values(G.Moves.BY_ID).filter(d=>d.kind==='turret')){
+    assert.ok(def.ups.every(u=>!u.m.dur));
+    const m=G.Moves.instance(def.id,5);
+    G.Moves.evolve(m);
+    const restored=G.Moves.restoreInstance({...m,def:{},blastBonus:undefined});
+    assert.equal(restored.blastBonus,m.blastBonus||0);
+    assert.equal(restored.def,def);
+  }
+  assert.equal(G.Moves.instance('substitute',5).blastBonus,40);
+  assert.equal(G.Moves.instance('innate_gen4_493',5).blastBonus,160);
+});

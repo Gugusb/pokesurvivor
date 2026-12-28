@@ -96,6 +96,12 @@ G.Projectiles = (() => {
         if (atMaxLife || atMaxDist) beginRecall(p, o);
       }
 
+      if(p.turretBlast){
+        const step=Math.max(0,Math.min(dt,p.life-(p.t-dt)));
+        p.px=p.x;p.py=p.y;
+        p.x+=p.vx*step;p.y+=p.vy*step;
+        continue;
+      }
       if (p.t >= p.life) {
         if (p.mineCarrier && !p._minesDeployed) {
           p._minesDeployed = true;
@@ -149,7 +155,7 @@ G.Projectiles = (() => {
       }else{p.x += p.vx * dt;p.y += p.vy * dt;}
 
       // Fuera de la vista con margen generoso -> se descarta.
-      if (!p.bondOrbitShot && !p.recalling && !G.Camera.sees(p.x, p.y, 260)) {
+      if (p.moveKind!=='turret' && !p.bondOrbitShot && !p.recalling && !G.Camera.sees(p.x, p.y, 260)) {
         if (recallReady && p.pierce > 0) {
           beginRecall(p, o);
           continue;
@@ -201,6 +207,12 @@ G.Projectiles = (() => {
       const dimAlly = p.friendly !== false && !!G.Settings?.get?.('dimSkillFx');
       const fadeLife = (canRecall(p) && !p.recalling && p.pierce > 0) ? 1 : Math.min(1, (p.life - p.t) * 4);
       const a = (p.orb ? 1 : fadeLife) * (dimAlly ? 0.36 : 1);
+      if(p.turretBlast){
+        ctx.save();ctx.globalAlpha=dimAlly ? .38 : .95;
+        ctx.strokeStyle='#ffbe3b';ctx.lineWidth=3;ctx.beginPath();
+        ctx.arc(p.x,p.y-G.LIFT,p.r+4+Math.sin(p.t*24),0,Math.PI*2);
+        ctx.stroke();ctx.restore();
+      }
       let angle = 0;
       if (G.VFX.isDir(shape)) angle = p.orb ? p.oa + Math.PI / 2 : Math.atan2(p.vy, p.vx);
       else if (G.VFX.spins(shape)) angle = p.t * 9;

@@ -175,6 +175,12 @@ G.Combat = (() => {
   // ---------------- ejecutar el movimiento activo ----------------
 
   function tick(dt, pl, now) {
+    // Deployment is independent of the cast cooldown, controls and PP.
+    if(!pl.dead)for(const m of pl.moves){
+      if(m.kind==='turret'&&!fields.some(f=>f.kind==='turret'&&f.owner===pl&&f.m.id===m.id&&!f.gone)){
+        turret(pl,resolveMove(pl,m),false);
+      }
+    }
     if(G.MovePP)G.MovePP.tick(pl,dt);
     if (G.ZMoves) { const locked = G.ZMoves.busy(pl); G.ZMoves.tick(pl, dt); if (locked || G.ZMoves.busy(pl)) return; }
     if (pl.dead) return;
@@ -748,14 +754,65 @@ G.Combat = (() => {
   }
 
   /** Torreta: deja algo en el suelo que dispara solo un rato. */
-  function turret(pl, m) {
-    const col = moveColor(m), vis = G.VFX.forMove(m);
-    const a = pl.aim + Math.PI + G.U.rand(-0.6, 0.6);
-    fields.push({ kind: 'turret', owner: pl, ghost, m, col, vis, x: pl.x + Math.cos(a) * 26, y: pl.y + Math.sin(a) * 20,
-                  t: 0, life: m.dur || 6, shotT: 0.3, dmg: m.dmg * (pl.attackFor ? pl.attackFor(m) : pl.atk) });
-    const mine = fields.filter(f => f.kind === 'turret' && f.owner === pl && f.m.id===m.id && !!f.m.extraCast===!!m.extraCast && !f.gone);
-    for (const f of mine.slice(0, Math.max(0, mine.length - Math.min(G.EconomyConfig.classBonds.summon.maxPerMove,Math.floor(Math.max(1,m.count|0)*(m.bondQuantity||1)))))) f.gone = true;
-    G.FX.ring(pl.x, pl.y, 4, 30, col, 0.3, 2);
+  const turretImages=typeof Image==='undefined'?[]:[739688,739690].map(id=>{
+    const img=new Image();
+    img.src='assets/turrets/'+id+'.png';
+    return img;
+  });
+
+  function placeTurret(f,index,count,recall) {
+    const pl=f.owner,cam=G.Camera,step=2*Math.PI/count;
+    const base=(pl.aim||0)+Math.PI+step*index;
+    const cx=recall?cam.x:pl.x,cy=recall?cam.y:pl.y;
+    f.x=cx;f.y=cy;
+    for(let i=0;i<24;i++){
+      const a=base+i*2.4;
+      const r=recall?Math.min(cam.w,cam.h)*(.16+.2*(i%4)/3):32+8*(i%4);
+      const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
+      if(recall&&!cam.sees(x,y,0))continue;
+      if(G.World.isFree&&!G.World.isFree(x,y,10))continue;
+      if(G.World.arenaContains&&!G.World.arenaContains(x,y,10))continue;
+      f.x=x;f.y=y;break;
+    }
+    G.FX.ring(f.x,f.y,4,30,f.col,.3,2);
+  }
+
+  function turret(pl,m,cast=true) {
+    const count=Math.min(G.EconomyConfig.classBonds.summon.maxPerMove,Math.floor(Math.max(1,m.count|0)*(m.bondQuantity||1)));
+    const existing=fields.filter(f=>f.kind==='turret'&&f.owner===pl&&f.m.id===m.id&&!f.gone);
+    const arena=G.World.arena;
+    const half=arena?.shape==='rect'?Math.max(arena.halfW,arena.halfH)*G.World.TS:
+      arena?.r?arena.r*G.World.TS:Math.max(G.Camera.w,G.Camera.h)/2;
+    const dmg=m.dmg*(pl.attackFor?pl.attackFor(m):pl.atk);
+    for(const f of existing.slice(count))f.gone=true;
+    for(let i=0;i<count;i++){
+      let f=existing[i];
+      if(!f){
+        f={kind:'turret',owner:pl,ghost,col:moveColor(m),vis:G.VFX.forMove(m),t:0,life:Infinity,shotT:.3,charges:0};
+        fields.push(f);
+        placeTurret(f,i,count,false);
+      }else if(cast&&G.U.dist2(pl.x,pl.y,f.x,f.y)>half*half){
+        G.FX.ring(f.x,f.y,30,4,f.col,.25,2);
+        placeTurret(f,i,count,true);
+      }
+      f.m=m;f.dmg=dmg;
+      if(cast)f.charges++;
+    }
+  }
+
+  function fireTurret(f,angle,charged){
+    const m=f.m,speed=m.speed||300;
+    G.Projectiles.spawn({...payload(m),x:f.x,y:f.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+      dmg:f.dmg,r:m.size||6,life:1.4,pierce:charged?0:m.pierce|0,color:f.col,hits:new Set(),
+      vis:f.vis,ghost:f.ghost,owner:f.owner,turretBlast:charged?80+(m.blastBonus||0):0});
+  }
+
+  function detonateTurret(p){
+    G.Projectiles.remove(p);
+    G.FX.ring(p.x,p.y,5,p.turretBlast,'#ffad35',.32,5);
+    G.FX.ring(p.x,p.y,3,p.turretBlast*.82,'#fff4bb',.23,3);
+    G.FX.burst(p.x,p.y-G.LIFT,p.color,14,160);
+    blast({x:p.x,y:p.y,owner:p.owner,m:p.specMove,dmg:p.dmg,col:p.color,ghost:p.ghost},p.turretBlast,5);
   }
 
   /** Embestida: cruzas como un rayo hacia el enemigo y golpeas a todo lo del camino. */
@@ -907,14 +964,27 @@ G.Combat = (() => {
           fields.splice(i, 1);
         }
       } else if (f.kind === 'turret') {
+        if(f.owner.dead||(!f.ghost&&G.Squad?.active&&!G.Squad.actors().includes(f.owner))){
+          fields.splice(i,1);continue;
+        }
         f.shotT -= dt;
         if (f.shotT <= 0) {
           const m = f.m;
           const targets=G.EnemyMgr.queryCircle(f.x,f.y,m.range||300).filter(e=>!e.dead).sort((a,b)=>G.U.dist2(f.x,f.y,a.x,a.y)-G.U.dist2(f.x,f.y,b.x,b.y)).slice(0,m.bondTargets||1);
           f.shotT=targets.length?(m.rate||.6):.15;
+          const charged=f.charges>0;
+          if(targets.length){
+            f.faceRight=targets[0].x>f.x;
+            f.lastCharged=charged;
+            if(charged)f.charges--;
+          }
           for(const tg of targets){
             const a=Math.atan2(tg.y-f.y,tg.x-f.x);
-            G.Projectiles.spawn(Object.assign({x:f.x,y:f.y,vx:Math.cos(a)*(m.speed||300),vy:Math.sin(a)*(m.speed||300),dmg:f.dmg,r:m.size||6,life:1.4,pierce:m.pierce|0,color:f.col,hits:new Set(),vis:f.vis,ghost:f.ghost,owner:f.owner},payload(m)));if(G.UniqueItems?.turretScatter?.(f.owner))for(const off of [-0.36,-0.18,0,0.18,0.36]){const sa=a+off;G.Projectiles.spawn(Object.assign({x:f.x,y:f.y,vx:Math.cos(sa)*(m.speed||300),vy:Math.sin(sa)*(m.speed||300),dmg:f.dmg,r:m.size||6,life:1.4,pierce:m.pierce|0,color:f.col,hits:new Set(),vis:f.vis,ghost:f.ghost,owner:f.owner},payload(m)));}f.kick=.12;
+            fireTurret(f,a,charged);
+            if(G.UniqueItems?.turretScatter?.(f.owner)){
+              for(const off of [-.36,-.18,0,.18,.36])fireTurret(f,a+off,charged);
+            }
+            f.kick=.12;
           }
         }
         if (f.kick > 0) f.kick -= dt;
@@ -1090,7 +1160,19 @@ G.Combat = (() => {
       } else if (f.kind === 'turret') {
         const fade = Math.min(1, (f.life - f.t) * 2, f.t * 5);
         const bob = Math.sin(now * 4 + f.x) * 2 - (f.kick > 0 ? 2 : 0);
-        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 16 + bob, { scale: 1.5, alpha: fade * dim, frame: Math.floor(now * 8) });
+        const powered=f.charges>0||(f.kick>0&&f.lastCharged);
+        const img=turretImages[powered?1:0];
+        if(img?.naturalWidth){
+          ctx.save();
+          ctx.globalAlpha=fade*dim;
+          ctx.imageSmoothingEnabled=false;
+          ctx.translate(Math.round(f.x),Math.round(f.y));
+          if(f.faceRight)ctx.scale(-1,1);
+          ctx.drawImage(img,-16+Math.round((f.kick||0)*24),-30,32,32);
+          ctx.restore();
+        }else{
+          G.VFX.draw(ctx,f.vis.proj,f.vis.pal,f.x,f.y-16+bob,{scale:1.5,alpha:fade*dim,frame:Math.floor(now*8)});
+        }
       }
     }
   }
@@ -1263,6 +1345,23 @@ G.Combat = (() => {
 
       // --- disparos de jugadores ---
       // Orbes de un compañero: sólo se ven.
+      if(p.turretBlast){
+        // Resolve the final swept segment before detonating at max range.
+        const sx=p.px??p.x,sy=p.py??p.y,dx=p.x-sx,dy=p.y-sy;
+        const candidates=G.EnemyMgr.queryCircle(sx+dx/2,sy+dy/2,Math.hypot(dx,dy)/2+p.r);
+        let first=Infinity;
+        for(const e of candidates)if(!e.dead)first=Math.min(first,contactTime(sx,sy,p.x,p.y,e,p.r));
+        const obstacle=!p.phaseWalls&&G.World.projectileBlock(p.x,p.y,p.r);
+        if(obstacle){
+          if(obstacle.destructible&&!p.ghost)G.World.damageProp(obstacle,p.dmg,p.color);
+          G.Projectiles.remove(p);
+          G.FX.burst(p.x,p.y-G.LIFT,p.color,5,80);
+        }else if(first<=1||p.t>=p.life){
+          if(first<=1){p.x=sx+dx*first;p.y=sy+dy*first;}
+          detonateTurret(p);
+        }
+        continue;
+      }
       if (p.ghost) continue;
       if(G.LeaderGalar?.obstacle(p))continue;
       if(p.phaseWalls&&!p.ignoreTerrain&&G.World.arenaContains&&!G.World.arenaContains(p.x,p.y,p.r)){if(p.mineCarrier&&!p._minesDeployed){p._minesDeployed=true;deployMines(p.owner||pl,p.mineMove||p.specMove,p.px??p.x,p.py??p.y,!!p.mineGhost);}G.Projectiles.remove(p);continue;}

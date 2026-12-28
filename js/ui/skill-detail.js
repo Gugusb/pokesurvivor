@@ -38,6 +38,7 @@ G.SkillDetail = (() => {
     arc: ['Ángulo', 'Arc', '扇角'],
     width: ['Ancho', 'Width', '宽度'],
     search: ['Búsqueda', 'Search range', '索敌范围'],
+    blastBonus: ['Radio explosivo','Blast radius','爆炸半径'],
     duration: ['Duración', 'Duration', '持续时间'],
     dur: ['Duración', 'Duration', '持续时间'],
     spin: ['Giro', 'Spin speed', '转速'],
@@ -79,7 +80,7 @@ G.SkillDetail = (() => {
       chain: L('Salta entre enemigos cercanos.', 'Chains between nearby enemies.', '命中后在附近敌人之间连续弹跳。'),
       mine: L('Trampas que explotan al pisarlas.', 'Explosive mines placed on the field.', '在地面布设地雷，敌人踩中或超时引爆。'),
       meteor: L('Impactos retardados desde lo alto con daño de área.', 'Delayed area strikes onto foes.', '锁定敌人位置落下带延迟的区域打击。'),
-      turret: L('Entidad estacionaria que dispara automáticamente.', 'Deploys an auto-firing turret.', '放置自动索敌射击的持续召唤物。'),
+      turret: L('Al empezar se despliegan todas las torretas permanentes. Cada uso añade una salva explosiva (500% por bala al impactar o agotar el alcance) y recoloca las que superan media arena.', 'Start at full permanent turret capacity. Each cast queues one explosive volley (500% per shot on contact or at max travel) and recalls turrets beyond half the arena length.', '开战时按上限部署永久炮台。每次施法为每座炮台累积一轮爆破弹，命中敌人或飞至极限距离时爆炸，每发造成普通子弹500%的范围伤害。施法时距主人超过半个场地长度的炮台重新部署至屏幕内。'),
       dash: L('Arremetida lineal que atraviesa enemigos.', 'Linear dash through enemies.', '向目标方向高速突进并冲击路径敌人。'),
       trail: L('Deja zonas persistentes a tu paso.', 'Leaves damaging zones as you move.', '在移动或目标轨迹留下持续伤害区域。'),
       cone: L('Descarga múltiple en abanico corto.', 'Short-range cone volley.', '向前方扇形区域倾泻多段短程弹幕。')
@@ -88,6 +89,7 @@ G.SkillDetail = (() => {
 
   function formatParamsList(p, kind) {
     const items = [];
+    if(kind==='turret')items.push([L('Duración','Duration','持续时间'),'∞'],[L('Radio explosivo','Blast radius','爆炸半径'),String(80+(p.blastBonus||0))]);
     if (p.cd != null) items.push([L('Recarga', 'CD', '冷却'), fmt(p.cd) + ' s']);
     if (kind === 'buff') {
       if (p.stat) items.push([L('Atributo', 'Stat', '增益项'), L(...(STAT_LABEL[p.stat] || [p.stat, p.stat, p.stat]))]);
@@ -103,7 +105,7 @@ G.SkillDetail = (() => {
     if (p.arc != null) items.push([L('Ángulo', 'Arc', '扇角'), Math.min(360, Math.round(p.arc * 180 / Math.PI)) + '°']);
     if (p.width != null) items.push([L('Ancho', 'Width', '宽度'), fmt(p.width, 1)]);
     if (p.life != null && (kind === 'cone' || kind === 'projectile' || kind === 'nova')) items.push([L('Vida útil', 'Lifetime', '弹道寿命'), fmt(p.life) + ' s']);
-    if (p.dur != null) items.push([L('Duración', 'Duration', '持续'), fmt(p.dur) + ' s']);
+    if (kind!=='turret'&&p.dur != null) items.push([L('Duración', 'Duration', '持续'), fmt(p.dur) + ' s']);
     if (p.rate != null) items.push([L('Intervalo disparo', 'Fire interval', '射击间隔'), fmt(p.rate) + ' s']);
     if (p.speed != null) items.push([kind === 'orbit' ? L('Giro', 'Spin', '转速') : L('Velocidad', 'Speed', '速度'), fmt(p.speed, 2)]);
     if (p.size != null && (kind === 'projectile' || kind === 'boomerang' || kind === 'nova' || kind === 'cone' || kind === 'orbit')) items.push([L('Tamaño', 'Size', '尺寸'), fmt(p.size, 1)]);
