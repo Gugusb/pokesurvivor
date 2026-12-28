@@ -1,12 +1,10 @@
-/* Extensions to the existing paid-receipt ledger; no account currency writes. */
+/* Unova recruitment and supply benefits. */
 G.UnovaMarket=(()=>{
  const U=G.LeaderUnova,M=G.HoennMarket,R=()=>G.Expedition.run,on=()=>U.active(),f=()=>U.f();
- const m=()=>M.m().unova||={settled:[],freeOffers:{},spent:0,cashback:false};
- function price(value,kind,id,otherwise){if(!on())return otherwise;const a=f();let rate=a.factoryDiscount||a.shopDiscount||1;if(kind==='upgrade'&&a.upgradeDiscount)rate*=a.upgradeDiscount;if(kind==='item'&&a.medicalDiscount&&['leftovers','shellbell','assaultvest','quickclaw','choicescarf','superpotion'].includes(id))rate*=a.medicalDiscount;if(kind==='item'&&a.foodPremium&&['leftovers','shellbell','superpotion'].includes(id))rate*=a.foodPremium;if(kind==='mon'&&a.recruitTax)rate*=1+a.recruitTax;return value===0?0:Math.max(1,Math.ceil(value*rate));}
- function free(value,id,goods){if(!on()||!f().freeMove||!goods||!/^move:/.test(id)||!(value>0))return false;const a=m();if(!Object.hasOwn(a.freeOffers,id))a.freeOffers[id]=Math.random()<f().freeMove;return a.freeOffers[id];}
+ const m=()=>M.m().unova||={settled:[],spent:0,cashback:false};
+ function price(value,kind,id,otherwise){if(!on())return otherwise;const a=f();let rate=a.factoryDiscount||a.shopDiscount||1;if(kind==='item'&&a.medicalDiscount&&['leftovers','shellbell','assaultvest','quickclaw','choicescarf','superpotion'].includes(id))rate*=a.medicalDiscount;if(kind==='item'&&a.foodPremium&&['leftovers','shellbell','superpotion'].includes(id))rate*=a.foodPremium;if(kind==='mon'&&a.recruitTax)rate*=1+a.recruitTax;return value===0?0:Math.max(1,Math.ceil(value*rate));}
  function paid(amount,id,goods){if(!on()||!(amount>0))return;const a=m();a.spent+=amount;if(f().tourCashback&&!a.cashback&&a.spent>=15){a.cashback=true;M.credit(2);} }
  function rolled(run,offers,initial){if(!on())return;const a=m();if(initial){a.spent=0;a.cashback=false;}if(f().economy==='scout'){if(!run.shopLocked||!a.scout){const pool=G.Items.LIST.filter(i=>!i.boss&&G.Items.permitted(i)&&G.ExpeditionSupplies.canGain(run.captain,i.id));const chosen=pool.length?(G.RunLuck?.pickItem?.(pool,run)||G.U.pick(pool)):null;a.scout=chosen?{id:chosen.id,sold:false}:null;}} }
- function refund(otherwise){return on()&&f().fullRefund?1:otherwise;}
  function buyScout(){if(!on()||R().phase!=='shop'||f().economy!=='scout')return false;const a=m(),o=a.scout;if(!o||o.sold||!G.Items.permitted(G.Items.BY[o.id]))return false;const cost=G.ExpeditionSupplies.itemPrice(R(),o.id);if(!M.canPay(cost,'item:'+o.id)||!G.Items.gain(R().captain,o.id))return false;if(!M.pay(cost,'item:'+o.id))return false;R().supplyPurchases||={};R().supplyPurchases[o.id]=(R().supplyPurchases[o.id]||0)+1;o.sold=true;return true;}
  const oldEnter=M.enterShop;M.enterShop=(run,offers)=>{oldEnter(run,offers);if(!on())return;if(f().visitRefresh)run.shopFreeRefreshes=(run.shopFreeRefreshes||0)+f().visitRefresh;const a=m();if(f().shopHeal&&run.unovaShopHeal&&a.healDay!==run.day){a.healDay=run.day;U.teamHeal(run.unovaShopHeal);run.unovaShopHeal=0;}if(f().wealthStartShield&&run.gold>100){const ratio=Math.min(.4,Math.floor((run.gold-100)/50)*.15);run.unovaWealthShield=ratio;}};
  const oldSettle=M.settle;M.settle=(run,input,report)=>{oldSettle(run,input,report);if(!on()||!input.victory||run.squadHp<=0||!['battle','elite','boss','rift','NORMAL_BATTLE','ELITE_BATTLE','BOSS_BATTLE'].includes(input.eventType))return;
@@ -29,5 +27,5 @@ G.UnovaMarket=(()=>{
   run.unovaSettlement={day:run.day,gold,heal:healing,xp:report.unovaXpBonus||0,scrap:b.scrap||0,silver:b.silver||0};
  };
  function giveItem(){const pool=G.Items.LIST.filter(i=>!i.boss&&G.Items.permitted(i)&&G.ExpeditionSupplies.canGain(R().captain,i.id));if(!pool.length)return false;const item=G.RunLuck?.pickItem?.(pool,R())||G.U.pick(pool);if(!G.Items.gain(R().captain,item.id))return false;R().hoennRewardItems||=[];R().hoennRewardItems.push(item.id);if(R().hoennSettlement?.items)R().hoennSettlement.items.push(item.id);R().loot||={};R().loot['item:'+item.id]=(R().loot['item:'+item.id]||0)+1;return true;}
- return {price,free,paid,rolled,refund,buyScout,m};
+ return {price,paid,rolled,buyScout,m};
 })();

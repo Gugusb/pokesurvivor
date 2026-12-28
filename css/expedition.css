@@ -4118,3 +4118,17 @@ body.calm #scr-specialization .mastery-card {
   .fate-swap-showcase { flex-direction: column; }
   .fate-swap-showcase .shop-mon-card { width: 100%; }
 }
+
+/* Phone reserves scroll as whole cards. Keep the portrait and DP above the name and stars. */
+@media (max-height:540px), (max-width:760px), (pointer:coarse) and (max-width:1100px){
+  .squad-box .squad-warehouse-strip{grid-template-rows:none!important;grid-auto-rows:max-content!important;align-content:start;overflow-y:auto;touch-action:pan-y}
+  .squad-box .squad-warehouse .squad-unit{flex:1 1 0;min-width:0;min-height:max-content;height:auto;padding:4px 2px}
+  .squad-box .squad-warehouse .squad-unit .squad-pick{height:auto;min-height:max-content;justify-content:flex-start}
+  .squad-box .squad-warehouse .squad-pick>*{flex:none}
+  .squad-box .squad-warehouse .squad-unit .squad-unit-art{width:34px!important;height:34px!important}
+  .squad-box .squad-warehouse .squad-unit-art canvas{width:100%!important;height:100%!important;object-fit:contain}
+  .squad-box .squad-warehouse .squad-warehouse-head{flex-direction:column;gap:1px}
+  .squad-box .squad-warehouse .squad-warehouse-head .squad-unit-name{white-space:normal;overflow-wrap:anywhere}
+  .squad-box .squad-warehouse .squad-card-dp{padding:1px 2px;gap:2px}
+  .fate-event-room .shop-card-hero .fate-egg-icons{font-size:clamp(15px,4.5vmin,23px)!important;white-space:nowrap;line-height:1.2;min-height:0;height:clamp(32px,10vmin,48px);width:100%;max-width:100%}
+}

@@ -38,6 +38,9 @@ G.LeaderAbilitiesUI=(()=>{
   const d=G.LeaderAbilities.definition(dex);if(!d)return null;
   const unlocked=G.LeaderMedals.unlocked(dex),box=node('section','leader-ability-card');box.dataset.leaderFamily=d.root;if(!unlocked)box.classList.add('is-locked');
   const head=node('header'),name=node('div');name.append(node('small','',L('队长特性 · 进化链共享','Captain ability · family shared','Habilidad de capitán · compartida por familia')),node('h3','',d.name[G.I18n.lang]||d.name.en));head.append(node('span','leader-ability-seal','✦'),name,node('b','leader-medal-state',unlocked?L('特性与 Z 已解锁','Ability & Z unlocked','Habilidad y Z desbloqueados'):L('需解锁特性宝石','Requires ability gem','Requiere gema de habilidad')));box.append(head);
+  if([27,151,235,280,311,316,325,343,351,352,370,385,415,489,493,494,504,509,568,599,648].includes(d.root)){
+    box.append(node('p','leader-ability-note',L('技能商店已移除，涉及商店买招、升级、出售或吞食招式的效果已停用。','Move shops have closed. Effects tied to buying, upgrading, selling or devouring moves there are inactive.','Las tiendas de movimientos han cerrado. Los efectos de comprar, mejorar, vender o devorar movimientos en ellas están inactivos.')));
+  }
   const grid=node('div','leader-ability-grid');
   for(const [key,title,icon,level]of [['base',L('基础被动','Passive','Pasiva'),'◆',1],['active',L('主动 Z 招式','Manual Z','Z activo'),'Z',1],['cost',L('能力代价','Trade-off','Coste'),'◇',1],['five',L('进阶能力 I','Advance I','Avance I'),'3',3],['eight',L('进阶能力 II','Advance II','Avance II'),'5',5]]){
    const section=node('article','leader-ability-part '+key);section.dataset.part=key;if(!unlocked||level>trainerLevel)section.classList.add('locked');

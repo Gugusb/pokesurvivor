@@ -606,7 +606,7 @@ G.FateEvents = (() => {
       const top = node('div', 'shop-card-top');
       top.append(node('span', 'shop-rarity-pill', `${count} ${L('颗', count > 1 ? 'Eggs' : 'Egg', count > 1 ? 'Huevos' : 'Huevo')}`), node('span', 'shop-status-pill owned', `${cost} G`));
       const hero = node('div', 'shop-card-hero');
-      hero.append(node('div', 'shop-sprite-stage event-item-stage fate-chest-ico', '🥚'.repeat(count)), node('h3', 'shop-card-name', L(`购买 ${count} 颗神秘的蛋`, `Buy ${count} Mystery Egg${count > 1 ? 's' : ''}`, `Comprar ${count} huevo${count > 1 ? 's' : ''}`)));
+      hero.append(node('div', 'shop-sprite-stage event-item-stage fate-chest-ico fate-egg-icons', '🥚'.repeat(count)), node('h3', 'shop-card-name', L(`购买 ${count} 颗神秘的蛋`, `Buy ${count} Mystery Egg${count > 1 ? 's' : ''}`, `Comprar ${count} huevo${count > 1 ? 's' : ''}`)));
       const body = node('div', 'shop-card-body');
       body.append(node('div', 'shop-card-trait', L('占候补位 · 10–30天孵化 · 放生 +5G', 'Uses reserve slot · 10–30d hatch · Release +5G', 'Ocupa reserva · 10–30 días · Soltar +5G')));
       const foot = node('div', 'shop-card-foot');

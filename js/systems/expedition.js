@@ -1110,7 +1110,7 @@ G.Expedition = (() => {
   }
   function squadShortcut(){return button(L('Ver equipo','View squad','查看小队')+' · '+(G.Squad.deployed().length+1)+' / '+G.Squad.capacity,()=>G.Game.toggleSquad(),'btn small journey-squad-link');}
   function openMarket(kind){run.phase=kind;G.Game.expeditionPause();G.ExpeditionMarketUI.open(run,()=>{G.ExpeditionSupplies.leave(run);finishStage();});}
-  function refreshScreen(){if(['item-shop','peddler'].includes(run?.phase))openMarket(run.phase);else if(run?.phase==='shop')renderShop();else if(run?.phase==='route')renderRoute();else if(run?.phase==='loot')renderLoot();else if(run?.phase==='wild')renderWild();else if(run?.phase?.startsWith('fate-'))G.FateEvents?.restoreView?.(run,()=>finishStage());}
+  function refreshScreen(){if(run?.phase==='training')return restoreView();if(['item-shop','peddler'].includes(run?.phase))openMarket(run.phase);else if(run?.phase==='shop')renderShop();else if(run?.phase==='route')renderRoute();else if(run?.phase==='loot')renderLoot();else if(run?.phase==='wild')renderWild();else if(run?.phase?.startsWith('fate-'))G.FateEvents?.restoreView?.(run,()=>finishStage());}
   function pickEvent(row,col,btn){
     if(!run||run.phase!=='route'||eventSelectTimer||!R.reachable(run.row,run.col,row,col))return false;
     const cell=run.map?.[row]?.[col];
