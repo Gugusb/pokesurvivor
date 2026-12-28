@@ -38,7 +38,13 @@ G.LeaderAbilitiesUI=(()=>{
   const d=G.LeaderAbilities.definition(dex);if(!d)return null;
   const unlocked=G.LeaderMedals.unlocked(dex),box=node('section','leader-ability-card');box.dataset.leaderFamily=d.root;if(!unlocked)box.classList.add('is-locked');
   const head=node('header'),name=node('div');name.append(node('small','',L('队长特性 · 进化链共享','Captain ability · family shared','Habilidad de capitán · compartida por familia')),node('h3','',d.name[G.I18n.lang]||d.name.en));head.append(node('span','leader-ability-seal','✦'),name,node('b','leader-medal-state',unlocked?L('特性与 Z 已解锁','Ability & Z unlocked','Habilidad y Z desbloqueados'):L('需解锁特性宝石','Requires ability gem','Requiere gema de habilidad')));box.append(head);
-  if([27,151,235,280,311,316,325,343,351,352,370,385,415,489,493,494,504,509,568,599,648].includes(d.root)){
+  const lesson=G.HoennMarket?.lessonText?.(d.root);
+  if(lesson){
+    const progress=G.Expedition?.run?.hoennMarket?.lesson;
+    const status=progress?.root===d.root?' · '+L('当前进度 ','Progress ','Progreso ')+progress.points+'/'+progress.goal+(progress.bank?L(' · 已保留1次升级',' · 1 upgrade saved',' · 1 mejora guardada'):''):'';
+    box.append(node('p','leader-ability-note',L('战后成长 · ','Victory training · ','Entrenamiento tras la victoria · ')+lesson+status));
+  }
+  else if([27,151,235,325,370,385,489,493,504,599,648].includes(d.root)){
     box.append(node('p','leader-ability-note',L('技能商店已移除，涉及商店买招、升级、出售或吞食招式的效果已停用。','Move shops have closed. Effects tied to buying, upgrading, selling or devouring moves there are inactive.','Las tiendas de movimientos han cerrado. Los efectos de comprar, mejorar, vender o devorar movimientos en ellas están inactivos.')));
   }
   const grid=node('div','leader-ability-grid');

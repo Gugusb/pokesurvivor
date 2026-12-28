@@ -150,7 +150,7 @@
             "每有 1 名存活队友（不含队长），全队伤害 +6%（上限 +36%）。"
           ],
           "eight": [
-            "战后商店所有招式与道具的升级费用永久 -50%（5折）。"
+            "每全歼胜利2场，队长随机技能+1级。"
           ]
         },
         "en": {
@@ -169,7 +169,7 @@
             "+6% team damage per living ally excluding captain (max +36%)."
           ],
           "eight": [
-            "Shop upgrade costs permanently -50%."
+            "Every two full-clear wins level up a random captain move."
           ]
         }
       }
@@ -1109,7 +1109,7 @@
         "zh": {
           "base": [
             "恶属性伤害 +30%，移速 +35%，全队免疫定身、冰冻与减速。",
-            "近战命中 25% 概率盗金 1G（1秒间隔，战后上限 3G）；商店招式首次生成有 30% 概率免费。"
+            "近战命中时25%概率偷取1金币，间隔1秒，每战最多3金币。"
           ],
           "active": [
             "【影爪暗域·Z】Z彩光环扩大至≥240半径，4秒8次脉冲减速并轰击，施法期与结束后2秒队长无敌。",
@@ -1128,7 +1128,7 @@
         "en": {
           "base": [
             "Dark damage +30%, Speed +35%; immune to stun, freeze & slow.",
-            "Melee hits have 25% chance to steal 1G (1s CD, max 3G post-battle); shop moves have 30% chance to roll free."
+            "Melee hits have a 25% chance to steal 1 gold (1s cooldown, up to 3 per battle)."
           ],
           "active": [
             "[Innate Z · 影爪暗域] Expands into a 4s 8-pulse Z aura (r≥240, slow ≥55%); captain invulnerable during cast + 2s.",
@@ -5317,7 +5317,7 @@
             "受接触或近战攻击后 4 秒内物防 -10%、移速 +40%。"
           ],
           "eight": [
-            "战后废料兑换改为每 4 堆换 1G（上限 3G）；出售招式按实际支付额全额退款（100%）。"
+            "每4份废料兑换1金币，每战最多3金币。"
           ]
         },
         "en": {
@@ -5336,7 +5336,7 @@
             "Weak Armor: Contact/Melee hits taken grant +40% Speed and -10% Defense for 4s."
           ],
           "eight": [
-            "Scrap pays 1G per 4 pieces (max 3G); selling moves refunds 100% of actual gold paid."
+            "Every 4 scrap pay 1 gold, up to 3 gold per battle."
           ]
         }
       }

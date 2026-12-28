@@ -1693,7 +1693,7 @@
             "每战开局环绕 3 只护卫工蜂，自动拦截队长140半径内最多 3 发敌方弹幕。"
           ],
           "eight": [
-            "战后蜂蜜兑现金币上限提至 3 金币；商店每次购买招式赠送 1 滴蜂蜜（每次访店上限 2 滴）。"
+            "蜂蜜兑换上限提高至每战3金币。胜场累计采集6滴蜂蜜，额外获得1滴。"
           ]
         },
         "en": {
@@ -1712,7 +1712,7 @@
             "Starts each battle with 3 guard bees that intercept up to 3 enemy shots within 140px of captain."
           ],
           "eight": [
-            "Honey gold cap rises to 3G/battle; buying moves in shop grants +1 Honey (max 2/visit)."
+            "Honey pays up to 3 gold per battle. Every 6 honey collected in wins grant 1 extra drop."
           ]
         }
       }

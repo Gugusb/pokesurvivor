@@ -5,8 +5,17 @@ G.HoennMarketUI=(()=>{
  const people=()=>[G.Expedition.run.captain,...(M.advanced()?G.Squad.roster:[])],owner=()=>people().find(p=>M.ownerKey(p)===selectedOwner)||people()[0];
  function title(p){return G.T(p.mon.name)+' · '+(p.isSquadMember?'★'.repeat(p.rank):L('Capitán','Captain','队长'));}
  function refresh(){G.Expedition.refreshScreen();}
- function rewards(parent){if(!M.enabled())return;const a=M.m(),pending=a.wishes.filter(w=>w.triple?w.claimed.length<3:!w.claimed.length),gem=a.gemChoice,report=G.Expedition.run.hoennSettlement;const honey=a.honeyChoice;if(!pending.length&&(!gem||gem.claimed)&&(!honey||honey.claimed||!honey.count)&&!report?.bonus&&!report?.heal&&!report?.scales)return;
+ function rewards(parent){if(!M.enabled())return;const a=M.m(),pending=a.wishes.filter(w=>w.triple?w.claimed.length<3:!w.claimed.length),gem=a.gemChoice,report=G.Expedition.run.hoennSettlement;const honey=a.honeyChoice;if(!pending.length&&(!gem||gem.claimed)&&(!honey||honey.claimed||!honey.count)&&!report?.bonus&&!report?.heal&&!report?.scales&&!report?.lesson)return;
   const box=node('section','hoenn-rewards'),h=node('h3','',L('Beneficios del capitán','Captain rewards','队长特性结算'));box.append(h);
+  if(report?.lesson){
+    const l=report.lesson;
+    box.append(node('p','',M.lessonText(l.root)));
+    const parts=[L('Progreso','Progress','进度')+' '+l.points+'/'+l.goal];
+    if(l.id)parts.push(G.T(G.Moves.BY_ID[l.id].name)+' ↑ Lv.'+l.level);
+    if(l.bank)parts.push(L('1 mejora guardada','1 upgrade saved','已保留1次升级'));
+    if(l.hit&&l.root===316)parts.push(L('PS máximos','Max HP','全队最大生命')+' +'+(G.Expedition.run.trainerLevel>=3?5:3));
+    box.append(node('p','',parts.join(' · ')));
+  }
   if(report?.debtPaid)box.append(node('p','',L('Devolución de deuda: ','Debt repaid: ','本场偿还债务：')+G.Economy.formatGold(report.debtPaid)+' G'));
   if(report)box.append(node('p','',L('Oro extra / curación: ','Extra gold / healing: ','额外金币／治疗：')+G.Economy.formatGold(report.bonus)+' G · '+Math.round(report.heal*100)+'%'+(report.scales?' · '+L('Escamas ','Scales ','心之鳞片 ')+report.scales:'')));
   if(gem&&!gem.claimed){const row=node('div','hoenn-market-actions');row.append(node('b','',L('Gemas sin canjear: ','Unclaimed gems: ','待兑换宝石：')+gem.count),button(L('Canjear oro','Claim gold','兑换金币'),()=>{M.claimGem('gold');refresh();}),button(L('Curar y escudar','Heal and shield','治疗与护盾'),()=>{M.claimGem('heal');refresh();}));box.append(row);}

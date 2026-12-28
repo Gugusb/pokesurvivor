@@ -1233,7 +1233,7 @@
         "zh": {
           "base": [
             "特攻 +30%；全招式冷却 -20%。",
-            "升级果实与队员换招扩至 5 选 1；交易柜台招式升级费用 -50%。"
+            "升级果实与队员换招扩至5选1。"
           ],
           "active": [
             "【心念绽放·Z】3轮360°放大Z彩穿障冲击波，清弹爆发2.4秒，施法期与结束后2秒队长无敌。",
@@ -1246,13 +1246,13 @@
             "受到减速时，同步使全场敌人减速 50%（3秒）。"
           ],
           "eight": [
-            "超能与妖精招式暴击率提至 40%；柜台出售付费招式返还 100% 实付金币。"
+            "超能与妖精招式暴击率提至40%。"
           ]
         },
         "en": {
           "base": [
             "Sp. Atk +30%; all cooldowns -20%.",
-            "Level-up & ally move swaps offer 5 choices; trade counter move upgrades cost -50%."
+            "Level-up and ally move swaps offer 5 choices."
           ],
           "active": [
             "[Innate Z · 心念绽放] Emits 3 enlarged 360° Z-shockwave rings over 2.4s & clears shots; captain invulnerable + 2s.",
@@ -1265,7 +1265,7 @@
             "When slowed, slows all enemies by 50% for 3s."
           ],
           "eight": [
-            "Psychic & Fairy crit rate raised to 40%; selling paid moves refunds 100% of paid gold."
+            "Psychic and Fairy move crit rate rises to 40%."
           ]
         }
       }
@@ -2836,7 +2836,7 @@
         "zh": {
           "base": [
             "全队电招数量 ≥2 时，电招伤害 +35%、电系连锁跳跃 +2。",
-            "柜台购入电/普通/属性提升招式返 25% 实付额（每次访店上限1G）；胜利额外获基础工资 10%。"
+            "胜利额外获得基础工资的10%。"
           ],
           "active": [
             "【正极连弧·Z】5秒10轮Z彩巨弧连锁（800索敌、24跳、80%减速），施法期与结束后2秒队长无敌。",
@@ -2855,7 +2855,7 @@
         "en": {
           "base": [
             "With ≥2 Electric moves in team, Electric dmg +35% and Electric Chain jumps +2.",
-            "Buying Electric/Normal/Buff moves refunds 25% (max 1G/visit); victory adds +10% base wage."
+            "Victory grants +10% of base wages."
           ],
           "active": [
             "[Innate Z · 正极连弧] Unleashes 10 Z-chain lightning waves over 5s (24 jumps, 80% slow); captain invulnerable + 2s.",
@@ -3286,7 +3286,7 @@
         "zh": {
           "base": [
             "近战接触承伤 -25%；敌方首领吸血改为承受等额毒伤。",
-            "每次访店限 1 次：吞食付费招式退还 100% 实付金币并永久全队 +3 生命上限。"
+            "胜场每累计击杀60只，全队最大生命+3。"
           ],
           "active": [
             "【毒囊伏雷·Z】650内布6枚放大Z彩环雷连爆，2.8秒终爆清场，施法期与结束后2秒队长无敌。",
@@ -3296,7 +3296,7 @@
             "移速 -30%；超能、地面属性承伤 +50%。"
           ],
           "five": [
-            "吞食招式提供的永久全队生命上限提至 +5。"
+            "每次触发全队最大生命+5。"
           ],
           "eight": [
             "主动Z对场上所有中毒敌人追加 100% 主招毒伤。"
@@ -3305,7 +3305,7 @@
         "en": {
           "base": [
             "Physical/contact damage taken -25%; boss leech heals become Poison damage to them.",
-            "Once per shop visit, devour a paid move for 100% gold refund and permanent +3 team Max HP."
+            "Every 60 kills in won battles grant the team +3 max HP."
           ],
           "active": [
             "[Innate Z · 毒囊伏雷] Plants 6 huge Z-mines erupting into a 2.8s finale blast; captain invulnerable during cast + 2s.",
@@ -3315,7 +3315,7 @@
             "Speed -30%; Psychic & Ground damage taken +50%."
           ],
           "five": [
-            "Devouring a move grants +5 permanent team Max HP instead of +3."
+            "Each trigger now grants +5 max HP to the team."
           ],
           "eight": [
             "Manual Z deals an extra 100% primary Poison dmg to all poisoned foes."
@@ -5097,7 +5097,7 @@
             "充能：120秒基础充能，【队伍击杀】每次+1秒双倍加速；上限1发，跨战保留。"
           ],
           "cost": [
-            "柜台购入招式价格 +20%；水、草、冰、恶、幽灵属性承伤 +30%。"
+            "水、草、冰、恶、幽灵属性承伤+30%。"
           ],
           "five": [
             "免疫地面属性伤害。"
@@ -5116,7 +5116,7 @@
             "Charge: 120s base; [Team kills] adds +1s of 2× speed. Holds 1 charge across battles."
           ],
           "cost": [
-            "Trade counter move price +20%; Water, Grass, Ice, Dark & Ghost damage taken +30%."
+            "Water, Grass, Ice, Dark and Ghost damage taken +30%."
           ],
           "five": [
             "Immune to Ground damage."
@@ -5545,7 +5545,7 @@
             "每战开局强制召唤 1 种持续全场的随机天气（晴/雨/雪/沙）。"
           ],
           "eight": [
-            "经历天气的胜利战斗额外赠送 1 次交易柜台免费招式升级。"
+            "有天气的战斗胜利时，队长随机技能+1级。"
           ]
         },
         "en": {
@@ -5564,7 +5564,7 @@
             "Forces a random full-battle weather (Sun/Rain/Snow/Sand) at battle start."
           ],
           "eight": [
-            "Winning a battle with weather grants 1 free trade-counter move upgrade."
+            "Win a battle with weather to level up a random captain move."
           ]
         }
       }
@@ -5642,7 +5642,7 @@
         "zh": {
           "base": [
             "受属性伤害后转为该属性，此后同属性承伤 -30%。",
-            "商店与刷新费用 -15%（85折，最低1G），交易柜台货架增至 4 格；购物后余钱低于 10G，下战刷 2 只双倍血追兵（全清 +2G）。"
+            "商店与刷新费用-15%（最低1G）。购物后余钱低于10G，下战出现2只双倍生命追兵，全清+2G。"
           ],
           "active": [
             "【隐彩横拍·Z】3段3倍宽Z彩横扫接蓄力4.5倍巨斩（2.4秒），施法期与结束后2秒队长无敌。",
@@ -5661,7 +5661,7 @@
         "en": {
           "base": [
             "Shifts own type to incoming damage type, taking -30% damage from matching type.",
-            "Shop & refresh -15% (min 1G), +1 trade move slot (4 total); spending below 10G spawns 2 pursuers next battle (+2G if cleared)."
+            "Shop and refresh costs -15% (min 1G). Spend down to under 10G to face 2 pursuers next battle (+2G if cleared)."
           ],
           "active": [
             "[Innate Z · 隐彩横拍] Performs 3 wide Z slashes then a 4.5× finisher over 2.4s; captain invulnerable during cast + 2s.",

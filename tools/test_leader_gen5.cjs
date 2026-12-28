@@ -15,3 +15,43 @@ test('configs are free, restricted to safe phases, survive battles and do not ch
 test('multi-hit Z budget applies across one cast and starts fresh next cast; passive attacks remain unbudgeted',()=>{const {G,p,enemy}=setup(613),e=enemy(),U=G.LeaderUnova;e.boss=true;e.hp=e.maxHp=1e8;const limit=G.LeaderAbilities._z.budget(p)*.65,m={unovaZ:true,sinnohZ:true,type:'ice',damageClass:'physical'};U.s().zToken=1;let sum=0;for(let i=0;i<12;i++)sum+=G.LeaderAbilities._z.direct(p,e,1e9,'ice',m);assert.ok(sum<=limit+12);assert.ok(sum>0);const before=e.hp;G.LeaderAbilities._z.direct(p,e,100,'ice',{});assert.ok(e.hp<before);U.s().zToken++;assert.ok(U.zBudget(e,10,m)>0);});
 
 test('Gen5 victory resources settle once, Audino doubles only Pokémon XP, and retired move offers grant no discounts',()=>{let x=setup(531),{G,p}=x,r=G.Expedition.run,M=G.HoennMarket;let xp=0;G.Game.expeditionGainXp=amount=>{xp+=amount*p.effectiveXpMul;};M.captureBattle({unova:{healthy:true,pokemonXp:12,kills:100}});const report={baseWage:3,totalGoldGained:3};M.settle(r,{victory:true,eventType:'battle'},report);assert.equal(report.unovaXpBonus,12);assert.equal(xp,12);assert.equal(r.gold,101);M.settle(r,{victory:true,eventType:'battle'},report);assert.equal(xp,12);assert.equal(r.gold,101);x=setup(509,x);G=x.G;r=G.Expedition.run;M=G.HoennMarket;r.phase='shop';M.enterShop(r,[]);assert.equal(M.plan(4,'move:test:1').free,0);assert.equal(M.m().goods,undefined);});
+
+test('passive captain lessons across Hoenn, Sinnoh and Unova settle once per victory',()=>{
+  let shared;
+  for(const [dex,wins,battle] of [
+    [280,3,{}],[311,2,{}],[316,2,{kills:35}],[343,2,{}],[351,1,{weatherKinds:['rain']}],
+    [352,2,{}],[415,2,{honey:3}],[494,2,{}],[509,2,{unova:{stolenGold:3}}],[568,2,{unova:{scrap:5}}]
+  ]){
+    const x=shared=setup(dex,shared),{G,p}=x,r=G.Expedition.run,M=G.HoennMarket;
+    const move=G.Moves.instance('tackle',1);
+    p.moves=[move,G.Moves.instance('ember',5)];
+    if(dex===311)p.moves[1].type='electric';
+    const settle=(victory=true)=>M.settle(r,{victory,eventType:dex===343?'elite':'battle',cleared:true,lockedGoldAtBattleStart:9},{baseWage:3,totalGoldGained:3});
+    settle(false);
+    assert.equal(M.m().lesson,undefined);
+    if([351,415,494,568].includes(dex)){
+      r.trainerLevel=4;r.day++;M.captureBattle({kills:0,...battle});settle();
+      assert.equal(M.m().lesson,undefined);r.trainerLevel=5;
+    }
+    if(dex===352){
+      r.day++;M.settle(r,{victory:true,eventType:'battle',lockedGoldAtBattleStart:10},{baseWage:3,totalGoldGained:3});
+      assert.equal(M.m().lesson.points,0);
+    }
+    for(let i=1;i<=wins;i++){
+      r.day++;
+      M.captureBattle({kills:0,elite:0,...battle});
+      settle();settle();
+      assert.equal(move.lvl,i===wins?2:1,'dex '+dex+' win '+i);
+      assert.equal(p.moves[1].lvl,5);
+      r.hoennMarket=JSON.parse(JSON.stringify(M.m()));
+    }
+    if(dex===316){assert.equal(M.m().flatHp,5);assert.equal(M.m().lesson.points,10);}
+    if(dex===415)assert.equal(M.m().honeyChoice.count,4);
+    if(dex===351){
+      move.evolved=true;r.day++;M.captureBattle(battle);settle();
+      assert.equal(M.m().lesson.bank,true);
+      r.day++;move.evolved=false;settle();
+      assert.equal(move.lvl,3);assert.equal(M.m().lesson.bank,false);
+    }
+  }
+});

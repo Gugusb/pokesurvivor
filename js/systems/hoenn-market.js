@@ -20,6 +20,47 @@ G.HoennMarket=(()=>{
  function applyHp(){if(!H.active())return;const a=m();for(const p of [R().captain,...G.Squad.roster]){if((p.hoennPaidHp||0)!==a.flatHp){p.hoennPaidHp=a.flatHp;p.syncMaxHp?.(true);}}}
  function captureBattle(data){if(!enabled())return;const a=m();a.pending={day:R().day,...data};}
  function giveItem(){const pool=G.Items.LIST.filter(it=>!it.boss&&G.Items.permitted(it)&&G.ExpeditionSupplies.canGain(R().captain,it.id));if(pool.length){const it=G.RunLuck?.pickItem?.(pool,R())||G.U.pick(pool);if(G.Items.gain(R().captain,it.id)){R().hoennRewardItems||=[];R().hoennRewardItems.push(it.id);if(R().loot)R().loot['item:'+it.id]=(R().loot['item:'+it.id]||0)+1;return it.id;}}return null;}
+ // One automatic captain level per victorious settlement. Progress belongs to the family.
+ const lessons={
+  280:[1,3,({moves})=>moves.length>=2,'队长携带至少2个技能时，每胜利3场','Win 3 battles with at least 2 captain moves','Gana 3 combates con al menos 2 movimientos del capitán'],
+  311:[1,2,({moves})=>moves.some(m=>m.type==='electric'||m.kind==='buff'),'队长携带电系或辅助技能时，每胜利2场','Win twice with an Electric or support captain move equipped','Gana 2 veces con un movimiento eléctrico o de apoyo del capitán'],
+  316:[1,60,({b})=>b.kills,'胜场累计击杀60只，另获全队最大生命+3（训练家3级起+5）','60 kills in wins, also +3 team max HP (+5 at trainer Lv.3)','60 bajas en victorias y +3 PS máximos al equipo (+5 al nivel 3)'],
+  343:[1,2,({elite})=>elite,'每赢得2场精英或首领战','Win 2 elite or boss battles','Gana 2 combates de élite o jefe'],
+  351:[5,1,({b})=>b.weatherKinds?.length>0,'本场出现过天气且获胜','Win a battle with weather','Gana un combate con clima'],
+  352:[1,2,({input})=>input.lockedGoldAtBattleStart<10,'开战金币不足10时，每胜利2场','Win twice starting with less than 10 gold','Gana 2 veces empezando con menos de 10 de oro'],
+  415:[5,6,({b})=>b.honey,'胜场累计采集6滴蜂蜜，另获1滴蜂蜜（本场最多10滴）','Collect 6 honey in wins, also +1 honey (cap 10 per battle)','Reúne 6 de miel en victorias y gana 1 más (máx. 10 por combate)'],
+  494:[5,2,({input})=>input.cleared===true,'每全歼胜利2场','Win twice with a full clear','Gana 2 veces eliminando a todos'],
+  509:[1,6,({b})=>b.unova?.stolenGold,'胜场累计偷取6金币','Steal 6 gold in wins','Roba 6 de oro en victorias'],
+  568:[5,10,({b})=>b.unova?.scrap,'胜场累计收集10份废料','Collect 10 scrap in wins','Recoge 10 de chatarra en victorias']
+ };
+ function lessonText(root){
+  const rule=lessons[root];if(!rule)return '';
+  const [level,,,zh,en,es]=rule,prefix=level>1?'Lv.'+level+' · ':'';
+  return prefix+(G.I18n.lang==='zh'?zh+'。队长随机技能+1级，每场最多1次。技能全满时保留1次，后续胜场自动使用。':
+    G.I18n.lang==='es'?es+'. Un movimiento aleatorio del capitán sube 1 nivel por victoria como máximo. Si todos están al máximo, se reserva una mejora.':
+    en+'. A random captain move gains 1 level, once per win at most. If all are maxed, one upgrade is saved for a future win.');
+ }
+ function settleLesson(run,input,b,root,a){
+  const rule=lessons[root];if(!rule||(run.trainerLevel||1)<rule[0])return;
+  const [,goal,count]=rule,moves=run.captain.moves;
+  const progress=a.lesson?.root===root?a.lesson:{root,goal,points:0};
+  a.lesson=progress;
+  const elite=['elite','boss','ELITE_BATTLE','BOSS_BATTLE'].includes(input.eventType);
+  const gained=Math.max(0,Number(count({moves,b,input,elite}))||0);
+  const total=progress.points+gained,hit=total>=goal;
+  // Keep partial progress, but extra full thresholds cannot queue more levels.
+  progress.points=total%goal;
+  if(hit&&root===316)a.flatHp+=(run.trainerLevel>=3?5:3);
+  if(hit&&root===415)a.honeyChoice.count=Math.min(10,a.honeyChoice.count+1);
+  const result=run.hoennSettlement.lesson={root,goal,points:progress.points,gained,hit};
+  if(!hit&&!progress.bank)return;
+  const pool=moves.filter(m=>!m.evolved&&m.lvl<Math.min(5,m.def?.maxLvl||5));
+  const move=pool.length?G.U.pick(pool):null;
+  const upgraded=move&&G.Moves.levelUp(move);
+  progress.bank=!!(!upgraded||(hit&&progress.bank));
+  result.bank=progress.bank;
+  if(upgraded){result.id=move.id;result.level=move.lvl;}
+ }
  function settle(run,input,report){if(!enabled()||!input.victory||run.squadHp<=0||!['battle','elite','boss','NORMAL_BATTLE','ELITE_BATTLE','BOSS_BATTLE'].includes(input.eventType))return;const a=m();if(a.settled.includes(run.day))return;a.settled.push(run.day);a.wins=(a.wins||0)+1;run.hoennRewardItems=[];const b=a.pending?.day===run.day?a.pending:{kills:0,elite:0,armored:0,duration:0,weatherKinds:[],gems:0},root=H.root(),f=H.f();let bonus=0,heal=0;const add=(n)=>{bonus+=Math.max(0,n);};
   if(root===263){if(b.kills>=30)heal=.05;add(1+Math.min(1,Math.floor(b.kills/30)));if(a.wins%3===0)giveItem();}
   if(root===287)add(Math.min(2,Math.floor(Math.max(0,input.lockedGoldAtBattleStart)/50)));
@@ -41,6 +82,7 @@ G.HoennMarket=(()=>{
   if(H.root()===415)a.honeyChoice={day:run.day,count:Math.min(10,(b.honey||0)+(a.honeyBank||0)),claimed:false},a.honeyBank=0;
   if(H.root()===489){add(Math.min(3,Math.floor(b.kills/30)));if(Math.random()<.3)a.scales++;}
   const originalIncome=report.totalGoldGained,debtPay=Math.min(a.debt,originalIncome);if(debtPay){run.gold=Math.max(0,run.gold-debtPay);a.debt-=debtPay;}if(debtPay>0&&a.debt===0&&!a.repaidBonus&&root===325&&f.largeLoan){a.repaidBonus=true;bonus+=2;}credit(bonus);report.hoennGold=bonus;report.hoennDebtPaid=debtPay;report.totalGoldGained+=bonus;run.hoennSettlement={bonus,heal,scales:root===370?Math.min(2,Math.floor(b.kills/30)):0,pearl:root===366?a.pearl:null,debtPaid:debtPay,items:[...run.hoennRewardItems]};
+  settleLesson(run,input,b,root,a);
   if(heal)H.teamHeal(heal*(f.endHealMultiplier||1));applyHp();
  }
  function noteIncome(n){const r=R();if(r.phase==='loot'&&r.settlement){r.settlement.hoennGold=(r.settlement.hoennGold||0)+n;r.settlement.totalGoldGained+=n;if(r.hoennSettlement)r.hoennSettlement.bonus+=n;}}
@@ -52,5 +94,5 @@ G.HoennMarket=(()=>{
  function addCoupon(){if(enabled()&&H.root()===493)m().coupons=(m().coupons||0)+1;}
  function addFlatHp(n,cap=50){const a=m(),before=a.devourHp||0,gain=Math.min(n,Math.max(0,cap-before));a.devourHp=before+gain;a.flatHp+=gain;applyHp();}
  function claimHoney(kind){if(!enabled()||H.root()!==415||!['gold','stats'].includes(kind))return false;const a=m(),h=a.honeyChoice;if(!h||h.claimed||!h.count)return false;h.claimed=true;if(kind==='gold'){const gold=Math.min(H.f().royalHoney?3:2,h.count);credit(gold);noteIncome(gold);}else a.honeyGrowth=Math.min(.1,(a.honeyGrowth||0)+Math.min(.01,h.count*.001));return true;}
- return {engine,addCoupon,addFlatHp,claimHoney,advanced,enabled,m,price,limit,plan,canPay,pay,credit,ownerKey,enterShop,rolled,applyHp,captureBattle,settle,claimGem,wish,sellPearl,pearlSold,revengePending,statBonus};
+ return {lessonText,engine,addCoupon,addFlatHp,claimHoney,advanced,enabled,m,price,limit,plan,canPay,pay,credit,ownerKey,enterShop,rolled,applyHp,captureBattle,settle,claimGem,wish,sellPearl,pearlSold,revengePending,statBonus};
 })();
