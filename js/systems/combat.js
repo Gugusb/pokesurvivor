@@ -726,7 +726,7 @@ G.Combat = (() => {
 
   function mines(pl, m) {
     const col = moveColor(m), vis = G.VFX.forMove(m);
-    const tg = (pl.target && !pl.target.dead) ? pl.target : G.Projectiles.nearest(G.EnemyMgr.all(), pl.x, pl.y, 420);
+    const tg = (pl.target && !pl.target.dead) ? pl.target : G.Projectiles.nearest(G.EnemyMgr.all(), pl.x, pl.y, 420*(m.bondTargetRange||1));
     const a = tg ? Math.atan2(tg.cy() - pl.y, tg.x - pl.x) : pl.aim;
     const sp = MINE_CARRIER_SPEED;
     G.Projectiles.spawn(Object.assign({
@@ -754,25 +754,66 @@ G.Combat = (() => {
   }
 
   /** Torreta: deja algo en el suelo que dispara solo un rato. */
-  const turretImages=typeof Image==='undefined'?[]:[739688,739690].map(id=>{
-    const img=new Image();
-    img.src='assets/turrets/'+id+'.png';
-    return img;
-  });
+  // Cache one pixel palette per sprite/type. Preserve ink, transparent edges and highlights.
+  const mineSkins=[
+    [696000,'ice','fairy','flying'],
+    [696001,'fire','fighting','psychic'],
+    [696006,'ground','rock','normal'],
+    [696007,'grass','bug','electric'],
+    [696009,'steel','water','poison'],
+    [696012,'dark','dragon','ghost']
+  ];
+  const mineIds=new Map(mineSkins.flatMap(([id,...types])=>types.map(type=>[type,id])));
+  const summonImages=new Map(),summonPalettes=new Map();
+  if(typeof Image!=='undefined'){
+    for(const id of [739688,739690,...mineSkins.map(row=>row[0])]){
+      const img=new Image();
+      img.src='assets/'+(id>=739688?'turrets':'mines')+'/'+id+'.png';
+      summonImages.set(id,img);
+    }
+  }
+  function summonSprite(id,type){
+    const img=summonImages.get(id);
+    if(!img?.naturalWidth)return null;
+    const key=id+':'+type;
+    if(summonPalettes.has(key))return summonPalettes.get(key);
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=16;
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(img,0,0);
+    const frame=ctx.getImageData(0,0,16,16),data=frame.data;
+    const rgb=(G.U.TYPE_COLOR[type]||'#b0a99f').slice(1).match(/../g).map(v=>parseInt(v,16));
+    for(let i=0;i<data.length;i+=4){
+      if(!data[i+3])continue;
+      const light=(data[i]*.3+data[i+1]*.55+data[i+2]*.15);
+      if(light<25)continue;
+      const shade=Math.min(1,(light-20)/94),shine=Math.max(0,(light-114)/141);
+      for(let c=0;c<3;c++){
+        const tone=rgb[c]*shade+(255-rgb[c])*shine;
+        data[i+c]=tone*.9+data[i+c]*.1;
+      }
+    }
+    ctx.putImageData(frame,0,0);
+    summonPalettes.set(key,canvas);
+    return canvas;
+  }
 
-  function placeTurret(f,index,count,recall) {
-    const pl=f.owner,cam=G.Camera,step=2*Math.PI/count;
-    const base=(pl.aim||0)+Math.PI+step*index;
-    const cx=recall?cam.x:pl.x,cy=recall?cam.y:pl.y;
+  function placeTurret(f){
+    const cam=G.Camera,pl=f.owner;
+    const cx=cam.x??pl.x,cy=cam.y??pl.y;
+    const w=Math.max(0,(cam.w||320)-72),h=Math.max(0,(cam.h||240)-96);
+    const nearby=fields.filter(o=>o!==f&&o.kind==='turret'&&!o.gone);
+    // Prefer clear space across the whole visible playfield, including other owners' turrets.
+    let best=-1;
     f.x=cx;f.y=cy;
-    for(let i=0;i<24;i++){
-      const a=base+i*2.4;
-      const r=recall?Math.min(cam.w,cam.h)*(.16+.2*(i%4)/3):32+8*(i%4);
-      const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
-      if(recall&&!cam.sees(x,y,0))continue;
-      if(G.World.isFree&&!G.World.isFree(x,y,10))continue;
-      if(G.World.arenaContains&&!G.World.arenaContains(x,y,10))continue;
-      f.x=x;f.y=y;break;
+    for(let i=0;i<40;i++){
+      const x=cx+G.U.rand(-w/2,w/2),y=cy+G.U.rand(-h/2,h/2);
+      if(G.World.isFree&&!G.World.isFree(x,y,16))continue;
+      if(G.World.arenaContains&&!G.World.arenaContains(x,y,16))continue;
+      let gap=G.U.dist2(x,y,pl.x,pl.y);
+      for(const o of nearby)gap=Math.min(gap,G.U.dist2(x,y,o.x,o.y));
+      if(gap>best){best=gap;f.x=x;f.y=y;}
+      if(gap>=Math.min(190,Math.sqrt(w*h/(nearby.length+2))*.65)**2)break;
     }
     G.FX.ring(f.x,f.y,4,30,f.col,.3,2);
   }
@@ -790,10 +831,10 @@ G.Combat = (() => {
       if(!f){
         f={kind:'turret',owner:pl,ghost,col:moveColor(m),vis:G.VFX.forMove(m),t:0,life:Infinity,shotT:.3,charges:0};
         fields.push(f);
-        placeTurret(f,i,count,false);
+        placeTurret(f);
       }else if(cast&&G.U.dist2(pl.x,pl.y,f.x,f.y)>half*half){
         G.FX.ring(f.x,f.y,30,4,f.col,.25,2);
-        placeTurret(f,i,count,true);
+        placeTurret(f);
       }
       f.m=m;f.dmg=dmg;
       if(cast)f.charges++;
@@ -803,7 +844,7 @@ G.Combat = (() => {
   function fireTurret(f,angle,charged){
     const m=f.m,speed=m.speed||300;
     G.Projectiles.spawn({...payload(m),x:f.x,y:f.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-      dmg:f.dmg,r:m.size||6,life:1.4,pierce:charged?0:m.pierce|0,color:f.col,hits:new Set(),
+      dmg:f.dmg,r:m.size||6,life:m.bondTargetRange?Math.max(1.4,m.range/speed):1.4,pierce:charged?0:m.pierce|0,color:f.col,hits:new Set(),
       vis:f.vis,ghost:f.ghost,owner:f.owner,turretBlast:charged?80+(m.blastBonus||0):0});
   }
 
@@ -947,7 +988,7 @@ G.Combat = (() => {
       if(f.m.bondArea){const t=f.kind==='meteor'?f.t/f.fall:(f.t-(f.windup||0))/(f.life-(f.windup||0));f.r=f.baseR*(1+(G.EconomyConfig.classBonds.area.maxRadiusMultiplier-1)*G.U.clamp(t,0,1));if(f.kind==='meteor')f.visualScale=f.r/f.baseR;}
       if (f.kind === 'mine') {
         const armed = f.t >= f.arm;
-        const trig = armed && G.EnemyMgr.queryCircle(f.x, f.y, f.m.wideTrigger ? 38 : 14).length > 0;
+        const trig = armed && G.EnemyMgr.queryCircle(f.x, f.y, (f.m.wideTrigger ? 38 : 14)*(f.m.bondTargetRange||1)).length > 0;
         if (trig || f.t >= f.life) {
           G.FX.ring(f.x, f.y, 4, f.r, f.col, 0.3, 4);
           G.FX.burst(f.x, f.y - 6, f.col, 10, 150);
@@ -1073,7 +1114,13 @@ G.Combat = (() => {
           ctx.beginPath(); ctx.arc(f.x, f.y, 13, -Math.PI / 2, -Math.PI / 2 + 6.2832 * armFrac); ctx.stroke();
         }
         ctx.globalAlpha = 1;
-        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 4, { scale: 1, alpha: (armed ? (blink ? 1 : 0.78) : 0.45) * dim, frame: 0 });
+        const sprite=summonSprite(mineIds.get(f.m.type)||696006,f.m.type);
+        const alpha=(armed?(blink?1:.78):.45)*dim;
+        if(sprite){
+          ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=alpha;
+          ctx.drawImage(sprite,Math.round(f.x)-12,Math.round(f.y)-16,24,24);
+          ctx.restore();
+        }else G.VFX.draw(ctx,f.vis.proj,f.vis.pal,f.x,f.y-4,{scale:1,alpha,frame:0});
       } else if (f.kind === 'meteor') {
         G.FX.drawMeteorShadow(ctx,f);
       } else if (f.kind === 'turret') {
@@ -1161,13 +1208,17 @@ G.Combat = (() => {
         const fade = Math.min(1, (f.life - f.t) * 2, f.t * 5);
         const bob = Math.sin(now * 4 + f.x) * 2 - (f.kick > 0 ? 2 : 0);
         const powered=f.charges>0||(f.kick>0&&f.lastCharged);
-        const img=turretImages[powered?1:0];
-        if(img?.naturalWidth){
+        const img=summonSprite(powered?739690:739688,f.m.type);
+        if(img){
           ctx.save();
           ctx.globalAlpha=fade*dim;
           ctx.imageSmoothingEnabled=false;
           ctx.translate(Math.round(f.x),Math.round(f.y));
           if(f.faceRight)ctx.scale(-1,1);
+          if(powered){
+            ctx.strokeStyle='#ffca46';ctx.lineWidth=2;
+            ctx.beginPath();ctx.ellipse(0,-1,17,6,0,0,Math.PI*2);ctx.stroke();
+          }
           ctx.drawImage(img,-16+Math.round((f.kick||0)*24),-30,32,32);
           ctx.restore();
         }else{

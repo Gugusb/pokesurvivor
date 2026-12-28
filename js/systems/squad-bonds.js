@@ -74,7 +74,9 @@ G.SquadBonds=(()=>{
     if(b.kind==='bloom'){v.bondBloomMarkDmg=value('bloom','markDamage');if(full){v.bondBloomTier2=true;}}
     if(b.kind==='orbit'){v.radius=m.radius*(1+cfg().orbit.radiusBonus);damage(v,b.kind,1+value('orbit','damage'));v.bondLaunch=full;}
     if(b.kind==='summon'){
-      v.dur=(m.dur||(m.kind==='mine'?7:6))*(1+value('summon','life'));v.bondQuantity=1+value('summon','quantity');
+      v.bondTargetRange=1+value('summon','targetRange');
+      if(m.kind==='turret')v.range=(m.range||300)*v.bondTargetRange;
+      v.bondQuantity=1+value('summon','quantity');
       if(full){if(m.kind==='turret'){v.bondTargets=1+cfg().summon.turretTargetsBonus;v.rate=(m.rate||.6)/cfg().summon.fireRateMultiplier;damage(v,b.kind,1+value('summon','turretDamage'));}
         else{v.radius=m.radius*(1+cfg().summon.mineRadiusBonus);damage(v,b.kind,1+value('summon','mineDamage'));v.bondStun=cfg().summon.mineStunSeconds;v.bondStunChance=1;}}
     }
@@ -112,7 +114,7 @@ G.SquadBonds=(()=>{
       area:()=>L('Agilidad +','Agility +','结算敏捷+')+pct(val(k,'agility'))+L(', aguante +',', stamina +','，结算耐力+')+pct(val(k,'stamina')),
       bloom:()=>L('Multiplicador de explosión de Marca de Floración (10 capas, escala con At.+At.Esp. del capitán) aumentado a ','Bloom Mark (10-stack, scales with captain Atk+Sp.Atk) explosion multiplier raised to ','满层绽放标记爆炸倍率提高至 ')+pct(val(k,'markDamage'))+L(', ruptura de Escudo Innato +150%',', Innate Shield break +150%','（按队长物攻+特攻结算），削弱生得护盾效率+150%'),
       orbit:()=>L('Radio +','Orbit radius +','环绕半径+')+pct(c.orbit.radiusBonus)+L(', daño +',', damage +','，伤害+')+pct(val(k,'damage')),
-      summon:()=>L('Duración +','Lifetime +','持续时间+')+pct(val(k,'life'))+L(', límite +',', capacity +','，数量上限+')+pct(val(k,'quantity'))
+      summon:()=>L('Alcance de detección +','Targeting range +','索敌范围+')+pct(val(k,'targetRange'))+L(', límite +',', capacity +','，数量上限+')+pct(val(k,'quantity'))
     }[k]()+t1Extra;
     if(tier<t2)return base+sep+L('El segundo efecto requiere '+t2+' especies.','The second effect requires '+t2+' species.',t2+'名不同宝可梦解锁二级效果。');
     const extra={
@@ -143,7 +145,7 @@ G.SquadBonds=(()=>{
       area:()=>[T(L('Agilidad +','Agility +','敏捷 +')),S(pct(val(k,'agility'))),T(L(' · Aguante +',' · Stamina +',' · 耐力 +')),S(pct(val(k,'stamina')))],
       bloom:()=>[T(L('Explosión 10 capas → ','10-stack burst → ','满层爆炸倍率 → ')),S(pct(val(k,'markDamage'))),T(L(' · Ruptura escudo +150%',' · Shield break +150%',' · 破盾 +150%'))],
       orbit:()=>[T(L('Radio +','Radius +','半径 +')+pct(c.orbit.radiusBonus)+L(' · Daño +',' · Damage +',' · 伤害 +')),S(pct(val(k,'damage')))],
-      summon:()=>[T(L('Duración +','Duration +','持续 +')),S(pct(val(k,'life'))),T(L(' · Límite +',' · Cap +',' · 上限 +')),S(pct(val(k,'quantity')))]
+      summon:()=>[T(L('Alcance de detección +','Targeting range +','索敌范围 +')),S(pct(val(k,'targetRange'))),T(L(' · Límite +',' · Cap +',' · 上限 +')),S(pct(val(k,'quantity')))]
     }[k]();
     const p2={
       projectile:()=>[T(L('Penetración +'+c.projectile.pierceBonus+' · Crít. ×'+c.projectile.critDamageMultiplier+' · Regresa al límite con penetración','Pierce +'+c.projectile.pierceBonus+' · Crit ×'+c.projectile.critDamageMultiplier+' · Recall at max dist/life','穿透 +'+c.projectile.pierceBonus+' · 暴伤 ×'+c.projectile.critDamageMultiplier+' · 极限距离或寿命后折返'))],

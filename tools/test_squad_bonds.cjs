@@ -67,13 +67,49 @@ test('launched orbit shots survive PP exhaustion and clearOrbs while attached or
  s.enemies.length=0;g.MovePP.restore(s.p,s.p.moves);g.Combat.tick(.01,s.p,2);const ring=g.Projectiles.all().filter(p=>p.orb);assert.equal(ring.length,g.SquadBonds.move(s.p,s.m).count);g.Projectiles.clearOrbs(s.p);assert.equal(g.Projectiles.all().some(p=>p.orb),false);assert.ok(shots.every(p=>g.Projectiles.all().includes(p)));
 });
 
-test('summon lifetime and caps scale; turrets lock three distinct targets and fire three times faster',()=>{
- const s=setup('turret'),g=s.G;for(const x of [80,100,120,140])enemy(s,x);cast(s);const f=g.Combat._fields()[0];close(f.life,(s.m.dur||6)*1.5);close(f.m.rate,(s.m.rate||.6)/3);g.Combat.updateFields(.3);assert.equal(g.Projectiles.count,3);close(g.Projectiles.all()[0].dmg,s.m.dmg*s.p.attackFor(s.m)*1.2);g.Combat.updateFields(f.m.rate+.001);assert.equal(g.Projectiles.count,6);assert.equal(new Set(g.Projectiles.all().slice(0,3).map(p=>Math.atan2(p.vy,p.vx))).size,3);
- cast(s);cast(s);const live=g.Combat._fields().filter(f=>!f.gone);assert.ok(live.length<=Math.floor(Math.max(1,s.m.count)*2));
+test('summon targeting replaces duration and retains capacity for turrets and mines',()=>{
+ const s=setup('turret',2),g=s.G,B=g.SquadBonds;
+ const base=B.move(s.p,s.m);
+ close(base.range,(s.m.range||300)*1.3);
+ close(base.bondQuantity,2);
+ const mine={...s.m,kind:'mine',radius:80,dur:7};
+ const v=B.move(s.p,mine);
+ close(v.bondTargetRange,1.3);
+ close(v.dur,7);close(v.radius,80);
+ B.setLayer('skill','summon',400);
+ close(B.move(s.p,mine).bondTargetRange,1.6);
+ B.setLayer('skill','summon',800);
+ close(B.move(s.p,mine).bondTargetRange,1.9);
 });
 
-test('enhanced mines explode at triple radius and stun Bosses for one second',()=>{
- const s=setup('mine'),g=s.G,e=enemy(s,0);e.boss=true;s.m.count=1;cast(s);const f=g.Combat._fields()[0];e.x=f.x;e.y=f.y;close(f.r,s.m.radius*3);close(f.dmg,s.m.dmg*s.p.attackFor(s.m)*2);g.Combat.updateFields(.36);close(e.classStunT,1);assert.equal(e.calls.length,1);
+test('enhanced turrets retain additional targets and configured fire rate',()=>{
+ const s=setup('turret'),g=s.G,c=g.EconomyConfig.classBonds.summon;
+ const v=g.SquadBonds.move(s.p,s.m);
+ close(v.range,(s.m.range||300)*1.3);
+ close(v.rate,(s.m.rate||.6)/c.fireRateMultiplier);
+ assert.equal(v.bondTargets,1+c.turretTargetsBonus);
+ Object.assign(g.Camera,{x:s.p.x,y:s.p.y,w:240,h:180});
+ for(const x of [80,100,120,140])enemy(s,s.p.x+x,s.p.y);
+ g.Combat.leaderCast(s.p,s.m);
+ g.Combat.updateFields(.31);
+ const n=Math.floor(s.m.count*v.bondQuantity)*v.bondTargets;
+ assert.equal(g.Projectiles.count,n);
+ close(g.Projectiles.all()[0].dmg,s.m.dmg*s.p.attackFor(s.m)*(1+c.turretDamage[0]));
+ g.Combat.updateFields(v.rate+.01);
+ assert.equal(g.Projectiles.count,n*2);
+});
+
+test('enhanced mines retain configured blast radius and stun',()=>{
+ const s=setup('mine'),g=s.G,c=g.EconomyConfig.classBonds.summon;
+ const v=g.SquadBonds.move(s.p,s.m);
+ close(v.radius,s.m.radius*(1+c.mineRadiusBonus));
+ close(v.bondStun,c.mineStunSeconds);
+ close(v.dur,s.m.dur);
+ const e=enemy(s,0);e.boss=true;e.y=0;
+ g.Combat.deployMines(s.p,{...v,count:1},0,0);
+ g.Combat.updateFields(g.Combat.MINE_ARM_TIME+.01);
+ assert.equal(e.calls.length,1);
+ close(e.classStunT,c.mineStunSeconds*g.EconomyConfig.classBonds.bossStunFactor);
 });
 
 test('beam channel and delayed chain keep established effects and PP consumption',()=>{

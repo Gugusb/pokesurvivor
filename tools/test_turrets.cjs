@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 function setup(){
   const x=require('./battle_fixture.cjs').context(),G=x.G;
   x.load('js/entities/projectile.js');x.load('js/systems/combat.js');
-  G.VFX={forMove:()=>({})};G.Types.color=()=> '#fff';Object.assign(G.Camera,{w:640,h:360,x:0,y:0,sees:()=>true});
+  G.VFX={forMove:()=>({})};G.Types.color=()=> '#fff';Object.assign(G.Camera,{w:240,h:180,x:0,y:0,sees:()=>true});
   Object.assign(G.World,{arena:{shape:'rect',halfW:30,halfH:20},TS:32,projectileBlock:()=>null,propsInCircle:()=>[]});
   const p=x.player(137),m=G.Moves.instance('substitute');p.moves=[m];p.x=p.y=0;m.t=100;m.count=2;
   const e=x.enemy();e.x=100;e.y=0;e.r=12;x.enemies=[e];
@@ -74,4 +74,36 @@ test('all turret definitions and old checkpoints use additive radius upgrades',(
   }
   assert.equal(G.Moves.instance('substitute',5).blastBonus,40);
   assert.equal(G.Moves.instance('innate_gen4_493',5).blastBonus,160);
+});
+
+test('initial placement spreads across visible free space for multiple turrets',()=>{
+  const {G,p,m,e}=setup();
+  G.Combat.clearFields();G.Projectiles.clear();
+  Object.assign(G.Camera,{w:800,h:420});
+  m.count=6;m.range=1000;
+  G.World.isFree=(x,y)=>x*x+y*y>10000;
+  G.Combat.tick(.01,p,0);G.Combat.updateFields(.31);
+  const shots=G.Projectiles.all();
+  assert.equal(shots.length,6);
+  for(const a of shots){
+    assert.ok(Math.abs(a.x)<=364&&Math.abs(a.y)<=162&&G.World.isFree(a.x,a.y));
+    for(const b of shots)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>40);
+  }
+});
+
+test('mine sensing reaches an enemy 17 units beyond its body without expanding blast damage',()=>{
+  const {x,G,p,m,e}=setup();
+  G.Combat.clearFields();
+  const mine={...m,kind:'mine',count:1,dur:7,radius:60};
+  e.x=e.r+17;
+  let hits=0;
+  e.hurt=()=>++hits;
+  x.enemies.push({...e,x:78});
+  G.Combat.deployMines(p,mine,0,0);
+  G.Combat.updateFields(2.1);
+  assert.equal(hits,0);
+  G.Combat.deployMines(p,{...mine,bondTargetRange:1.3},0,0);
+  G.Combat.updateFields(2.1);
+  assert.equal(hits,1);
+  assert.equal(G.Combat.fieldCount,1);
 });
