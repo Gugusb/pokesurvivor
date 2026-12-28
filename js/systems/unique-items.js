@@ -1,4 +1,4 @@
-/* Runtime mechanics engine for all 98 unique items (A01–A24 stat/synergy, S01–S74 skill kinds).
+/* Runtime mechanics engine for unique run items.
  * All percentage boosts merge into their corresponding base additive stat/skill buckets.
  */
 G.UniqueItems = (() => {
@@ -19,6 +19,8 @@ G.UniqueItems = (() => {
     return !!(o && G.Items?.count(o, id) > 0);
   }
 
+  const closeSkill=m=>m?.kind==='melee'||m?.kind==='dash';
+  const closeActive=p=>p.activeGroup?.().some(closeSkill);
   const isCaptain = p => !!(p && !p.isSquadMember);
   const isSquad = p => !!(p && p.isSquadMember);
 
@@ -33,6 +35,7 @@ G.UniqueItems = (() => {
     if (!s || s.seq !== battleSeq) {
       s = {
         seq: battleSeq,
+        meleeGuard: 0, meleeHealCd: 0, rescueUsed: false,
         guardianUsed: false,
         shield: 0,
         shieldT: 0,
@@ -81,6 +84,7 @@ G.UniqueItems = (() => {
     for (const p of list) {
       if (!p) continue;
       state(p);
+      if(has(p,'u_breach_plate')&&closeActive(p))grantShield(p,p.maxHp*.45,12);
       // A19: At battle start, all team Pokémon gain a 25% max HP shield for 15s.
       if (!p.dead && has(p, 'u_barrier_gen')) {
         grantShield(p, p.maxHp * 0.25, 15);
@@ -91,6 +95,8 @@ G.UniqueItems = (() => {
   function tick(p, dt) {
     if (!p || !(dt > 0)) return;
     const s = state(p);
+    if(s.meleeGuard>0)s.meleeGuard=Math.max(0,s.meleeGuard-dt);
+    if(s.meleeHealCd>0)s.meleeHealCd=Math.max(0,s.meleeHealCd-dt);
     if (s.shieldT > 0) {
       s.shieldT = Math.max(0, s.shieldT - dt);
       if (s.shieldT <= 0) s.shield = 0;
@@ -165,6 +171,8 @@ G.UniqueItems = (() => {
 
   function drBonus(p) {
     let add = 0;
+    if(state(p).meleeGuard>0)add+=.45;
+    if(p.hp<p.maxHp*.5&&has(p,'u_last_stand')&&closeActive(p))add+=.60;
     if (has(p, 'u_vanguard_armor')) {
       if (isCaptain(p)) add += 0.40;
       else if (isSquad(p)) {
@@ -228,6 +236,12 @@ G.UniqueItems = (() => {
     const si = o?.specialItems;
     if (!si) return 0;
     let add = 0;
+    if(si.u_swarm_scope&&e&&(attack?.kind==='mine'||attack?.kind==='turret')){
+      let nearby=0;
+      for(const other of G.EnemyMgr.queryCircle(e.x,e.y,100)){
+        if(other!==e&&!other.dead&&++nearby>=2){add+=.50;break;}
+      }
+    }
     // A17: +35% final damage to enemies with any status condition.
     if (si.u_weakness_lens && e && (e.burn > 0 || e.poison > 0 || e.slowT > 0 || e.freezeT > 0 || e.classStunT > 0) && has(p, 'u_weakness_lens')) {
       add += 0.35;
@@ -358,6 +372,8 @@ G.UniqueItems = (() => {
       }
       if (has(p, 'u_turbo_gyro') && (out?.speed ?? m.speed) > 0) patch({ speed: (out?.speed ?? m.speed) * 1.6 }); // S61
     } else if (k === 'mine') {
+      if(has(p,'u_tripwire'))patch({wideTrigger:true});
+      if(has(p,'u_shard_belt'))patch({shardRing:true});
       if (has(p, 'u_he_mine_core') && (out?.dmg ?? m.dmg) > 0) patch({ dmg: (out?.dmg ?? m.dmg) * 1.5 }); // S63
       if (has(p, 'u_cluster_pouch')) patch({ count: Math.max(1, (out?.count ?? m.count) | 0) + 2 }); // S64
       if (has(p, 'u_frag_casing')) {
@@ -365,6 +381,8 @@ G.UniqueItems = (() => {
         patch({ dur: (out?.dur ?? m.dur ?? 4) + 2, durFlat: (out?.durFlat || 0) + 2 }); // S65
       }
     } else if (k === 'turret') {
+      if(has(p,'u_bore_tip'))patch({pierce:(m.pierce||0)+2});
+      if(has(p,'u_shell_cap'))patch({shellSplash:true});
       if (has(p, 'u_heavy_barrel') && (out?.dmg ?? m.dmg) > 0) patch({ dmg: (out?.dmg ?? m.dmg) * 1.5 }); // S68
       if (has(p, 'u_rapid_belt')) patch({ rate: Math.max(0.08, (out?.rate ?? m.rate ?? 0.6) / 1.5) }); // S69
       if (has(p, 'u_sapper_kit')) {
@@ -398,6 +416,7 @@ G.UniqueItems = (() => {
 
   function onCast(p, m) {
     if (!p || p.dead) return;
+    if(closeSkill(m)&&has(p,'u_parry_wrap'))state(p).meleeGuard=2;
     // A23: Captain casts a skill -> whole team gains +25% final damage for 3s (refreshable).
     if (isCaptain(p) && has(p, 'u_command_seal')) {
       state(p).commandDmgT = 3;
@@ -439,6 +458,10 @@ G.UniqueItems = (() => {
     if (k === 'melee' && crit && !p.remote && has(p, 'u_spirit_wristband') && Math.random() < 0.10) {
       const m = p.moves?.find(x => x.id === attack.id);
       if (m && G.MovePP) G.MovePP.add(p, [m], 1);
+    }
+    if(closeSkill(attack)&&dealt>0&&!p.dead&&!p.remote&&si.u_field_gauze&&state(p).meleeHealCd<=0){
+      state(p).meleeHealCd=1;
+      p.heal(8);
     }
     // S23: Melee 8% lifesteal.
     if (k === 'melee' && dealt > 0 && !p.dead && !p.remote && has(p, 'u_vamp_fang')) {
@@ -488,6 +511,10 @@ G.UniqueItems = (() => {
 
   function afterHurt(p, hpLost) {
     if (!p || p.dead || !(hpLost > 0)) return;
+    if(p.hp>0&&p.hp<p.maxHp*.35&&has(p,'u_second_wind')&&closeActive(p)&&!state(p).rescueUsed){
+      state(p).rescueUsed=true;
+      p.heal(p.maxHp*.20);
+    }
     // A24: Captain gains +60% DR multiplier for 3s after taking damage.
     if (isCaptain(p) && has(p, 'u_iron_anchor_stone')) {
       state(p).anchorDrT = 3;

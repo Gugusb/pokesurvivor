@@ -840,7 +840,13 @@ G.Combat = (() => {
   function blast(f, r, k = 1) {
     if (f.ghost) return;
     const pl = f.owner, m = f.m;
-    for (const e of G.EnemyMgr.queryCircle(f.x, f.y, r)) hit(pl, e, f.dmg * k, f.col, e.x - f.x, e.y - f.y, moveKnock(m), m);
+    const outer = m.shardRing && f.kind === 'mine' ? r + 55 : r;
+    if (outer > r) G.FX.ring(f.x, f.y, r, outer, '#ffbc68', .32, 2);
+    for (const e of G.EnemyMgr.queryCircle(f.x, f.y, outer)) {
+      const dx=e.x-f.x, dy=e.y-f.y;
+      const fringe=outer>r && dx*dx+dy*dy>(r+e.r)**2;
+      hit(pl,e,f.dmg*k*(fringe ? .6 : 1),f.col,dx,dy,moveKnock(m),m);
+    }
     for (const p of G.World.propsInCircle(f.x, f.y, r)) G.World.damageProp(p, f.dmg * k, f.col);
   }
 
@@ -884,12 +890,12 @@ G.Combat = (() => {
       if(f.m.bondArea){const t=f.kind==='meteor'?f.t/f.fall:(f.t-(f.windup||0))/(f.life-(f.windup||0));f.r=f.baseR*(1+(G.EconomyConfig.classBonds.area.maxRadiusMultiplier-1)*G.U.clamp(t,0,1));if(f.kind==='meteor')f.visualScale=f.r/f.baseR;}
       if (f.kind === 'mine') {
         const armed = f.t >= f.arm;
-        const trig = armed && G.EnemyMgr.queryCircle(f.x, f.y, 14).length > 0;
+        const trig = armed && G.EnemyMgr.queryCircle(f.x, f.y, f.m.wideTrigger ? 38 : 14).length > 0;
         if (trig || f.t >= f.life) {
           G.FX.ring(f.x, f.y, 4, f.r, f.col, 0.3, 4);
           G.FX.burst(f.x, f.y - 6, f.col, 10, 150);
           if (G.Camera.sees(f.x, f.y, 40)) G.Audio.sfx('hit',{kind:f.m.kind,type:f.m.type});
-          if(f.m.leaderParasite&&trig){for(const e of G.EnemyMgr.queryCircle(f.x,f.y,f.r))G.LeaderAbilities?.hit(f.owner,e,{...f.m,kind:'mine'},1,false,false);}else blast(f, f.r, trig ? 1 : 0.5);
+          if(f.m.leaderParasite&&trig){for(const e of G.EnemyMgr.queryCircle(f.x,f.y,f.r))G.LeaderAbilities?.hit(f.owner,e,{...f.m,kind:'mine'},1,false,false);}else blast(f, f.r, trig || f.m.wideTrigger ? 1 : 0.5);
           if(trig&&f.leaderUses>1){f.leaderUses--;f.arm=f.t+1;}else fields.splice(i, 1);
         }
       } else if (f.kind === 'meteor') {
@@ -1341,6 +1347,16 @@ G.Combat = (() => {
         const dealt = e.hurt(raw * k, p.color, p.vx || (e.x - owner.x), p.vy || (e.y - owner.y), p.knock,
                crit ? 'crit' : p.mtype ? G.Types.label(G.Abilities.outgoingType(owner, p.mtype, e.types)) : null, owner, {leaderGenerated:!!p.specMove?.leaderGenerated,zMove:!!p.specMove?.zMove,leaderCrit:crit,leaderReturning:!!p.back,leaderBounced:!!p.leaderBounced,bondOrbitShot:!!p.bondOrbitShot, id: p.moveId, type: p.mtype, kind: p.moveKind || (p.orb ? 'orbit' : 'projectile'), damageClass:p.damageClass, evolved:!!p.evolved,typeCastId:p.typeCastId||0,johtoBaton:!!p.specMove?.johtoBaton,leaderTrue:!!p.specMove?.leaderTrue,hoennZ:!!p.specMove?.hoennZ,sinnohZ:!!p.specMove?.sinnohZ,kalosZ:!!p.specMove?.kalosZ,kalosCast:p.specMove?.kalosCast,kalosReturnStun:p.specMove?.kalosReturnStun,kalosBurnBlast:!!p.specMove?.kalosBurnBlast,kalosSecondary:!!p.specMove?.kalosSecondary,unovaSerial:p.specMove?.unovaSerial,unovaSmelt:!!p.specMove?.unovaSmelt,unovaDarkBoost:!!p.specMove?.unovaDarkBoost,unovaSecondary:!!p.specMove?.unovaSecondary,sinnohVulnerable:p.specMove?.sinnohVulnerable,sinnohSoul:!!p.specMove?.sinnohSoul,sinnohSecondary:!!p.specMove?.sinnohSecondary,sinnohCut:p.specMove?.sinnohCut,sinnohBreak:!!p.specMove?.sinnohBreak,sinnohExecute:p.specMove?.sinnohExecute,hoennExecute:p.specMove?.hoennExecute,hoennShieldCut:p.specMove?.hoennShieldCut,hoennSoften:p.specMove?.hoennSoften,hoennSpdefZero:p.specMove?.hoennSpdefZero,hoennTeamAttack:p.specMove?.hoennTeamAttack,hoennPen:p.specMove?.hoennPen,typeBondSecondary:!!p.typeBondSecondary,noDragonCount:!!p.noDragonCount,typeBondCritApplied:true,bondDamageContributions:p.bondDamageContributions,bondDamageKind:p.bondDamageKind }) || 0;
         if (Math.random() < 0.5) G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
+        if (dealt>0 && p.specMove?.shellSplash && !p.splashed) {
+          p.splashed=true;
+          let left=4;
+          for(const other of G.EnemyMgr.queryCircle(e.x,e.y,65)){
+            if(other===e||other.dead)continue;
+            if(left===4)G.FX.ring(e.x,e.y,5,65,p.color,.22,2);
+            hit(owner,other,raw*.4,p.color,other.x-e.x,other.y-e.y,0,p.specMove);
+            if(--left===0)break;
+          }
+        }
         owner.dmgDealt += dealt;
         owner.onDealt(dealt);G.LeaderGalarZ?.projectileHit(owner,e,p.specMove);G.LeaderPaldeaZ?.projectileHit(owner,e,p.specMove);
         if (p.burn) e.applyBurn(p.burn, owner,!!p.specMove?.leaderGenerated);

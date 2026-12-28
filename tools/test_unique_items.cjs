@@ -57,9 +57,9 @@ function setup() {
   return { s, G, cap, run };
 }
 
-test('1. Catalog integrity: 99 unique items, 28 unified tags (no orphan tags), dedicated pixel icons, strict uniqueness', () => {
+test('1. Catalog integrity: 109 unique items, 28 unified tags (no orphan tags), dedicated pixel icons, strict uniqueness', () => {
   const { G, cap } = setup();
-  assert.equal(G.UNIQUE_ITEMS.length, 99);
+  assert.equal(G.UNIQUE_ITEMS.length, 109);
   assert.equal(Object.keys(G.UNIQUE_ITEM_TAGS).length, 28);
 
   const ids = new Set();
@@ -403,4 +403,58 @@ test('4. All 15 skill kinds unique items S01–S74 modify resolveMove, cooldowns
   G.MovePP.state(cap, meleeM).current = 1;
   G.UniqueItems.onBuffApplied(cap, [cap]);
   close(G.MovePP.state(cap, meleeM).current, 2);
+});
+
+test('Formation DR follows actual slots, not compressed deployment order',()=>{
+  const {G,cap}=setup();
+  G.SquadTraits=null; // fixture omits the full trait catalog
+  const a=G.Squad.recruit(1),b=G.Squad.recruit(4);
+  close(G.Squad.slotReduction(cap),0);
+  close(G.Squad.slotReduction(a),.25);
+  close(G.Squad.slotReduction(b),.30);
+  G.Squad.bench(a);
+  close(G.Squad.slotReduction(a),0);
+  close(G.Squad.slotReduction(b),.30);
+  for(let i=0;i<9;i++){
+    G.Squad.place(b,i);
+    close(G.Squad.slotReduction(b),Math.min(.6,.25+.05*i));
+  }
+});
+
+test('Frontline items protect melee and dash users with individual cooldowns',()=>{
+  const {G,cap}=setup(),u=G.UniqueItems;
+  for(const id of ['breach_plate','last_stand','parry_wrap','field_gauze','second_wind'])assert.ok(G.Items.gain(cap,'u_'+id));
+  const m=G.Moves.instance('tackle');cap.moves=[m];cap.slots=[[m]];cap.active=0;
+  u.beginBattle([cap]);close(u.state(cap).shield,cap.maxHp*.45);
+  u.tick(cap,12);close(u.state(cap).shield,0);
+  cap.hp=cap.maxHp*.4;close(u.drBonus(cap),.6);
+  u.onCast(cap,{kind:'dash'});close(u.drBonus(cap),1.05);
+  u.tick(cap,2);close(u.drBonus(cap),.6);
+  const hp=cap.hp;
+  u.onHit(cap,{},m,10,false);u.onHit(cap,{},m,10,false);close(cap.hp,hp+8);
+  u.tick(cap,1);u.onHit(cap,{},{kind:'dash'},10,false);close(cap.hp,hp+16);
+  cap.hp=cap.maxHp*.1;u.afterHurt(cap,5);u.afterHurt(cap,5);close(cap.hp,cap.maxHp*.3);
+  cap.slots=[[G.Moves.instance('ember')]];close(u.drBonus(cap),0);
+});
+
+test('Summon crowd items split mine rings and only splash once on piercing shots',()=>{
+  const {G,cap,s}=setup();
+  for(const id of ['bore_tip','shell_cap','tripwire','shard_belt','swarm_scope'])assert.ok(G.Items.gain(cap,'u_'+id));
+  const base={type:'normal',dmg:10,cd:2,count:1,radius:50,dur:5,pierce:0,damageClass:'physical'};
+  const mine=G.Combat.resolveMove(cap,{...base,id:'spikes',kind:'mine'});
+  const gun=G.Combat.resolveMove(cap,{...base,id:'gun',kind:'turret'});
+  assert.equal(gun.pierce,2);assert.ok(gun.shellSplash&&mine.shardRing&&mine.wideTrigger);
+  const targets=[30,47,75,200].map((x,id)=>Object.assign(s.enemy(),{x,y:0,r:2,id:id+1,hits:[],hurt(n){this.hits.push(n);return n;}}));
+  G.EnemyMgr.queryCircle=(x,y,r)=>targets.filter(t=>Math.hypot(t.x-x,t.y-y)<=t.r+r);
+  cap.x=-500;cap.y=0;cap.onDealt=()=>{};
+  close(G.UniqueItems.outgoingBonus(cap,targets[0],gun),.5);
+  close(G.UniqueItems.outgoingBonus(cap,targets[3],mine),0);
+  close(G.UniqueItems.outgoingBonus(cap,targets[0],{kind:'melee'}),0);
+  G.Combat.deployMines(cap,mine,0,0);
+  G.Combat.updateFields(2.1);
+  assert.deepEqual(targets.map(t=>t.hits.length),[1,1,1,0]);
+  for(const t of targets)t.hits=[];
+  G.Projectiles.spawn({owner:cap,specMove:gun,moveKind:'turret',hits:new Set(),mtype:'normal',dmg:10,pierce:2,x:48,px:20,y:0,py:0,r:2,color:'#fff'});
+  G.Combat.resolve(.01,cap,1);
+  assert.deepEqual(targets.map(t=>t.hits.length),[1,2,1,0]);
 });

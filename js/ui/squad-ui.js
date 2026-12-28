@@ -481,6 +481,8 @@ G.SquadUI=(()=>{
   function renderDetails(){
     if(!all().includes(selected))selected=leader();const p=selected,box=$('squad-detail');box.replaceChildren();stats=[];moves=[];const closeBar=node('div','squad-detail-closebar'),dismiss=button('×',()=>closeDetails(),'btn small');dismiss.id='squad-member-close';dismiss.setAttribute('aria-label',L('Cerrar detalles','Close details','关闭详情'));closeBar.append(dismiss);box.append(closeBar);
     const hero=node('div','squad-hero');const art=portrait(p,144);if(G.ExpeditionQuality){art.style.border='3px solid '+G.ExpeditionQuality.color(p);art.style.borderRadius='14px';}hero.append(art);const title=node('div');title.append(node('small','squad-status',status(p)),node('h3','',T(p.mon.name)),node('p','',L('Nivel','Level','等级')+' '+p.level+(p.isSquadMember?' · '+'★'.repeat(p.rank):'')));
+    const dr=G.Squad.slotReduction(p);
+    if(dr)title.append(node('small','',L('Reducción por posición','Slot DR multiplier','站位减伤倍率')+' +'+Math.round(dr*100)+'%'));
     health=node('p','squad-health-value');title.append(health);hero.append(title);box.append(hero,G.Expedition.tags(p,{detail:true}));
     const talent=node('section','squad-talent');talent.append(node('h4','',L('Habilidad','Ability','特性')));
     if(p.isSquadMember){const text=node('p','',G.Expedition.talentText(p));text.setAttribute('translate','no');talent.append(text);talent.append(node('small','',L('Activa mientras está vivo y en formación.','Active while alive and deployed.','仅上阵且存活时触发；候补和倒下者不触发。')));}

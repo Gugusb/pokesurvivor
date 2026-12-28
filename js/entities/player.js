@@ -492,7 +492,7 @@ G.Player = class Player {
     // Stage 4: Final damage (effective damage after shield absorption & caps)
     const rawDamage = amount;
     const baseDamage = pure ? rawDamage : (rawDamage / this.defenseFor(source));
-    let drBonus = this.reduction;
+    let drBonus = this.reduction + (G.Squad?.slotReduction?.(this) || 0);
     if (this.activeGroup().some(m => m.kind === 'melee')) drBonus += 0.25;
     if (G.Abilities.damageReductionBonus) {
       drBonus += G.Abilities.damageReductionBonus(this, source, type);

@@ -1,4 +1,4 @@
-/* 98 unique run items (24 Pokémon stat/synergy + 74 skill-specific across all 15 kinds).
+/* 109 unique run items (24 Pokémon stat/synergy + 85 skill-specific across all 15 kinds).
  * All items are strictly unique (infinite: false) and default to base additive stat buckets.
  */
 (() => {
@@ -363,7 +363,17 @@
       ['buff','survival'],'perfume pouch','pixel:957487'],
     ['S74','u_resonance_baton','共鸣指挥棒','Resonance Baton','Batuta Resonante',
       '增益技能的冷却速度提高35%，且施加增益时额外恢复受术者1点随机技能PP（每4秒限1次）。','Buff skills cooldown speed +35%, and applying a buff restores 1 random skill PP (4s CD per ally).','Velocidad de recarga de mejoras +35% y aplicar mejora restaura 1 PP aleatorio (4 s recarga).',
-      ['buff','cooldown','pp'],'conductor baton','pixel:279338']
+      ['buff','cooldown','pp'],'conductor baton','pixel:279338'],
+    ["S76","u_breach_plate","破阵胸甲","Breach Plate","Coraza de asalto","当前使用近战或冲刺技能时，开战获得45%最大生命的护盾，持续12秒。","Start with a 45% max HP shield for 12s if melee or dash is active.","Con cuerpo a cuerpo o embestida activos, escudo del 45% de PS máximos durante los primeros 12 s.",["melee","dash","survival"],"Breach Plate","pixel:breach_plate"],
+    ["S77","u_parry_wrap","格挡绑带","Parry Wrap","Venda de bloqueo","释放近战或冲刺技能后，减伤倍率+45%，持续2秒。","Casting melee or dash grants +45% DR multiplier for 2s.","Usar cuerpo a cuerpo o embestida otorga +45% al multiplicador de reducción durante 2 s.",["melee","dash","survival"],"Parry Wrap","pixel:parry_wrap"],
+    ["S78","u_field_gauze","止血纱布","Field Gauze","Gasa de campo","近战或冲刺技能造成伤害时，恢复8点生命，每秒最多1次。","Melee or dash damage restores 8 HP, once per second.","El daño cuerpo a cuerpo o de embestida restaura 8 PS una vez por segundo.",["melee","dash","survival"],"Field Gauze","pixel:field_gauze"],
+    ["S79","u_last_stand","背水护符","Last Stand Charm","Amuleto de resistencia","当前使用近战或冲刺技能且生命低于50%时，减伤倍率+60%。","While melee or dash is active below 50% HP, DR multiplier +60%.","Con cuerpo a cuerpo o embestida activos y menos del 50% de PS, multiplicador de reducción +60%.",["melee","dash","survival"],"Last Stand Charm","pixel:last_stand"],
+    ["S80","u_second_wind","回春药囊","Second Wind Pouch","Bolsa revitalizante","当前使用近战或冲刺技能时，受伤后存活且生命低于35%，恢复20%最大生命，每场1次。","With melee or dash active, surviving a hit below 35% HP restores 20% max HP once per battle.","Con cuerpo a cuerpo o embestida, sobrevivir a un golpe por debajo del 35% de PS restaura 20% de PS máximos una vez por combate.",["melee","dash","survival"],"Second Wind Pouch","pixel:second_wind"],
+    ["S81","u_bore_tip","贯甲钻头","Bore Tip","Punta perforadora","炮台子弹穿透次数+2。","Turret shots pierce +2 enemies.","Los disparos de torreta atraviesan a 2 enemigos más.",["turret","pierce"],"Bore Tip","pixel:bore_tip"],
+    ["S82","u_shell_cap","破片弹帽","Shrapnel Cap","Cápsula de metralla","炮台子弹首次造成伤害时，对目标65码内最多4个其他敌人造成40%子弹伤害。","First damaging turret hit per shot splashes 40% shot damage to up to 4 other enemies within 65 units.","El primer impacto dañino de cada bala de torreta inflige un 40% de daño a otros 4 enemigos como máximo en 65 unidades.",["turret","range","attack"],"Shrapnel Cap","pixel:shell_cap"],
+    ["S83","u_tripwire","感应绊线","Tripwire","Cable sensor","地雷触发半径+24码，超时引爆造成全额伤害。","Mine trigger radius +24 units. Timed detonations deal full damage.","Radio de activación de minas +24. Al expirar infligen daño completo.",["mine","range"],"Tripwire","pixel:tripwire"],
+    ["S84","u_shard_belt","碎星雷壳","Shard Casing","Carcasa de esquirlas","地雷爆炸范围外延55码，外圈敌人受到60%爆炸伤害。","Mine blasts gain a 55-unit outer ring dealing 60% blast damage.","Las minas añaden un anillo exterior de 55 unidades que inflige un 60% del daño.",["mine","range","attack"],"Shard Casing","pixel:shard_belt"],
+    ["S85","u_swarm_scope","集群瞄镜","Swarm Scope","Mira de enjambre","目标100码内有至少2个其他敌人时，炮台和地雷伤害+50%。","Turret and mine damage +50% if at least 2 other enemies are within 100 units of the target.","Daño de torretas y minas +50% si hay al menos otros 2 enemigos a 100 unidades del objetivo.",["turret","mine","attack"],"Swarm Scope","pixel:swarm_scope"]
   ];
 
   G.UNIQUE_ITEM_TAGS = TAGS;

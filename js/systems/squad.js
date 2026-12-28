@@ -28,6 +28,11 @@ G.Squad = (() => {
     refresh();
     return 5;
   }
+  // Formation excludes the captain. Vacant and KO slots keep their indices.
+  function slotReduction(p){
+    const index=captain&&p?.isSquadMember?formation.indexOf(p):-1;
+    return index<0?0:Math.min(60,25+5*index)/100;
+  }
   const actors=()=>actorsCache;
   const capacity=()=>G.Expedition?.run?.trainerLevel?G.Economy.capacity(G.Expedition.run):G.ExpeditionRules.capacity(level);
   function buffTargets(p){const team=actors(),i=team.indexOf(p);return i<0?[p]:team.slice(Math.max(0,i-1),i+2).filter(q=>!q.dead);}
@@ -245,6 +250,6 @@ G.Squad = (() => {
   function tags(p){return {types:p.mon.types,eggs:G.EGG_GROUPS[p.dex]||[15],skill:G.SquadBonds.group(p.moves[0]?.kind)};}
   function talent(p){if(G.SquadTraits){const d=G.SquadTraits.def(p);return {...d,name:'',description:G.SquadTraits.description(p)};}const [key,value,name]=support[p.mon.types[0]]||support.normal;return {key,value:value*p.rank,name};}
   function restore(members,slots,savedLevel){roster=members;formation=slots.map(id=>members.find(p=>p.squadId===id)||null);level=savedLevel;nextId=Math.max(0,...members.map(p=>p.squadId))+1;trail=[{x:captain.x,y:captain.y}];syncActorCaches();resetFollow();}
-  return {restore,refresh,begin,reset,recruit,canRecruit,release,consume,promote,buffTargets,consolidate,reorder,place,bench,swap,reserves,mysteryEggs,reserveUsed,releaseMysteryEgg,upgrade,syncTrainer,tick,recover,deployed,actors,growth,tags,talent,support,Member,previewMember,rankMove,
+  return {slotReduction,restore,refresh,begin,reset,recruit,canRecruit,release,consume,promote,buffTargets,consolidate,reorder,place,bench,swap,reserves,mysteryEggs,reserveUsed,releaseMysteryEgg,upgrade,syncTrainer,tick,recover,deployed,actors,growth,tags,talent,support,Member,previewMember,rankMove,
     get RESERVE_LIMIT(){return reserveLimit();},get gathering(){return gathering;},get active(){return !!captain;},get roster(){return roster;},get formation(){return formation.slice();},get shopLevel(){return level;},get capacity(){return capacity();}};
 })();
