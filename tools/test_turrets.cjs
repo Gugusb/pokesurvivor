@@ -107,3 +107,26 @@ test('mine sensing reaches an enemy 17 units beyond its body without expanding b
   assert.equal(hits,1);
   assert.equal(G.Combat.fieldCount,1);
 });
+
+test('turret capacity is always secondary and old checkpoints follow the new level table',()=>{
+  const {G}=setup();
+  for(const d of Object.values(G.Moves.BY_ID).filter(d=>d.kind==='turret')){
+    assert.ok(!['capacity','count'].includes(d.prefs?.[0]));
+    for(const step of d.ups)if(step.m.count)assert.ok(Object.keys(step.m).some(k=>k!=='count'));
+    if(!d.innate){
+      const m=G.Moves.instance(d.id,4);
+      assert.equal(m.blastBonus,40);
+      assert.equal(G.Moves.restoreInstance({...m,blastBonus:0,def:{}}).blastBonus,40);
+      assert.equal(G.Moves.instance(d.id,5).blastBonus,40);
+    }
+  }
+  for(const id of ['innate_gen1_143','innate_gen4_486']){
+    const m=G.Moves.instance(id,5);
+    assert.equal(m.count,3);
+    assert.ok(Math.abs(m.dmg-14*2.4)<1e-6);
+    G.Moves.evolve(m);
+    const restored=G.Moves.restoreInstance({...m,count:7,dmg:28.7,def:{prefs:['capacity','damage','rate']}});
+    assert.equal(restored.count,4);
+    assert.ok(Math.abs(restored.dmg-14*3.1)<1e-6);
+  }
+});

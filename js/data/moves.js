@@ -92,8 +92,8 @@
     turret: [
       { t: '+50% daño',                     m: { dmg: 1.50 } },
       { t: 'Dispara un 35% más rápido',     m: { rate: 0.74 } },
-      { t: '+1 a la vez',                   m: { count: 1 } },
-      { t: {zh:'爆炸半径+40码，伤害+40%',en:'+40 blast radius, +40% damage',es:'+40 de radio explosivo y +40% daño'}, m: { blastBonus: 40, dmg: 1.40 } }
+      { t: {zh:'爆炸半径+40码，数量上限+1',en:'+40 blast radius, +1 capacity',es:'+40 de radio explosivo y +1 torreta'}, m: { blastBonus: 40, count: 1 } },
+      { t: {zh:'伤害+40%',en:'+40% damage',es:'+40% daño'}, m: { dmg: 1.40 } }
     ],
     dash: [
       { t: '+40% daño',                     m: { dmg: 1.40 } },
@@ -1425,9 +1425,15 @@
       // Checkpoints also serialize the old definition and its future level steps.
       move.def=def;
       move.prefs=def.prefs;
-      if(move.blastBonus==null){
+      const oldMain=saved.def?.prefs?.[0]??saved.prefs?.[0];
+      const swapped=def.innate&&['capacity','count'].includes(oldMain);
+      const oldPublic=!def.innate&&saved.lvl===4&&!saved.def?.ups?.[2]?.m?.blastBonus;
+      if(swapped||oldPublic||move.blastBonus==null){
         const upgraded=instance(saved.id,saved.lvl);
         if(saved.evolved)evolve(upgraded);
+        if(swapped){
+          for(const key of ['count','dmg','baseDmgBase','baseDmgBonus','baseDmgPenalty','evoMod','evoText'])move[key]=upgraded[key];
+        }
         move.blastBonus=upgraded.blastBonus||0;
       }
     }
@@ -1822,7 +1828,11 @@
     for (const raw of entries) {
       if (!raw || !raw.id) continue;
       const m = applyTrailMineBalance(applyBloomBalance(Object.assign({}, raw, { innate: true })));
-      if(m.kind==='turret')m.prefs=m.prefs.map(k=>k==='duration'||k==='dur'?'blastBonus':k);
+      if(m.kind==='turret'){
+        m.prefs=m.prefs.map(k=>k==='duration'||k==='dur'?'blastBonus':k);
+        // Capacity may be a secondary stat only, including future imported families.
+        if(['capacity','count'].includes(m.prefs[0]))[m.prefs[0],m.prefs[1]]=[m.prefs[1],m.prefs[0]];
+      }
       const [m1, c1, c2] = m.prefs || [];
       m.ups = [
         combineInnateStep(m.kind, [m1]),
