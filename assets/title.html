@@ -520,6 +520,11 @@
 <style>
  html,body,.stage{background:transparent}
  .top-bar,.bottom-dock,#toast,.menu-overlay{display:none!important}
+ /* Float the composited title instead of repainting the SVG paths at rest. */
+ .compact #emblem-float,.compact .energy-stream,.compact .energy-stream-2,.compact .sparkle,.compact #god-rays{animation:none}
+ .compact #poookmooon-svg{animation:menuFloat 5.2s ease-in-out infinite;will-change:transform}
+ @keyframes menuFloat{50%{transform:translateY(-1.5%)}}
+ @media(prefers-reduced-motion:reduce){.compact #poookmooon-svg{animation:none}}
  .compact #bg-fx,.compact #layer-sky,.compact #layer-clouds-far,.compact #layer-clouds-near{display:none}
  .stage{cursor:default}
  </style></head>
@@ -1167,7 +1172,7 @@
       let svgScale = 1, svgOffX = 0, svgOffY = 0;
 
       function updateProjection() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1 : 1.5);
         W = window.innerWidth;
         H = window.innerHeight;
         // .scene-wrap is inset:-2% -> 104% size
@@ -1668,7 +1673,7 @@
       let pbCatchBusy = false;
 
       function startPokeballCharge() {
-        if (pbCatchBusy) return;
+        if (pbCatchBusy || pbCharging) return;
         pbCharging = true;
         pbChargeVal = 0;
         pbChargeStart = performance.now();
@@ -1747,13 +1752,14 @@
 
         spawnRing(p.x, p.y, isSuper ? 300 : 195, '#fff4a3');
         spawnRing(p.x, p.y, isSuper ? 210 : 130, '#8ce8ff');
-        spawnBurst(p.x, p.y, isSuper ? 44 : 26, isSuper ? 'cyan' : 'gold');
-        spawnBurst(p.x, p.y, isSuper ? 20 : 12, 'coral');
+        spawnBurst(p.x, p.y, compact ? (isSuper ? 20 : 10) : isSuper ? 44 : 26, isSuper ? 'cyan' : 'gold');
+        spawnBurst(p.x, p.y, compact ? 5 : isSuper ? 20 : 12, 'coral');
 
         // Ripple neighbors cleanly
         letters.forEach((lt, i) => {
           if (i === 6) return;
           const dist = Math.abs(i - 6);
+          if (compact && !isSuper && dist > 1) return;
           scheduleSeq(() => {
             lt.vy = -(isSuper ? 22 : 14) + dist * 1.2;
             lt.vrot = (i < 6 ? -1 : 1) * (isSuper ? 11 : 5);
@@ -1770,6 +1776,7 @@
 
       letters.forEach(lt => {
         lt.gHit.addEventListener('pointerenter', () => {
+          if (compact && lt.def.isPB && pbCatchBusy) return;
           lt.targetY = -14;
           lt.targetSX = 1.07;
           lt.targetSY = 1.07;
@@ -1931,11 +1938,11 @@
       // =====================================================================
       // 9. BOUNDED PARTICLE POOLS (HARD CAPS + O(1) SWAP-POP REMOVAL)
       // =====================================================================
-      const MAX_SPARKS = 180;
-      const MAX_RINGS = 14;
-      const MAX_SPIRITS = 6;
+      const MAX_SPARKS = compact ? 42 : 180;
+      const MAX_RINGS = compact ? 4 : 14;
+      const MAX_SPIRITS = compact ? 2 : 6;
       const MAX_METEORS = 8;
-      const MAX_TEXTS = 12;
+      const MAX_TEXTS = compact ? 3 : 12;
 
       const bgStars = Array.from({ length: 78 }, () => ({
         x: Math.random(), y: Math.random() * 0.72,
@@ -1944,7 +1951,7 @@
         sp: 0.02 + Math.random() * 0.035
       }));
 
-      const motes = Array.from({ length: 42 }, () => spawnMote(true));
+      const motes = Array.from({ length: compact ? 8 : 42 }, () => spawnMote(true));
       function spawnMote(randY) {
         return {
           x: Math.random() * (W || 1280),
@@ -2139,6 +2146,7 @@
       let lastParallaxActive = true;
       let bgDirty = true;
 
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
       function mainLoop() {
         if(!document.documentElement.clientWidth || document.hidden){setTimeout(mainLoop,500);return;}
         frameT += 0.016;
@@ -2278,10 +2286,10 @@
 
         // ================= BACKGROUND CANVAS (SKIPPED WHEN IDLE!) =================
         const curTheme = THEMES[themeIdx];
-        if (Math.random() < (curTheme.stars ? 0.01 : 0.0025)) spawnMeteor();
+        if (!compact && Math.random() < (curTheme.stars ? 0.01 : 0.0025)) spawnMeteor();
 
         const needBg = curTheme.aurora || curTheme.stars || meteors.length > 0;
-        if (needBg || bgDirty) {
+        if (!compact && (needBg || bgDirty)) {
           bgCtx.clearRect(0, 0, W, H);
           bgDirty = needBg;
 
@@ -2386,7 +2394,7 @@
           sp.vx *= 0.955;
           sp.vy = sp.vy * 0.955 + 0.085;
           sp.life -= sp.decay;
-          if (sp.life <= 0) { swapRemove(sparks, i); continue; }
+          if (sp.life <= 0 || (compact && (sp.x < -32 || sp.x > W+32 || sp.y > H+32))) { swapRemove(sparks, i); continue; }
           const sz = sp.size * sp.life;
           const half = sz * 0.5;
           fgCtx.globalAlpha = sp.life;
@@ -2396,6 +2404,7 @@
         // Elemental Spirit Creatures
         for (let i = spirits.length - 1; i >= 0; i--) {
           const s = spirits[i];
+          if (compact && s.y < -60 && s.vy < 0) { swapRemove(spirits, i); continue; }
           s.t++;
           s.x += s.vx;
           s.y += s.vy + Math.sin(s.t * 0.16) * 2.1;
@@ -2435,7 +2444,7 @@
         }
         fgCtx.globalAlpha = 1;
 
-        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(mainLoop);
+        if(!reducedMotion.matches)requestAnimationFrame(mainLoop);
         else setTimeout(mainLoop,100);
       }
 

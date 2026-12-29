@@ -99,8 +99,9 @@ body:not(:has(#boot:not(.hidden),#tap-start:not(.hidden))) #moon-sky{display:non
 @keyframes moon-load{to{background-position:180% 0}}
 #tap-start .tap-blink{display:inline-block;background:linear-gradient(#fff590,#ffc231);padding:.55em 2.6em;border:3px solid #fff8cf;border-radius:40px;box-shadow:0 4px #c66c12,0 6px 0 2px #082960;color:#12376b!important;text-shadow:none;animation:none!important;margin-top:10px!important}
 #scr-menu .menu-left>.logo{width:100%;display:flex;justify-content:center;margin:0;flex-shrink:0}
-.moon-title{color-scheme:light;mask-image:linear-gradient(transparent,#000 10% 93%,transparent);display:block;width:min(100%,520px,52vh);aspect-ratio:1490/575;border:0;background:none}
-@media(max-height:480px){#tap-start p:first-of-type,#boot p:first-of-type{display:none}#boot,#tap-start{padding-bottom:6vh}.moon-title{width:min(100%,61vh)}}
+#scr-menu .menu-left .logo{width:min(100%,620px,63vh)}
+.moon-title{color-scheme:light;mask-image:linear-gradient(transparent,#000 10% 93%,transparent);display:block;width:100%;aspect-ratio:1490/575;border:0;background:none}
+@media(max-height:480px){#tap-start p:first-of-type,#boot p:first-of-type{display:none}#boot,#tap-start{padding-bottom:6vh}#scr-menu .menu-left .logo{width:min(100%,71vh);margin-block:0 -1.4vh}#scr-menu #menu-partner{height:min(26vh,105px)}}
 @media(prefers-reduced-motion:reduce){#boot .boot-ld:after{animation:none}}
 </style></head>
 <body>
