@@ -858,7 +858,9 @@ G.Expedition = (() => {
           G.UI.toast(L('Esta familia ya está en el Salón de Campeones esta temporada.','This family already won a Champion Medal this season.','该宝可梦家族已进入本赛季冠军阵容，请更换其他队长。'),4000);
           return;
         }
-        if(G.ExpeditionSave?.hasSave){
+        const saved=G.ExpeditionSave?.latest?await G.ExpeditionSave.latest():G.ExpeditionSave?.hasSave;
+        if(busy)return;
+        if(saved){
           const ok=confirm(L(
             'Tienes una expedición sin terminar. Iniciar una nueva partida finalizará inmediatamente la partida en curso. ¿Continuar?',
             'You have an unfinished expedition in progress. Starting a new game will immediately end your current run. Continue?',

@@ -45,7 +45,7 @@ function setupCaptureEnv(){
     DB:{loggedIn:true,mode:'local',user:'Alice'},
     I18n:{lang:'zh'},
     DEX_BY:{1:{dex:1},4:{dex:4}},
-    Moves:{BY_ID:{tackle:{id:'tackle'}},instance:id=>({id,lvl:1})},
+    Moves:{BY_ID:{tackle:{id:'tackle'}},instance:id=>({id,lvl:1}),restoreInstance:m=>({...m})},
     Player,Enemy,
     Sprites:{Animator},
     Squad:{Member,roster:[member],formation:[member],shopLevel:2},

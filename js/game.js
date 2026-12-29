@@ -208,7 +208,7 @@ G.Game = (() => {
     const paid=G.ExpeditionSave.ledger(protectionRunId);banked={...banked,t1:Math.max(banked.t1||0,paid.t1||0),t10:Math.max(banked.t10||0,paid.t10||0)};if(paid.loot){runLoot.gems=Math.max(runLoot.gems||0,paid.loot.gems||0);for(const kind of ['stones','duplicateStones','packs'])for(const [id,n]of Object.entries(paid.loot[kind]||{}))runLoot[kind][id]=Math.max(runLoot[kind][id]||0,n);}
     G.ExpeditionSave.restoreState(d,pl);if(G.DB.mode==='server'&&d.server){try{await G.Server.restoreCheckpoint(d.server);}catch(err){console.warn('Server checkpoint sync skipped:',err);}}G.ExpeditionRecorder?.beginRun();G.Audio.music(G.BIOME_MUSIC[G.World.biome%G.BIOME_MUSIC.length]);
   }
-  function suspendExpedition(){if(!G.Expedition.active||!G.ExpeditionSave.save())return false;G.Server?.pauseCheckpoint?.();G.SettingsUI.close();G.UI.chrome(true);state='ui';G.Expedition.reset();pl=null;Backdrop.restore();G.MenuUI.open();return true;}
+  async function suspendExpedition(){if(!G.Expedition.active||!await G.ExpeditionSave.save())return false;G.Server?.pauseCheckpoint?.();G.SettingsUI.close();G.UI.chrome(true);state='ui';G.Expedition.reset();pl=null;Backdrop.restore();G.MenuUI.open();return true;}
   function expeditionPause(){if(pl)state='journey';G.Research?.flush?.();}
   function expeditionResume(){if(!pl)return;state='playing';if(!G.Coop.active||G.Coop.isHost){const want=G.Settings.get('runSpeed');runSpeed=G.CardPacks?.speedAllowed(G.DB.save,want)?want:1;}}
   function expeditionGainXp(amount){if(!pl||pl.dead||!G.Expedition?.active||!Number.isFinite(amount)||amount<=0)return false;pendingLevels+=pl.gainXp(amount);return true;}
