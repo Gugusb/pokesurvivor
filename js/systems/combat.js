@@ -1012,7 +1012,7 @@ G.Combat = (() => {
         if (f.shotT <= 0) {
           const m = f.m;
           const targets=G.EnemyMgr.queryCircle(f.x,f.y,m.range||300).filter(e=>!e.dead).sort((a,b)=>G.U.dist2(f.x,f.y,a.x,a.y)-G.U.dist2(f.x,f.y,b.x,b.y)).slice(0,m.bondTargets||1);
-          f.shotT=targets.length?(m.rate||.6):.15;
+          f.shotT=targets.length?Math.max(G.Moves.MIN_TURRET_INTERVAL,m.rate||.6):.15;
           const charged=f.charges>0;
           if(targets.length){
             f.faceRight=targets[0].x>f.x;

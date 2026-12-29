@@ -384,7 +384,7 @@ G.UniqueItems = (() => {
       if(has(p,'u_bore_tip'))patch({pierce:(m.pierce||0)+2});
       if(has(p,'u_shell_cap'))patch({shellSplash:true});
       if (has(p, 'u_heavy_barrel') && (out?.dmg ?? m.dmg) > 0) patch({ dmg: (out?.dmg ?? m.dmg) * 1.5 }); // S68
-      if (has(p, 'u_rapid_belt')) patch({ rate: Math.max(0.08, (out?.rate ?? m.rate ?? 0.6) / 1.5) }); // S69
+      if (has(p, 'u_rapid_belt')) patch(G.Moves.turretTiming(out||m,.5)); // S69
       if (has(p, 'u_sapper_kit')) {
         patch({ count: Math.max(1, (out?.count ?? m.count) | 0) + 1, dur: (out?.dur ?? m.dur ?? 6) * 1.5 }); // S70
       }

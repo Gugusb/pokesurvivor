@@ -91,7 +91,7 @@
     ],
     turret: [
       { t: '+50% daño',                     m: { dmg: 1.50 } },
-      { t: 'Dispara un 35% más rápido',     m: { rate: 0.74 } },
+      { t: 'Dispara un 35% más rápido',     m: { turretSpeed: 0.35 } },
       { t: {zh:'爆炸半径+40码，数量上限+1',en:'+40 blast radius, +1 capacity',es:'+40 de radio explosivo y +1 torreta'}, m: { blastBonus: 40, count: 1 } },
       { t: {zh:'伤害+40%',en:'+40% damage',es:'+40% daño'}, m: { dmg: 1.40 } }
     ],
@@ -1347,11 +1347,22 @@
   }
 
   const MULT = ['dmg', 'cd', 'speed', 'radius', 'dur', 'amount', 'arc', 'width', 'spread', 'life', 'size', 'rate'];
-  const ADD = ['blastBonus', 'count', 'pierce', 'stacks', 'cdSpeed'];
+  const ADD = ['turretSpeed', 'blastBonus', 'count', 'pierce', 'stacks', 'cdSpeed'];
+
+  // Keep the uncapped inputs so later bonuses never compound a rounded or capped interval.
+  const MIN_TURRET_INTERVAL = 0.2;
+  function turretTiming(m, add = 0, multiplier = 1) {
+    const turretBaseInterval = m.turretBaseInterval ?? m.rate ?? 0.6;
+    const turretSpeed = (m.turretSpeed || 0) + add;
+    const turretMultiplier = (m.turretMultiplier || 1) * multiplier;
+    const rate = Math.max(MIN_TURRET_INTERVAL, turretBaseInterval / ((1 + turretSpeed) * turretMultiplier));
+    return { turretBaseInterval, turretSpeed, turretMultiplier, rate };
+  }
 
   function applyMods(s, m) {
     for (const k in m) {
-      if (k === 'arcAdd') s.arc = Math.min(Math.PI * 2, (s.arc || 0) + m[k]);
+      if (k === 'turretSpeed') Object.assign(s, turretTiming(s, m[k]));
+      else if (k === 'arcAdd') s.arc = Math.min(Math.PI * 2, (s.arc || 0) + m[k]);
       else if (k === 'cdSpeed') {
         const v = m[k];
         if (v >= 0) s.cdSpeedBonus = (s.cdSpeedBonus || 0) + v;
@@ -1428,9 +1439,11 @@
       const oldMain=saved.def?.prefs?.[0]??saved.prefs?.[0];
       const swapped=def.innate&&['capacity','count'].includes(oldMain);
       const oldPublic=!def.innate&&saved.lvl===4&&!saved.def?.ups?.[2]?.m?.blastBonus;
+      const upgraded=instance(saved.id,saved.lvl);
+      if(saved.evolved)evolve(upgraded);
+      // Older checkpoints stored compounded intervals and evolution modifiers.
+      Object.assign(move,turretTiming(upgraded),{evoMod:def.evoMod,evoText:def.evoText});
       if(swapped||oldPublic||move.blastBonus==null){
-        const upgraded=instance(saved.id,saved.lvl);
-        if(saved.evolved)evolve(upgraded);
         if(swapped){
           for(const key of ['count','dmg','baseDmgBase','baseDmgBonus','baseDmgPenalty','evoMod','evoText'])move[key]=upgraded[key];
         }
@@ -1573,7 +1586,7 @@
     chain:      { t: '×1,7 daño y +3 saltos', m: { dmg: 1.7, count: 3, radius: 1.2 } },
     mine:       { t: '×1,8 daño, +2 minas y explosión más grande', m: { dmg: 1.8, count: 2, radius: 1.25 } },
     meteor:     { t: '×1,7 daño, +2 meteoros y más radio', m: { dmg: 1.7, count: 2, radius: 1.2 } },
-    turret:     { t: '×1,8 daño, +1 a la vez y dispara más rápido', m: { dmg: 1.8, count: 1, rate: 0.8 } },
+    turret:     { t: '×1,8 daño, +1 a la vez y dispara más rápido', m: { dmg: 1.8, count: 1, turretSpeed: 0.35 } },
     dash:       { t: '×1,9 daño, más distancia y +20% velocidad de recarga', m: { dmg: 1.9, radius: 1.25, cd: 0.8 } },
     trail:      { t: '×1,8 daño, charcos más grandes y duraderos', m: { dmg: 1.8, radius: 1.25, dur: 1.3 } },
     cone:       { t: '×1,7 daño, +4 disparos y +1 perforación', m: { dmg: 1.7, count: 4, pierce: 1 } }
@@ -1762,7 +1775,7 @@
       damage:   { m: { dmg: 1.35 }, zh: '伤害+35%', en: '+35% damage', es: '+35% daño' },
       capacity: { m: { count: 1 }, zh: '+1上限', en: '+1 capacity', es: '+1 torreta' },
       count:    { m: { count: 1 }, zh: '+1上限', en: '+1 capacity', es: '+1 torreta' },
-      rate:     { m: { rate: 0.75 }, zh: '射速+33%(-25%间隔)', en: '-25% fire interval', es: '-25% intervalo' },
+      rate:     { m: { turretSpeed: 0.35 }, zh: '射速+35%', en: '+35% fire rate', es: '+35% cadencia' },
       blastBonus: { m: { blastBonus: 40 }, zh: '爆炸半径+40码', en: '+40 blast radius', es: '+40 de radio explosivo' }
     },
     mine: {
@@ -1807,6 +1820,7 @@
         return e[lang].replace(/[+-]\d+%/, (pct >= 0 ? '+' : '-') + Math.abs(pct) + '%');
       }
       const addKey = Object.keys(m).find(x => ADD.includes(x));
+      if(addKey==='turretSpeed')return e[lang].replace('+35%', '+'+Math.round(m.turretSpeed*n*100)+'%');
       if(addKey==='blastBonus')return e[lang].replace('+40','+'+m.blastBonus*n);
       if (addKey) return e[lang].replace(/^\+\d+/, '+' + (m[addKey] * n));
       const mulKey = Object.keys(m).find(x => MULT.includes(x));
@@ -1939,6 +1953,6 @@
   };
   const classLabel=m=>{const text=m.damageClass==='physical'?'Físico':m.damageClass==='special'?'Especial':'Estado';return G.T?G.T(text):text;};
   G.Moves = { ALL: RAW, PUBLIC: RAW, INNATE, INNATE_BY_ID, INNATE_DELTAS, BY_ID, POOL, poolFor, basePoolBreakdown,
-              instance, restoreInstance, levelUp, nextUpText, startFor, KIND_LABELS, kindLabel, classLabel, EVO, NEED_NAME, evoInfo, evolve,
+              MIN_TURRET_INTERVAL, turretTiming, instance, restoreInstance, levelUp, nextUpText, startFor, KIND_LABELS, kindLabel, classLabel, EVO, NEED_NAME, evoInfo, evolve,
               registerInnate, levelsFor, syncInnateForm, BLOOM_BALANCE, TRAIL_MINE_BALANCE };
 })();

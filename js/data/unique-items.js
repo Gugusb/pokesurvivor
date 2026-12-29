@@ -345,7 +345,7 @@
       '炮台技能额外造成50%伤害。','Turret skills deal +50% skill damage.','Las torretas infligen +50% de daño.',
       ['turret','attack'],'steel turret','pixel:739677'],
     ['S69','u_rapid_belt','速射弹链','Rapid-Fire Ammo Belt','Cinta de Munición Rápida',
-      '炮台技能的开火射速提高50%（开火间隔÷1.5）。','Turret skills fire rate +50% (interval ÷1.5).','Cadencia de torretas +50%.',
+      '炮台基础射速+50%，最短开火间隔0.2秒。','+50% base turret fire rate. Minimum interval 0.2 s.','Cadencia base de torretas +50%. Intervalo mínimo de 0,2 s.',
       ['turret','cooldown','speed'],'bullet belt','pixel:89917'],
     ['S70','u_sapper_kit','工兵工具箱','Sapper Toolbox','Caja de Herramientas',
       '炮台技能的同时存在上限+1，持续时间延长50%。','Turret max active count +1 and duration +50%.','Máximo de torretas activas +1 y duración +50%.',

@@ -24,3 +24,19 @@ test('Innate Z scales cleanly with type effectiveness on Gen 4 captains; charge 
  x=setup(456);G=x.G;p=x.p;G.LeaderAbilities.state().charge=0;G.LeaderAbilities.onCast(p,G.Moves.instance('water-gun'));assert.ok(G.LeaderAbilities.state().charge>0);
  x=setup(484);G=x.G;p=x.p;e=x.enemy();G.LeaderAbilities.state().charge=0;const water=G.Moves.instance('water-gun');G.LeaderAbilities.onCast(p,water);assert.equal(G.LeaderAbilities.state().charge,0);G.LeaderAbilities.hit(p,e,water,10,false);assert.equal(G.LeaderAbilities.state().charge,0);G.LeaderAbilities.hit(p,e,water,10,true);assert.ok(G.LeaderAbilities.state().charge>0);
 });
+
+test('Combee, upgrades and Rapid-Fire Ammo Belt add base fire rate before the turret cap',()=>{
+ const x=setup(415),{G,p}=x;
+ x.load('js/systems/unique-items.js');
+ const m=G.Moves.instance('will-o-wisp',3);
+ const before=G.Combat.resolveMove(p,m);
+ assert.ok(Math.abs(before.rate-.55/1.75)<1e-9);
+ G.Items.count=(_,id)=>Number(id==='u_rapid_belt');
+ const after=G.Combat.resolveMove(p,m);
+ assert.ok(Math.abs(after.rate-.55/2.25)<1e-9);
+ assert.equal(after.dmg,before.dmg);
+ assert.equal(after.cd,before.cd);
+ const fast=G.Moves.instance('innate_gen4_415',5);
+ G.Moves.evolve(fast);
+ assert.equal(G.Combat.resolveMove(p,fast).rate,.2);
+});

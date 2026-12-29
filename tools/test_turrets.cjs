@@ -130,3 +130,32 @@ test('turret capacity is always secondary and old checkpoints follow the new lev
     assert.ok(Math.abs(restored.dmg-14*3.1)<1e-6);
   }
 });
+
+test('turret speed upgrades add 35% per step and legacy intervals are rebuilt without changing damage',()=>{
+  const {G}=setup();
+  for(const d of Object.values(G.Moves.BY_ID).filter(d=>d.kind==='turret')){
+    const m=G.Moves.instance(d.id);
+    for(let lvl=1;lvl<=6;lvl++){
+      if(lvl===6)G.Moves.evolve(m);
+      else if(lvl>1)G.Moves.levelUp(m);
+      const n=d.innate?([0,1,2,3,4,6][lvl-1]*Number(d.prefs[0]==='rate')+
+        [0,0,1,1,2,3][lvl-1]*Number(d.prefs[1]==='rate')+
+        [0,0,0,0,1,2][lvl-1]*Number(d.prefs[2]==='rate')):Number(lvl>=3)+Number(m.evolved===true);
+      assert.ok(Math.abs(m.rate-Math.max(.2,d.rate/(1+.35*n)))<1e-9,d.id+' '+lvl);
+      const restored=G.Moves.restoreInstance({...m,rate:.05,turretSpeed:undefined});
+      assert.equal(restored.rate,m.rate);
+      assert.equal(restored.dmg,m.dmg);
+    }
+  }
+});
+test('turrets cannot shoot again before 200 ms even with a synthetic fast interval',()=>{
+  const {G,p,m}=setup();
+  G.Combat.clearFields();G.Projectiles.clear();
+  G.Combat.leaderCast(p,{...m,rate:.01});
+  G.Combat.updateFields(.31);
+  assert.equal(G.Projectiles.count,2);
+  G.Combat.updateFields(.19);
+  assert.equal(G.Projectiles.count,2);
+  G.Combat.updateFields(.011);
+  assert.equal(G.Projectiles.count,4);
+});

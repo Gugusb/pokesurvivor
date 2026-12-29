@@ -77,7 +77,7 @@ G.SquadBonds=(()=>{
       v.bondTargetRange=1+value('summon','targetRange');
       if(m.kind==='turret')v.range=(m.range||300)*v.bondTargetRange;
       v.bondQuantity=1+value('summon','quantity');
-      if(full){if(m.kind==='turret'){v.bondTargets=1+cfg().summon.turretTargetsBonus;v.rate=(m.rate||.6)/cfg().summon.fireRateMultiplier;damage(v,b.kind,1+value('summon','turretDamage'));}
+      if(full){if(m.kind==='turret'){v.bondTargets=1+cfg().summon.turretTargetsBonus;Object.assign(v,G.Moves.turretTiming(m,0,cfg().summon.fireRateMultiplier));damage(v,b.kind,1+value('summon','turretDamage'));}
         else{v.radius=m.radius*(1+cfg().summon.mineRadiusBonus);damage(v,b.kind,1+value('summon','mineDamage'));v.bondStun=cfg().summon.mineStunSeconds;v.bondStunChance=1;}}
     }
     return v;

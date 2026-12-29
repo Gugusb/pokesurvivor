@@ -43,7 +43,7 @@ G.SkillDetail = (() => {
     dur: ['Duración', 'Duration', '持续时间'],
     spin: ['Giro', 'Spin speed', '转速'],
     speed: ['Velocidad', 'Speed', '转速'],
-    rate: ['Cadencia', 'Fire rate', '射速间隔'],
+    rate: ['Cadencia', 'Fire rate', '射速'],
     stacks: ['Acumulaciones', 'Max stacks', '最大层数'],
     amount: ['Potencia', 'Effect', '每层效果']
   };

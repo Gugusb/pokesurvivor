@@ -104,7 +104,7 @@ G.LeaderSinnoh=(()=>{
   if(a.rainDashRange&&m.kind==='dash'&&wx()==='rain')n.radius=(n.radius||300)*a.rainDashRange;
   if(a.beamWidth&&m.kind==='beam')n.width=(n.width||40)*a.beamWidth;
   if(a.space){n.phaseWalls=true;n.radius=Math.min(3200,Z.screenRadius()*2);if(n.range)n.range=n.radius;n.life=Math.min(5,Math.max(n.life||1,n.radius/(n.speed||500)));if(m.kind==='dash')n.sinnohTeleport=true;}
-  if(a.summonRate&&m.kind==='turret')n.rate=(n.rate||.5)/a.summonRate;
+  if(a.summonRate&&m.kind==='turret')Object.assign(n,G.Moves.turretTiming(n,a.summonRate-1));
   if(a.meleePoison&&m.kind==='melee')n.poison=Math.max(n.poison||0,a.meleePoison);
   if(a.meleeSlow&&m.kind==='melee')n.slow=Math.max(n.slow||0,a.meleeSlow);
   if(a.slowStart&&awake())n.knock=(n.knock||0)*2.5;

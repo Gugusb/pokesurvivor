@@ -86,7 +86,10 @@ test('enhanced turrets retain additional targets and configured fire rate',()=>{
  const s=setup('turret'),g=s.G,c=g.EconomyConfig.classBonds.summon;
  const v=g.SquadBonds.move(s.p,s.m);
  close(v.range,(s.m.range||300)*1.3);
- close(v.rate,(s.m.rate||.6)/c.fireRateMultiplier);
+ close(v.rate,Math.max(.2,(s.m.rate||.6)/c.fireRateMultiplier));
+ const upgraded=g.Moves.instance('will-o-wisp',3);
+ close(g.SquadBonds.move(s.p,upgraded).rate,.55/1.35/2);
+ close(g.SquadBonds.move(s.p,g.Moves.instance('innate_gen4_415',5)).rate,.2);
  assert.equal(v.bondTargets,1+c.turretTargetsBonus);
  Object.assign(g.Camera,{x:s.p.x,y:s.p.y,w:240,h:180});
  for(const x of [80,100,120,140])enemy(s,s.p.x+x,s.p.y);
