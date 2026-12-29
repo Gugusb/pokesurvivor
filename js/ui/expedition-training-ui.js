@@ -232,8 +232,8 @@ G.ExpeditionTrainingUI=(()=>{
         if(!c.specId&&m){
           b.append(moveTags(m));
           const stats=[];
-          if(m.dmg)stats.push((L('Daño ','DMG ','威力 '))+(m.count&&m.count>1?`${m.dmg}×${m.count}`:m.dmg));
-          if(m.cd)stats.push((L('Recarga ','CD ','冷却 '))+m.cd+'s');
+          if(m.dmg)stats.push((L('Daño ','DMG ','威力 '))+(m.count&&m.count>1?`${G.Moves.displayNumber(m.dmg)}×${m.count}`:G.Moves.displayNumber(m.dmg)));
+          if(m.cd)stats.push((L('Recarga ','CD ','冷却 '))+G.Moves.cooldownText(m.cd));
           if(stats.length)b.append(node('div','training-modal-stats',stats.join(' · ')));
         }
 

@@ -30,7 +30,7 @@ G.BackpackUI=(()=>{
       title.append(node('span','bag-slot',String(i+1)),node('strong','',T(m.name)+' · '+kindLbl),node('span','bag-pp',fmt(info.pp.current)+' / '+info.pp.max+' PP'));
       row.append(title);
       const typeLine=(G.I18n?.lang==='zh'?'技能类型：':G.I18n?.lang==='en'?'Skill type: ':'Tipo: ')+kindLbl+(bondLbl&&G.SquadBonds?.group?.(m.kind)!==m.kind?' ('+bondLbl+')':'')+' · '+T(m.damageClass==='special'?'Ataque especial':m.kind==='buff'?'Efecto de apoyo':'Ataque físico');
-      const lines=[T(p.isPrimaryMove(m)?'Principal':'Secundario')+' · '+T('Agilidad efectiva')+': '+fmt(p.agilityFor(m))+' · '+T('Aguante efectivo')+': '+fmt(p.staminaFor(m)),typeLine,T(m.def.desc),T('Recarga')+': '+fmt(info.cd)+' s'+(m.kind==='buff'?'':' · '+T('Multiplicador del movimiento')+': ×'+fmt(info.power))];
+      const lines=[T(p.isPrimaryMove(m)?'Principal':'Secundario')+' · '+T('Agilidad efectiva')+': '+G.Moves.displayNumber(p.agilityFor(m))+' · '+T('Aguante efectivo')+': '+G.Moves.displayNumber(p.staminaFor(m)),typeLine,T(m.def.desc),T('Recarga')+': '+G.Moves.cooldownText(info.cd)+(m.kind==='buff'?'':' · '+T('Multiplicador del movimiento')+': ×'+G.Moves.displayNumber(info.power))];
       if(info.view.amount)lines.push(T(m.stat==='regen'?'Vida perdida recuperada por segundo':'Aumento del valor natural')+': '+fmt(info.view.amount*100)+'%'+(info.view.stacks?' ×'+info.view.stacks:''));
       if(info.view.dur)lines.push(T('Duración')+': '+fmt(info.view.dur)+' s');
       if(info.view.radius)lines.push(T('Alcance')+': '+fmt(info.view.radius));

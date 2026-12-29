@@ -200,7 +200,7 @@ G.Player = class Player {
   get agilityCooldown() { return G.MonProgression ? G.MonProgression.cooldownFactor(this.agility) : 1; }
   get ppInterval() { return G.MonProgression ? G.MonProgression.ppInterval(this.stamina) : 1; }
   isPrimaryMove(m) { const group=this.slots.find(g=>g.some(x=>x===m||x.id===m?.id));return !group||group===this.activeGroup(); }
-  agilityFor(m) { return this.agilityParts(m).total*(this.isPrimaryMove(m)?1:.5); }
+  agilityFor(m) { return this.agilityParts(m).total * (this.isSquadMember ? 0.8 : (this.isPrimaryMove(m) ? 1 : 0.5)); }
   staminaFor(m) { return this.stamina*(this.isPrimaryMove(m)?1:.5); }
   agilityCooldownFor(m) { return G.MonProgression?G.MonProgression.cooldownFactor(this.agilityFor(m)):this.agilityCooldown; }
   ppIntervalFor(m,primary=this.isPrimaryMove(m)) { return G.MonProgression?G.MonProgression.ppInterval(this.stamina*(primary?1:.5)):this.ppInterval; }

@@ -473,7 +473,7 @@ G.SquadUI=(()=>{
   }
   function statRows(p){
     return G.PlayerStats.rows(p).map(r=>{
-      if(p.isSquadMember&&r.key==='agility'){const value=p.agilityFor(p.moves[0]),factor=G.MonProgression.cooldownFactor(value);r.battle=L('Agilidad efectiva','Effective agility','技能结算敏捷')+' '+G.PlayerStats.fmt(value)+' · '+T('Recarga')+' ×'+G.PlayerStats.fmt(factor);}
+      if(p.isSquadMember&&r.key==='agility'){const value=p.agilityFor(p.moves[0]),factor=G.MonProgression.cooldownFactor(value);r.battle=L('Agilidad efectiva','Effective agility','技能结算敏捷')+' '+G.Moves.displayNumber(value)+' · '+T('Recarga')+' '+G.Moves.displayNumber(factor*100)+'%';}
       if(p.isSquadMember&&r.key==='stamina')r.battle=L('Aguante efectivo','Effective stamina','技能结算耐力')+' '+G.PlayerStats.fmt(p.staminaFor(p.moves[0]))+' · '+T('Recuperación base')+' '+G.PlayerStats.fmt(1/p.ppIntervalFor(p.moves[0]))+' PP/s';
       return r;
     });
@@ -492,8 +492,8 @@ G.SquadUI=(()=>{
     const table=node('div','squad-stats');for(const r of statRows(p)){const cell=node('div','squad-stat');cell.dataset.stat=r.key;const value=node('b','',G.PlayerStats.fmt(r.total)),battle=node('small','',r.battle);cell.append(node('span','',T(r.name)),value,battle);table.append(cell);stats.push({key:r.key,value,battle});}box.append(table);
     box.append(node('h4','squad-section-title',L('Movimientos (pulsa para ver detalles)','Moves (click for details)','招式（点击按钮查看基础与升级详情）')));
     for(const m of p.moves){const info=G.PlayerStats.move(p,m),card=node('button','squad-skill squad-skill-btn');card.type='button';card.dataset.skill=m.id;const heading=node('div','squad-skill-heading'),pp=node('b','squad-pp');const origin=node('span','skill-origin-pill '+(m.def?.innate?'is-innate':'is-public'),m.def?.innate?L('Innata','Innate','生得'):L('Pública','Public','公有'));const kindPill=node('span','skill-kind-pill',G.Moves.kindLabel(m));const leftHead=node('span','squad-skill-title-group');leftHead.append(origin,kindPill,node('strong','',T(m.name)+' · '+(m.evolved?L('Definitivo','Ultimate','超武'):'Lv.'+m.lvl)));heading.append(leftHead,pp);card.append(heading,node('p','',T(m.def.desc)));
-      const facts=node('p','squad-skill-facts'),power=m.kind==='buff'?T('Efecto de apoyo'):T('Multiplicador del movimiento')+' ×'+G.PlayerStats.fmt(info.power),bondLabel=G.SquadBonds?.label?.(m.kind),kindText=G.Moves.kindLabel(m)+(bondLabel&&G.SquadBonds?.group?.(m.kind)!==m.kind?' ('+bondLabel+')':'');facts.textContent=kindText+' · '+G.Moves.classLabel(m)+' · '+T('Recarga')+' '+G.PlayerStats.fmt(info.cd)+' s · '+power;card.append(facts);
-      if(p.isSquadMember)card.append(node('small','',L('Automático · agilidad y aguante al 50%','Automatic · 50% agility and stamina','自动释放 · 按50%敏捷和耐力结算')));
+      const facts=node('p','squad-skill-facts'),power=m.kind==='buff'?T('Efecto de apoyo'):T('Multiplicador del movimiento')+' ×'+G.Moves.displayNumber(info.power),bondLabel=G.SquadBonds?.label?.(m.kind),kindText=G.Moves.kindLabel(m)+(bondLabel&&G.SquadBonds?.group?.(m.kind)!==m.kind?' ('+bondLabel+')':'');facts.textContent=kindText+' · '+G.Moves.classLabel(m)+' · '+T('Recarga')+' '+G.Moves.cooldownText(info.cd)+' · '+power;card.append(facts);
+      if(p.isSquadMember)card.append(node('small','',L('Automático · 80% de agilidad y 50% de aguante','Automatic · 80% agility and 50% stamina','自动释放 · 按80%敏捷和50%耐力结算')));
       if(m.kind==='buff')card.append(node('p','',L('Apoya al usuario y a sus vecinos de formación al 30% del efecto original.','Supports the user and adjacent formation partners at 30% of the original effect.','增益自身与编队中前、后各一位队友，效果为原来的30%。')));
       card.append(node('span','squad-skill-cta',L('Ver ficha y progresión ›','Inspect stats & upgrades ›','查看基础参数与升级成长 ›')));
       card.onclick=()=>G.SkillDetail?.open(m,{owner:p,mount:$('scr-squad'),returnFocus:card});
@@ -542,9 +542,9 @@ G.SquadUI=(()=>{
       const kindPill=node('span','skill-kind-pill',G.Moves.kindLabel(m));
       const leftHead=node('span','squad-skill-title-group');leftHead.append(origin,kindPill,node('strong','',T(m.name)+' · '+(m.evolved?L('Definitivo','Ultimate','超武'):'Lv.'+m.lvl)));
       heading.append(leftHead,pp);card.append(heading,node('p','',T(m.def.desc)));
-      const facts=node('p','squad-skill-facts'),power=m.kind==='buff'?T('Efecto de apoyo'):T('Multiplicador del movimiento')+' ×'+G.PlayerStats.fmt(info.power),bondLabel=G.SquadBonds?.label?.(m.kind),kindText=G.Moves.kindLabel(m)+(bondLabel&&G.SquadBonds?.group?.(m.kind)!==m.kind?' ('+bondLabel+')':'');
-      facts.textContent=kindText+' · '+G.Moves.classLabel(m)+' · '+T('Recarga')+' '+G.PlayerStats.fmt(info.cd)+' s · '+power;card.append(facts);
-      card.append(node('small','',L('Automático · agilidad y aguante al 50%','Automatic · 50% agility and stamina','自动释放 · 按50%敏捷和耐力结算')));
+      const facts=node('p','squad-skill-facts'),power=m.kind==='buff'?T('Efecto de apoyo'):T('Multiplicador del movimiento')+' ×'+G.Moves.displayNumber(info.power),bondLabel=G.SquadBonds?.label?.(m.kind),kindText=G.Moves.kindLabel(m)+(bondLabel&&G.SquadBonds?.group?.(m.kind)!==m.kind?' ('+bondLabel+')':'');
+      facts.textContent=kindText+' · '+G.Moves.classLabel(m)+' · '+T('Recarga')+' '+G.Moves.cooldownText(info.cd)+' · '+power;card.append(facts);
+      card.append(node('small','',L('Automático · 80% de agilidad y 50% de aguante','Automatic · 80% agility and 50% stamina','自动释放 · 按80%敏捷和50%耐力结算')));
       if(m.kind==='buff')card.append(node('p','',L('Apoya al usuario y a sus vecinos de formación al 30% del efecto original.','Supports the user and adjacent formation partners at 30% of the original effect.','增益自身与编队中前、后各一位队友，效果为原来的30%。')));
       card.append(node('span','squad-skill-cta',L('Ver ficha y progresión ›','Inspect stats & upgrades ›','查看基础参数与升级成长 ›')));
       card.onclick=()=>G.SkillDetail?.open(m,{owner:p,mount:modal,returnFocus:card});

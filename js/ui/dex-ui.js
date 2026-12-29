@@ -1229,8 +1229,8 @@ G.DexUI = (() => {
         ? `${kindText(m.kind)} · ${L('Inicial', 'Start', '初始')}`
         : `${kindText(m.kind)} · ${G.Moves.classLabel(m)}`;
       const snippet = [
-        m.dmg ? `${L('Daño', 'DMG', '伤害')} ${m.dmg}` : '',
-        m.cd ? `${L('Recarga', 'CD', '冷却')} ${m.cd}s` : '',
+        m.dmg ? `${L('Daño', 'DMG', '伤害')} ${G.Moves.displayNumber(m.dmg)}` : '',
+        m.cd ? `${L('Recarga', 'CD', '冷却')} ${G.Moves.cooldownText(m.cd)}` : '',
         evo ? `✦ ${L('Evol.', 'Super', '可超武')}` : ''
       ].filter(Boolean).join(' · ');
       card.innerHTML = `
@@ -1329,12 +1329,12 @@ G.DexUI = (() => {
       card.style.color = 'inherit';
 
       const metrics = [];
-      if (m.dmg) metrics.push([L('Daño', 'Damage', '伤害'), m.count && m.count > 1 ? `${m.dmg}×${m.count}` : String(m.dmg)]);
-      if (m.cd) metrics.push([L('Recarga', 'CD', '冷却'), `${m.cd}s`]);
-      if (m.radius) metrics.push([L('Alcance', 'Radius', '范围'), String(m.radius)]);
+      if (m.dmg) metrics.push([L('Daño', 'Damage', '伤害'), m.count && m.count > 1 ? `${G.Moves.displayNumber(m.dmg)}×${m.count}` : String(G.Moves.displayNumber(m.dmg))]);
+      if (m.cd) metrics.push([L('Recarga', 'CD', '冷却'), `${G.Moves.cooldownText(m.cd)}`]);
+      if (m.radius) metrics.push([L('Alcance', 'Radius', '范围'), G.Moves.displayNumber(m.radius)]);
       if (m.pierce) metrics.push([L('Perf.', 'Pierce', '穿透'), String(m.pierce)]);
       if(m.kind==='turret')metrics.push([L('Dur.', 'Dur.', '持续'),'∞'],[L('Radio explosivo','Blast radius','爆炸半径'),String(80+(m.blastBonus||0))]);
-      else if (m.dur) metrics.push([L('Dur.', 'Dur.', '持续'), `${m.dur}s`]);
+      else if (m.dur) metrics.push([L('Dur.', 'Dur.', '持续'), `${G.Moves.cooldownText(m.dur)}`]);
       if (m.burn) metrics.push([L('Quemar', 'Burn', '灼伤'), `+${m.burn}`]);
       if (m.poison) metrics.push([L('Veneno', 'Poison', '中毒'), `+${m.poison}`]);
       if (m.slow) metrics.push([L('Lento', 'Slow', '减速'), `${Math.round(m.slow * 100)}%`]);

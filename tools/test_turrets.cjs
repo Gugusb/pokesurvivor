@@ -123,11 +123,11 @@ test('turret capacity is always secondary and old checkpoints follow the new lev
   for(const id of ['innate_gen1_143','innate_gen4_486']){
     const m=G.Moves.instance(id,5);
     assert.equal(m.count,3);
-    assert.ok(Math.abs(m.dmg-14*2.4)<1e-6);
+    assert.ok(Math.abs(m.dmg-m.def.dmg*2.4)<1e-6);
     G.Moves.evolve(m);
     const restored=G.Moves.restoreInstance({...m,count:7,dmg:28.7,def:{prefs:['capacity','damage','rate']}});
     assert.equal(restored.count,4);
-    assert.ok(Math.abs(restored.dmg-14*3.1)<1e-6);
+    assert.ok(Math.abs(restored.dmg-m.def.dmg*3.1)<1e-6);
   }
 });
 

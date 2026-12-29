@@ -2,7 +2,7 @@
 G.SkillDetail = (() => {
   const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
   const T = s => G.T ? G.T(s) : s;
-  const fmt = (n, d = 2) => Number.isFinite(n) ? Number(n.toFixed(d)).toString() : '—';
+  const fmt = (n, d = 1) => d===0 ? String(Math.round(n)) : G.Moves.displayNumber(n);
 
   const MECH_LABEL = {
     punch: ['Puño', 'Punch', '拳击'],
@@ -90,7 +90,7 @@ G.SkillDetail = (() => {
   function formatParamsList(p, kind) {
     const items = [];
     if(kind==='turret')items.push([L('Duración','Duration','持续时间'),'∞'],[L('Radio explosivo','Blast radius','爆炸半径'),String(80+(p.blastBonus||0))]);
-    if (p.cd != null) items.push([L('Recarga', 'CD', '冷却'), fmt(p.cd) + ' s']);
+    if (p.cd != null) items.push([L('Recarga', 'CD', '冷却'), G.Moves.cooldownText(p.cd)]);
     if (kind === 'buff') {
       if (p.stat) items.push([L('Atributo', 'Stat', '增益项'), L(...(STAT_LABEL[p.stat] || [p.stat, p.stat, p.stat]))]);
       if (p.amount != null) items.push([L('Por capa', 'Per stack', '每层效果'), fmt(p.amount * 100) + '%']);
@@ -98,7 +98,7 @@ G.SkillDetail = (() => {
       if (p.dur != null) items.push([L('Duración', 'Duration', '持续'), fmt(p.dur) + ' s']);
       return items;
     }
-    if (p.dmg != null) items.push([L('Multiplicador', 'Multiplier', '伤害倍率'), '×' + fmt(p.dmg)]);
+    if (p.dmg != null) items.push([L('Multiplicador', 'Multiplier', '伤害倍率'), '×' + G.Moves.displayNumber(p.dmg)]);
     if (p.count != null) items.push([kind === 'nova' ? L('Objetivos', 'Targets', '索敌数量') : L('Cantidad', 'Count', '数量'), String(Math.round(p.count))]);
     if (p.pierce != null && p.pierce > 0) items.push([L('Perforación', 'Pierce', '穿透'), String(Math.round(p.pierce))]);
     if (p.radius != null) items.push([kind === 'beam' || kind === 'dash' || kind === 'boomerang' ? L('Alcance', 'Reach', '射程/冲程') : L('Radio', 'Radius', '范围/半径'), fmt(p.radius, 1)]);
@@ -107,7 +107,7 @@ G.SkillDetail = (() => {
     if (p.life != null && (kind === 'cone' || kind === 'projectile' || kind === 'nova')) items.push([L('Vida útil', 'Lifetime', '弹道寿命'), fmt(p.life) + ' s']);
     if (kind!=='turret'&&p.dur != null) items.push([L('Duración', 'Duration', '持续'), fmt(p.dur) + ' s']);
     if (p.rate != null) items.push([L('Intervalo disparo', 'Fire interval', '射击间隔'), fmt(p.rate) + ' s']);
-    if (p.speed != null) items.push([kind === 'orbit' ? L('Giro', 'Spin', '转速') : L('Velocidad', 'Speed', '速度'), fmt(p.speed, 2)]);
+    if (p.speed != null) items.push([kind === 'orbit' ? L('Giro', 'Spin', '转速') : L('Velocidad', 'Speed', '速度'), fmt(p.speed)]);
     if (p.size != null && (kind === 'projectile' || kind === 'boomerang' || kind === 'nova' || kind === 'cone' || kind === 'orbit')) items.push([L('Tamaño', 'Size', '尺寸'), fmt(p.size, 1)]);
     if (p.knock > 0) items.push([L('Empuje', 'Knockback', '击退'), fmt(p.knock, 0)]);
     if (p.slow > 0) items.push([L('Ralentiza', 'Slow', '减速'), Math.round(p.slow * 100) + '%']);
@@ -223,10 +223,10 @@ G.SkillDetail = (() => {
       sec.append(node('h4', 'squad-section-title', L('Valores actuales en combate', 'Current Combat Stats', '当前实战结算')));
       const grid = node('div', 'skill-stat-grid');
       const liveItems = [
-        [L('Recarga efectiva', 'Effective CD', '实际冷却'), fmt(info.cd) + ' s'],
+        [L('Recarga efectiva', 'Effective CD', '实际冷却'), G.Moves.cooldownText(info.cd)],
         def.kind === 'buff'
           ? [L('Efecto actual/capa', 'Current/stack', '当前每层效果'), fmt((info.view.amount || 0) * 100) + '% × ' + Math.round(info.view.stacks || 1)]
-          : [L('Multiplicador', 'Power', '技能倍率'), '×' + fmt(info.power)],
+          : [L('Multiplicador', 'Power', '技能倍率'), '×' + G.Moves.displayNumber(info.power)],
         [L('PP', 'PP', 'PP'), fmt(info.pp.current) + ' / ' + info.pp.max]
       ];
       for (const [k, v] of formatParamsList(info.view, def.kind)) {

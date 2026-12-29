@@ -229,9 +229,9 @@ test('6. Projectile class bond interpolates +20% / +50% / +80% base Agility and 
     close(g.SquadBonds.value('projectile', 'agility'), want);
     close(g.SquadBonds.agilityPct(members[0], members[0].moves[0]), want);
   }
-  // At 200 layers (+50%) + 30% statGrowth -> additive 1 + 0.3 + 0.5 = 1.8 -> secondary slot *0.5 = 90
+  // At 200 layers (+50%) + 30% statGrowth -> additive 1 + 0.3 + 0.5 = 1.8 -> member *0.8 = 144
   g.SquadBonds.setLayer('skill', 'projectile', 200);
-  close(members[0].agilityFor(members[0].moves[0]), 100 * 1.8 * 0.5);
+  close(members[0].agilityFor(members[0].moves[0]), 100 * 1.8 * 0.8);
   assert.match(g.SquadBonds.description('projectile'), /基础敏捷/);
 });
 
@@ -401,5 +401,5 @@ test('10. Final Agility formula: base * (1 + sum_of_multipliers) + extra (extras
 
   const expectedMul = 1 + 0.30 + 1.00 + classTraitPct + 0.50;
   const expectedExtra = 10 + 15 + 40 + 20;
-  close(m.agilityFor(m.moves[0]), (100 * expectedMul + expectedExtra) * 0.5);
+  close(m.agilityFor(m.moves[0]), (100 * expectedMul + expectedExtra) * 0.8);
 });

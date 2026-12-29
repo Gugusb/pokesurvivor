@@ -1142,7 +1142,7 @@
     const factors = DAMAGE_GROWTH[move.kind];
     if (!factors || !(move.dmg > 0)) return;
     const [base, early, late] = factors;
-    move.integerDamage = true;
+    // Preserve the previous integer baseline before applying the global multiplier.
     move.dmg = Math.ceil(move.dmg * base - 1e-9);
     move.ups = move.ups.map((step, index) => {
       if (!(step.m?.dmg > 1)) return step;
@@ -1151,10 +1151,25 @@
     });
   }
 
+  // Apply once after all kind-specific adjustments. Keep fractional timing differences.
+  function balanceBase(move) {
+    applyDamageGrowth(move);
+    const seconds=move.cd;
+    move.cd=Number((seconds+(seconds<1?1:seconds<3?2:3)).toFixed(6));
+    if(move.dmg>0)move.dmg=move.dmg*18/10;
+  }
+
+  // Skill cards and previews share the same display precision, never round combat inputs.
+  function displayNumber(value) {
+    if(!Number.isFinite(value))return '—';
+    return String(Math.round(value*10+1e-9)/10);
+  }
+  const cooldownText=seconds=>displayNumber(seconds)+' s';
+
   const BY_ID = {};
   for (const m of RAW) {
     m.ups = LADDERS[m.kind];
-    applyDamageGrowth(m);
+    balanceBase(m);
     m.maxLvl = m.ups.length + 1;
     BY_ID[m.id] = m;
   }
@@ -1432,6 +1447,17 @@
   function restoreInstance(saved) {
     const move=Object.assign(instance(saved.id),saved);
     const def=BY_ID[saved.id];
+    if(def && (saved.def?.cd!==def.cd || saved.def?.dmg!==def.dmg)){
+      // Checkpoints include old definitions. Rebuild only balance fields, keeping PP, gear and run state.
+      const current=instance(saved.id,saved.lvl);
+      if(saved.evolved)evolve(current);
+      move.def=def;
+      move.cd=move.baseCd=def.cd;
+      if(def.dmg>0){
+        for(const key of ['dmg','baseDmgBase','baseDmgBonus','baseDmgPenalty'])move[key]=current[key];
+        delete move.integerDamage;
+      }
+    }
     if(def?.kind==='turret'){
       // Checkpoints also serialize the old definition and its future level steps.
       move.def=def;
@@ -1461,7 +1487,7 @@
     const original = localizedMoveText(step.t);
     if (step.adjustedDamageBonus == null || typeof original !== 'string') return original;
     const text = G.T?.(original) ?? original;
-    const percent = Number((100 * step.adjustedDamageBonus).toFixed(4));
+    const percent = displayNumber(100 * step.adjustedDamageBonus);
     return text.replace(/(?<=伤害)\+\d+(?:[.,]\d+)?%|\+\d+(?:[.,]\d+)?%(?=\s*(?:伤害|damage|daño))/g, '+' + percent + '%');
   }
 
@@ -1855,7 +1881,7 @@
         combineInnateStep(m.kind, [m1, c1, c2])
       ];
       m.maxLvl = 5;
-      applyDamageGrowth(m);
+      balanceBase(m);
       const evo = combineInnateStep(m.kind, [m1, m1, c1, c2]);
       m.evoMod = evo.m;
       m.evoText = evo.t;
@@ -1953,6 +1979,6 @@
   };
   const classLabel=m=>{const text=m.damageClass==='physical'?'Físico':m.damageClass==='special'?'Especial':'Estado';return G.T?G.T(text):text;};
   G.Moves = { ALL: RAW, PUBLIC: RAW, INNATE, INNATE_BY_ID, INNATE_DELTAS, BY_ID, POOL, poolFor, basePoolBreakdown,
-              MIN_TURRET_INTERVAL, turretTiming, instance, restoreInstance, levelUp, nextUpText, startFor, KIND_LABELS, kindLabel, classLabel, EVO, NEED_NAME, evoInfo, evolve,
+              MIN_TURRET_INTERVAL, turretTiming, displayNumber, cooldownText, instance, restoreInstance, levelUp, nextUpText, startFor, KIND_LABELS, kindLabel, classLabel, EVO, NEED_NAME, evoInfo, evolve,
               registerInnate, levelsFor, syncInnateForm, BLOOM_BALANCE, TRAIL_MINE_BALANCE };
 })();
