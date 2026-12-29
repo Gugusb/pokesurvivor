@@ -24,7 +24,7 @@ G.SupportUI = (() => {
     $('sup-body').innerHTML = `
       <section class="support-original">
       <h3>${G.T('Proyecto original')} · <a href="https://github.com/JPTER78/pokesurvivor" target="_blank" rel="noopener noreferrer">JPTER78</a></h3>
-      <p>PokéSurvivor es y será <b>gratis</b>, sin anuncios ni compras. Si quieres ayudar a que siga en línea, puedes hacer una
+      <p>poookmooon es y será <b>gratis</b>, sin anuncios ni compras. Si quieres ayudar a que siga en línea, puedes hacer una
       <b>donación voluntaria</b>: todo el dinero se usa para los <b>servidores y el dominio</b>, nada más.</p>
       <p class="sub">Donar no da ninguna ventaja en el juego.</p>
       <h3>Lo que cuesta mantenerlo</h3>

@@ -34,6 +34,12 @@ git ls-remote origin refs/heads/main refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'
 
 ## 版本记录
 
+### v0.43.0-alpha.209 — 2026-12-29
+
+- 游戏显示名统一为 poookmooon，同步三语界面、Web 应用清单及静态页面，保留原有存档标识。
+- 将提供的 poookmooon_title_interactive_smooth.html 改编为 assets/title.html。启动页使用云景、动态加载条和点击入口，主菜单保留字母交互，隐藏演示控件并关闭模板音效。
+- 构建、数据导出、SEO 生成通过。隔离 Edge 验证正式入口可进入登录页，源码游客主菜单在 1280×720 和 844×390 下显示正常，十个字母可定位，点击首字母点亮指示点。未验证手机真机。
+
 ### v0.43.0-alpha.208 — 2026-12-29
 
 - 远征保留 localStorage 同步写入，失败后使用同源 IndexedDB 的账号隔离槽位。事务提交后才允许退出，读档时校验两处并比较时间。新增切后台保存，自动保存失败允许重试。

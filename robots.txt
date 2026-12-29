@@ -1,4 +1,4 @@
-# PokéSurvivor
+# poookmooon
 User-agent: *
 Allow: /
 Disallow: /tools/
