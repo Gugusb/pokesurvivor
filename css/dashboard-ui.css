@@ -5370,7 +5370,6 @@
 .tide nav button{flex:1;color:#c4dcff}
 .tide nav button[aria-pressed=true]{background:linear-gradient(#ffedb3,#eeb357);color:#39250f;font-weight:900;border-color:#fff0bf}
 .tide button:hover{filter:brightness(1.2)}
-.tide p{margin:0;color:#aac7e9;text-align:center;font-size:13px}
 #rk-list{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#5279a7 transparent}
 .t-stage{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:2%;padding:10px 3% 0;background:repeating-radial-gradient(ellipse at 50% 122%,transparent 0 20px,#49dbff17 21px 22px,transparent 23px 34px),radial-gradient(ellipse at 50% 90%,#1785ac65,transparent 70%)}
 .t-podium,.t-row{position:relative;min-width:0;--metal:#bcdcff}
@@ -5392,7 +5391,7 @@
 .t-value{color:#ffe196}
 .t-podium .t-value{border-top:1px solid var(--metal);width:100%;text-align:center;padding-top:4px;color:var(--metal)}
 .t-sub{color:#bfd4ec}
-.tide h3{font-size:14px;letter-spacing:.05em;color:#accef6;margin:12px 0 7px}
+.tide h3{display:flex;align-items:center;gap:12px;font-size:14px;letter-spacing:.05em;color:#accef6;margin:12px 0 7px}
 .t-row{display:flex;background:#17335cbf;border:1px solid #74aaf02b;border-radius:12px;margin:4px 0;padding:4px}
 .t-row:hover,.tide .self{background-color:#175076}
 .tide .t-report{color:#a2bfdd;padding:6px 12px}
@@ -5403,7 +5402,6 @@
  #scr-rank .tide{gap:4px;font-size:12px}
  .tide header button,.tide nav button,.tide footer{padding:5px 8px}
  #rk-season{font-size:17px}
- .tide p{font-size:11px}
  .t-stage{padding-top:0}
  .t-podium{height:130px}
  .t-podium.p1{height:144px}
@@ -5426,3 +5424,5 @@ body:has(#scr-rank:not(.hidden)) :is(#topbar,#credits-line){display:none}
 .t-podium .t-avatar{margin:2px 0}
 .tide .t-row .t-person{padding-right:0}
 .tide .t-row.self{padding-right:40px;border-color:#72dbe4}
+
+.tide h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#6096be88,transparent)}

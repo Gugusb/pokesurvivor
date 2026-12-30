@@ -180,7 +180,6 @@ G.I18n.add({
   "+2.7 de vida regenerada por segundo.": "+2.7 HP regenerated per second.",
   "+90% de radio de recogida de experiencia.": "+90% XP pickup radius.",
   "+36% de experiencia ganada.": "+36% XP gained.",
-  "Liga, nobleza y récords": "Ladder, nobility and high scores",
   "Las cuentas y partidas se guardan en nuestro servidor. No necesitas Google ni correo electrónico. Tu contraseña y tu código de recuperación se guardan como hashes. Los invitados juegan sin cuenta.": "Accounts and saves are stored on our own server. No Google or email is required. Passwords and recovery codes are stored as hashes. Guests play without an account.",
   "El servidor retransmite las partidas en grupo. Los compañeros no reciben tu dirección IP a través del juego.": "The server relays co-op sessions. The game does not send your IP address to teammates.",
   "Al borrar la cuenta se eliminan la partida, las amistades y las marcas. Se conserva un identificador de cuenta no reutilizable y el registro de moderación para impedir eludir suspensiones.": "Deleting an account removes saves, friendships and scores. An unreusable account identifier and moderation records are retained to prevent suspension bypass.",
