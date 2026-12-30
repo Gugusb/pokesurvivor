@@ -32,7 +32,7 @@ G.SquadUI=(()=>{
   function status(p){return p===leader()?L('Capitán','Captain','队长'):!deployed(p)?L('Suplente','Reserve','候补'):p.dead?L('Caído · rasgo inactivo','Fainted · trait inactive','已倒下 · 特性暂停'):L('En formación','Deployed','已上阵');}
   function button(text,fn,cls='btn'){const b=node('button',cls,text);b.type='button';b.onclick=fn;return b;}
   function portrait(p,size){const canvas=node('canvas');canvas.width=canvas.height=size;const view=G.UI.sprite(canvas,p.spriteDex||p.dex,{scale:3,hero:true,shiny:!!p.shiny,lively:false,anim:'Walk'});if(p.dead){view.a.play('Faint',{hold:true});canvas.style.filter='grayscale(1)';}canvas.setAttribute('aria-hidden','true');return canvas;}
-  function init(){const b=$('squad-open');b.innerHTML=G.Icons.html('friends',24)+'<kbd>T</kbd>';b.title=b.ariaLabel=L('Ver equipo','View squad','查看小队');b.onclick=()=>G.Game.toggleSquad();}
+  function init(){const b=$('squad-open');b.innerHTML=G.Icons.html('friends',24)+'<kbd>E</kbd>';b.title=b.ariaLabel=L('Ver equipo','View squad','查看小队');b.onclick=()=>G.Game.toggleSquad();}
   function show(options={}){scrollState={board:0,warehouse:0};editable=!!options.editable;done=options.onClose||null;selected=null;render();G.UI.show('scr-squad');$('squad-close').focus();last=performance.now();}
   const detailsOpen=()=>!!$('squad-member-dialog')&&!$('squad-member-dialog').classList.contains('hidden');
   const previewOpen=()=>!!previewOverlay&&previewOverlay.isConnected;

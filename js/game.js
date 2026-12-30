@@ -33,7 +33,6 @@ G.Game = (() => {
     resize();
     addEventListener('resize', resize);
     G.Touch.init(cv);
-    G.BackpackUI.init();
     G.SquadUI.init();
     // Switching apps pauses solo play; either screen orientation is supported.
     document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
@@ -74,12 +73,6 @@ G.Game = (() => {
     else if (state === 'paused') { state = 'playing'; G.UI.hideAll(); }
   }
 
-  function toggleBackpack(){
-    if(G.BackpackUI.isOpen()){G.UI.hide('scr-backpack');if(state==='inventory')state='playing';return;}
-    if(!pl||pl.dead||!['playing','held'].includes(state)||G.Judgment.cinematic||G.UI.isOpen('scr-pause')||G.ZMoves?.busy(pl))return;
-    if(!G.Coop.active)state='inventory';
-    G.BackpackUI.show(pl);
-  }
   function toggleSquad(){
     if(G.SquadUI?.isOpen()){G.SquadUI.close();return;}
     if(!pl||pl.dead||!G.Expedition?.active||!['playing','journey','paused'].includes(state)||G.Expedition?.phase==='battle-result'||G.ZMoves?.busy(pl)||G.SettingsUI?.isOpen)return;
@@ -806,8 +799,7 @@ G.Game = (() => {
 
   function handleKeys() {
     if(G.Expedition?.phase==='battle-result'||G.Expedition?.phase==='battle-outro'||G.ExpeditionLootUI?.chestBusy||G.SquadUI?.previewOpen?.()||G.SquadUI?.itemsModalOpen?.()||G.Expedition?.poolModalOpen?.())return;
-    if(G.SquadUI?.isOpen()){if(G.Input.tap('keyt'))G.SquadUI.close();else if(G.Input.tap('escape'))G.SquadUI.back();return;}
-    if(G.BackpackUI.isOpen()){if(G.Input.tap('keye')||G.Input.tap('escape'))toggleBackpack();return;}
+    if(G.SquadUI?.isOpen()){if(G.Input.tap('keye'))G.SquadUI.close();else if(G.Input.tap('escape'))G.SquadUI.back();return;}
     if(G.UI.isOpen('scr-specialization')){for(let i=0;i<3;i++)if(G.Input.tap('digit'+(i+1))||G.Input.tap('numpad'+(i+1)))G.SpecializationUI.pick(i);if(G.Input.tap('keyr'))G.SpecializationUI.reroll();return;}
     if(state==='victory')return;
     if (G.SettingsUI.isOpen) { if (G.Input.tap('escape')) G.SettingsUI.close(); return; }
@@ -835,14 +827,13 @@ G.Game = (() => {
       }
       return;
     }
-    if(G.Input.tap('keyt')&&!document.activeElement?.closest('input,textarea,select,[contenteditable]')){toggleSquad();return;}
+    if(G.Input.tap('keye')&&!document.activeElement?.closest('input,textarea,select,[contenteditable]')){toggleSquad();return;}
     if (state === 'ui') {
       // Esc en una subpantalla del menú vuelve al menú.
       if (G.Input.tap('escape') && !G.UI.isOpen('scr-profile') && ['scr-dex', 'scr-upgrades', 'scr-gacha', 'scr-friends', 'scr-rank', 'scr-goals'].some(G.UI.isOpen)
           && document.getElementById('pull-fx').classList.contains('hidden')) G.MenuUI.open();
       return;
     }
-    if(G.Input.tap('keye')&&!document.activeElement?.closest('input,textarea,select,[contenteditable]')){toggleBackpack();return;}
     if (G.Input.tap('escape') || G.Input.tap('keyp')) { togglePause(); return; }
     if (state !== 'playing' || !pl) return;
     if (G.Input.tap('keyv') && !document.activeElement?.closest('input,textarea,select,[contenteditable]')) cycleSpeed();
@@ -1020,7 +1011,6 @@ G.Game = (() => {
       }
     }
     G.UI.tick(Math.min(1/30,real));G.ExpeditionDamage?.tick();
-    G.BackpackUI.tick(pl,!!pl&&['playing','inventory','held'].includes(state)&&!G.Judgment.cinematic);
 
     G.SquadUI?.tick();
     G.Expedition?.hud();
@@ -1359,7 +1349,7 @@ G.Game = (() => {
     debugTime(t) { tampered = true; time = t; },
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */
     debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },
-    togglePause,toggleBackpack,toggleSquad,get loot(){return runLoot;},
+    togglePause,toggleSquad,get loot(){return runLoot;},
     /** Abandona la partida en curso (p. ej. al cerrar sesión desde Ajustes). */
     quit() { if (state !== 'ui' && state !== 'over') return quitRun();return true; },
     /** Para grabar vídeos: abre las cartas de subir de nivel. */

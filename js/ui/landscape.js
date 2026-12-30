@@ -4,7 +4,6 @@
   const modules={
     rank:['[data-back]','#rk-mode button','冠军阶梯|爵位榜|最高分'],
     dex:['.dex-top-actions button','.dex-mode-btn','宝可梦|道具|羁绊'],
-    backpack:['#backpack-close',null,'技能|装备|道具','Moves|Gear|Items','Movimientos|Equipo|Objetos'],
     settings:['#set-close','#set-tabs button','声音|画面|操作|远征|账号|关于|开发'],
     goals:['[data-back]','#goals-tabs .tab'],
     exchange:['[data-back]','#exchange-tabs button','货架|分享|邀请'],
@@ -44,8 +43,7 @@
         n.dataset.short=({'zh':['眩晕加成','普通眩晕','精英眩晕','每日补给'],en:['Stun','Normal','Elite','Daily'],es:['Bono','Normal','Élite','Diario']}[lang]||[])[i]||'';
       });
       const count=root.querySelector('.dex-mode-btn.on small,#rk-season,#exchange-balance,#homestead-count-pill,.nobility-lv-badge b')?.textContent;
-      const bag=root.querySelectorAll(['.bag-move','#backpack-active .bag-item','#backpack-passive .bag-item'][selected]).length;
-      badge.textContent=key==='mail'?String(root.querySelectorAll('.mail-item.unread').length):key==='backpack'?String(bag):count?.trim().replace(/^.*·\s*/,'')||(choices.length?(active+1)+' / '+choices.length:'—');
+      badge.textContent=key==='mail'?String(root.querySelectorAll('.mail-item.unread').length):count?.trim().replace(/^.*·\s*/,'')||(choices.length?(active+1)+' / '+choices.length:'—');
       while(tabs.children.length>choices.length)tabs.lastChild.remove();
       choices.forEach((c,i)=>{
         let btn=tabs.children[i];

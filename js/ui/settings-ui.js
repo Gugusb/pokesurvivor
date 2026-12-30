@@ -142,7 +142,7 @@ G.SettingsUI = (() => {
              <div><kbd>1</kbd>–<kbd>4</kbd> o clic en el icono</div><span>elegir ataque</span>
              <div><kbd>0</kbd></div><span>usar objeto activo</span>
              <div><kbd>H</kbd></div><span>${G.T('alternar modo automático')}</span>
-             <div><kbd>Q</kbd> / <kbd>Tab</kbd></div><span>ataque anterior / siguiente</span><div><kbd>E</kbd></div><span>Mochila de combate</span>
+             <div><kbd>Q</kbd> / <kbd>Tab</kbd></div><span>ataque anterior / siguiente</span><div><kbd>E</kbd></div><span>${G.Server.text('Ver equipo','View squad','查看小队')}</span>
              <div><kbd>Esc</kbd> o <kbd>P</kbd></div><span>pausa</span>
              <div><kbd>1</kbd>–<kbd>9</kbd></div><span>elegir carta al subir de nivel</span>
            </div>`;
