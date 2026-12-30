@@ -450,6 +450,36 @@ function createApp(opts = {}) {
       championRoadSeason: (se && /^[\w-]{1,24}$/.test(se)) ? se : (opts.championRoadSeason || process.env.CHAMPION_ROAD_SEASON || "S1"),
     };
   }
+  // Only keep public progression fields. Re-read a save when its revision changes.
+  const rankStats = new Map();
+  function seasonRanking(board, viewer, season) {
+    const medals = new Map(all("SELECT uid,COUNT(DISTINCT family_dex) AS n FROM champion_road_medals WHERE season=? GROUP BY uid",season).map(r=>[r.uid,r.n]));
+    const rows = [];
+    for (const {uid,name,rev} of all("SELECT u.uid,u.name,s.rev FROM users u JOIN saves s ON s.uid=u.uid WHERE u.ban=0 AND u.deleted=0")) {
+      let stats = rankStats.get(uid);
+      if (stats?.rev !== rev) {
+        const s = JSON.parse(q("SELECT payload FROM saves WHERE uid=?",uid).payload);
+        const {tier,stars,protocol} = G.LeagueRank.view(s);
+        const {level,xp} = G.Nobility.view(s);
+        stats = {rev,tier,stars,protocol,level,xp,dex:Number(s.partner)||0};
+        rankStats.set(uid, stats);
+      }
+      const {tier,stars,protocol,level,xp,dex} = stats;
+      const count = medals.get(uid)||0;
+      if (board === 'ladder' ? tier===1 && !stars && !count : level===1 && !xp) continue;
+      rows.push({uid,name,tier,stars,protocol,level,xp,dex,medals:count});
+    }
+    rows.sort((a,b)=> (board==='nobility'
+      ? b.level-a.level || b.xp-a.xp
+      : b.tier-a.tier || (a.tier===8 ? b.medals-a.medals || b.protocol-a.protocol : b.stars-a.stars))
+      || a.uid.localeCompare(b.uid));
+    const present = (row,i) => {
+      const actor=characterFor(db,row.uid);
+      return {...row,pos:i+1,name:actor?.name||row.name,dex:actor?.team?.[0]||row.dex,character:!!actor};
+    };
+    const i=rows.findIndex(r=>r.uid===viewer);
+    return {season,rows:rows.slice(0,100).map(present),me:i<0?null:present(rows[i],i)};
+  }
   function championRoadHallData(viewerUid = null) {
     const cfg = championRoadConfig();
     const rows = all(
@@ -870,6 +900,8 @@ function createApp(opts = {}) {
       return json(res, 200, value);
     }
     if (route === "/ranking" && method === "GET") {
+      const kind=url.searchParams.get("board"), season=championRoadConfig().championRoadSeason;
+      if(kind==="ladder" || kind==="nobility") return json(res,200,seasonRanking(kind,u.uid,season));
       const board =
         url.searchParams.get("board") === "completion"
           ? "completion"
@@ -884,8 +916,9 @@ function createApp(opts = {}) {
             );
       const i = rows.findIndex((v) => v.uid === u.uid);
       return json(res, 200, {
-        rows: rows.slice(0, 100).map((v, i) => ({ ...v, name:displayName(v), pos: i + 1 })),
-        me: i < 0 ? null : { ...rows[i], name:displayName(rows[i]), pos: i + 1 },
+        season,
+        rows: rows.slice(0, 100).map((v, i) => ({ ...v, character:!!characterFor(db,v.uid), name:displayName(v), pos: i + 1 })),
+        me: i < 0 ? null : { ...rows[i], character:!!characterFor(db,rows[i].uid), name:displayName(rows[i]), pos: i + 1 },
       });
     }
     if (route === "/social" && method === "GET") {
@@ -1086,7 +1119,7 @@ function createApp(opts = {}) {
     }
     if (route === "/report") {
       if (
-        !["completion", "survival"].includes(b.board) ||
+        !["completion", "survival", "ladder", "nobility"].includes(b.board) ||
         !q("SELECT uid FROM users WHERE uid=?", b.uid)
       )
         throw fail(400, "Invalid report");

@@ -77,15 +77,15 @@
 }
 </script>
 
-<link rel="stylesheet" href="css/style.css?v=0d1cd77535">
-<link rel="stylesheet" href="css/expedition.css?v=0d1cd77535">
-<link rel="stylesheet" href="css/trainer-talents.css?v=0d1cd77535">
+<link rel="stylesheet" href="css/style.css?v=e326f67f83">
+<link rel="stylesheet" href="css/expedition.css?v=e326f67f83">
+<link rel="stylesheet" href="css/trainer-talents.css?v=e326f67f83">
 <link rel="stylesheet" href="css/league-rank.css">
 <link rel="stylesheet" href="css/leader-abilities.css">
 <link rel="stylesheet" href="css/hoenn-market.css">
-<link rel="stylesheet" href="css/pokedex.css?v=0d1cd77535">
-<link rel="stylesheet" href="css/dashboard-ui.css?v=0d1cd77535">
-<link rel="stylesheet" href="css/namecard.css?v=0d1cd77535">
+<link rel="stylesheet" href="css/pokedex.css?v=e326f67f83">
+<link rel="stylesheet" href="css/dashboard-ui.css?v=e326f67f83">
+<link rel="stylesheet" href="css/namecard.css?v=e326f67f83">
 <style>
 #moon-sky{position:fixed;inset:0;border:0;width:100%;height:100%;background:#1453a8;z-index:69;pointer-events:none}
 body:not(:has(#boot:not(.hidden),#tap-start:not(.hidden))) #moon-sky{display:none}
@@ -218,7 +218,7 @@ body:not(:has(#boot:not(.hidden),#tap-start:not(.hidden))) #moon-sky{display:non
         <button class="menu-item" data-go="offline">Ingresos sin conexión<small id="menu-offline-rate">Sólo cuentas registradas</small></button>
         <button class="menu-item" data-go="nursery">Guardería<small id="menu-nursery-sub">Huevos y crianza con amigos</small></button>
         <button class="menu-item" data-go="friends">Amigos<small id="menu-friends-sub">Guardería y regalos</small></button>
-        <button class="menu-item" data-go="rank">Ranking<small>Medallas completas y supervivencia 8★</small></button>
+        <button class="menu-item" data-go="rank">Ranking<small>Liga, nobleza y récords</small></button>
         <button class="menu-item" data-go="settings">Ajustes<small>Sonido, gráficos, controles y cuenta</small></button>
       </div>
     </div>
@@ -554,30 +554,15 @@ body:not(:has(#boot:not(.hidden),#tap-start:not(.hidden))) #moon-sky{display:non
 
 <!-- ====== Ranking ====== -->
 <section id="scr-rank" class="scr dim hidden">
-  <div class="ui-shell">
-    <header class="ui-hero">
-      <div class="ui-hero-left">
-        <div class="ui-hero-titles"><h2>Ranking</h2></div>
-      </div>
-      <div class="ui-hero-actions">
-        <button id="rk-mod" class="btn small ghost hidden">Moderación</button>
-        <button class="btn small ghost" data-back>Volver</button>
-      </div>
+  <div class="tide">
+    <header><strong id="rk-season"></strong><h2 id="rk-theme"></h2>
+      <button id="rk-mod" class="hidden">Moderación</button>
+      <button id="rk-refresh"></button><button data-back>Volver</button>
     </header>
-    <div class="ui-tabs-dock">
-      <div class="gen-tabs" id="rk-mode"></div>
-    </div>
-    <div class="ui-body">
-      <div class="filters" id="rk-period"></div>
-      <div class="row rk-tools">
-        <div class="filters" id="rk-scope" style="margin:0"></div>
-        <input id="rk-poke" class="field" list="rk-dl" placeholder="Filtrar por Pokémon (histórico)" spellcheck="false">
-        <datalist id="rk-dl"></datalist>
-        <button id="rk-clear" class="btn small ghost hidden">Quitar filtro</button>
-      </div>
-      <div id="rk-list" class="rk-list"></div>
-      <div id="rk-me" class="rk-me"></div>
-    </div>
+    <nav id="rk-mode"></nav>
+    <p id="rk-rule"></p>
+    <div id="rk-list" aria-live="polite"></div>
+    <footer id="rk-me"></footer>
   </div>
 </section>
 
@@ -905,6 +890,6 @@ body:not(:has(#boot:not(.hidden),#tap-start:not(.hidden))) #moon-sky{display:non
 <button id="squad-open" class="bag-open squad-open hidden" type="button">♧<kbd>T</kbd></button>
 
 <!-- datos generados -->
-<script defer src="js/app.min.js?v=0d1cd77535"></script>
+<script defer src="js/app.min.js?v=e326f67f83"></script>
 </body>
 </html>
