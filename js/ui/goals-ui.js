@@ -29,6 +29,11 @@
       render();
     }
 
+    function missionLabel(m){
+      const id=m.id.replace(/^w/,'');
+      const names={kill:['Derrotas','KOs','击败'],killType:['Derrotas','KOs','击败'],survive:['Minutos','Minutes','生存分'],level:['Nivel','Level','等级'],boss:['Jefes','Bosses','首领'],chest:['Cofres','Chests','锁箱'],coins:['Monedas','Coins','金币'],playType:['Minutos','Minutes','生存分'],item:['Equipo','Gear','装备'],evolve:['Evolución','Evolution','进化'],rift:['Grietas','Rifts','裂隙'],daily:['Diarias','Dailies','日常']};
+      return (m.param?G.T(G.U.TYPE_NAME[m.param]||m.param)+' · ':'')+G.Server.text(...names[id]);
+    }
     function render() {
       document.querySelectorAll('#goals-tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
       const box = $('goals-body');
@@ -63,7 +68,7 @@
           el.className = 'mission' + (m.claimed ? ' claimed' : done ? ' ready' : '');
           const pct = Math.min(100, m.prog / m.goal * 100);
           el.innerHTML = `
-            <div class="m-txt"><b>${esc(G.Progress.text(m))}</b>
+            <div class="m-txt"><b class="mission-full">${esc(G.Progress.text(m))}</b><b class="mission-mini">${esc(missionLabel(m))}</b>
               <div class="bar"><i style="width:${pct}%"></i></div>
               <small>${Math.min(m.prog, m.goal).toLocaleString('es')} / ${m.goal.toLocaleString('es')}</small></div>
             <div class="m-rw">${G.Progress.rewardText(d.reward)}</div>`;

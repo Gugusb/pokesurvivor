@@ -84,8 +84,10 @@ G.RankingUI = (() => {
         const r=data.rows[pos-1];
         stage.append(r?player(r,true):node('div','t-podium vacant p'+pos,'#'+pos+' · '+T('Vacante','Open','空缺')));
       }
-      list.replaceChildren(stage,node('h3','','TOP 100'));
-      for(const r of data.rows.slice(3))list.append(player(r,false));
+      const results=node('div','lr-results');
+      results.append(node('h3','','TOP 100'));
+      list.replaceChildren(stage,results);
+      for(const r of data.rows.slice(3))results.append(player(r,false));
       list.scrollTop=0;
       me.append(node('b','',T('Mi puesto','My rank','我的排名')),node('strong','',data.me?'#'+data.me.pos:T('Sin rango','Unranked','未上榜')));
       if(data.me)me.append(node('span','',stats(data.me).join('  ·  ')));
