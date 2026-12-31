@@ -16,6 +16,26 @@
     friends:['[data-back]',null,'好友','Friends','Amigos'],
     offline:['#offline-close',null,'收益','Income','Ingresos']
   };
+  const dex=document.getElementById('scr-dex');
+  const dismiss=document.createElement('button');
+  dismiss.className='dex-detail-dismiss';
+  const close=document.createElement('button');
+  close.className='dex-detail-close';close.textContent='×';
+  const closeDetail=()=>{dex.classList.remove('dex-detail-open');dex.querySelector('#dex-grid .on')?.focus({preventScroll:true});};
+  close.onclick=dismiss.onclick=closeDetail;
+  close.setAttribute('aria-label',G.I18n?.lang==='zh'?'关闭详情':G.I18n?.lang==='es'?'Cerrar':'Close');
+  dismiss.setAttribute('aria-label',close.getAttribute('aria-label'));
+  dex.querySelector('.dex-frame').append(dismiss,close);
+  dex.addEventListener('click',e=>{
+    if(!media.matches)return;
+    if(e.target.closest('#dex-grid .cell'))dex.classList.add('dex-detail-open');
+    if(e.target.closest('.lr-tab'))dex.classList.remove('dex-detail-open');
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(media.matches&&!dex.classList.contains('hidden')&&dex.classList.contains('dex-detail-open')&&e.key==='Escape'){
+      e.preventDefault();e.stopImmediatePropagation();closeDetail();
+    }
+  },true);
   const el=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
   for(const [key,[back,selector,zh,en,es]] of Object.entries(modules)){
     const root=document.getElementById('scr-'+key);
@@ -32,13 +52,6 @@
       const choices=selector?controls:labels;
       exit.textContent='◀  '+(lang==='zh'?'返回':lang==='es'?'Volver':'Back');
       const active=selector?Math.max(0,controls.findIndex(b=>b.matches('.on,.active,.gold,[aria-pressed=true]'))):selected;
-      if(key==='dex'){
-        for(const part of root.querySelectorAll('.dex-bond-tier-desc,.dex-ability-desc,.dex-move-desc')){
-          const metrics=part.textContent.match(/[+×−-]?\d+(?:\.\d+)?(?:%|秒|层|码|次|点|s\b)?/g);
-          const tags=lang==='zh'?part.textContent.match(/标记|爆炸|麻痹|减速|击退|点燃|中毒|暴击|穿透|护盾|伤害|生命|攻击|防御|冷却|回复|冻结|眩晕|寄生|失重|感电|潮湿|闪电链/g):null;
-          part.dataset.metrics=[...new Set(tags||[])].slice(0,2).concat(metrics||[]).join(' · ')||'—';
-        }
-      }
       if(key==='nobility')root.querySelectorAll('.nobility-stat-card small').forEach((n,i)=>{
         n.dataset.short=({'zh':['眩晕加成','普通眩晕','精英眩晕','每日补给'],en:['Stun','Normal','Elite','Daily'],es:['Bono','Normal','Élite','Diario']}[lang]||[])[i]||'';
       });

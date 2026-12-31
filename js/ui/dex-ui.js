@@ -40,7 +40,8 @@ G.DexUI = (() => {
   };
 
   let dexMode = 'pokemon'; // 'pokemon' | 'items' | 'bonds'
-  let dexGen = 1;       // 'all' | 'mega' | 1..9
+  let dexForm = 'all';
+  let dexGen = 'all';       // 'all' | 1..9
   let dexCat = 'all';   // 'all' | 'own' | 'miss' | 'shiny'
   let dexRarity = 'all'; // 'all' | '1'..'5'
   let dexSearch = '';
@@ -79,9 +80,8 @@ G.DexUI = (() => {
   }
 
   function inScope(p, s, words, mSet) {
-    if (dexGen === 'mega') {
-      if (!mSet.has(p.dex)) return false;
-    } else if (!words.length && dexGen !== 'all') {
+    if (dexForm === 'mega' && !mSet.has(p.dex)) return false;
+    if (dexGen !== 'all') {
       if (p.gen !== dexGen) return false;
     }
     if (dexCat === 'own' && !s.owned[p.dex]) return false;
@@ -101,7 +101,7 @@ G.DexUI = (() => {
 
   function visibleList(s = G.DB.save) {
     const words = G.LeaderTags.normalize(dexSearch).split(/\s+/).filter(Boolean);
-    const mSet = dexGen==='mega' ? megaDexes() : null;
+    const mSet = dexForm==='mega' ? megaDexes() : null;
     return G.DEX.filter(p => inScope(p, s, words, mSet));
   }
 
@@ -195,10 +195,11 @@ G.DexUI = (() => {
   }
 
   function selectDex(dex, opts = {}) {
+    $('scr-dex').classList.add('dex-detail-open');
     const p = G.DEX_BY[dex];
     if (!p) return;
     dexSel = p.dex;
-    if (opts.syncGen && dexGen !== 'all' && dexGen !== 'mega' && p.gen !== dexGen) {
+    if (opts.syncGen && dexGen !== 'all' && dexForm !== 'mega' && p.gen !== dexGen) {
       dexGen = p.gen;
       renderGenTabs();
     }
@@ -300,6 +301,7 @@ G.DexUI = (() => {
 
   function setMode(mode) {
     if (!['pokemon', 'items', 'bonds'].includes(mode) || dexMode === mode) return;
+    $('scr-dex').classList.remove('dex-detail-open');
     dexMode = mode;
     savedGenScroll = 0;
     G.Audio?.sfx?.('select');
@@ -406,10 +408,13 @@ G.DexUI = (() => {
 
   function open(opts = {}) {
     bindKeys();
+    filterOpen=false;
+    $('scr-dex').classList.toggle('dex-detail-open', opts.dex != null);
     const s = G.DB.save;
     if (opts && opts.dex != null && G.DEX_BY[opts.dex]) {
       dexMode = 'pokemon';
       dexSearch = leaderFilter = '';
+      dexCat = dexRarity = dexForm = 'all';
       dexSel = opts.dex;
       dexGen = G.DEX_BY[opts.dex].gen || 1;
       if (opts.tab) activeTab = opts.tab;
@@ -420,7 +425,7 @@ G.DexUI = (() => {
     }
     if (dexSel === null || !G.DEX_BY[dexSel]) {
       dexSel = s.partner;
-      dexGen = G.DEX_BY[s.partner]?.gen || 1;
+      dexGen = 'all';
     }
     G.UI.show('scr-dex');
     renderMode();
@@ -506,118 +511,100 @@ G.DexUI = (() => {
     else renderEmptyDetail();
   }
 
+  function filterSelect(label, id, options, value, change) {
+    const wrap=document.createElement('label');
+    wrap.className='dex-filter-field';
+    const title=document.createElement('span');
+    title.textContent=label;
+    const select=document.createElement('select');
+    select.id=id;select.className='field';
+    for(const [key,text]of options)select.add(new Option(text,key));
+    select.value=String(value);
+    select.onchange=()=>change(select.value);
+    wrap.append(title,select);
+    return wrap;
+  }
   function renderCategoryBar() {
-    const bar = $('dex-cat-bar');
-    if (!bar) return;
-    bar.innerHTML = '';
-    const items = [
-      { k: 'all', label: L('Todos', 'All', '全部'), isMega: false },
-      { k: 'own', label: L('Tengo', 'Owned', '已拥有'), isMega: false },
-      { k: 'miss', label: L('Faltan', 'Missing', '未拥有'), isMega: false },
-      { k: 'shiny', label: G.Icons.html('shiny', 11) + ' ' + L('Shiny', 'Shiny', '异色'), isMega: false },
-      { k: 'mega', label: G.Icons.html('megaStone', 11) + ' <span translate="no">Mega</span>', isMega: true }
+    const bar=$('dex-cat-bar');
+    bar.replaceChildren();
+    const active=[
+      [dexCat!=='all',L('Colección','Collection','收藏'),dexCat,()=>dexCat='all'],
+      [dexGen!=='all',L('Región','Region','地区'),dexGen==='all'?'':genLabel(dexGen),()=>dexGen='all'],
+      [dexForm!=='all',L('Forma','Form','形态'),'Mega',()=>dexForm='all'],
+      [dexRarity!=='all',L('Calidad','Quality','品质'),'★'+dexRarity,()=>dexRarity='all'],
+      [!!leaderFilter,L('Capitán','Captain','队长'),leaderFilter?G.LeaderTags.label(leaderFilter):'',()=>leaderFilter='']
     ];
-    for (const it of items) {
-      const b = document.createElement('button');
-      const isOn = it.isMega ? dexGen === 'mega' : (dexGen !== 'mega' && dexCat === it.k);
-      b.className = 'dex-cat-btn' + (isOn ? ' on' : '');
-      b.innerHTML = it.label;
-      b.onclick = () => {
-        if (it.isMega) {
-          dexGen = dexGen === 'mega' ? 1 : 'mega';
-        } else {
-          if (dexGen === 'mega') dexGen = 'all';
-          dexCat = it.k;
-        }
-        renderAll(false);
-      };
-      bar.appendChild(b);
+    const catNames={own:L('Tengo','Owned','已拥有'),miss:L('Faltan','Missing','未拥有'),shiny:L('Shiny','Shiny','异色')};
+    for(const [on,label,value,clear]of active)if(on){
+      const b=document.createElement('button');
+      b.className='dex-filter-token';
+      b.textContent=(catNames[value]||value)+' ×';
+      b.setAttribute('aria-label',L('Borrar','Clear','清除')+' '+label);
+      b.onclick=()=>{clear();renderAll(false);};
+      bar.append(b);
     }
+    if(!bar.children.length){
+      const label=document.createElement('span');
+      label.className='dex-filter-all';label.textContent=L('Todos','All','全部');
+      bar.append(label);
+    }
+    const count=document.createElement('b');
+    count.className='dex-filter-count';
+    count.textContent=visibleList().length;
+    bar.append(count);
   }
-
   function renderGenTabs() {
-    const tabs = $('dex-gens');
-    if (!tabs) return;
-    savedGenScroll = tabs.scrollLeft;
-    const s = G.DB.save;
-    const mSet = megaDexes();
-    tabs.innerHTML = '';
-
-    const mkTab = (idx, html, isMega = false) => {
-      const b = document.createElement('button');
-      const on = dexGen === idx;
-      b.className = 'gen-tab' + (isMega ? ' mega-index' : '') + (on ? ' on' : '');
-      b.dataset.dexIndex = String(idx);
-      b.setAttribute('aria-pressed', String(on));
-      b.innerHTML = html;
-      b.onclick = () => { dexGen = idx; renderAll(false); };
-      tabs.appendChild(b);
-    };
-
-    const ownedAll = Object.keys(s.owned).filter(d => G.DEX_BY[d]).length;
-    mkTab('all', `<b>${L('Todas', 'All', '全世代')}</b><small>${ownedAll}/${G.DEX.length}</small>`);
-
-    const megaLabel = G.I18n?.lang === 'zh' ? 'Mega 进化' : G.T('Megaevolución');
-    const megaHave = [...mSet].filter(d => s.owned[d]).length;
-    mkTab('mega', `<b translate="no">${G.Icons.html('megaStone', 13)} ${megaLabel}</b><small>${megaHave}/${mSet.size}</small>`, true);
-
-    GEN_NAMES.forEach((_, i) => {
-      const g = i + 1;
-      const total = G.DEX.filter(p => p.gen === g).length;
-      const have = G.DEX.filter(p => p.gen === g && s.owned[p.dex]).length;
-      mkTab(g, `<b>${genLabel(g)}</b><small>${have}/${total}</small>`);
-    });
-    syncGenStrip(true);
+    // Pokémon filters have one source per dimension. Catalog modes own this strip.
+    $('dex-gens').replaceChildren();
+    $('dex-gen-wrap').hidden=true;
   }
-
   function filterByLeader(key) {
     leaderFilter = key;
-    if (key && dexGen !== 'mega') dexGen = 'all';
+    $('scr-dex').classList.remove('dex-detail-open');
     filterOpen = true;
     renderAll();
   }
 
   function renderRarityFilters() {
-    const fb = $('dex-filters');
-    if (!fb) return;
-    fb.classList.toggle('collapsed', !filterOpen);
-    fb.innerHTML = '';
-    const chips = [
-      ['all', L('Todas las rarezas', 'All Rarities', '全部稀有度')],
-      ['5', 5], ['4', 4], ['3', 3], ['2', 2], ['1', 1]
-    ];
-    for (const [k, label] of chips) {
-      const c = document.createElement('button');
-      c.className = 'chip' + (k === dexRarity ? ' on' : '');
-      c.innerHTML = typeof label === 'number'
-        ? G.Icons.rarity(label, 12) + ' ' + G.T(G.Gacha.RARITY_NAME[label])
-        : label;
-      c.onclick = () => {
-        dexRarity = k;
-        $('dex-filter-toggle')?.classList.toggle('on', filterOpen || !!leaderFilter || dexRarity !== 'all');
-        renderAll(false);
-      };
-      fb.appendChild(c);
-    }
-    const select=document.createElement('select');
-    select.id='dex-leader-filter';
-    select.setAttribute('aria-label',L('Habilidad de capitán','Captain ability tag','队长特性标签'));
-    select.add(new Option(L('Todas las habilidades de capitán','All captain tags','全部队长特性标签'),''));
-    const tags=G.LeaderTags;
-    for(const [section,ids] of Object.entries(tags.options())){
+    const fb=$('dex-filters');
+    fb.classList.toggle('collapsed',!filterOpen);
+    fb.replaceChildren();
+    const update=()=>renderAll(false);
+    fb.append(
+      filterSelect(L('Colección','Collection','收藏'),'dex-collection-filter',[
+        ['all',L('Todos','All','全部')],['own',L('Tengo','Owned','已拥有')],['miss',L('Faltan','Missing','未拥有')],['shiny',L('Shiny','Shiny','异色')]
+      ],dexCat,v=>{dexCat=v;update();}),
+      filterSelect(L('Región','Region','地区'),'dex-region-filter',[
+        ['all',L('Todas','All','全部')],...GEN_NAMES.map((_,i)=>[i+1,genLabel(i+1)])
+      ],dexGen,v=>{dexGen=v==='all'?'all':+v;update();}),
+      filterSelect(L('Forma','Form','形态'),'dex-form-filter',[
+        ['all',L('Todas','All','全部')],['mega','Mega']
+      ],dexForm,v=>{dexForm=v;update();}),
+      filterSelect(L('Calidad','Quality','品质'),'dex-quality-filter',[
+        ['all',L('Todas','All','全部')],...[1,2,3,4,5].map(n=>[n,'★'.repeat(n)])
+      ],dexRarity,v=>{dexRarity=v;update();})
+    );
+    const field=filterSelect(L('Capitán','Captain','队长标签'),'dex-leader-filter',[['',L('Todos','All','全部')]],leaderFilter,v=>{leaderFilter=v;update();});
+    const select=field.querySelector('select');
+    for(const [section,ids]of Object.entries(G.LeaderTags.options())){
       const group=document.createElement('optgroup');
-      group.label=section==='bond'?L('Vínculos de clase','Class bonds','职业羁绊'):tags.title(section);
-      for(const id of ids){
-        const key=section+':'+id;
-        group.append(new Option(tags.title(section)+' · '+tags.label(key),key));
-      }
+      group.label=G.LeaderTags.title(section);
+      for(const id of ids){const key=section+':'+id;group.append(new Option(G.LeaderTags.label(key),key));}
       select.append(group);
     }
     select.value=leaderFilter;
-    select.onchange=()=>filterByLeader(select.value);
-    fb.append(select);
+    fb.append(field);
+    const clear=document.createElement('button');clear.className='dex-pill-btn';
+    clear.textContent=L('Restablecer','Reset','重置');
+    clear.onclick=()=>{dexCat=dexGen=dexForm=dexRarity='all';leaderFilter='';update();};
+    const done=document.createElement('button');done.className='dex-pill-btn';
+    done.textContent=L('Listo','Done','完成');
+    done.onclick=()=>{filterOpen=false;renderAll(false);};
+    const actions=document.createElement('div');actions.className='dex-filter-actions';
+    actions.append(clear,done);fb.append(actions);
+    $('dex-filter-toggle').setAttribute('aria-expanded',String(filterOpen));
+    $('dex-filter-toggle').classList.toggle('on',filterOpen||dexCat!=='all'||dexGen!=='all'||dexForm!=='all'||dexRarity!=='all'||!!leaderFilter);
   }
-
   function renderGrid(vis) {
     const s = G.DB.save;
     const grid = $('dex-grid');
@@ -631,7 +618,7 @@ G.DexUI = (() => {
       const inv = s.invites?.[p.dex] || 0;
       const sh = !!s.shiny?.[p.dex];
       const usable = own || inv > 0;
-      const reveal = usable || (dexGen === 'mega' && mSet.has(p.dex));
+      const reveal = usable || (dexForm === 'mega' && mSet.has(p.dex));
 
       const cell = document.createElement('div');
       cell.className = 'cell'
@@ -641,7 +628,7 @@ G.DexUI = (() => {
       cell.dataset.dex = p.dex;
       cell.style.setProperty('--card-c', G.U.TYPE_COLOR[p.types[0]] || '#5fcb6a');
 
-      if (dexGen === 'mega') {
+      if (dexForm === 'mega') {
         cell.classList.add('mega-entry');
         cell.tabIndex = 0;
         cell.setAttribute('role', 'button');
@@ -680,8 +667,11 @@ G.DexUI = (() => {
         }
       }
 
+      cell.tabIndex=0;
+      cell.setAttribute('role','button');
+      cell.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectDex(p.dex);}};
       cell.onclick = () => selectDex(p.dex);
-      if (dexGen === 'mega') {
+      if (dexForm === 'mega') {
         cell.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cell.click(); } };
       }
       grid.appendChild(cell);
@@ -753,7 +743,7 @@ G.DexUI = (() => {
       btn.className = 'dex-quick-card';
       btn.appendChild(G.UI.spriteCanvas(mp.dex, 30, 30, { portrait: true }));
       btn.insertAdjacentHTML('beforeend', `<div class="dex-quick-meta"><small><span translate="no">Mega</span> ${L('Índice', 'Index', '图鉴')}</small><b>${monName(mp)}</b></div>`);
-      btn.onclick = () => { dexGen = 'mega'; dexSel = mp.dex; renderAll(false); };
+      btn.onclick = () => { dexForm = 'mega'; dexSel = mp.dex; renderAll(false); };
       strip.appendChild(btn);
     }
   }
@@ -778,7 +768,7 @@ G.DexUI = (() => {
     const inv = s.invites?.[dex] || 0;
     const canUse = own || inv > 0;
     const mSet = megaDexes();
-    const reveal = canUse || (dexGen === 'mega' && mSet.has(dex));
+    const reveal = canUse || (dexForm === 'mega' && mSet.has(dex));
     const hasSh = G.DB.ownsShiny(dex);
     const isPartner = dex === s.partner;
 

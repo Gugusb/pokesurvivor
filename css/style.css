@@ -1371,3 +1371,7 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
 .ex-row-price { font-size: 15px; color: #ffd76a; min-width: 96px; }
 .ex-row-seller { font-size: 13px; color: #b5d3ea; }
 .ex-price-input { width: 104px; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(140, 195, 235, .4); background: rgba(10, 20, 36, .85); color: #fff; font-size: 13px; }
+
+.pack-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pack-summary-pane,.pack-action-pane{min-width:0}
+.pack-action-pane>.btn{width:100%;margin:6px 0}

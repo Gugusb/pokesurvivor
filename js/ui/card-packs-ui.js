@@ -51,6 +51,15 @@ G.CardPacksUI=(()=>{
   const paint=()=>{const query=search.value.trim().toLowerCase(),list=cards.filter(c=>L(c.name).toLowerCase().includes(query)||L(c.desc).toLowerCase().includes(query)||c.kind==='z'&&family(c.key).some(m=>G.T(m.name).toLowerCase().includes(query)));grid.replaceChildren();nav.replaceChildren();for(const c of list.slice(offset,offset+30))grid.append(card(c,(c.kind==='z'&&G.ZAccess.allowed(s,c.key)?0:c.max-p.taken[c.id])+' / '+c.max));nav.append(button(T('Anterior','Previous','上一页'),()=>{offset=Math.max(0,offset-30);paint();},offset===0),el('small','',`${Math.min(offset+1,list.length)}–${Math.min(offset+30,list.length)} / ${list.length}`),button(T('Siguiente','Next','下一页'),()=>{offset+=30;paint();},offset+30>=list.length));};
   search.oninput=()=>{offset=0;paint();};parent.append(search,grid,nav);paint();
  }
+ function layoutPack(box){
+  if(box.dataset.page!=='pack')return;
+  const layout=el('div','pack-layout'),summary=el('section','pack-summary-pane'),actions=el('section','pack-action-pane');
+  for(const child of [...box.children]){
+    if(child.matches('.pack-subnav,.pack-selectors,.sub'))continue;
+    (child.matches('.pack-hero,.pack-status,.pack-batch-progress,.pack-refund,.pack-catalog')?summary:actions).append(child);
+  }
+  layout.append(summary,actions);box.append(layout);
+ }
  function render(){
   const s=G.DB.save;if(!s)return;const p=G.CardPacks.resume(s);if(p.pending)packId=p.pending.pack;const pack=G.CardPacks.packBy[packId],box=document.getElementById('pack-body');box.replaceChildren();box.className=phase?'pack-'+phase:'';box.classList.toggle('pack-no-motion',!motion());box.dataset.phase=phase||'idle';box.dataset.page=page;
   document.querySelector('#scr-upgrades h2').textContent=page==='pack'?T('Paquetes de cartas','Card Packs','游戏卡包'):T('Mi colección','My Collection','收藏管理');
@@ -80,7 +89,7 @@ G.CardPacksUI=(()=>{
    }
    const all=el('details','pack-catalog');all.append(el('summary','',T('Contenido del paquete','Pack contents','查看卡包内容')));all.addEventListener('toggle',()=>{if(all.open&&!all.dataset.loaded){all.dataset.loaded='1';catalog(all,pack.cards,p,s);}});box.append(all);
   }
-  if(page!=='collection')return;
+  if(page!=='collection'){layoutPack(box);return;}
   if(tab==='stats'){
    box.append(el('p','sub',T('Las cartas de entrenamiento benefician a toda la colección.','Training cards benefit your entire collection.','成长卡对所有宝可梦生效，包括之后获得的伙伴。')));const grid=el('div','pack-grid');for(const c of G.CardPacks.cards.filter(c=>['stat','skill','speed'].includes(c.kind))){grid.append(card(c,c.kind==='speed'?(p.taken[c.id]?T('Desbloqueado','Unlocked','已解锁'):T('Bloqueado','Locked','未解锁')):'Lv. '+p.taken[c.id]+' / '+c.max));}box.append(grid);
    const prefs=el('details','pack-catalog');prefs.append(el('summary','',T('Preferencias de movimientos','Move preferences','招式偏好')));const select=el('select','field');for(const d of Object.keys(s.owned))if(G.DEX_BY[d]){const o=el('option','',G.T(G.DEX_BY[d].name));o.value=d;o.selected=String(preferenceDex)===d;select.append(o);}const body=el('div');const show=()=>{preferenceDex=+select.value;body.replaceChildren();if(select.value)G.MenuUI.preferences(body,+select.value);};select.onchange=show;prefs.append(select,body);show();box.append(prefs);

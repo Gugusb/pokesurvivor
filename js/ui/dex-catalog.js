@@ -348,7 +348,7 @@ G.DexCatalog = (() => {
           cell.appendChild(icoWrap);
         }
         cell.insertAdjacentHTML('beforeend', `<b>${it.name}</b>`);
-        cell.onclick = () => { st.sel = it.id; renderItemsMode(); };
+        cell.onclick = () => { st.sel = it.id; document.getElementById('scr-dex').classList.add('dex-detail-open'); renderItemsMode(); };
         grid.appendChild(cell);
       }
       if (!grid.children.length) {
@@ -876,7 +876,7 @@ G.DexCatalog = (() => {
         }
         cell.appendChild(icoWrap);
         cell.insertAdjacentHTML('beforeend', `<b>${b.shortName}</b>`);
-        cell.onclick = () => { st.sel = b.id; renderBondsMode(); };
+        cell.onclick = () => { st.sel = b.id; document.getElementById('scr-dex').classList.add('dex-detail-open'); renderBondsMode(); };
         grid.appendChild(cell);
       }
       if (!grid.children.length) {
@@ -1254,6 +1254,7 @@ G.DexCatalog = (() => {
   }
 
   function render(mode, callbacks = {}) {
+    document.getElementById('dex-gen-wrap').hidden=false;
     currentMode = mode;
     currentCallbacks = callbacks;
     if (mode === 'items') renderItemsMode();

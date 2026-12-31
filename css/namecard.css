@@ -1109,3 +1109,40 @@
   .nc-side-group, .nc-presets-box { display: none; }
   .nc-side-btn { width: auto; white-space: nowrap; }
 }
+
+/* Phone editor: rail, vertically composed preview, independently scrolling options. */
+@media (orientation:landscape) and (max-height:550px),(orientation:landscape) and (pointer:coarse){
+ .nc-overlay:has(.nc-modal){--nc-gap:clamp(10px,1.3vw,16px);box-sizing:border-box;padding:var(--nc-gap) var(--nc-gap) var(--nc-gap) 3.5vw}
+ .nc-overlay .nc-modal{width:100%;height:100%;max-height:none;grid-template-columns:16.5vw minmax(0,36fr) minmax(0,64fr);grid-template-rows:48px minmax(0,1fr) 44px;gap:var(--nc-gap);background:transparent;border:0}
+ .nc-modal .nc-modal-head{grid-area:1/2/2/4;min-width:0;padding:0}
+ .nc-modal .nc-modal-tools{width:100%;justify-content:space-between;gap:8px}
+ .nc-modal .nc-modal-tools .nc-rand-btn{font-size:12px}
+ .nc-modal .nc-sidebar{grid-area:2/1;min-height:0;padding:6px;box-sizing:border-box}
+ .nc-modal .nc-side-btn{padding:8px;font-size:12px;gap:6px;min-height:38px}
+ .nc-modal .nc-side-ico{font-size:15px;width:20px;flex:none}
+ .nc-modal .nc-btn-cancel{grid-area:1/1}
+ .nc-modal .nc-btn-save{grid-area:3/1}
+ .nc-modal :is(.nc-btn-save,.nc-btn-cancel){border-radius:10px;font-size:14px}
+ .nc-modal .nc-preview-wrap{grid-area:2/2/4/3;min-width:0;overflow:auto}
+ .nc-modal .nc-preview-wrap .nc-banner{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px;height:auto;min-height:100%;box-sizing:border-box}
+ .nc-modal .nc-preview-wrap .nc-avatar-wrap{width:66px;height:66px;flex:none}
+ .nc-modal .nc-preview-wrap .nc-avatar-core{width:100%;height:100%}
+ .nc-modal .nc-preview-wrap .nc-plate{width:100%;min-width:0;padding:10px;box-sizing:border-box}
+ .nc-modal .nc-preview-wrap .nc-name-row{display:flex;flex-direction:column;align-items:center;gap:8px}
+ .nc-modal .nc-preview-wrap .nc-player-name{font-size:18px;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+ .nc-modal .nc-preview-wrap .nc-rank-pill{max-width:100%;font-size:10px;white-space:normal}
+ .nc-modal .nc-preview-wrap .nc-badge-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px;box-sizing:border-box;padding:6px}
+ .nc-modal .nc-preview-wrap .nc-showcase-pill{width:100%;min-width:0;box-sizing:border-box}
+ .nc-modal .nc-preview-wrap .nc-partner-stage{display:none}
+ .nc-modal .nc-panel{grid-area:2/3/4/4;min-width:0;min-height:0;padding:12px;border-radius:14px}
+ .nc-modal .nc-panel-head{flex-wrap:wrap;gap:8px}
+ .nc-modal .nc-panel-head h3{font-size:16px}
+ .nc-modal .nc-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+}
+
+@media (orientation:landscape) and (max-height:380px){
+ .nc-modal .nc-preview-wrap .nc-banner{gap:6px;padding:10px}
+ .nc-modal .nc-preview-wrap .nc-avatar-wrap{width:50px;height:50px}
+ .nc-modal .nc-preview-wrap .nc-plate{padding:8px}
+ .nc-modal .nc-preview-wrap .nc-showcase-pill{padding:6px}
+}

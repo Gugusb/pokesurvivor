@@ -2763,3 +2763,20 @@ body.calm .dex-tm-spark {
 
 #dex-leader-filter{width:100%;min-width:0;max-width:100%;font:inherit;font-size:12px;padding:5px 8px;background:#141929;color:#c9e1ff;border:1px solid #415581;border-radius:8px}
 #dex-leader-count:not([hidden]){align-self:flex-start;margin:0 10px 5px;padding:3px 8px;border-radius:8px;background:#1b334a;color:#a5e3ff;border:1px solid #33648b;font:inherit;font-weight:700;font-size:11px;cursor:pointer}
+
+/* One control for each independent Pokémon filter. */
+#scr-dex[data-dex-mode="pokemon"] #dex-gen-wrap{display:none}
+#scr-dex[data-dex-mode="pokemon"] .dex-roster{position:relative}
+#scr-dex[data-dex-mode="pokemon"] #dex-cat-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:26px;order:1;padding:0 2px}
+#scr-dex[data-dex-mode="pokemon"] .dex-toolbar{order:0}
+#scr-dex[data-dex-mode="pokemon"] #dex-grid{order:3}
+#scr-dex[data-dex-mode="pokemon"] .dex-roster-foot{order:4}
+.dex-filter-token{border:1px solid #5384a4;background:#183e5d;color:#cfebff;border-radius:20px;padding:4px 9px;font:600 12px system-ui;cursor:pointer}
+.dex-filter-all{color:#bbd2ef;font:600 12px system-ui}
+.dex-filter-count{margin-left:auto;color:#ffdc83;font-variant-numeric:tabular-nums}
+#scr-dex[data-dex-mode="pokemon"] #dex-filters:not(.collapsed){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:absolute;z-index:6;top:60px;left:12px;right:12px;max-height:calc(100% - 75px);overflow:auto;padding:14px;gap:12px;background:#12243c;border:1px solid #6084b6;border-radius:12px;box-shadow:0 14px 28px #0008}
+.dex-filter-field{display:flex;flex-direction:column;gap:6px;min-width:0;color:#c3dbf7;font:600 12px system-ui}
+.dex-filter-field select{min-width:0;width:100%;font-size:13px}
+.dex-filter-actions{display:flex;align-items:end;justify-content:end;gap:8px}
+.dex-filter-actions button{flex:1}
+.dex-detail-close:focus-visible,.dex-filter-token:focus-visible{outline:2px solid #6ff5ff}
