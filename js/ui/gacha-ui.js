@@ -6,6 +6,8 @@ G.GachaUI = (() => {
   let busy = false;
   let gen = 1;
   let mode = 'pokemon';
+  const phoneLayout=matchMedia('(orientation:landscape) and (max-height:550px), (orientation:landscape) and (pointer:coarse)');
+  phoneLayout.addEventListener('change',()=>{if(!busy&&!$('scr-gacha').classList.contains('hidden'))refresh();});
 
   function init() {
     $('pull-1').onclick = () => pull(1);
@@ -41,7 +43,7 @@ G.GachaUI = (() => {
     $('gacha-heading').textContent = ability ? 'Gacha de habilidades' : 'Gacha';
     $('gacha-pokemon-mode').classList.toggle('on', !ability);
     $('gacha-ability-mode').classList.toggle('on', ability);
-    $('ability-medals').classList.toggle('hidden', !ability);
+    $('ability-medals').classList.toggle('hidden', !ability || phoneLayout.matches);
     $('pull-10b').classList.toggle('hidden', ability);
     document.querySelectorAll('#gacha-gens .gen-tab').forEach(t => t.classList.toggle('hidden', ability && !G.AbilityGacha.GENS.includes(+t.dataset.gen)));
     if (ability) { refreshAbilities(); return; }
@@ -172,6 +174,7 @@ G.GachaUI = (() => {
     $('pull-1').disabled = !G.AbilityGacha.costOf(s, 1);
     $('pull-10').disabled = !G.AbilityGacha.costOf(s, 10);$('pull-100').disabled=!G.AbilityGacha.costOf(s,100);$('cost-100').textContent='100 '+G.T('Gemas de habilidad');
     const inventory = $('ability-medals'); inventory.innerHTML = '';
+    if(phoneLayout.matches){G.UI.refreshCoins();return;}
     const vEntries = Object.entries(s.abilityVouchers || {}).filter(([, cnt]) => cnt > 0);
     if (vEntries.length) {
       const vBox = document.createElement('div');
