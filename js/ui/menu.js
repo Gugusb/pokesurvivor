@@ -3,14 +3,8 @@ G.MenuUI = (() => {
   G.I18n.add({'Modo invitado: colección y rango temporales; expedición guardada en este navegador.':'Guest mode: temporary collection and rank; expedition saved in this browser.'});G.I18n.addChinese({'Modo invitado: colección y rango temporales; expedición guardada en este navegador.':'游客模式：收藏和段位临时保存；远征存档保留在此浏览器。'});
   const $ = G.UI.$;
   const GEN_NAMES = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Teselia', 'Kalos', 'Alola', 'Galar', 'Paldea'];
-  let dexFilter = 'all', dexGen = 1, dexSel;
-  const megaDexes = new Set(G.Mega.LIST.map(f => f.dex));
-  const inDexIndex = p => dexGen === 'mega' ? megaDexes.has(p.dex) : p.gen === dexGen;
-  const inDexFilter = (p,s) => dexFilter === 'own' ? !!s.owned[p.dex] : dexFilter === 'miss' ? !s.owned[p.dex] :
-    dexFilter === 'shiny' ? !!s.shiny?.[p.dex] : /^\d$/.test(dexFilter) ? p.rarity === +dexFilter : true;
 
-  function init() {
-    const ICON = { play: 'ball', dex: 'book', nursery:'ball', upgrades: 'up', gacha: 'ball4', 'ability-gacha': 'gem', goals: 'medal3', achievements: 'trophy', mail: 'friends', news: 'book', offline: 'clock', friends: 'friends', rank: 'trophy', settings: 'gear' };
+  function init() {    const ICON = {play:'pixel:307841',dex:'pixel:122611',homestead:'ball',nobility:'medal3',mail:'bag',nursery:'pixel:99032',upgrades:'pixel:1325047',gacha:'ball4','ability-gacha':'pixel:513338',exchange:'pixel:51963',namecard:'crown',goals:'pixel:1195424',offline:'pixel:625366',friends:'friends',rank:'trophy',settings:'gear'};
     document.querySelectorAll('#scr-menu [data-go]').forEach(b => {
       b.insertAdjacentHTML('afterbegin', `<span class="mi-ico">${G.Icons.html(ICON[b.dataset.go], 26)}</span>`);
       b.dataset.sfx = b.dataset.go === 'play' ? 'confirm' : 'click';
@@ -18,13 +12,15 @@ G.MenuUI = (() => {
         const go = b.dataset.go;
         if (go === 'play') { if (G.Social.room) G.LobbyUI.open(); else G.Flow.play(); }
         else if (go === 'dex') openDex();
+        else if (go === 'homestead') G.HomesteadUI?.open?.();
+        else if (go === 'nobility') G.NobilityUI?.open?.();
+        else if (go === 'mail') G.MailboxUI?.open?.();
         else if (go === 'upgrades') openUpgrades();
         else if (go === 'gacha') G.GachaUI.open();
         else if (go === 'ability-gacha') G.GachaUI.open('ability');
+        else if (go === 'exchange') G.ExchangeUI.open();
+        else if (go === 'namecard') G.NamecardUI.open();
         else if (go === 'goals') G.GoalsUI.open();
-        else if (go === 'achievements') G.GoalsUI.open('ach');
-        else if (go === 'mail') G.LeagueUI?.openMail();
-        else if (go === 'news') G.NewsUI.open();
         else if (go === 'offline') G.OfflineUI.open();
         else if (go === 'nursery') G.NurseryUI.open();
         else if (go === 'friends') G.FriendsUI.open();
@@ -32,6 +28,9 @@ G.MenuUI = (() => {
         else if (go === 'settings') G.SettingsUI.open();
       };
     });
+    G.HomesteadUI?.init?.();
+    G.NobilityUI?.init?.();
+    G.MailboxUI?.init?.();
     document.querySelectorAll('[data-back]').forEach(b => { b.onclick = open; });
     G.Social.on(() => { if (G.UI.isOpen('scr-menu')) socialLine(); });
     $('btn-logout').onclick = () => {
@@ -47,9 +46,15 @@ G.MenuUI = (() => {
     const s = G.DB.save;
     const mon = G.DEX_BY[s.partner];
     const shiny = !!s.partnerShiny && G.DB.ownsShiny(mon.dex);
+    G.DexUI?.close?.();
     G.UI.chrome(true);
     G.UI.show('scr-menu');
     G.ExpeditionSave?.menu();G.LeagueRankUI?.menu();
+    const lr = G.LeagueRank?.syncRewards(s);
+    if (lr?.granted) { G.DB.commit(true); G.UI.refreshCoins(); }
+    G.Mailbox?.ensureDaily?.(s);
+    G.NobilityUI?.refreshBadge?.();
+    G.MailboxUI?.refreshBadge?.();
     G.UI.sprite($('menu-partner'), mon.dex, { lively: true, scale: 4, hero: true, shiny });
     $('menu-partner').style.setProperty('--stage-c', shiny ? '#9ae6ff' : G.U.TYPE_COLOR[mon.types[0]]);
     $('menu-partner').classList.toggle('shiny', shiny);
@@ -79,6 +84,15 @@ G.MenuUI = (() => {
     const shinies = Object.keys(s.shiny || {}).length;
     $('menu-community-number').textContent = G.Community.groupId;
     $('menu-dex-count').textContent = `${owned} / ${G.DEX.length}` + (shinies ? ` · ${shinies} shiny` : '');
+    const hsEl = $('menu-homestead-sub');
+    if (hsEl && G.Homestead) {
+      const hsList = G.Homestead.list(s), pb = s.pokeballs || {}, hsCap = G.Homestead.MAX_ENTRIES || 100;
+      const L = (es, en, zh) => G.I18n?.lang === 'zh' ? zh : G.I18n?.lang === 'en' ? en : es;
+      hsEl.textContent = hsList.length
+        ? L(`${hsList.length}/${hsCap} esperando · ⚪${pb.pokeball || 0}`, `${hsList.length}/${hsCap} waiting · ⚪${pb.pokeball || 0}`, `${hsList.length}/${hsCap} 只待捕捉 · 精灵球×${pb.pokeball || 0}`)
+        : L(`0/${hsCap} · ⚪${pb.pokeball || 0}`, `0/${hsCap} · ⚪${pb.pokeball || 0}`, `0/${hsCap} 安置 · 精灵球×${pb.pokeball || 0}`);
+      hsEl.classList.toggle('gold', hsList.length > 0);
+    }
 
     const st = s.stats;
     if (G.OfflineUI) G.OfflineUI.menu();
@@ -127,156 +141,7 @@ G.MenuUI = (() => {
   // ---------------- colección ----------------
 
   function openDex() {
-    G.UI.show('scr-dex', true);
-    const s = G.DB.save;
-    if (dexSel === undefined) { dexSel = s.partner; dexGen = G.DEX_BY[s.partner].gen; }
-    const owned = Object.keys(s.owned).filter(d => G.DEX_BY[d]).length;
-    $('dex-total').textContent = `${owned} / ${G.DEX.length}`;
-
-    // Pestañas de generación, con cuántos tienes de cada una.
-    const tabs = $('dex-gens');
-    tabs.innerHTML = '';
-    const mega = document.createElement('button');
-    mega.className = 'gen-tab mega-index' + (dexGen === 'mega' ? ' on' : '');
-    mega.dataset.dexIndex = 'mega';mega.setAttribute('aria-pressed',String(dexGen === 'mega'));
-    // Preserve the Mega name across the Chinese translator's second pass.
-    const megaLabel=G.I18n.lang==='zh'?'Mega 进化':G.T('Megaevolución');
-    mega.innerHTML = '<b translate="no">'+G.Icons.html('megaStone',16)+' '+megaLabel+'</b><small>'+[...megaDexes].filter(d=>s.owned[d]).length+'/'+megaDexes.size+'</small>';
-    mega.onclick = () => {dexGen='mega';openDex();};tabs.appendChild(mega);
-    GEN_NAMES.forEach((name, i) => {
-      const g = i + 1;
-      const total = G.DEX.filter(p => p.gen === g).length;
-      const have = G.DEX.filter(p => p.gen === g && s.owned[p.dex]).length;
-      const b = document.createElement('button');
-      b.className = 'gen-tab' + (g === dexGen ? ' on' : '');
-      b.dataset.dexIndex = g;b.setAttribute('aria-pressed',String(g === dexGen));
-      b.innerHTML = `<b>${name}</b><small>${have}/${total}</small>`;
-      b.onclick = () => { dexGen = g; openDex(); };
-      tabs.appendChild(b);
-    });
-
-    const F = [['all', 'Todos'], ['own', 'Tengo'], ['miss', 'Me faltan'], ['shiny', 'Shiny'],
-               ['5', 5], ['4', 4], ['3', 3], ['2', 2], ['1', 1]];
-    const fb = $('dex-filters');
-    fb.innerHTML = '';
-    for (const [k, label] of F) {
-      const c = document.createElement('button');
-      c.className = 'chip' + (k === dexFilter ? ' on' : '');
-      c.innerHTML = k === 'shiny' ? G.Icons.html('shiny', 12) + ' Shiny'
-                  : typeof label === 'number' ? G.Icons.rarity(label, 12) + ' ' + G.Gacha.RARITY_NAME[label] : label;
-      c.onclick = () => { dexFilter = k; openDex(); };
-      fb.appendChild(c);
-    }
-    const visible = G.DEX.filter(p=>inDexIndex(p)&&inDexFilter(p,s));
-    if(!visible.some(p=>p.dex===dexSel))dexSel=visible[0]?.dex??null;
-    renderGrid();
-    if(dexSel!=null)showDetail(dexSel);
-    else $('dex-detail').innerHTML='<p class="sub">'+G.T('Ninguno con este filtro.')+'</p>';
-  }
-
-  function renderGrid() {
-    const s = G.DB.save;
-    const grid = $('dex-grid');
-    grid.innerHTML = '';
-    for (const p of G.DEX) {
-      if (!inDexIndex(p)||!inDexFilter(p,s)) continue;
-      const own = !!s.owned[p.dex], sh = !!(s.shiny && s.shiny[p.dex]);
-      const reveal = own || dexGen === 'mega';
-
-      const cell = document.createElement('div');
-      cell.className = 'cell' + (own ? '' : ' locked') + (p.dex === dexSel ? ' on' : '');
-      cell.dataset.dex = p.dex;
-      if(dexGen==='mega'){cell.classList.add('mega-entry');cell.tabIndex=0;cell.setAttribute('role','button');cell.setAttribute('aria-label',G.T(p.name)+' · '+G.T(own?'Tengo':'Sin registrar'));}
-      if (G.DifficultyUI && own) G.DifficultyUI.decorate(cell, p.dex);
-      cell.insertAdjacentHTML('beforeend', `<span class="no">${String(p.dex).padStart(3, '0')}</span>`);
-      if (p.dex === s.partner) cell.insertAdjacentHTML('beforeend', `<span class="badge-r" title="Compañero">${G.Icons.html('crown', 14)}</span>`);
-      else if (sh) cell.insertAdjacentHTML('beforeend', `<span class="badge-r" title="Tienes su shiny">${G.Icons.html('shiny', 12)}</span>`);
-      const useShiny = sh && p.dex === s.partner && s.partnerShiny;
-      cell.appendChild(G.UI.spriteCanvas(p.dex, 92, 80, { scale: 2, silhouette: !reveal, shadow: own, shiny: useShiny }));
-      cell.insertAdjacentHTML('beforeend', `<b>${reveal ? p.name : '???'}</b>${G.UI.stars(p.rarity, 9)}`);
-      if(dexGen==='mega')cell.insertAdjacentHTML('beforeend','<small class="mega-dex-status">'+G.T(own?'Tengo':'Sin registrar')+'</small>');
-      cell.onclick = () => {
-        dexSel = p.dex;
-        grid.querySelectorAll('.cell').forEach(c => c.classList.remove('on'));
-        cell.classList.add('on');
-        showDetail(p.dex);
-      };
-      if(dexGen==='mega')cell.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cell.click();}};
-      grid.appendChild(cell);
-    }
-    if (!grid.children.length) grid.innerHTML = '<p class="sub" style="grid-column:1/-1">Ninguno con este filtro.</p>';
-  }
-
-  // Variante que se está viendo en la ficha (normal o shiny).
-  let viewShiny = false;
-
-  function showDetail(dex) {
-    const s = G.DB.save;
-    const p = G.DEX_BY[dex];
-    const own = !!s.owned[dex];
-    const reveal = own || dexGen === 'mega' && megaDexes.has(dex);
-    const hasSh = G.DB.ownsShiny(dex);
-    const isPartner = dex === s.partner;
-    if (!hasSh) viewShiny = false;
-    else if (isPartner && dex !== showDetail.last) viewShiny = !!s.partnerShiny;
-    showDetail.last = dex;
-
-    const max = { hp: 183, atk: 2.3, spd: 137 };
-    const iv = own ? G.MonProgression.normalizeIV(G.DB.ivOf(dex)) : Array(8).fill(1);
-    const ivClass = value => value <= 10 ? 'iv-low' : value <= 20 ? 'iv-mid' : value <= 29 ? 'iv-high' : 'iv-perfect';
-    const bar = (label, v, m, txt, value) =>
-      `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><span>${txt}</span><span class="iv-value ${ivClass(value)}" title="${label} IV ${value}" aria-label="${label} IV ${value}">IV ${value}</span></div>`;
-    const usingThis = isPartner && (!hasSh || !!s.partnerShiny === viewShiny);
-
-    const box = $('dex-detail');
-    box.innerHTML = `
-      <canvas id="dex-big" class="stage" width="220" height="190"></canvas>
-      ${hasSh ? `<div class="seg">
-          <button class="${viewShiny ? '' : 'on'}" data-v="0">Normal</button>
-          <button class="${viewShiny ? 'on' : ''}" data-v="1">${G.Icons.html('shiny', 12)} Shiny</button></div>` : ''}
-      <div class="center">
-        <div style="color:var(--muted);font-size:13px">Nº ${String(p.dex).padStart(3, '0')} · ${GEN_NAMES[p.gen - 1]}</div>
-        <h3>${reveal ? p.name : '???'}</h3>
-        <div style="color:${G.Gacha.RARITY_COLOR[p.rarity]}">${G.UI.stars(p.rarity, 24)} ${G.Gacha.RARITY_NAME[p.rarity]}</div>
-        <div style="margin:6px 0">${reveal ? G.UI.typeChips(p.types) : ''}</div>
-      </div>
-      ${own ? `
-        ${bar('Vida', p.hp, max.hp, p.hp, iv[0])}
-        ${bar('At. físico', p.atk, max.atk, '×' + p.atk.toFixed(2), iv[1])}
-        ${bar('At. especial', p.spa, max.atk, '×' + p.spa.toFixed(2), iv[3])}
-        ${bar('Def. física', p.defense, max.atk, '÷' + p.defense.toFixed(2), iv[4])}
-        ${bar('Def. especial', p.spdef, max.atk, '÷' + p.spdef.toFixed(2), iv[5])}
-        ${bar('Velocidad', p.spd, max.spd, p.spd, iv[2])}
-        ${bar(G.T('Agilidad base'),G.MonProgression.agilityBase(p),200,Math.round(G.MonProgression.agilityBase(p)),iv[6])}
-        ${bar(G.T('Resistencia base'),G.MonProgression.staminaBase(p),200,Math.round(G.MonProgression.staminaBase(p)),iv[7])}
-        <p class="note">${G.T('La agilidad acorta la recarga; la resistencia acelera la recuperación de PP.')}</p>
-        <p class="note">${G.T('Stats base originales')}: ${Object.values(p.baseStats).join(' / ')} (${G.T('PS / At. / Def. / At. Esp. / Def. Esp. / Vel.')})</p>
-        <p style="font-size:14px;margin:10px 0 4px">Empieza con <b class="gold">${G.Moves.BY_ID[G.startMoveOf(dex)].name}</b></p>
-        <p class="move-icons" title="Movimientos que puede aprender">
-          ${G.Moves.poolFor(p).map(id => `<span title="${G.Moves.BY_ID[id].name} · ${G.Moves.classLabel(G.Moves.BY_ID[id])}">${G.Icons.html('move:' + id, 16)}</span>`).join('')}</p>
-        ${usingThis
-          ? '<button class="btn grow" disabled style="width:100%">Es tu compañero</button>'
-          : `<button id="dex-pick" class="btn gold" data-sfx="confirm" style="width:100%">Elegir de compañero${viewShiny ? ' (shiny)' : ''}</button>`}
-      ` : `<p class="center" style="color:var(--muted)">Aún no lo tienes.<br>Consíguelo en el banner de <b class="gold">${GEN_NAMES[p.gen - 1]}</b>
-            o derrotándolo cuando salga shiny.</p>`}
-    `;
-    $('dex-big').style.setProperty('--stage-c', !own ? '#5b83d6' : viewShiny ? '#9ae6ff' : G.U.TYPE_COLOR[p.types[0]]);
-    $('dex-big').classList.toggle('shiny', own && viewShiny);
-    if (G.DifficultyUI && own) { G.DifficultyUI.decorate($('dex-big'), dex); G.DifficultyUI.detail(box, dex); }
-    G.UI.sprite($('dex-big'), dex, { lively: own, spin: own, silhouette: !reveal, scale: 3, hero: true, shiny: own && viewShiny });
-    if (G.AbilityDefs.medalsFor(dex).length) G.GachaUI.renderEquipment(box, dex);
-    if (G.EquipmentUI && own) G.EquipmentUI.render(box, dex);
-    box.querySelectorAll('.seg button').forEach(b => {
-      b.onclick = () => { viewShiny = b.dataset.v === '1'; showDetail(dex); };
-    });
-    const pick = $('dex-pick');
-    if (pick) pick.onclick = () => {
-      s.partner = dex;
-      s.partnerShiny = hasSh && viewShiny;
-      G.DB.commit();
-      G.UI.toast(p.name + (s.partnerShiny ? ' shiny' : '') + ' es ahora tu compañero');
-      renderGrid(); showDetail(dex);
-    };
+    G.DexUI.open();
   }
 
   // ---------------- mejoras ----------------

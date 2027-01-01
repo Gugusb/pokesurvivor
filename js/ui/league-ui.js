@@ -1,73 +1,73 @@
-/* ============ league-ui.js — 3D League Sanctuary Hub for PokéSurvivor-Next ============
+/* ============ league-ui.js — 3D League Sanctuary Hub for poookmooon (v0.43.0-alpha.216+) ============
  * Bridges the procedural 3D League Sanctuary diorama (outputs/pokemon-league.html?embed=1)
- * with Next-edition Expedition preparation and all native hub sub-UIs.
+ * with the latest expedition gameplay, Homestead, Nobility, Mailbox, Mystery Shop, Namecard,
+ * Black Tide Rankings, Pokédex, and all native hub sub-UIs.
  */
 G.LeagueUI = (() => {
   const $ = id => document.getElementById(id);
   const CHANNEL = 'pokesurvivor-league';
+
   const ROUTES = {
     'scr-menu': null,
     'scr-journey': 'expedition',
     'scr-dex': 'pokemon',
+    'scr-homestead': 'pokemon',
     'scr-upgrades': 'draw',
     'scr-gacha': 'draw',
+    'scr-exchange': 'draw',
     'scr-nursery': 'eggs',
-    'scr-goals': 'trophy',
-    'scr-achievements': 'trophy',
-    'scr-friends': 'mail',
-    'scr-league-mail': 'mail',
-    'scr-lobby': 'expedition',
+    'scr-nobility': 'trophy',
     'scr-rank': 'trophy',
-    'scr-mod': 'tasks',
     'scr-offline': 'trophy',
-    'scr-profile': 'pokemon',
+    'scr-goals': 'trophy',
+    'scr-mail': 'mail',
+    'scr-friends': 'mail',
     'scr-nick': 'mail',
-    'scr-settings': 'settings',
+    'scr-lobby': 'expedition',
+    'scr-profile': 'pokemon',
     'scr-news': 'tasks',
     'scr-support': 'tasks',
+    'scr-mod': 'tasks',
+    'scr-settings': 'settings',
     'scr-legal': 'settings'
   };
 
   const TEXT = {
     title: ['Sede de la Liga', 'League Sanctuary', '宝可梦联盟总部'],
-    subTitle: ['Centro de mando de expedición', 'Expedition Command Hub', '小队远征集结地'],
-    consoleKicker: ['CONSOLA DE MANDO', 'COMMAND CONSOLE', 'EXPEDITION COMMAND · 远征战术终端'],
-    captainKicker: ['CAPITÁN TITULAR', 'LEAD CAPTAIN', 'ACTIVE CAPTAIN · 出战队长'],
-    play: ['Comenzar expedición', 'Begin expedition', '开始远征'],
-    playSub: ['60 días · Jefes, talentos y vínculos', '60 days · Bosses, talents & bonds', '60天赛程 · 羁绊构筑与首领挑战'],
-    dex: ['Pokédex y capitán', 'Pokédex & captain', '宝可梦图鉴'],
-    dexSub: ['Colección y habilidades de 5 partes', 'Collection & 5-part captain abilities', '图鉴收集 · 个体值与五段队长特性'],
-    upgrades: ['Paquetes de cartas', 'Card packs', '游戏卡包'],
-    upgradesSub: ['La Larga Marcha y suministros', 'Long March pack & supply pool', '长征卡包 · 道具池与永久起手特权'],
-    gacha: ['Cápsulas Pokémon', 'Pokémon capsules', '宝可梦扭蛋'],
-    gachaSub: ['9 regiones · Pokémon y shinies', '9 regions · Pokémon & shinies', '9大世代 · 宝可梦与异色伙伴抽取'],
-    'ability-gacha': ['Cápsulas de habilidad', 'Ability capsules', '特性扭蛋'],
-    'ability-gachaSub': ['Medallas familiares y Z manual', 'Family medals & manual Z unlock', '进化链特性勋章 · 解锁主动家族Z'],
-    nursery: ['Guardería', 'Egg nursery', '联盟孵蛋屋'],
-    nurserySub: ['Crianza y huevos con amigos', 'Breeding & co-op egg care', '亲本配对 · 好友共育与孵化加速'],
-    goals: ['Misiones', 'Quests', '联盟任务'],
-    goalsSub: ['Encargos diarios y progreso', 'Daily commissions & milestones', '远征委托 · 阶段目标与奖励领取'],
-    achievements: ['Logros de la Liga', 'League achievements', '荣誉成就'],
-    achievementsSub: ['Trofeos, medallas y títulos', 'Trophies, medals & titles', '荣耀陈列 · 勋章收集与训练家称号'],
-    mail: ['Buzón', 'Mailbox', '联盟邮箱'],
-    mailSub: ['Regalos e invitaciones', 'Friend gifts & nursery invites', '好友赠礼 · 孵蛋协助与联盟信件'],
+    consoleKicker: ['CONSOLA DE EXPEDICIÓN', 'EXPEDITION COMMAND', 'EXPEDITION COMMAND · 远征指挥台'],
+    captainKicker: ['CAPITÁN ACTIVO', 'ACTIVE CAPTAIN', 'ACTIVE CAPTAIN · 出战队长'],
+    play: ['Comenzar expedición', 'Begin Expedition', '开始远征'],
+    playSub: ['60 días · Jefes y vínculos', '60-day route · Bosses & bonds', '60天远征 · 羁绊与首领'],
+    dex: ['Pokédex', 'Pokédex', '宝可梦图鉴'],
+    homestead: ['Hogar Pokémon', 'Homestead', '宝可梦家园'],
+    nobility: ['Nobleza', 'Nobility', '联盟爵位'],
+    mail: ['Correo', 'Mailbox', '联盟邮箱'],
+    upgrades: ['Paquetes de cartas', 'Card Packs', '游戏卡包'],
+    upgradesSub: ['Cartas permanentes y suministros', 'Permanent perks & supplies', '长征卡包与道具池'],
+    gacha: ['Gacha Pokémon', 'Pokémon Gacha', '宝可梦扭蛋'],
+    gachaSub: ['9 regiones · Shinies', '9 regions · Shinies', '9大世代 · 异色抽取'],
+    'ability-gacha': ['Gacha de habilidad', 'Ability Gacha', '特性扭蛋'],
+    'ability-gachaSub': ['Medallas y Z manual', 'Medals & manual Z', '特性勋章与主动Z'],
+    exchange: ['Tienda misteriosa', 'Mystery Shop', '神秘商店'],
+    exchangeSub: ['Ofertas cada 12 h', '12h offers & sharing', '12小时特惠与好友共享'],
+    namecard: ['Tarjeta de jugador', 'Namecard', '训练家名片'],
+    namecardSub: ['Avatar, marco y título', 'Avatar, frame & title', '头像 · 边框 · 称号'],
+    goals: ['Misiones y logros', 'Quests & Medals', '任务成就'],
+    goalsSub: ['Encargos y medallas', 'Commissions & medals', '委托与成就奖励'],
+    offline: ['Ingresos pasivos', 'Offline Income', '挂机收益'],
+    nursery: ['Guardería', 'Egg Nursery', '联盟孵蛋屋'],
     friends: ['Amigos', 'Friends', '同行好友'],
-    friendsSub: ['Visitas, regalos y salas', 'Visits, gifts & co-op rooms', '好友名录 · 拜访孵蛋屋与互赠礼物'],
-    rank: ['Clasificación', 'Rankings', '荣耀排行榜'],
-    rankSub: ['Medallas y supervivencia 8★', 'Medal mastery & 8★ survival', '全勋章榜 · 八星生存与角色档案'],
-    offline: ['Ingresos pasivos', 'Offline earnings', '挂机收益'],
-    offlineSub: ['Recompensas acumuladas', 'Accumulated reserve coins', '园区巡逻 · 离线宝可梦币与抽奖券'],
-    news: ['Novedades', 'Patch notes', '更新公告'],
-    newsSub: ['Crónicas y notas del taller', 'Workshop updates & notes', '版本日志 · 最新玩法与大肥鱼碎碎念'],
+    rank: ['Ranking', 'Rankings', '荣耀排行榜'],
+    rankSub: ['Temporada Marea Oscura', 'Black Tide Season', '黑潮赛季三榜'],
     settings: ['Ajustes', 'Settings', '系统设置'],
-    settingsSub: ['Sonido, gráficos, parque y cuenta', 'Audio, graphics, park & account', '音画触控 · 远征存档与园区环境'],
-    environment: ['Parque de la Liga', 'League park', '联盟园区'],
+    settingsSub: ['Sonido, pantalla y parque', 'Audio, display & park', '音画 · 存档 · 园区'],
+    environment: ['Parque de la Liga', 'League Park', '联盟园区'],
     season: ['Estación', 'Season', '季节'],
     time: ['Hora del día', 'Time of day', '时段'],
     seasonAuto: ['Estaciones por hora local', 'Local-time seasons', '跟随本地时间换季'],
     timeAuto: ['Día y noche por hora local', 'Local-time daylight', '跟随本地时间昼夜'],
-    autoShort: ['Reloj auto', 'Auto clock', '自动时序'],
-    blur: ['Profundidad de campo', 'Depth of field', '景深虚化强度'],
+    autoShort: ['Auto', 'Auto', '自动时序'],
+    blur: ['Profundidad de campo', 'Depth of field', '景深虚化'],
     spring: ['Primavera', 'Spring', '春'],
     summer: ['Verano', 'Summer', '夏'],
     autumn: ['Otoño', 'Autumn', '秋'],
@@ -76,31 +76,27 @@ G.LeagueUI = (() => {
     day: ['Día', 'Day', '白天'],
     dusk: ['Atardecer', 'Dusk', '黄昏'],
     night: ['Noche', 'Night', '夜晚'],
-    help: ['Guía de cámara', 'Camera guide', '3D 视角指南'],
+    help: ['Guía de cámara', 'Camera Guide', '3D 视角指南'],
     helpText: [
-      'Arrastra el parque para girar la cámara; usa la rueda para acercar. Toca cualquier Pokémon para saludarlo. 1–4 cambia estación, 5–8 cambia hora, Esc vuelve.',
-      'Drag the 3D park to orbit; scroll to zoom. Tap any roaming Pokémon to greet it. Keys 1–4 switch seasons, 5–8 switch time of day, Esc returns.',
-      '按住 3D 园区拖动可旋转视角，滚轮缩放，点击漫步的宝可梦可互动打招呼。按 1–4 切换春夏秋冬，5–8 切换昼夜时段，Esc 返回总部。'
+      'Arrastra para girar · Rueda para acercar · Toca Pokémon · 1–4 estación · 5–8 hora · Esc volver',
+      'Drag to orbit · Scroll to zoom · Tap Pokémon · 1–4 season · 5–8 time · Esc back',
+      '拖动旋转 · 滚轮缩放 · 点击宝可梦互动 · 1–4 换季 · 5–8 换时 · Esc 返回'
     ],
     clockHelp: [
-      'Medianoche local: primavera y día. La estación cambia cada 10 minutos; día y noche alternan cada 2. La selección manual pausa solo ese reloj.',
-      'Local midnight starts in spring and daylight. Seasons change every 10 minutes; day and night alternate every 2. Manual selection pauses only that clock.',
-      '本地午夜起始为春季与白天；每 10 分钟自动轮换四季，每 2 分钟交替昼夜。手动点击左上角季节或时段按钮可随时定格心仪的园区风景。'
+      '00:00 inicia en primavera y día. Cambia cada 10 min (estación) y 2 min (día/noche).',
+      'Starts in spring & day at local midnight. Rotates every 10m (season) and 2m (day/night).',
+      '本地 00:00 起始为春/白天；每 10 分钟换季，每 2 分钟昼夜交替。'
     ],
-    empty: ['No hay regalos ni invitaciones pendientes', 'No new gifts or invitations', '当前暂无未领取的好友礼物或孵蛋邀请'],
-    login: ['Inicia sesión en línea para recibir regalos de amigos', 'Sign in online to receive friend gifts', '登录在线账号后可在此收取好友礼物与孵蛋邀请'],
     back: ['Volver a la sede', 'Back to Sanctuary', '返回联盟总部'],
-    rotate: ['Gira el dispositivo para explorar la Sede de la Liga', 'Rotate your device to explore the League Sanctuary', '请横放设备探索 3D 宝可梦联盟总部'],
-    full: ['Pantalla completa', 'Fullscreen', '全屏横屏浏览'],
-    focus_home: ['Vista general del santuario · Arrastra para orbitar', 'Sanctuary overview · Drag to orbit', '联盟园区全景 · 可自由拖拽旋转或点击宝可梦互动'],
-    focus_expedition: ['Portal de expedición · Preparación del escuadrón', 'Expedition Portal · Squad preparation', '远征传送门 · 整备出战队长、五段特性与道具池'],
-    focus_pokemon: ['Terraza Pokémon · Colección y linajes', 'Pokémon Terrace · Collection & lineages', '宝可梦档案阁 · 查阅种族值、个体值与队长特性'],
-    focus_draw: ['Pabellón de cápsulas · Invocación y cartas', 'Capsule Pavilion · Summons & card packs', '星愿扭蛋与卡包台 · 招募各世代伙伴与特性勋章'],
-    focus_eggs: ['Invernadero de crianza · Huevos Pokémon', 'Nursery Greenhouse · Pokémon eggs', '联盟孵蛋温室 · 温暖照料精灵蛋与好友合育'],
-    focus_trophy: ['Salón del Honor · Trofeos y clasificación', 'Hall of Honor · Trophies & rankings', '荣耀陈列室 · 铭刻联盟成就、排行榜与巡逻收益'],
-    focus_tasks: ['Tablón de la Liga · Misiones y crónicas', 'League Bulletin · Quests & chronicles', '联盟布告栏 · 今日远征委托与开发室公告'],
-    focus_mail: ['Buzón de la ribera · Amigos y regalos', 'Riverside Mailbox · Friends & gifts', '河畔红邮筒 · 查收远方好友的礼物与信件'],
-    focus_settings: ['Reloj del parque · Estaciones, luz y sistema', 'Park Clockwork · Seasons, light & system', '园区时序与系统 · 调节四季昼夜、音画与远征存档']
+    focus_home: ['Sede de la Liga · Vista general', 'League Sanctuary · Overview', '宝可梦联盟总部 · 全景'],
+    focus_expedition: ['Portal de expedición · Preparación', 'Expedition Portal · Loadout', '远征传送门 · 战前整备'],
+    focus_pokemon: ['Terraza Pokémon · Colección y hogar', 'Pokémon Terrace · Dex & Home', '宝可梦露台 · 图鉴与家园'],
+    focus_draw: ['Pabellón de cápsulas · Invocación y tienda', 'Capsule Pavilion · Gacha & Shop', '星愿扭蛋台 · 抽卡与商店'],
+    focus_eggs: ['Invernadero · Guardería', 'Greenhouse · Egg Nursery', '孵蛋温室 · 精灵蛋照料'],
+    focus_trophy: ['Salón del Honor · Rango y clasificación', 'Hall of Honor · Rank & Nobility', '荣耀殿堂 · 爵位与排行'],
+    focus_tasks: ['Tablón de la Liga · Misiones y avisos', 'League Bulletin · Quests & News', '联盟布告栏 · 委托与公告'],
+    focus_mail: ['Buzón de la ribera · Correo y amigos', 'Riverside Mailbox · Mail & Friends', '河畔红邮筒 · 邮箱与好友'],
+    focus_settings: ['Reloj del parque · Ajustes', 'Park Clockwork · Settings', '园区时序 · 系统设置']
   };
 
   const SEASON_ICONS = ['🌸', '🌿', '🍁', '❄️'];
@@ -118,27 +114,28 @@ G.LeagueUI = (() => {
   };
 
   const tr = key => (TEXT[key] || [key, key, key])[G.I18n.lang === 'zh' ? 2 : G.I18n.lang === 'en' ? 1 : 0];
-  G.I18n.add({ 'Buzón': 'Mailbox', 'Logros de la Liga': 'League achievements', 'Parque de la Liga': 'League park' });
-  G.I18n.addChinese({ 'Buzón': '联盟邮箱', 'Logros de la Liga': '荣誉成就', 'Parque de la Liga': '联盟园区' });
+  G.I18n.add({ 'Parque de la Liga': 'League Park' });
+  G.I18n.addChinese({ 'Parque de la Liga': '联盟园区' });
 
   let initialized = false, frame = null, ready = false, active = false, current = null, lastFocus = null, failed = false, timeout;
   let splashActive = false, enterTimer = 0, loadingEl = null;
   const order = [], environment = { season: 0, time: 1, seasonAuto: true, timeAuto: true, blur: 1, night: false };
-  let inboxHome, envBar, focusCard;
+  let envBar, focusCard;
 
   const visible = id => $(id) && !$(id).classList.contains('hidden');
   const PRE_MENU_SCREENS = ['boot', 'tap-start', 'scr-login', 'scr-recover', 'scr-test', 'scr-result', 'scr-starters'];
   const isPreMenuOpen = () => PRE_MENU_SCREENS.some(visible);
 
-  /** In Next-edition, #scr-journey is a hub screen ONLY during pre-run preparation (.journey-prep). */
+  /** #scr-journey is a 3D Hub screen ONLY during pre-run preparation (before locking/departing into gen-roll or route). */
   function isHubScreen(id) {
     if (!id || !(id in ROUTES) || !visible(id)) return false;
     if (id === 'scr-journey') {
       const box = $('journey-content');
       if (!box) return false;
-      if (box.classList.contains('route-room') || box.classList.contains('training-room') ||
+      if (box.classList.contains('gen-roll-shell') || box.classList.contains('route-room') ||
+          box.classList.contains('shop-room') || box.classList.contains('training-room') ||
           box.classList.contains('event-room') || box.classList.contains('battle-loot-box')) return false;
-      return !!box.querySelector('.journey-prep') || !G.Expedition?.active || G.Expedition?.phase === 'prep';
+      return box.classList.contains('journey-prep-shell') || !!box.querySelector('.journey-prep');
     }
     return true;
   }
@@ -162,11 +159,12 @@ G.LeagueUI = (() => {
   function back() {
     if (!active || !current || current === 'scr-menu') return;
     if ($('pull-fx') && !$('pull-fx').classList.contains('hidden')) return;
+    if (document.querySelector('.nc-overlay, .pool-modal-overlay, .cr-hall-overlay')) return;
     if (current === 'scr-journey') {
-      const backBtn = $('journey-content')?.querySelector('.journey-actions .btn:not(.gold)');
+      const backBtn = $('journey-content')?.querySelector('.journey-prep-actions .prep-btn.ghost, .journey-actions .btn:not(.gold)');
       if (backBtn && !backBtn.disabled) { backBtn.click(); return; }
     }
-    const button = $(current).querySelector('[data-back],#set-close,#news-close,#nursery-back,#prof-close,#nick-later,#offline-close,#mod-back,#sup-close,#legal-close,#lobby-menu');
+    const button = $(current)?.querySelector('[data-back],#homestead-close,#nobility-close,#mail-close,.dex-top-actions button,#set-close,#news-close,#nursery-back,#prof-close,#nick-later,#offline-close,#mod-back,#sup-close,#legal-close,#lobby-menu');
     if (button && !button.disabled) button.click();
     else G.MenuUI.open();
   }
@@ -180,8 +178,8 @@ G.LeagueUI = (() => {
     frame.title = tr('title');
     frame.allow = 'fullscreen';
     const css = document.querySelector('link[href*="css/style.css"]');
-    const root = new URL('../', css.href);
-    frame.src = new URL('outputs/pokemon-league.html?embed=1&v=0.43.0-alpha.59', root).href;
+    const root = new URL('../', css ? css.href : location.href);
+    frame.src = new URL('outputs/pokemon-league.html?embed=1&v=0.43.0-alpha.217', root).href;
     world.append(frame);
     document.body.insertBefore(world, document.body.firstChild);
     timeout = setTimeout(() => {
@@ -203,9 +201,7 @@ G.LeagueUI = (() => {
     const tIdx = environment.time ?? 1;
 
     const titleEl = envBar.querySelector('.league-env-title');
-    const subEl = envBar.querySelector('.league-env-sub');
     if (titleEl) titleEl.textContent = tr('title');
-    if (subEl) subEl.textContent = FOCUS_ICONS[fk] + ' ' + tr('focus_' + fk);
 
     const sBtn = envBar.querySelector('[data-env="season"]');
     if (sBtn) sBtn.innerHTML = `<i>${SEASON_ICONS[sIdx]}</i><span>${tr(seasonKeys[sIdx])}</span>`;
@@ -228,7 +224,7 @@ G.LeagueUI = (() => {
     const parts = tr('focus_' + fk).split(' · ');
     if (fIcon) fIcon.textContent = FOCUS_ICONS[fk] || '🏛️';
     if (fTitle) fTitle.textContent = parts[0] || tr('title');
-    if (fSub) fSub.textContent = parts[1] || tr('subTitle');
+    if (fSub) fSub.textContent = parts[1] || '';
     if (fBack) fBack.textContent = tr('back');
   }
 
@@ -255,11 +251,6 @@ G.LeagueUI = (() => {
       el.inert = !on;
       if (on) el.style.opacity = '1';
     }
-    const inbox = $('fr-inbox');
-    if (inbox && inboxHome) {
-      if (id === 'scr-league-mail') $('league-mail-body')?.append(inbox);
-      else inboxHome.after(inbox);
-    }
     if (!ready || failed) {
       document.body.style.setProperty('--league-share', failed ? '0%' : (id === 'scr-menu' ? 62 : 35) + '%');
     }
@@ -281,6 +272,7 @@ G.LeagueUI = (() => {
         document.body.classList.remove('league-active', 'league-splash', 'league-entering');
         delete document.body.dataset.leagueView;
         delete document.body.dataset.leagueScreen;
+        delete document.body.dataset.leagueFocus;
         send('splash', { splash: false });
         send('active', { active: false });
         for (const k of Object.keys(ROUTES)) {
@@ -366,20 +358,29 @@ G.LeagueUI = (() => {
     const dex = opts.dex || G.DB.save?.partner || 25;
     const shiny = opts.shiny ?? (!!G.DB.save?.partnerShiny && G.DB.ownsShiny(dex));
     const mon = G.DEX_BY[dex] || G.DEX_BY[25];
+    const isChamp = !!opts.isChampion;
     const gens = opts.gens || [];
     const GEN_ZH = ['关都', '城都', '丰缘', '神奥', '合众', '卡洛斯', '阿罗拉', '伽勒尔', '帕底亚'];
     const GEN_EN = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea'];
     const tips = [
-      L('Consejo: Combina vínculos de oficio y tipo para potenciar a todo el escuadrón.', 'Tip: Combine class and type bonds to empower your whole squad.', '远征提示：合理搭配职业羁绊与属性羁绊，能大幅提升全队战力。'),
-      L('Consejo: El tarro de experiencia guarda la EXP sobrante para el siguiente combate.', 'Tip: The XP Jar stores leftover experience on the ground for your next battle.', '远征提示：战场上未拾取的经验会自动存入经验罐，在后续战斗中额外提取。'),
-      L('Consejo: En los campamentos puedes descansar para curar un 50% de PS o entrenar al capitán.', 'Tip: At rest camps you can sleep to restore 50% HP or exercise for trainer XP.', '远征提示：在露营休息站可以选择睡觉恢复 50% 生命，或锻炼获取训练家经验。'),
-      L('Consejo: Sobrevivir al límite de tiempo o derrotar a todos los enemigos supera la etapa.', 'Tip: Either surviving the timer or defeating all enemies clears the stage.', '远征提示：坚持到倒计时结束或全歼场上敌人，均可成功突破当前关卡。')
+      L('Combina vínculos de oficio y tipo para potenciar al equipo.', 'Combine class and type bonds to empower your squad.', '搭配职业与属性羁绊，全面强化小队战力。'),
+      L('La EXP sobrante se guarda en el tarro de experiencia.', 'Leftover ground XP is stored in the XP Jar.', '未拾取经验会自动存入经验罐，下场战斗双倍提取。'),
+      L('Los campamentos curan al capitán o dan EXP de entrenador.', 'Rest camps heal the captain or grant trainer XP.', '休息站可恢复队长生命或获取训练家经验。'),
+      L('Sobrevivir al reloj o derrotar a todos supera la etapa.', 'Surviving the timer or defeating all foes clears the stage.', '坚守至倒计时结束或全歼敌人均可突破关卡。')
     ];
-    loadingEl.querySelector('.exp-loader-kicker').textContent = L('PORTAL DE EXPEDICIÓN · SINCRONIZANDO RUTA', 'EXPEDITION PORTAL · SYNCHRONIZING ROUTE', 'EXPEDITION PORTAL · 远征传送门开启中');
-    loadingEl.querySelector('.exp-loader-title').textContent = L('¡Rumbo a la expedición de 60 días!', 'Setting out on the 60-day expedition!', `与 ${G.T(mon.name)} 一同踏上 60 天远征！`);
-    loadingEl.querySelector('.exp-loader-sub').textContent = L('Generando matriz de ruta, encuentros y suministros de la Liga…', 'Generating route matrix, encounters and League supplies…', '正在构筑 21×7 远征日程矩阵、时空裂隙与联盟补给线…');
+
+    loadingEl.classList.toggle('is-champion', isChamp);
+    loadingEl.querySelector('.exp-loader-kicker').textContent = isChamp
+      ? L('CAMINO DEL CAMPEÓN · MAREA OSCURA', 'CHAMPION ROAD · DARK TIDE', 'CHAMPION ROAD · 黑潮传送门开启')
+      : L('PORTAL DE EXPEDICIÓN', 'EXPEDITION PORTAL', 'EXPEDITION PORTAL · 远征传送门');
+    loadingEl.querySelector('.exp-loader-title').textContent = isChamp
+      ? L(`¡${mon.name} desafía el Camino del Campeón!`, `${mon.name} enters Champion Road!`, `与 ${G.T(mon.name)} 踏入冠军之路！`)
+      : L(`¡${mon.name} parte a la expedición!`, `${mon.name} sets out on expedition!`, `与 ${G.T(mon.name)} 踏上 60 天远征！`);
+    loadingEl.querySelector('.exp-loader-sub').textContent = L('Sincronizando ruta, encuentros y suministros…', 'Synchronizing route, encounters & supplies…', '正在同步远征日程、时空裂隙与补给线…');
     const gensBox = loadingEl.querySelector('.exp-loader-gens');
-    gensBox.innerHTML = gens.map(g => `<span class="exp-loader-chip">✦ ${(lang === 'zh' ? GEN_ZH : GEN_EN)[g - 1] || ('Gen ' + g)}</span>`).join('');
+    gensBox.innerHTML = gens.length
+      ? gens.map(g => `<span class="exp-loader-chip">✦ ${(lang === 'zh' ? GEN_ZH : GEN_EN)[g - 1] || ('Gen ' + g)}</span>`).join('')
+      : `<span class="exp-loader-chip">✦ ${isChamp ? L('N8 · Marea Oscura', 'N8 · Dark Tide', 'N8 · 黑潮赛季') : L('60 días · 3 ciclos', '60 Days · 3 Cycles', '60 天 · 3 周期远征')}</span>`;
     loadingEl.querySelector('.exp-loader-tip').textContent = tips[Math.floor(Math.random() * tips.length)];
 
     const cv = loadingEl.querySelector('#exp-loader-canvas');
@@ -387,13 +388,13 @@ G.LeagueUI = (() => {
 
     const fill = loadingEl.querySelector('.exp-loader-fill');
     fill.style.transition = 'none';
-    fill.style.width = '8%';
+    fill.style.width = '10%';
     loadingEl.classList.remove('hidden', 'exp-loader-out');
     requestAnimationFrame(() => {
-      fill.style.transition = 'width 0.85s cubic-bezier(0.22, 1, 0.36, 1)';
+      fill.style.transition = 'width 0.8s cubic-bezier(0.22, 1, 0.36, 1)';
       fill.style.width = '100%';
     });
-    const minWait = new Promise(r => setTimeout(r, opts.duration || 920));
+    const minWait = new Promise(r => setTimeout(r, opts.duration || 860));
     return {
       async finish(taskPromise) {
         try {
@@ -403,7 +404,7 @@ G.LeagueUI = (() => {
           setTimeout(() => {
             loadingEl.classList.add('hidden');
             loadingEl.classList.remove('exp-loader-out');
-          }, 320);
+          }, 300);
         }
       }
     };
@@ -412,49 +413,22 @@ G.LeagueUI = (() => {
   function refreshNotices() {
     if (!G.DB.loggedIn) return;
     applyLabels();
+    const s = G.DB.save;
+    const unreadMail = G.Mailbox?.unreadCount?.(s) || 0;
+    const socialInbox = (G.Social.extras?.gifts.inbox.length || 0) + (G.Social.extras?.nurseryInvites.length || 0);
+    const homesteadWait = G.Homestead?.list?.(s)?.length || 0;
     const count = {
       goals: G.Progress.pending(),
-      achievements: G.Progress.pending(),
-      mail: (G.Social.extras?.gifts.inbox.length || 0) + (G.Social.extras?.nurseryInvites.length || 0),
-      friends: G.Social.friends.filter(f => f.status === 'in').length
+      mail: unreadMail,
+      homestead: homesteadWait,
+      friends: G.Social.friends.filter(f => f.status === 'in').length + socialInbox
     };
     for (const [key, n] of Object.entries(count)) {
       const b = document.querySelector('#scr-menu [data-go="' + key + '"]');
       if (b) {
         if (n) b.dataset.notice = String(n);
         else delete b.dataset.notice;
-        b.setAttribute('aria-label', tr(key) + (n ? ' · ' + n : ''));
       }
-    }
-  }
-
-  function renderMail() {
-    if (!visible('scr-league-mail')) return;
-    const box = $('league-mail-body');
-    if (!box) return;
-    box.querySelector('.league-empty')?.remove();
-    if (G.DB.mode === 'server' && G.DB.online) {
-      G.NurseryUI.renderInbox();
-      if (!G.Social.extras.gifts.inbox.length && !G.Social.extras.nurseryInvites.length) {
-        const p = document.createElement('p');
-        p.className = 'league-empty';
-        p.textContent = tr('empty');
-        box.append(p);
-      }
-    } else {
-      const p = document.createElement('p');
-      p.className = 'league-empty';
-      p.textContent = tr('login');
-      box.append(p);
-    }
-  }
-
-  function openMail() {
-    G.UI.show('scr-league-mail', true);
-    sync();
-    renderMail();
-    if (G.DB.mode === 'server' && G.DB.online) {
-      G.Social.refreshPresence().then(renderMail).catch(() => {});
     }
   }
 
@@ -517,14 +491,19 @@ G.LeagueUI = (() => {
       for (const node of b.childNodes) {
         if (node.nodeType === 3 && node.textContent.trim()) node.textContent = tr(key);
       }
-      const sub = b.querySelector('small');
+      let sub = b.querySelector('small');
+      if (!sub && TEXT[key + 'Sub']) {
+        sub = document.createElement('small');
+        b.append(sub);
+      }
       if (sub) {
         sub.setAttribute('translate', 'no');
-        if (!sub.id && TEXT[key + 'Sub']) sub.textContent = tr(key + 'Sub');
-        else if (sub.id === 'menu-goals-sub') {
+        if (!sub.id && TEXT[key + 'Sub']) {
+          sub.textContent = tr(key + 'Sub');
+        } else if (sub.id === 'menu-goals-sub') {
           const pend = G.Progress?.pending?.() || 0;
           sub.textContent = pend
-            ? (G.I18n.lang === 'zh' ? `${pend} 项奖励待领取` : G.I18n.lang === 'en' ? `${pend} reward(s) to claim` : `${pend} premio(s) por recoger`)
+            ? (G.I18n.lang === 'zh' ? `${pend} 项奖励待领` : G.I18n.lang === 'en' ? `${pend} to claim` : `${pend} por recoger`)
             : tr('goalsSub');
         } else if (sub.id === 'menu-dex-count' && G.I18n.lang === 'zh') {
           sub.textContent = sub.textContent.replace(/\bshiny\b/gi, '异色');
@@ -548,11 +527,7 @@ G.LeagueUI = (() => {
     envBar.innerHTML = `
       <div class="league-env-brand">
         <span class="league-env-seal" aria-hidden="true">✦</span>
-        <div class="league-env-copy">
-          <small class="league-env-kicker">POKÉMON LEAGUE · SANCTUARY</small>
-          <strong class="league-env-title"></strong>
-          <span class="league-env-sub"></span>
-        </div>
+        <strong class="league-env-title"></strong>
       </div>
       <div class="league-env-controls">
         <button type="button" class="league-env-pill" data-env="season" title="1–4"></button>
@@ -584,12 +559,12 @@ G.LeagueUI = (() => {
         send('environment', { seasonAuto: next, timeAuto: next });
         updateHudChrome();
       } else if (act === 'help') {
-        G.UI.toast(tr('helpText'), 6500);
+        G.UI.toast(tr('helpText'), 5200);
       }
     });
     document.body.append(envBar);
 
-    // 2. Bottom-Left Floating 3D Landmark Showcase Card (when in detail view)
+    // 2. Bottom-Left Floating 3D Landmark Showcase Card (Detail Sub-UI View)
     focusCard = document.createElement('aside');
     focusCard.id = 'league-focus-card';
     focusCard.className = 'league-focus-card';
@@ -629,11 +604,6 @@ G.LeagueUI = (() => {
   function init() {
     if (initialized) return;
     initialized = true;
-    const inbox = $('fr-inbox');
-    if (inbox) {
-      inboxHome = document.createComment('Native friends inbox');
-      inbox.before(inboxHome);
-    }
     for (const id of Object.keys(ROUTES)) {
       const el = $(id);
       if (el) {
@@ -671,9 +641,21 @@ G.LeagueUI = (() => {
       goalsObserver.observe(goalsTabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
     }
 
+    // Observe Namecard modal (.nc-overlay) on body so camera gently focuses on Pokémon Terrace while editing Namecard
+    const bodyObserver = new MutationObserver(() => {
+      if (!active || current !== 'scr-menu') return;
+      const ncOpen = !!document.querySelector('.nc-overlay');
+      const want = ncOpen ? 'pokemon' : null;
+      if (want !== lastFocus) {
+        lastFocus = want;
+        send('focus', { key: want });
+        updateHudChrome();
+      }
+    });
+    bodyObserver.observe(document.body, { childList: true });
+
     G.Social.on(() => {
       refreshNotices();
-      if (current === 'scr-league-mail') renderMail();
     });
 
     addEventListener('message', e => {
@@ -692,8 +674,10 @@ G.LeagueUI = (() => {
       if (m.type === 'layout' && Number.isFinite(m.mix) && m.mix >= 0 && m.mix <= 1) {
         document.body.style.setProperty('--league-share', (62 - 27 * m.mix) + '%');
         if (current) {
-          $(current).inert = !!m.transition;
-          $(current).style.opacity = m.transition ? String(Math.max(0, (m.progress - 0.22) / 0.78)) : '1';
+          const el = $(current);
+          const instant = el.classList.contains('land-module');
+          el.inert = instant ? false : !!m.transition;
+          el.style.opacity = (instant || !m.transition) ? '1' : String(Math.max(0, (m.progress - 0.22) / 0.78));
         }
       }
       if (m.type === 'environment' && m.state) {
@@ -714,7 +698,7 @@ G.LeagueUI = (() => {
     addEventListener('keydown', e => {
       if (!active || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select,textarea')) return;
       if (e.key === 'Escape') {
-        if (document.querySelector('.league-overlay')) return;
+        if (document.querySelector('.league-overlay, .nc-overlay, .pool-modal-overlay, .cr-hall-overlay')) return;
         if (current && current !== 'scr-menu') {
           e.preventDefault();
           back();
@@ -731,7 +715,6 @@ G.LeagueUI = (() => {
   return {
     init,
     sync,
-    openMail,
     renderSettings,
     refreshNotices,
     applyLabels,

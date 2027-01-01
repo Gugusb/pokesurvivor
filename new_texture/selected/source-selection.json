@@ -1,0 +1,271 @@
+{
+  "schema": 2,
+  "revision": "9687c39d60881ba80208e671ba12ac216019b1d0",
+  "selections": {
+    "item:metronomeitem": 778643,
+    "item:masterytm": 1162358,
+    "item:linker": 213770,
+    "item:luckymedal": 768207,
+    "item:candyjar": 655071,
+    "item:couragemedal": 768226,
+    "item:flamethrower": 460691,
+    "item:bugnet": 170551,
+    "item:silkscarf": 1061887,
+    "item:charcoal": 220709,
+    "item:mysticwater": 1261349,
+    "item:miracleseed": 756959,
+    "item:magnetitem": 622375,
+    "item:nevermeltice": 635146,
+    "item:blackbelt": 761351,
+    "item:poisonbarb": 1390162,
+    "item:softsand": 1051612,
+    "item:sharpbeak": 1234397,
+    "item:twistedspoon": 1177087,
+    "item:silverpowder": 957486,
+    "item:hardstone": 884588,
+    "item:spelltag": 1250763,
+    "item:dragonfang": 367720,
+    "item:blackglasses": 1230856,
+    "item:metalcoat": 643092,
+    "item:fairyfeather": 432476,
+    "item:scopelens": 181153,
+    "item:zoomlens": 1408809,
+    "item:wiseglasses": 1024489,
+    "item:muscleband": 1399376,
+    "item:safetygoggles": 1042687,
+    "item:lightclay": 736268,
+    "item:ejectbutton": 171847,
+    "item:redcard": 937738,
+    "item:roomservice": 1080308,
+    "item:throatspray": 1178765,
+    "item:blunderpolicy": 1186258,
+    "item:bigroot": 1325391,
+    "item:bindingband": 90160,
+    "item:terrainextender": 1206673,
+    "item:whiteherb": 598494,
+    "item:cellbattery": 76898,
+    "item:campkit": 451913,
+    "item:talentseal": 1074082,
+    "item:studycharm": 893345,
+    "item:jarpump": 652525,
+    "item:shopstamp": 952868,
+    "item:trailguide": 831365,
+    "item:elitescout": 1263597,
+    "item:interestbond": 122608,
+    "levelup:rgn": 588956,
+    "levelup:mag": 622375,
+    "levelup:xp": 846319,
+    "upgrade:hp": 590654,
+    "upgrade:spd": 1396107,
+    "upgrade:cd": 1380748,
+    "upgrade:def": 1090643,
+    "upgrade:regen": 588956,
+    "upgrade:magnet": 622375,
+    "upgrade:xp": 846319,
+    "upgrade:coins": 270888,
+    "upgrade:moves": 429998,
+    "upgrade:crit": 92758,
+    "upgrade:reroll": 1002150,
+    "card:skill:maxpp": 955843,
+    "card:skill:agility": 1380748,
+    "card:skill:stamina": 955607,
+    "card:skill:retention": 513345,
+    "card:gems": 513338,
+    "card:theme:sprout": 1077348,
+    "card:theme:ocean": 838072,
+    "card:theme:sunset": 1231071,
+    "card:theme:stars": 1197696,
+    "card:theme:snow": 1143076,
+    "card:theme:forest": 915791,
+    "card:theme:flame": 448773,
+    "card:theme:thunder": 718108,
+    "card:theme:sakura": 227053,
+    "card:theme:journey": 755643,
+    "card:speed:1.5": 431511,
+    "card:speed:2": 431515,
+    "card:speed:3": 431515,
+    "card:training:specialize": 1162358,
+    "card:training:link": 213770,
+    "card:training:breakthrough": 1240488,
+    "card:training:pokemon-breakthrough": 313588,
+    "card:fruit:crit": 92758,
+    "card:fruit:critDamage": 539590,
+    "card:fruit:type:normal": 334785,
+    "card:fruit:type:fire": 443793,
+    "card:fruit:type:water": 681865,
+    "card:fruit:type:grass": 882526,
+    "card:fruit:type:electric": 1228458,
+    "card:fruit:type:ice": 496242,
+    "card:fruit:type:fighting": 370011,
+    "card:fruit:type:poison": 882527,
+    "card:fruit:type:ground": 1228459,
+    "card:fruit:type:flying": 495577,
+    "card:fruit:type:psychic": 882528,
+    "card:fruit:type:bug": 1192598,
+    "card:fruit:type:rock": 1014282,
+    "card:fruit:type:ghost": 516057,
+    "card:fruit:type:dragon": 370012,
+    "card:fruit:type:dark": 495763,
+    "card:fruit:type:steel": 1228460,
+    "card:fruit:type:fairy": 425770,
+    "card:fruit:skill:projectile": 882528,
+    "card:fruit:skill:melee": 681859,
+    "card:fruit:skill:beam": 1228460,
+    "card:fruit:skill:chain": 213729,
+    "card:fruit:skill:area": 1228462,
+    "card:fruit:skill:bloom": 1228461,
+    "card:fruit:skill:orbit": 1192600,
+    "card:fruit:skill:summon": 370013,
+    "card:fruit:skill:buff": 496020,
+    "card:fruit:slot:2": 457566,
+    "card:fruit:slot:3": 457566,
+    "card:fruit:slot:4": 457566,
+    "card:fruit:slot:5": 457566,
+    "card:fruit:slot:6": 457566,
+    "card:fruit:slot:7": 457566,
+    "card:fruit:slot:8": 457566,
+    "card:fruit:slot:9": 457566,
+    "card:fruit:slot:10": 457566,
+    "card:fruit:hormone": 541199,
+    "card:expedition:startGold": 270888,
+    "card:expedition:startShield": 1090654,
+    "card:expedition:maxHp": 590654,
+    "card:expedition:startLevel": 429998,
+    "card:expedition:clearHeal": 990355,
+    "card:expedition:jarCapacity": 652595,
+    "card:expedition:jarExtraction": 379601,
+    "card:expedition:inviteChance": 590645,
+    "card:expedition:reserve:1": 1210390,
+    "card:expedition:reserve:2": 1210390,
+    "card:expedition:reserve:3": 1210390,
+    "card:expedition:reserve:4": 1210390,
+    "card:event:peddler": 773718,
+    "menu:play": 307841,
+    "menu:dex": 122611,
+    "menu:nursery": 99032,
+    "menu:upgrades": 1325047,
+    "menu:ability-gacha": 513338,
+    "menu:exchange": 51963,
+    "menu:goals": 1195424,
+    "menu:offline": 625366
+  },
+  "semanticGroups": [
+    {
+      "id": "move-mastery",
+      "sprite": 1162358,
+      "members": [
+        "item:masterytm",
+        "card:training:specialize"
+      ]
+    },
+    {
+      "id": "move-link",
+      "sprite": 213770,
+      "members": [
+        "item:linker",
+        "card:training:link"
+      ]
+    },
+    {
+      "id": "magnet",
+      "sprite": 622375,
+      "members": [
+        "item:magnetitem",
+        "levelup:mag",
+        "upgrade:magnet"
+      ]
+    },
+    {
+      "id": "regeneration",
+      "sprite": 588956,
+      "members": [
+        "levelup:rgn",
+        "upgrade:regen"
+      ]
+    },
+    {
+      "id": "experience-growth",
+      "sprite": 846319,
+      "members": [
+        "levelup:xp",
+        "upgrade:xp"
+      ]
+    },
+    {
+      "id": "agility-growth",
+      "sprite": 1380748,
+      "members": [
+        "upgrade:cd",
+        "card:skill:agility"
+      ]
+    },
+    {
+      "id": "health-growth",
+      "sprite": 590654,
+      "members": [
+        "upgrade:hp",
+        "card:expedition:maxHp"
+      ]
+    },
+    {
+      "id": "critical-chance",
+      "sprite": 92758,
+      "members": [
+        "upgrade:crit",
+        "card:fruit:crit"
+      ]
+    },
+    {
+      "id": "reserve-capacity",
+      "sprite": 1210390,
+      "members": [
+        "card:expedition:reserve:1",
+        "card:expedition:reserve:2",
+        "card:expedition:reserve:3",
+        "card:expedition:reserve:4"
+      ]
+    },
+    {
+      "id": "formation-slot",
+      "sprite": 457566,
+      "members": [
+        "card:fruit:slot:2",
+        "card:fruit:slot:3",
+        "card:fruit:slot:4",
+        "card:fruit:slot:5",
+        "card:fruit:slot:6",
+        "card:fruit:slot:7",
+        "card:fruit:slot:8",
+        "card:fruit:slot:9",
+        "card:fruit:slot:10"
+      ]
+    },
+    {
+      "id": "ability-gem",
+      "sprite": 513338,
+      "members": [
+        "card:gems",
+        "menu:ability-gacha"
+      ]
+    },
+    {
+      "id": "gold",
+      "sprite": 270888,
+      "members": [
+        "upgrade:coins",
+        "card:expedition:startGold"
+      ]
+    },
+    {
+      "id": "starting-level",
+      "sprite": 429998,
+      "members": [
+        "upgrade:moves",
+        "card:expedition:startLevel"
+      ]
+    }
+  ],
+  "keptSeparate": [
+    "game-speed"
+  ]
+}

@@ -17,6 +17,7 @@ G.Player = class Player {
     this.shiny = shiny && G.Sprites.hasShiny(mon.dex);
     this.anim = new G.Sprites.Animator(mon.dex, 1, this.shiny);
     this.x = 0; this.y = 0;
+    this.hitKnockback = null;
     this.r = G.Sprites.bodyRadius(mon.dex);
     this.bodyH = G.Sprites.bodyHeight(mon.dex);
 
@@ -40,7 +41,10 @@ G.Player = class Player {
     this.baseAgility = (G.MonProgression?.agilityBase(mon) || 80) * ivm[6];
     this.baseStamina = (G.MonProgression?.staminaBase(mon) || 80) * ivm[7];
     this.maxPpBonus = perks.maxPpBonus || 0; this.ppRetention=perks.ppRetention||0; this.tempPP = 0; this.ppPotionReady=0;
-    this.maxHp = this.baseHp * (1+this.statGrowth.hp) + (perks.hp || 0);
+    this.flatHpBonus = perks.hp || 0;
+    this.hoennPaidHp = 0;
+    this.maxHp = this.baseHp * (1 + this.statGrowth.hp) + this.flatHpBonus;
+    this._syncedMaxHp = this.maxHp;
     this.hp = this.maxHp;
     this.baseSpd = mon.spd * ivm[2];
     this.baseAtk = mon.atk * ivm[1];
@@ -78,6 +82,7 @@ G.Player = class Player {
     this.dmgDealt = 0;
 
     this.invuln = 0;
+    this.kbImmune = 0;
     this.dashGuardT = 0;
     this.flash = 0;
     this.aim = Math.PI / 2;
@@ -111,47 +116,230 @@ G.Player = class Player {
   buffStacks(b) { return G.Mega ? G.Mega.buffStacks(this, b.n) : b.n; }
   buffFraction(stat) { const b = this.buffs[stat]; return this.buffStacks(b) * b.amount; }
   get attackMultiplier() { return Math.max(0, this.atkMul +
-    G.Abilities.attackBonus(this) - (G.Abilities.has(this, 'defiant') ? 0 : this.attackDebuff)); }
-  get atk() { return (this.baseAtk+(G.TypeBonds?.baseBonus(this,'atk')||0)+(G.SquadTraits?.flat(this,'atk')||0)) * (1+this.statGrowth.atk+(G.TrainerTalents?.attackPct(this)||0)+(G.Squad?.growth(this,'atk')||0)+this.buffFraction('atk')) * this.attackMultiplier*(G.SquadTraits?.factor(this,'atk')||1)*(G.LeaderAbilities?.factor(this,'atk')||1); }
-  get spa() { return (this.baseSpa+(G.TypeBonds?.baseBonus(this,'spa')||0)+(G.SquadTraits?.flat(this,'spa')||0)) * (1+this.statGrowth.spa+(G.TrainerTalents?.attackPct(this)||0)+(G.Squad?.growth(this,'atk')||0)+this.buffFraction('atk')) * this.attackMultiplier*(G.SquadTraits?.factor(this,'spa')||1)*(G.LeaderAbilities?.factor(this,'spa')||1); }
-  get agility() { return (this.baseAgility+(G.TypeBonds?.baseBonus(this,'agility')||0)+(G.SquadTraits?.flat(this,'agility')||0)) * (1+this.statGrowth.agility+(G.Squad?.growth(this,'agility')||0))*(G.TypeBonds?.agility(this)||1)*(G.SquadTraits?.factor(this,'agility')||1)*(G.LeaderAbilities?.factor(this,'agility')||1); }
-  get stamina() { return (this.baseStamina+(G.TypeBonds?.baseBonus(this,'stamina')||0)+(G.SquadTraits?.flat(this,'stamina')||0)) * (1+this.statGrowth.stamina+(G.Squad?.growth(this,'stamina')||0))*(G.SquadTraits?.factor(this,'stamina')||1)*(G.LeaderAbilities?.factor(this,'stamina')||1); }
+    G.Abilities.attackBonus(this) - (G.Abilities.has(this, 'defiant')||(G.LeaderJohto?.guts(this)||G.LeaderHoenn?.guts(this)||G.LeaderSinnoh?.guts(this)||G.LeaderUnova?.guts(this)) ? 0 : this.attackDebuff)); }
+  attackParts(key) {
+    const isSpa = key === 'spa';
+    const base = (isSpa ? this.baseSpa : this.baseAtk)
+      + (G.TypeBonds?.baseBonus(this, key) || 0)
+      + (G.SquadTraits?.flat(this, key) || 0)
+      + (G.UniqueItems?.attackFlat?.(this, key) || 0);
+    let add = (this.statGrowth[key] || 0)
+      + (G.TrainerTalents?.attackPct(this) || 0)
+      + (G.Squad?.growth(this, 'atk') || 0)
+      + this.buffFraction('atk')
+      + (G.UniqueItems?.attackBonus?.(this) || 0)
+      + (G.SpecialBonds?.attackBonus?.(this) || 0);
+    let penalty = 1;
+    const merge = f => {
+      if (!Number.isFinite(f)) return;
+      if (f <= 0) { penalty = 0; return; }
+      if (f >= 1) add += (f - 1);
+      else penalty *= f;
+    };
+    merge(this.atkMul);
+    const abBonus = G.Abilities.attackBonus(this) || 0;
+    if (abBonus >= 0) add += abBonus;
+    else penalty *= Math.max(0, 1 + abBonus);
+    const ignoreDebuff = G.Abilities.has(this, 'defiant')
+      || G.LeaderJohto?.guts(this) || G.LeaderHoenn?.guts(this)
+      || G.LeaderSinnoh?.guts(this) || G.LeaderUnova?.guts(this);
+    if (!ignoreDebuff && this.attackDebuff > 0) penalty *= Math.max(0, 1 - this.attackDebuff);
+    merge(G.SquadTraits?.factor(this, key) || 1);
+    merge(G.LeaderAbilities?.factor(this, key) || 1);
+    const typeBond = G.TypeBonds?.statFactor?.(this, key) || 1;
+    const mega = G.Mega?.statFactor?.(this, key) || 1;
+    const total = Math.max(0, base * Math.max(0, 1 + add) * penalty * typeBond * mega);
+    return { base, add, penalty, typeBond, mega, total };
+  }
+  get atk() { return this.attackParts('atk').total; }
+  get spa() { return this.attackParts('spa').total; }
+  agilityParts(m = null) {
+    const base = this.baseAgility;
+    const mul = (this.statGrowth.agility || 0)
+      + (G.Squad?.growth(this, 'agility') || 0)
+      + ((G.SquadTraits?.factor(this, 'agility') || 1) - 1)
+      + ((G.LeaderAbilities?.factor(this, 'agility') || 1) - 1)
+      + (m ? ((G.LeaderAbilities?.agility(this, m) || 1) - 1) : 0)
+      + (m && this.isSquadMember ? (G.SquadBonds?.agilityPct ? G.SquadBonds.agilityPct(this, m) : ((G.SquadBonds?.agility(this, m) || 1) - 1)) : 0)
+      + (G.UniqueItems?.agilityBonus?.(this) || 0)
+      + (G.SpecialBonds?.agilityBonus?.(this) || 0)
+      + (G.FateEvents?.agilityBonus?.(this) || 0);
+    const extra = (G.Items?.agilityBonus?.(this) || 0)
+      + (G.SquadTraits?.flat(this, 'agility') || 0)
+      + (G.SquadTraits?.agilityExtra?.(this) || 0)
+      + (G.TypeBonds?.baseBonus(this, 'agility') || 0)
+      + (G.TypeBonds?.agilityFlat?.(this) || 0)
+      + (G.TrainerTalents?.agilityExtra?.(this) || 0);
+    const typeBond = G.TypeBonds?.statFactor?.(this, 'agility') || 1;
+    const total = Math.max(0, (base * Math.max(0.1, 1 + mul) + extra) * typeBond * (G.Mega?.statFactor?.(this, 'agility') || 1));
+    return { base, mul, extra, typeBond, total };
+  }
+  get agility() { return this.agilityParts(null).total; }
+  staminaParts() {
+    const base = this.baseStamina * (1 + (G.TrainerTalents?.staminaBasePct(this) || 0))
+      + (G.TypeBonds?.baseBonus(this, 'stamina') || 0)
+      + (G.SquadTraits?.flat(this, 'stamina') || 0);
+    let add = (this.statGrowth.stamina || 0)
+      + (G.Squad?.growth(this, 'stamina') || 0)
+      + (G.UniqueItems?.staminaBonus?.(this) || 0);
+    let penalty = 1;
+    const merge = f => {
+      if (!Number.isFinite(f)) return;
+      if (f <= 0) { penalty = 0; return; }
+      if (f >= 1) add += (f - 1);
+      else penalty *= f;
+    };
+    merge(G.SquadTraits?.factor(this, 'stamina') || 1);
+    merge(G.LeaderAbilities?.factor(this, 'stamina') || 1);
+    const typeBond = G.TypeBonds?.statFactor?.(this, 'stamina') || 1;
+    const mega = G.Mega?.statFactor?.(this, 'stamina') || 1;
+    const total = Math.max(0, base * Math.max(0, 1 + add) * penalty * typeBond * mega);
+    return { base, add, penalty, typeBond, mega, total };
+  }
+  get stamina() { return this.staminaParts().total; }
   get agilityCooldown() { return G.MonProgression ? G.MonProgression.cooldownFactor(this.agility) : 1; }
   get ppInterval() { return G.MonProgression ? G.MonProgression.ppInterval(this.stamina) : 1; }
   isPrimaryMove(m) { const group=this.slots.find(g=>g.some(x=>x===m||x.id===m?.id));return !group||group===this.activeGroup(); }
-  agilityFor(m) { return this.agility*(this.isPrimaryMove(m)?1:.5)*(G.LeaderAbilities?.agility(this,m)||1); }
+  agilityFor(m) { return this.agilityParts(m).total * (this.isSquadMember ? 0.8 : (this.isPrimaryMove(m) ? 1 : 0.5)); }
   staminaFor(m) { return this.stamina*(this.isPrimaryMove(m)?1:.5); }
   agilityCooldownFor(m) { return G.MonProgression?G.MonProgression.cooldownFactor(this.agilityFor(m)):this.agilityCooldown; }
   ppIntervalFor(m,primary=this.isPrimaryMove(m)) { return G.MonProgression?G.MonProgression.ppInterval(this.stamina*(primary?1:.5)):this.ppInterval; }
+  maxHpParts() {
+    const base = this.baseHp
+      + (G.TypeBonds?.baseBonus(this, 'hp') || 0)
+      + (G.SquadTraits?.flat(this, 'hp') || 0);
+    let add = (this.statGrowth.hp || 0)
+      + (G.Squad?.growth(this, 'hp') || 0)
+      + (G.TrainerTalents?.hpBonusPct?.(this) || 0)
+      + (G.UniqueItems?.maxHpBonus?.(this) || 0)
+      + (G.SpecialBonds?.maxHpBonus?.(this) || 0);
+    let penalty = 1;
+    const merge = f => {
+      if (!Number.isFinite(f)) return;
+      if (f <= 0) { penalty = 0; return; }
+      if (f >= 1) add += (f - 1);
+      else penalty *= f;
+    };
+    merge(G.SquadTraits?.factor(this, 'hp') || 1);
+    merge(G.LeaderAbilities?.factor(this, 'hp') || 1);
+    const typeBond = G.TypeBonds?.statFactor?.(this, 'hp') || 1;
+    const quality = this.isSquadMember ? (G.ExpeditionQuality?.factors(this).hp || 1) : 1;
+    const mega = G.Mega?.statFactor?.(this, 'hp') || 1;
+    const flat = (this.flatHpBonus || 0) + (this.hoennPaidHp || 0);
+    const total = Math.max(1, (base * Math.max(0.1, 1 + add) * penalty * typeBond + flat) * quality * mega)
+      + (G.SquadTraits?.shared?.(this, 'hp') || 0);
+    return { base, add, penalty, typeBond, flat, quality, mega, total };
+  }
+  syncMaxHp(preserveRatio = true) {
+    if (this._syncedMaxHp != null && Math.abs(this.maxHp - this._syncedMaxHp) > 1e-4) return this.maxHp;
+    const next = this.maxHpParts().total;
+    if (Math.abs(next - this.maxHp) > 1e-8) {
+      if (preserveRatio) {
+        const ratio = this.maxHp > 0 ? Math.max(0, Math.min(1, this.hp / this.maxHp)) : 1;
+        this.maxHp = next;
+        this.hp = this.dead ? 0 : Math.min(this.maxHp, this.maxHp * ratio);
+      } else {
+        const delta = next - this.maxHp;
+        this.maxHp = next;
+        if (!this.dead) this.hp = Math.min(this.maxHp, Math.max(1, this.hp + delta));
+      }
+    }
+    this._syncedMaxHp = this.maxHp;
+    return this.maxHp;
+  }
   growStat(key, fraction) {
     this.statGrowth[key]=(this.statGrowth[key]||0)+fraction;
-    if(key==='hp')this.addMaxHp(this.baseHp*fraction);
+    if (key === 'hp') {
+      if (this._syncedMaxHp != null && Math.abs(this.maxHp - this._syncedMaxHp) > 1e-4) {
+        this.addMaxHp(this.baseHp * fraction);
+      } else {
+        this.syncMaxHp(false);
+      }
+    }
   }
-  attackFor(move) { return (move?.damageClass === 'special' ? this.spa : this.atk)*(1+(move?.overclock||0)*(G.EconomyConfig?.endless.overclockDamagePerPurchase||0)); }
+  attackFor(move) {
+    return move?.damageClass === 'special'
+      ? this.spa * 0.65 + this.atk * 0.35
+      : this.atk * 0.65 + this.spa * 0.35;
+  }
+  defenseParts(key) {
+    const isSpDef = key === 'spdef';
+    const base = (isSpDef ? this.baseSpDef : this.baseDefense)
+      + (G.TypeBonds?.baseBonus(this, key) || 0)
+      + (G.SquadTraits?.flat(this, key) || 0);
+    let add = (this.statGrowth[key] || 0) + this.buffFraction('def')
+      + (G.UniqueItems?.defenseBonus?.(this, key) || 0)
+      + (G.SpecialBonds?.defenseBonus?.(this, key) || 0);
+    let penalty = 1;
+    const merge = f => {
+      if (!Number.isFinite(f)) return;
+      if (f <= 0) { penalty = 0; return; }
+      if (f >= 1) add += (f - 1);
+      else penalty *= f;
+    };
+    merge(G.TrainerTalents?.defFactor(this) || 1);
+    merge(G.SquadTraits?.factor(this, key) || 1);
+    merge(G.LeaderAbilities?.factor(this, key) || 1);
+    const typeBond = G.TypeBonds?.statFactor?.(this, key) || 1;
+    const mega = G.Mega?.statFactor?.(this, key) || 1;
+    const total = Math.max(0.1, base * Math.max(0, 1 + add) * penalty * typeBond * mega)
+      + (G.SquadTraits?.shared?.(this, key) || 0);
+    return { base, add, penalty, typeBond, mega, total };
+  }
   defenseFor(source) {
-    const kind=source?.kind;
-    if (kind==='contact' || kind==='melee') return Math.max(.1,(this.baseDefense+(G.TypeBonds?.baseBonus(this,'defense')||0)+(G.SquadTraits?.flat(this,'defense')||0))*(1+this.statGrowth.defense+this.buffFraction('def'))*(G.TrainerTalents?.defFactor(this)||1)*(G.SquadTraits?.factor(this,'defense')||1)*(G.LeaderAbilities?.factor(this,'defense')||1));
-    if (kind==='ranged' || kind==='projectile' || kind==='beam') return Math.max(.1,(this.baseSpDef+(G.TypeBonds?.baseBonus(this,'spdef')||0)+(G.SquadTraits?.flat(this,'spdef')||0))*(1+this.statGrowth.spdef+this.buffFraction('def'))*(G.TrainerTalents?.defFactor(this)||1)*(G.SquadTraits?.factor(this,'spdef')||1)*(G.LeaderAbilities?.factor(this,'spdef')||1));
+    const kind = source?.kind;
+    if (kind === 'contact' || kind === 'melee') return this.defenseParts('defense').total;
+    if (kind === 'ranged' || kind === 'projectile' || kind === 'beam') return this.defenseParts('spdef').total;
     return 1;
   }
-  get spd() {
-    const s = (this.baseSpd+(G.TypeBonds?.baseBonus(this,'spd')||0)+(G.SquadTraits?.flat(this,'spd')||0)) * (1+this.statGrowth.spd+this.buffFraction('spd')+(G.TrainerTalents?.speedPct(this)||0)) * (this.spdMul + G.Abilities.state(this).growthSpeed + .07*(G.Items?.count(this,'choicescarf')||0)) *
-      (1 + G.Abilities.speedBonus(this));
-    const w = G.Weather.speedFor(this.mon.types);
-    const slow = this.inLiquid ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
-    return s * (G.Abilities.slowImmune(this) ? 1 : slow * w * (this.slowT > 0 ? 0.5 : 1)) * G.Abilities.movementFactor(this) *
-      (G.ZMoves && G.ZMoves.busy(this) ? 0.001 : 1)*(G.TypeBonds?.speed(this)||1)*(G.SquadTraits?.factor(this,'spd')||1)*(G.LeaderAbilities?.factor(this,'spd')||1);
+  speedParts() {
+    if (this.actorStunT > 0 || G.LeaderUnova?.immobile(this)) {
+      return { base: this.baseSpd, add: 0, penalty: 0, typeBond: 1, mega: 1, env: 0, total: 0 };
+    }
+    const base = this.baseSpd
+      + (G.TypeBonds?.baseBonus(this, 'spd') || 0)
+      + (G.SquadTraits?.flat(this, 'spd') || 0);
+    let add = (this.statGrowth.spd || 0)
+      + this.buffFraction('spd')
+      + (G.TrainerTalents?.speedPct(this) || 0)
+      + (G.UniqueItems?.speedBonus?.(this) || 0);
+    let penalty = 1;
+    const merge = f => {
+      if (!Number.isFinite(f)) return;
+      if (f <= 0) { penalty = 0; return; }
+      if (f >= 1) add += (f - 1);
+      else penalty *= f;
+    };
+    merge(this.spdMul);
+    const growthSpd = G.Abilities.state(this).growthSpeed || 0;
+    if (growthSpd >= 0) add += growthSpd; else penalty *= Math.max(0, 1 + growthSpd);
+    add += 0.07 * (G.Items?.count(this, 'choicescarf') || 0);
+    const abSpd = G.Abilities.speedBonus(this) || 0;
+    if (abSpd >= 0) add += abSpd; else penalty *= Math.max(0, 1 + abSpd);
+    merge(G.SquadTraits?.factor(this, 'spd') || 1);
+    merge(G.LeaderAbilities?.factor(this, 'spd') || 1);
+    const typeBond = G.TypeBonds?.speed(this) || 1;
+    const mega = G.Mega?.statFactor?.(this, 'spd') || 1;
+    const envImmune = G.LeaderKalos?.terrainImmune(this) || G.UniqueItems?.terrainSlowImmune?.(this);
+    const w = envImmune ? 1 : G.Weather.speedFor(this.mon.types);
+    const slow = envImmune ? 1 : this.inLiquid ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
+    const env = (G.Abilities.slowImmune(this) ? 1 : ((G.LeaderJohto?.floating(this) || G.LeaderHoenn?.floating(this) || G.LeaderSinnoh?.floating(this)) ? 1 : slow) * w * (this.slowT > 0 ? 0.5 : 1))
+      * G.Abilities.movementFactor(this)
+      * (G.ZMoves && G.ZMoves.busy(this) ? 0.001 : 1);
+    const total = Math.max(0, base * Math.max(0, 1 + add) * penalty * typeBond * mega * env);
+    return { base, add, penalty, typeBond, mega, env, total };
   }
-  get reduction() { return Math.min(0.8, this.dmgReduce + .04*(G.Items?.count(this,'assaultvest')||0)); }
-  get flatRegen() { return this.regenFlat + this.baseHp*this.regenBase + this.maxHp*.003*(G.Items?.count(this,'leftovers')||0)+this.baseHp*(G.Squad?.growth(this,'regen')||0)+(G.TypeBonds?.regen(this)||0); }
-  get missingHpRegen() { return this.buffFraction('regen'); }
+  get spd() { return this.speedParts().total; }
+  get reduction() { return Math.max(0, this.dmgReduce + 0.04 * (G.Items?.count(this, 'assaultvest') || 0)); }
+  get flatRegen() { return this.regenFlat + this.baseHp*this.regenBase + this.maxHp*.003*(G.Items?.count(this,'leftovers')||0)+this.baseHp*(G.Squad?.growth(this,'regen')||0)+(G.TypeBonds?.regen(this)||0)+(G.UniqueItems?.flatRegenBonus?.(this)||0); }
+  get missingHpRegen() { return this.buffFraction('regen') + (G.TypeBonds?.missingHpRegen?.(this) || 0); }
   get regen() { return this.flatRegen + Math.max(0,this.maxHp-this.hp)*this.missingHpRegen; }
   regenerate(dt) {
     if (this.dead || !(dt > 0) || this.hp >= this.maxHp) return;
     const missing = this.maxHp-this.hp, rate = this.missingHpRegen, flat = this.flatRegen;
     // Integrate missing-HP healing continuously so frame rate cannot change its yield.
     const leaderRegen=G.LeaderAbilities?.regen(this)??1;const healed = leaderRegen*(rate > 0 ? (missing+flat/rate)*-Math.expm1(-rate*dt) : flat*dt);
-    if (healed > 0) {this.hp = Math.min(this.maxHp,this.hp+healed);G.LeaderAbilities?.healEvent(this,healed);}
+    if (healed > 0) {this.hp = Math.min(this.maxHp,this.hp+healed);G.LeaderAbilities?.healEvent(this,healed);G.UniqueItems?.onHealed?.(this,healed);}
   }
   get effectiveXpMul() { return (G.ExpeditionSupplies?.xpFactor(this)||1)*this.xpMul * (G.LeaderAbilities?.xp(this)||1) * G.Abilities.xpFactor(this) * (1+.06*(G.Items?.count(this,'luckyegg')||0)) * (G.FailureProtection?.xpFactor(this)||1); }
 
@@ -256,12 +444,13 @@ G.Player = class Player {
                    aura: 'Charge', buff: 'Charge', orbit: 'Charge', boomerang: 'Shoot', chain: 'Shoot',
                    mine: 'Charge', meteor: 'Charge', turret: 'Charge', dash: 'Attack', trail: 'Walk', cone: 'Shoot' }[m.kind] || 'Attack';
     G.LeaderAbilities?.onCast(this,m);G.Audio.sfx('shot', { kind: m.kind, type: m.type });G.TrainerTalents?.onCast(this,m);G.SquadSupport?.cast(this,m);
+    if (!this.remote && !m.extraCast && (m.def?.innate || G.Moves?.INNATE_BY_ID?.[m.id])) G.Research?.recordInnateCast?.(this.dex);
     if (m.kind === 'trail'||!this.isSquadMember&&!this.isPrimaryMove(m)) return;
     // No reinicies una animación que va por la mitad: se vería a tirones.
     if (this.anim.busy() && this.anim.progress() < 0.65) return;
     const meta = G.Sprites.animMeta(this.spriteDex, anim);
     const len = meta ? meta.d.reduce((a, b) => a + b, 0) / 60 : 0.4;
-    const cd = Math.max(0.12, m.cd * this.cdMul * (G.Specialization?.stats(m).cooldown||1) * this.agilityCooldownFor(m) * (G.Items?.cooldownFactor(this)||1) / G.Abilities.cooldownRate(this, m) / (G.Mega ? G.Mega.cooldownRate(this, m) : 1)/(G.TrainerTalents?.rate(this)||1));
+    const cd = Math.max(0.12, G.Combat?.effectiveCooldown ? G.Combat.effectiveCooldown(this, m) : ((m.baseCd ?? m.cd) * this.cdMul * (this.agilityCooldownFor(m) || 1)));
     this.anim.play(anim, { speed: Math.max(1, len / (cd * 0.9)) });
     this.attackFace = 0.35;
   }
@@ -271,7 +460,7 @@ G.Player = class Player {
   // Post-hit immunity has its own timer and is never extended by a dash.
   grantDashGuard(cooldown) {
     if (this.dead || !(cooldown > 0) || !Number.isFinite(cooldown)) return false;
-    const duration = cooldown < 0.3 ? cooldown * 0.9 : 0.3;
+    const duration = (cooldown < 0.3 ? cooldown * 0.9 : 0.3) + (G.UniqueItems?.dashGuardBonus?.(this) || 0);
     this.dashGuardT = Math.max(this.dashGuardT, duration);
     return true;
   }
@@ -281,10 +470,12 @@ G.Player = class Player {
    */
   hurt(amount, type = null, pure = false, source = { kind: 'environment' }) {
     if (this.dead || !(amount > 0)) return false;
+    if (G.Expedition?.inOutro) return false;
     if (G.ZMoves && G.ZMoves.immune(this)) return false;
     if (G.Dev && G.Dev.invincible) return false;
     if (type === 'electric' && G.Abilities.has(this, 'voltabsorb')) { this.heal(this.maxHp * 0.25); return false; }
-    if (this.invuln > 0 || this.dashGuardT > 0) return false;
+    if ((this.invuln > 0 || this.dashGuardT > 0)&&source.kind!=='status') {G.LeaderJohto?.guarded?.(this,source);return false;}
+    source={...source,rawAmount:amount};
     if(G.LeaderAbilities&&!G.LeaderAbilities.beforeHurt(this,type,source))return false;
     if (!G.Abilities.beforeHurt(this, source)) return false;
     if(G.TypeBonds?.block(this,source)){this.invuln=.45;return false;}
@@ -295,40 +486,82 @@ G.Player = class Player {
       eff = G.Types.label(k);
       amount *= k * G.Weather.mult(type) * G.Abilities.fieldDamage(type);
     }
-    // Con un ataque cuerpo a cuerpo activo se recibe un 25 % menos: hay que
-    // estar encima de los enemigos para pegar (iban muy por detrás).
-    const close = this.activeGroup().some(m => m.kind === 'melee') ? 0.75 : 1;
-    const d = (pure ? Math.max(1, amount) : Math.max(1, amount / this.defenseFor(source) * (1 - this.reduction) * close)) * G.Abilities.damageFactor(this, source, type) * (G.Mega ? G.Mega.defense(this) : 1)*(['environment','weather'].includes(source.kind)?Math.pow(.9,G.Items.count(this,'safetygoggles')):1);
-    let finalDamage=d*(G.TypeBonds?.defense(this)||1)*(G.TrainerTalents?.incoming(this,source)||1)*(G.SquadSupport?.reduction(this)||1);finalDamage=G.TrainerTalents?.absorb(this,finalDamage)??finalDamage;
-    finalDamage=G.LeaderAbilities?.incoming(this,finalDamage,type,source)??finalDamage;finalDamage=G.SquadTraits?.absorb(this,finalDamage)??finalDamage;if(!(finalDamage>0)){this.invuln=.45;return false;}
+    // Stage 1: Raw damage (type effectiveness * weather * electric field)
+    // Stage 2: Base damage (raw damage divided by target defense; pure skips defense)
+    // Stage 3: Effective damage (base damage / (1 + unified DR bonus) * independent vulnerability)
+    // Stage 4: Final damage (effective damage after shield absorption & caps)
+    const rawDamage = amount;
+    const baseDamage = pure ? rawDamage : (rawDamage / this.defenseFor(source));
+    let drBonus = this.reduction + (G.Squad?.slotReduction?.(this) || 0);
+    if (this.activeGroup().some(m => m.kind === 'melee')) drBonus += 0.25;
+    if (G.Abilities.damageReductionBonus) {
+      drBonus += G.Abilities.damageReductionBonus(this, source, type);
+    } else {
+      const abF = G.Abilities.damageFactor(this, source, type);
+      if (abF <= 0) return false;
+      if (abF < 1) drBonus += (1 - abF);
+    }
+    if (G.Mega && this.megaDashGuard > 0) drBonus += 0.7;
+    if (['environment', 'weather'].includes(source.kind)) drBonus += 0.1 * (G.Items?.count(this, 'safetygoggles') || 0);
+    drBonus += G.TypeBonds?.defenseBonus ? G.TypeBonds.defenseBonus(this) : Math.max(0, 1 - (G.TypeBonds?.defense(this) || 1));
+    drBonus += G.TrainerTalents?.incomingReduction ? G.TrainerTalents.incomingReduction(this, source) : Math.max(0, 1 - (G.TrainerTalents?.incoming(this, source) || 1));
+    drBonus += G.SquadSupport?.reductionBonus ? G.SquadSupport.reductionBonus(this) : Math.max(0, 1 - (G.SquadSupport?.reduction(this) || 1));
+    drBonus += G.UniqueItems?.drBonus?.(this) || 0;
+    drBonus += G.FateEvents?.drBonus?.(this) || 0;
+
+    const drCtx = { dr: drBonus, vuln: 1, zero: false };
+    const leaderSplit = typeof G.LeaderAbilities?.incomingMod === 'function';
+    if (leaderSplit) G.LeaderAbilities.incomingMod(this, type, source, drCtx);
+    if (drCtx.zero) { this.invuln = .45; return false; }
+
+    const drMult = Math.max(1, 1 + Math.max(0, drCtx.dr));
+    const effectiveDamage = Math.max(1, baseDamage / drMult * Math.max(0, drCtx.vuln));
+    const d = effectiveDamage;
+    let finalDamage = G.TrainerTalents?.absorb(this, effectiveDamage) ?? effectiveDamage;
+    finalDamage = G.LeaderAbilities?.incoming(this, finalDamage, type, leaderSplit ? Object.assign({}, source, { _leaderDrApplied: true }) : source) ?? finalDamage;
+    finalDamage = G.SquadTraits?.absorb(this, finalDamage) ?? finalDamage;
+    finalDamage = G.UniqueItems?.absorb?.(this, finalDamage) ?? finalDamage;
+    finalDamage = G.TypeBonds?.absorb?.(this, finalDamage) ?? finalDamage;
+    if (!(finalDamage > 0)) { this.invuln = .45; return false; }
     if (G.FailureProtection?.avoidLethal(this,finalDamage)) return false;
     const hpLost=Math.min(this.hp,finalDamage);
     this.hp -= finalDamage;G.TypeBonds?.onDamage(this,hpLost);
-    if(G.BossCombat&&source.enemy)G.BossCombat.leech(source.enemy,hpLost,this.maxHp);
+    if(G.BossCombat&&source.enemy){G.BossCombat.leech(source.enemy,hpLost,this.maxHp);G.BossCombat.onHitPlayer?.(source.enemy,this,hpLost);}
     G.Abilities.onDamage(this);
     G.Abilities.afterHurt(this, source, type);
     if(d>0&&G.Difficulty)G.Difficulty.onHurt(this);
-    this.invuln = 0.45*(source.kind==='contact'?(G.LeaderAbilities?.profile()?.contactIFrames||1):1);
+    const canKnock = !(this.kbImmune > 0);
+    if(source.kind!=='status'){
+      this.invuln = 0.45*(source.kind==='contact'?(G.LeaderAbilities?.profile()?.contactIFrames||1):1);
+      this.kbImmune = Math.max(this.kbImmune || 0, this.invuln * 2);
+    }
     G.BreakItems?.afterHurt(this,source);
+    G.UniqueItems?.afterHurt?.(this,hpLost);
     this.flash = 0.14;
     G.Audio.sfx('hurt');
-    if(this===G.Game?.player){
-      G.Camera.kick(0.38);
-      if(!['environment','weather'].includes(source.kind))G.Game.hitStop?.();
+    const impact = source.enemy || Number.isFinite(source.impactX)
+      || ['contact', 'melee', 'ranged', 'projectile', 'beam', 'attack'].includes(source.kind);
+    const impactSeverity = Math.min(1, hpLost / (this.maxHp * 0.25));
+    if (impact && canKnock) this.startHitKnockback(source, impactSeverity);
+    if (this === G.Game?.player) {
+      G.Camera.kick(impact ? 0.8 + 0.32 * impactSeverity : 0.38);
+      if (!['environment', 'weather'].includes(source.kind) || impact) G.Game.hitStop?.();
     }
     G.FX.dmgText(this.x, this.y - this.bodyH - 4, '-' + Math.max(1,Math.round(finalDamage)), eff === 'super' ? '#ff3048' : eff === 'weak' ? '#c9a0a8' : '#ff6b7a', eff === 'super');
     G.FX.burst(this.x, this.y - this.bodyH * 0.5, '#ff5f6d', 6, 90);
     G.LeaderAbilities?.hurt(this,hpLost,type,source);if (this.hp <= 0) {G.LeaderAbilities?.rescue(this);G.Abilities.saveLethal(this);}
     // Cada Banda Focus evita un golpe mortal y se consume.
     if(this.hp<=0&&this.hasItem('focussash')){
-      G.Items.remove(this,'focussash');this.hp=1;this.invuln=1.2;
+      G.Items.remove(this,'focussash');this.hp=1;this.invuln=1.2;this.kbImmune=Math.max(this.kbImmune||0,this.invuln*2);
       G.FX.dmgText(this.x,this.y-this.bodyH-16,'¡Banda Focus!','#ff9a3d',true);
       G.FX.ring(this.x,this.y,6,70,'#ff9a3d',.5,4);
     }
 
     if(this.hp<=0)G.TrainerTalents?.rescueCaptain(this);
+    if(this.hp<=0)G.TypeBonds?.rescue?.(this);
     if (this.hp <= 0) {
       this.hp = 0; this.dead = true;
+      this.hitKnockback = null;
       this.anim.play('Faint', { hold: true });
       G.Projectiles.clearOrbs(this);
       this.reviveT = 0;
@@ -342,16 +575,28 @@ G.Player = class Player {
     G.BreakItems?.healed(this,Math.max(0,this.hp+amount-this.maxHp));
     this.hp = Math.min(this.maxHp, this.hp + amount);
     G.LeaderAbilities?.healEvent(this,Math.max(0,this.hp-before));const got = Math.round(this.hp - before);
+    if (this.hp - before > 0) G.UniqueItems?.onHealed?.(this, this.hp - before);
     if (got >= 1) G.FX.dmgText(this.x, this.y - this.bodyH - 6, '+' + got, '#5fe08a');
   }
 
   applyAttackDebuff(amount, duration) {
-    if (G.LeaderAbilities?.active()&&G.LeaderAbilities.profile().attackDebuffImmune || G.Abilities.has(this, 'defiant') || G.Abilities.debuffImmune(this) || !(amount > 0) || !(duration > 0)) return false;
+    if (!(amount > 0) || !(duration > 0) || G.LeaderUnova?.status(this,'attack',null)===false||G.LeaderAbilities?.active()&&G.LeaderAbilities.profile().attackDebuffImmune || G.Abilities.has(this, 'defiant') || G.Abilities.debuffImmune(this)) return false;
     this.attackDebuff = Math.max(this.attackDebuff, Math.min(1, amount));
     this.attackDebuffT = Math.max(this.attackDebuffT, duration); return true;
   }
 
-  addMaxHp(amount) { amount *= G.Mega && G.Mega.active(this) ? G.Mega.HP : 1; this.maxHp += amount; this.hp += amount; }
+  addMaxHp(amount) {
+    if (this._syncedMaxHp != null && Math.abs(this.maxHp - this._syncedMaxHp) > 1e-4) {
+      const q = this.isSquadMember ? (G.ExpeditionQuality?.factors(this).hp || 1) : 1;
+      const m = G.Mega && G.Mega.active(this) ? G.Mega.HP : 1;
+      const delta = amount * q * m;
+      this.maxHp = Math.max(1, this.maxHp + delta);
+      if (!this.dead) this.hp = Math.min(this.maxHp, Math.max(1, this.hp + delta));
+      return;
+    }
+    this.flatHpBonus = (this.flatHpBonus || 0) + amount;
+    this.syncMaxHp(false);
+  }
 
   /** Devuelve cuántos niveles ha subido (pueden ser varios de golpe). */
   gainXp(amount) {
@@ -364,7 +609,10 @@ G.Player = class Player {
       this.xpNext = Player.xpFor(this.level);
       leveled++;
     }
-    if(leveled)G.ExpeditionGrowth?.sync();
+    if(leveled){
+      G.ExpeditionGrowth?.sync();
+      if(!this.isSquadMember&&G.Expedition?.run?.captain===this)G.SquadTraits?.captainLevelUp?.(leveled);
+    }
     return leveled;
   }
 
@@ -372,16 +620,32 @@ G.Player = class Player {
   hasItem(id) { return (G.Items?.count(this,id)||0)>0; }
   equip(id) { return G.Items?.gain(this,id)||false; }
   onDealt(dmg) {
+    if(G.LeaderHoenn?.has(this)&&G.LeaderHoenn.f().noLeech)return;
     const n=G.Items?.count(this,'shellbell')||0;
     if(n)this.bellHeal=Math.min(.8*n,this.bellHeal+dmg*.008*n);
   }
 
   /** Poder de un altar (ver systems/interact.js): se aplica y se quita solo. */
+  clearPower() {
+    if (!this.power) return;
+    const cur = this.power;
+    this.power = null;
+    const liveDef = typeof cur.def?.off === 'function'
+      ? cur.def
+      : G.Interact?.POWERS?.find(x => x.id === cur.def?.id || x.name === cur.def?.name);
+    if (typeof liveDef?.off === 'function') liveDef.off(this);
+  }
+
   addPower(def, dur) {
-    if (this.power) this.power.def.off(this);
-    def.on(this);
+    if (!def) return;
+    const liveDef = typeof def.on === 'function'
+      ? def
+      : G.Interact?.POWERS?.find(x => x.id === def.id || x.name === def.name);
+    if (!liveDef) return;
+    this.clearPower();
+    liveDef.on(this);
     dur = G.Abilities.buffDuration(this, dur);
-    this.power = { def, t: dur, dur };
+    this.power = { def: liveDef, t: dur, dur };
   }
 
   addBuff(stat, amount, dur, maxStacks) {
@@ -392,6 +656,46 @@ G.Player = class Player {
     b.t = G.Abilities.buffDuration(this, dur)*(1+.1*G.Items.count(this,'lightclay'));
   }
 
+  startHitKnockback(source, severity) {
+    let dx = source.impactVx ?? 0, dy = source.impactVy ?? 0;
+    if (Math.hypot(dx, dy) < 0.001 && Number.isFinite(source.impactX)) {
+      dx = this.x - source.impactX;
+      dy = this.y - source.impactY;
+    }
+    if (Math.hypot(dx, dy) < 0.001 && source.enemy) {
+      dx = this.x - source.enemy.x;
+      dy = this.y - source.enemy.y;
+    }
+    if (Math.hypot(dx, dy) < 0.001) {
+      dx = -Math.cos(this.aim);
+      dy = -Math.sin(this.aim);
+    }
+    const distance = 24 + 16 * severity;
+    const [nx, ny] = G.U.norm(dx, dy);
+    this.hitKnockback = { dx: nx * distance, dy: ny * distance, progress: 0 };
+  }
+
+  moveHitKnockback(dt) {
+    const hit = this.hitKnockback;
+    if (!hit) return false;
+    const progress = Math.min(1, hit.progress + dt / 0.16);
+    const fraction = (1 - hit.progress) ** 2 - (1 - progress) ** 2;
+    const steps = Math.max(1, Math.ceil(Math.hypot(hit.dx, hit.dy) * fraction / 4));
+    for (let i = 0; i < steps; i++) {
+      const x = this.x + hit.dx * fraction / steps;
+      const y = this.y + hit.dy * fraction / steps;
+      if (G.World.arenaContains?.(x, y, this.r) === false || G.World.isFree?.(x, y, this.r, true) === false) {
+        this.hitKnockback = null;
+        return true;
+      }
+      this.x = x;
+      this.y = y;
+    }
+    hit.progress = progress;
+    if (progress >= 1) this.hitKnockback = null;
+    return true;
+  }
+
   // ---------------- ciclo ----------------
   update(dt) {
     this.difficultyCurseT=Math.max(0,(this.difficultyCurseT||0)-dt);
@@ -400,11 +704,13 @@ G.Player = class Player {
     this.anim.update(dt);
     if (this.dead) return;
     G.BreakItems?.tick(this);
+    G.UniqueItems?.tick?.(this, dt);
     this.activeItemCd=Math.max(0,this.activeItemCd-dt);
     G.Abilities.playerTick(this, dt);
     this.attackDebuffT = Math.max(0, this.attackDebuffT - dt);
     if (!this.attackDebuffT || G.Abilities.has(this, 'defiant') || G.Abilities.debuffImmune(this)) this.attackDebuff = this.attackDebuffT = 0;
     if (this.invuln > 0) this.invuln -= dt;
+    if (this.kbImmune > 0) this.kbImmune = Math.max(0, this.kbImmune - dt);
     this.dashGuardT = Math.max(0, this.dashGuardT - dt);
     if (this.flash > 0) this.flash -= dt;
     if (this.attackFace > 0) this.attackFace -= dt;
@@ -414,23 +720,28 @@ G.Player = class Player {
       if (b.n > 0) { b.t -= dt; if (b.t <= 0) b.n = 0; }
     }
     if (this.slowT > 0) this.slowT -= dt;
-    if (this.bellHeal > 0) { const h = Math.min(this.bellHeal, .8*G.Items.count(this,'shellbell')*dt); this.hp = Math.min(this.maxHp, this.hp + h); this.bellHeal -= h; }
-    if (this.power && (this.power.t -= dt) <= 0) { this.power.def.off(this); this.power = null; }
+    if (this.bellHeal > 0) { const h = Math.min(this.bellHeal, .8*G.Items.count(this,'shellbell')*dt); if(G.LeaderKalos?.has(this))G.LeaderKalos.itemHeal(this,h);else if(G.LeaderSinnoh?.has(this))G.LeaderSinnoh.leech(this,h);else this.hp = Math.min(this.maxHp, this.hp + h); this.bellHeal -= h; }
+    if (this.power && (this.power.t -= dt) <= 0) { this.clearPower(); }
     this.regenerate(dt);
 
     // --- movimiento con colisiones ---
     // (En cooperativo la pausa no para el juego: sólo te quedas quieto.)
     const zDash = G.ZMoves && G.ZMoves.dashing(this);
-    const [ax, ay] = this.frozen || zDash ? [0, 0] : G.Input.axis();
+    const knockedBack = this.moveHitKnockback(dt);
+    let [ax, ay] = this.frozen || zDash || knockedBack ? [0, 0] : G.Input.axis();
+    if (!this.frozen && !zDash && !knockedBack && G.AutoMode) [ax, ay] = G.AutoMode.steer(this, ax, ay, dt);
+    if (G.LeaderUnova && !knockedBack) [ax, ay] = G.LeaderUnova.steer(this, ax, ay, dt);
     this.walking = ax !== 0 || ay !== 0;
     const s = this.spd;
     // Hielo: resbalas (la velocidad cambia despacio).
     const slide = !(G.ZMoves && G.ZMoves.busy(this)) && this.inLiquid && G.World.liquidEffect(this.mon.types).slide;
     this.svx = slide ? G.U.damp(this.svx || 0, ax * s * 1.15, 1.6, dt) : ax * s;
     this.svy = slide ? G.U.damp(this.svy || 0, ay * s * 1.15, 1.6, dt) : ay * s;
+    if (knockedBack) this.svx = this.svy = 0;
     this.x += this.svx * dt;
     this.y += this.svy * dt;
     if (!zDash) G.World.collide(this);
+    else G.World.clampToArena?.(this);
     if (this.walking) this.moveAngle = Math.atan2(ay, ax);
 
     // --- terreno líquido ---
@@ -479,6 +790,7 @@ G.Player = class Player {
 
   /** Vuelve a levantarse (lo revive un compañero en cooperativo). */
   revive(frac = 0.5) {
+    this.hitKnockback = null;
     this.dead = false;
     this.hp = Math.max(1, this.maxHp * frac);
     this.invuln = 2;
@@ -531,6 +843,59 @@ G.Player = class Player {
   }
 
   draw(ctx) {
+    const tp = G.Expedition?.allyTeleportProgress?.() || 0;
+    if (tp > 0) {
+      const talentScale=(G.TrainerTalents?.visualScale(this)||1)*(G.SquadTraits?.visualScale(this)||1);
+      const ease = tp * tp * (3 - 2 * tp);
+      const rise = tp * tp;
+      const bodyAlpha = Math.max(0, 1 - Math.max(0, (tp - 0.25) / 0.75));
+      const beamAlpha = tp < 0.2 ? tp / 0.2 : Math.max(0, 1 - (tp - 0.2) / 0.8);
+      const bw = Math.max(12, this.r * (1.25 - tp * 0.55));
+      const bh = 180 + ease * 110;
+      ctx.save();
+      if (beamAlpha > 0.01) {
+        if (!Player._tpBeamTex && typeof document !== 'undefined') {
+          const mk = (stops) => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const g = c.getContext && c.getContext('2d'); if (!g) return null; const gr = g.createLinearGradient(0, 64, 0, 0); for (const [p, col] of stops) gr.addColorStop(p, col); g.fillStyle = gr; g.fillRect(0, 0, 8, 64); return c; };
+          Player._tpBeamTex = mk([[0, 'rgba(120,235,255,0.72)'], [0.55, 'rgba(180,248,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
+          Player._tpCoreTex = mk([[0, 'rgba(255,255,255,0.92)'], [1, 'rgba(255,255,255,0)']]);
+        }
+        ctx.globalAlpha = beamAlpha;
+        if (Player._tpBeamTex) ctx.drawImage(Player._tpBeamTex, this.x - bw, this.y - bh, bw * 2, bh + 6);
+        const coreW = bw * 0.42;
+        if (Player._tpCoreTex) ctx.drawImage(Player._tpCoreTex, this.x - coreW, this.y - bh * 0.85, coreW * 2, bh * 0.85 + 4);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = `rgba(155,245,255,${(0.85 * beamAlpha).toFixed(3)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y, this.r * (1.1 + ease * 1.15), this.r * (0.45 + ease * 0.42), 0, 0, 6.2832);
+        ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          const p = (tp * 1.6 + k * 0.25) % 1;
+          const ang = k * 1.57 + tp * 4.5;
+          const mx = this.x + Math.cos(ang) * bw * 0.85;
+          const my = this.y - p * 145;
+          ctx.fillStyle = `rgba(220,252,255,${((1 - p) * beamAlpha).toFixed(3)})`;
+          ctx.fillRect(mx - 2, my - 5, 4, 10);
+        }
+      }
+      if (bodyAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - tp * 1.5);
+        G.Sprites.drawShadow(ctx, this.spriteDex, this.x, this.y);
+        ctx.restore();
+        const sx = Math.max(0.18, 1 - ease * 0.72) * talentScale;
+        const sy = (1 + ease * 1.35) * talentScale;
+        const liftY = rise * 140;
+        ctx.save();
+        ctx.translate(this.x, this.y - liftY);
+        ctx.scale(sx, sy);
+        ctx.translate(-this.x, -this.y);
+        this.anim.draw(ctx, this.x, this.y, { flash: tp > 0.1 && tp < 0.6, softFlash: true, alpha: bodyAlpha, gray: !!this.dead, color: '#a8f4ff' });
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
     const talentScale=(G.TrainerTalents?.visualScale(this)||1)*(G.SquadTraits?.visualScale(this)||1);ctx.save();if(talentScale!==1){ctx.translate(this.x,this.y);ctx.scale(talentScale,talentScale);ctx.translate(-this.x,-this.y);}
     // Halo del tipo del movimiento activo, en el suelo.
     const m = this.activeMove();
@@ -554,10 +919,16 @@ G.Player = class Player {
 
     const protection = Math.max(this.invuln, this.dashGuardT);
     const alpha = protection > 0 && !this.dead ? (Math.floor(protection * 18) % 2 ? 0.45 : 1) : 1;
-    ctx.save();
-    if(this.squadCaptain||this.isSquadMember){ctx.shadowColor='#49c9ff';ctx.shadowBlur=9;}
-    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });
-    ctx.restore();
+    // Crisp cyan floor ring marks squad actors without invoking per-frame GPU shadowBlur shader passes.
+    if ((this.squadCaptain || this.isSquadMember) && !this.dead) {
+      ctx.save();
+      ctx.globalAlpha = 0.65;
+      ctx.strokeStyle = '#49c9ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(this.x, this.y, this.r * 1.28, this.r * 0.5, 0, 0, 6.2832); ctx.stroke();
+      ctx.restore();
+    }
+    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, gray: !!this.dead, color: '#ffcb3d' });
 
     // Arcos de buff alrededor de los pies.
     const COL = { atk: '#ff6b4d', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };

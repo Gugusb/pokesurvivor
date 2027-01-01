@@ -10,7 +10,8 @@ G.SquadSupport=(()=>{
  function heal(target,n){const before=target.hp;target.heal(n);if(target.hp>before)G.FX.ring(target.x,target.y,6,target.r+20,'#8bf0be',.3,2);}
  function cast(p,m){G.SquadTraits?.cast(p,m);}
 
- function reduction(p){return G.Squad?.active&&actors().includes(p)&&G.SquadBonds.state('buff').tier?Math.max(.05,1-G.SquadBonds.value('buff','reduction')):1;}
+ function reductionBonus(p){return G.Squad?.active&&actors().includes(p)&&G.SquadBonds.state('buff').tier?Math.max(0,G.SquadBonds.value('buff','reduction')):0;}
+ function reduction(p){return 1/(1+reductionBonus(p));}
  function tick(dt){
   if(G.Expedition?.phase!=='combat'||!(dt>0)||G.SquadBonds.state('buff').tier<5)return;
   const list=helpers();if(!list.length)return;
@@ -19,5 +20,5 @@ G.SquadSupport=(()=>{
   for(const p of list){const s=state(p);while(s.bandages>0){const target=actors().filter(q=>q.hp/q.maxHp<.5).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!target)break;s.bandages--;heal(target,amount);}}
  }
  function draw(ctx){if(G.Expedition?.phase!=='combat')return;ctx.save();ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#9ff4c9';for(const p of helpers()){const n=state(p).bandages;if(n)ctx.fillText('✚ '+n,p.x,p.y-p.bodyH-26);}ctx.restore();}
- return {reset,beginBattle:reset,cast,reduction,tick,draw,state};
+ return {reset,beginBattle:reset,cast,reduction,reductionBonus,tick,draw,state};
 })();

@@ -5,7 +5,8 @@ G.Equipment=(()=>{
     for(const key of ['activeEquipped','megaEquipped','zEquipped'])if(!s[key]||typeof s[key]!=='object'||Array.isArray(s[key]))s[key]={};
     for(const d of Object.keys(s.megaEquipped)){
       const id=s.megaEquipped[d],f=(G.MEGA_FORMS||[]).find(f=>f.id===id&&f.available&&f.basicComplete&&G.MEGA_TYPES?.[id]);
-      if(id!==null&&(!f||f.dex!==+d||!s.megaStones?.[id]))delete s.megaEquipped[d];
+      const match=f&&(G.Mega?.matchesDex?G.Mega.matchesDex(f.dex,+d):f.dex===+d);
+      if(id!==null&&(!match||!s.megaStones?.[id]))delete s.megaEquipped[d];
     }
     for(const d of Object.keys(s.zEquipped)){
       const type=s.zEquipped[d];

@@ -42,7 +42,62 @@ module.exports = function socialServices({
       throw fail(400, "Choose an owned Pokemon");
     return G.MonProgression.normalizeIV(s.owned[dex].iv);
   }
+  const eggCount = (uid) =>
+    q("SELECT COUNT(*) AS n FROM nursery_eggs WHERE owner=?", uid)?.n || 0;
+  const eggGiftsSentToday = (uid) =>
+    q(
+      "SELECT COUNT(*) AS n FROM egg_gifts WHERE sender=? AND day=?",
+      uid,
+      day(),
+    )?.n || 0;
+  const publicEgg = (row) =>
+    row
+      ? {
+          id: row.id,
+          dex: row.dex,
+          types: (G.DEX_BY[row.dex]?.types || ["normal"]).slice(0, 2),
+          eggGroup: row.egg_group,
+          shiny: !!row.shiny,
+          hatchMs: row.hatch_ms,
+          status: row.status,
+          incubateStarted: row.incubate_started || null,
+          incubateEnds: row.incubate_ends || null,
+          source: row.source || "nursery",
+          fromName: row.from_name || null,
+          created: row.created,
+        }
+      : null;
+  function eggGiftsInbox(uid) {
+    return all(
+      "SELECT g.id,g.sender,g.at,g.payload,u.name FROM egg_gifts g JOIN users u ON u.uid=g.sender WHERE g.recipient=? AND g.claimed=0 ORDER BY g.at,g.id LIMIT 100",
+      uid,
+    ).map((row) => {
+      const p = JSON.parse(row.payload);
+      return {
+        id: row.id,
+        fromUid: row.sender,
+        name: row.name,
+        at: row.at,
+        dex: p.dex,
+        types: (G.DEX_BY[p.dex]?.types || ["normal"]).slice(0, 2),
+        eggGroup: p.eggGroup,
+        shiny: !!p.shiny,
+        hatchMs: p.hatchMs,
+      };
+    });
+  }
   function summary(uid) {
+    const stayReady = !!q(
+      "SELECT id FROM nursery_hatches WHERE ends<=? AND ((owner=? AND owner_claim IS NULL) OR (guest=? AND guest_claim IS NULL)) LIMIT 1",
+      now(),
+      uid,
+      uid,
+    );
+    const hatchReady = !!q(
+      "SELECT id FROM nursery_eggs WHERE owner=? AND status='incubating' AND incubate_ends<=? LIMIT 1",
+      uid,
+      now(),
+    );
     return {
       gifts: {
         sent: all(
@@ -56,16 +111,17 @@ module.exports = function socialServices({
         ),
         day: day(),
       },
+      eggGifts: {
+        sentCount: eggGiftsSentToday(uid),
+        limit: G.NurseryRules.MAX_DAILY_EGG_GIFTS,
+        inbox: eggGiftsInbox(uid),
+        day: day(),
+      },
       nurseryInvites: all(
         "SELECT i.owner,i.epoch,i.at,u.name,r.dex FROM nursery_invites i JOIN nursery_rooms r ON r.owner=i.owner AND r.epoch=i.epoch JOIN users u ON u.uid=i.owner WHERE i.guest=? AND u.deleted=0 AND u.ban=0",
         uid,
       ).filter((i) => isFriend(i.owner, uid)),
-      nurseryReady: !!q(
-        "SELECT id FROM nursery_hatches WHERE ends<=? AND ((owner=? AND owner_claim IS NULL) OR (guest=? AND guest_claim IS NULL)) LIMIT 1",
-        now(),
-        uid,
-        uid,
-      ),
+      nurseryReady: stayReady || hatchReady,
     };
   }
   const publicHatch = (h) =>
@@ -99,6 +155,10 @@ module.exports = function socialServices({
       "SELECT * FROM nursery_hatches WHERE guest=? AND guest_claim IS NULL ORDER BY started",
       uid,
     ).map(publicHatch);
+    const eggs = all(
+      "SELECT * FROM nursery_eggs WHERE owner=? ORDER BY CASE WHEN status='incubating' THEN 0 ELSE 1 END, created ASC",
+      uid,
+    ).map(publicEgg);
     return {
       owner,
       name: q("SELECT name FROM users WHERE uid=?", owner)?.name,
@@ -116,16 +176,38 @@ module.exports = function socialServices({
               room?.epoch || "",
             ).map((x) => x.guest)
           : [],
+      eggs,
+      maxEggs: G.NurseryRules.MAX_EGGS,
+      eggGiftsSentToday: eggGiftsSentToday(uid),
+      eggGiftsDailyLimit: G.NurseryRules.MAX_DAILY_EGG_GIFTS,
+      eggGiftsInbox: eggGiftsInbox(uid),
       now: now(),
     };
   }
   function givePokemon(s, dex, iv) {
     const zUnlocked = G.ZAccess.acquired(s, dex, rng),
       entry = s.owned[dex];
-    if (entry) { const old=G.MonProgression.normalizeIV(entry.iv);entry.iv = iv.map((v, i) => Math.max(v, old[i])); }
-    else s.owned[dex] = { at: now(), from: "nursery", iv: iv.slice() };
+    if (entry) {
+      const old = G.MonProgression.normalizeIV(entry.iv);
+      entry.iv = iv.map((v, i) => Math.max(v, old[i]));
+    } else s.owned[dex] = { at: now(), from: "nursery", iv: iv.slice() };
     return zUnlocked;
   }
+  function rollMegaFor(dex) {
+    const family = G.MonProgression.familyFor(dex),
+      forms = G.MEGA_FORMS.filter(
+        (f) =>
+          family.includes(f.dex) &&
+          f.available &&
+          f.basicComplete &&
+          G.MEGA_TYPES[f.id],
+      );
+    if (forms.length && rng() < 0.005) {
+      return forms[Math.floor(rng() * forms.length)].id;
+    }
+    return null;
+  }
+  // Claiming a completed 8h breeding stay produces a pre-rolled Egg in the player's Egg Hatchery (max 8).
   function claim(uid, b) {
     return atomic(() => {
       const h = q(
@@ -135,57 +217,252 @@ module.exports = function socialServices({
       if (!h || (h.owner !== uid && h.guest !== uid))
         throw fail(404, "Hatch not found");
       const column = h.owner === uid ? "owner_claim" : "guest_claim";
-      if (h[column])
+      if (h[column]) {
+        const stored = JSON.parse(h[column]);
         return {
           ...saved(uid),
-          report: JSON.parse(h[column]),
+          egg: stored.egg || null,
+          report: stored,
+          nursery: view(uid, h.owner === uid ? uid : h.owner),
           alreadyClaimed: true,
         };
-      if (now() < h.ends) throw fail(409, "Hatch not ready");
-      const s = revision(uid, b.rev),
-        roll = G.NurseryRules.offspring(
-          G.MonProgression.normalizeIV(JSON.parse(h.a)),
-          G.MonProgression.normalizeIV(JSON.parse(h.b)),
-          !!h.guest,
-          rng,
-        );
-      const zUnlocked = givePokemon(s, h.dex, roll.iv);
-      const otherShiny = h.owner === uid ? h.b_shiny : h.a_shiny;
-      const shiny = !!h.guest && !!otherShiny && rng() < 0.02;
+      }
+      if (now() < h.ends) throw fail(409, "Stay not finished yet");
+      if (eggCount(uid) >= G.NurseryRules.MAX_EGGS)
+        throw fail(409, "Hatchery is full (max 8 eggs)");
+      const generated = G.NurseryRules.generateEgg(
+        h.dex,
+        JSON.parse(h.a),
+        JSON.parse(h.b),
+        !!h.a_shiny,
+        !!h.b_shiny,
+        !!h.guest,
+        rng,
+      );
+      const mega = rollMegaFor(h.dex);
+      const eggId = randomUUID();
+      const source = h.guest ? "friend_nursery" : "nursery";
+      const otherUid = h.owner === uid ? h.guest : h.owner;
+      const fromName = otherUid
+        ? q("SELECT name FROM users WHERE uid=?", otherUid)?.name || null
+        : null;
+      exec(
+        "INSERT INTO nursery_eggs(id,owner,dex,iv,inherited,shiny,mega,egg_group,hatch_ms,status,incubate_started,incubate_ends,source,from_name,created) VALUES(?,?,?,?,?,?,?,?,?,'stored',NULL,NULL,?,?,?)",
+        eggId,
+        uid,
+        generated.dex,
+        JSON.stringify(generated.iv),
+        JSON.stringify(generated.inherited),
+        generated.shiny ? 1 : 0,
+        mega,
+        generated.eggGroup,
+        generated.hatchMs,
+        source,
+        fromName,
+        now(),
+      );
+      const createdRow = q("SELECT * FROM nursery_eggs WHERE id=?", eggId);
+      const pub = publicEgg(createdRow);
+      const record = { kind: "egg", egg: pub };
+      exec(
+        `UPDATE nursery_hatches SET ${column}=? WHERE id=?`,
+        JSON.stringify(record),
+        h.id,
+      );
+      return {
+        ...saved(uid),
+        egg: pub,
+        report: record,
+        nursery: view(uid, h.owner === uid ? uid : h.owner),
+      };
+    });
+  }
+  function incubateEgg(uid, b) {
+    return atomic(() => {
+      const id = String(b.id || "");
+      const egg = q(
+        "SELECT * FROM nursery_eggs WHERE id=? AND owner=?",
+        id,
+        uid,
+      );
+      if (!egg) throw fail(404, "Egg not found");
+      if (egg.status === "incubating")
+        return { egg: publicEgg(egg), nursery: view(uid) };
+      const busy = q(
+        "SELECT id FROM nursery_eggs WHERE owner=? AND status='incubating' LIMIT 1",
+        uid,
+      );
+      if (busy) throw fail(409, "Only one egg can be incubated at a time");
+      const start = now();
+      const ends = start + egg.hatch_ms;
+      exec(
+        "UPDATE nursery_eggs SET status='incubating', incubate_started=?, incubate_ends=? WHERE id=?",
+        start,
+        ends,
+        egg.id,
+      );
+      const updated = q("SELECT * FROM nursery_eggs WHERE id=?", egg.id);
+      return { egg: publicEgg(updated), nursery: view(uid) };
+    });
+  }
+  function hatchEgg(uid, b) {
+    return atomic(() => {
+      const id = String(b.id || "");
+      const egg = q(
+        "SELECT * FROM nursery_eggs WHERE id=? AND owner=?",
+        id,
+        uid,
+      );
+      if (!egg) throw fail(404, "Egg not found");
+      if (egg.status !== "incubating")
+        throw fail(409, "Egg is not incubating");
+      if (now() < egg.incubate_ends) throw fail(409, "Egg is not ready to hatch");
+      const s = revision(uid, b.rev);
+      const iv = G.MonProgression.normalizeIV(JSON.parse(egg.iv));
+      const inherited = JSON.parse(egg.inherited || "[]");
+      const zUnlocked = givePokemon(s, egg.dex, iv);
+      const shiny = !!egg.shiny;
       if (shiny) {
         s.shiny ||= {};
-        s.shiny[h.dex] ||= { at: now(), from: 'nursery' };
+        s.shiny[egg.dex] ||= { at: now(), from: "nursery" };
       }
-      const family = G.MonProgression.familyFor(h.dex),
-        forms = G.MEGA_FORMS.filter(
-          (f) =>
-            family.includes(f.dex) &&
-            f.available &&
-            f.basicComplete &&
-            G.MEGA_TYPES[f.id],
-        );
-      let mega = null;
-      if (forms.length && rng() < 0.005) {
-        mega = forms[Math.floor(rng() * forms.length)].id;
+      let mega = egg.mega || null;
+      if (mega) {
         s.megaStones ||= {};
         s.megaStones[mega] ||= { at: now(), from: "nursery" };
       }
-      const report = { ...roll, dex: h.dex, shiny, zUnlocked, mega };
-      exec(
-        `UPDATE nursery_hatches SET ${column}=? WHERE id=?`,
-        JSON.stringify(report),
-        h.id,
-      );
+      exec("DELETE FROM nursery_eggs WHERE id=?", egg.id);
       G.Offline.stamp(s, now());
-      return { ...save(uid, s), report };
+      const report = {
+        kind: "hatched",
+        dex: egg.dex,
+        iv,
+        inherited,
+        shiny,
+        zUnlocked,
+        mega,
+        eggGroup: egg.egg_group,
+      };
+      return { ...save(uid, s), report, nursery: view(uid) };
     });
+  }
+  function recycleEgg(uid, b) {
+    return atomic(() => {
+      const id = String(b.id || "");
+      const egg = q(
+        "SELECT * FROM nursery_eggs WHERE id=? AND owner=?",
+        id,
+        uid,
+      );
+      if (!egg) throw fail(404, "Egg not found");
+      const s = revision(uid, b.rev);
+      const span = G.NurseryRules.RECYCLE_MAX - G.NurseryRules.RECYCLE_MIN + 1;
+      const coins = G.NurseryRules.RECYCLE_MIN + Math.floor(rng() * span);
+      s.coins = Math.min(1e8, (s.coins || 0) + coins);
+      if (s.stats) s.stats.coinsEarned = (s.stats.coinsEarned || 0) + coins;
+      exec("DELETE FROM nursery_eggs WHERE id=?", egg.id);
+      G.Offline.stamp(s, now());
+      return {
+        ...save(uid, s),
+        report: { kind: "recycled", coins, dex: egg.dex },
+        nursery: view(uid),
+      };
+    });
+  }
+  function giftEgg(uid, b) {
+    const recipient = String(b.uid || "");
+    const res = atomic(() => {
+      ensureFriend(uid, recipient);
+      const id = String(b.id || "");
+      const egg = q(
+        "SELECT * FROM nursery_eggs WHERE id=? AND owner=?",
+        id,
+        uid,
+      );
+      if (!egg) throw fail(404, "Egg not found");
+      if (egg.status === "incubating")
+        throw fail(409, "Cannot gift an incubating egg");
+      if (eggGiftsSentToday(uid) >= G.NurseryRules.MAX_DAILY_EGG_GIFTS)
+        throw fail(409, "Daily egg gift limit reached (2/day)");
+      const payload = {
+        dex: egg.dex,
+        iv: JSON.parse(egg.iv),
+        inherited: JSON.parse(egg.inherited || "[]"),
+        shiny: !!egg.shiny,
+        mega: egg.mega || null,
+        eggGroup: egg.egg_group,
+        hatchMs: egg.hatch_ms,
+      };
+      exec("DELETE FROM nursery_eggs WHERE id=?", egg.id);
+      const giftId = randomUUID();
+      exec(
+        "INSERT INTO egg_gifts(id,sender,recipient,day,at,payload,claimed) VALUES(?,?,?,?,?,?,0)",
+        giftId,
+        uid,
+        recipient,
+        day(),
+        now(),
+        JSON.stringify(payload),
+      );
+      return {
+        giftId,
+        nursery: view(uid),
+        summary: summary(uid),
+      };
+    });
+    notifySocial(recipient);
+    notifySocial(uid);
+    return res;
+  }
+  function claimEggGift(uid, b) {
+    const res = atomic(() => {
+      const g = q(
+        "SELECT g.*, u.name AS sender_name FROM egg_gifts g JOIN users u ON u.uid=g.sender WHERE g.id=? AND g.recipient=?",
+        String(b.id || ""),
+        uid,
+      );
+      if (!g) throw fail(404, "Egg gift not found");
+      if (g.claimed)
+        return {
+          alreadyClaimed: true,
+          nursery: view(uid),
+          summary: summary(uid),
+        };
+      if (eggCount(uid) >= G.NurseryRules.MAX_EGGS)
+        throw fail(409, "Hatchery is full (max 8 eggs)");
+      const p = JSON.parse(g.payload);
+      const eggId = randomUUID();
+      exec(
+        "INSERT INTO nursery_eggs(id,owner,dex,iv,inherited,shiny,mega,egg_group,hatch_ms,status,incubate_started,incubate_ends,source,from_name,created) VALUES(?,?,?,?,?,?,?,?,?,'stored',NULL,NULL,'gift',?,?)",
+        eggId,
+        uid,
+        p.dex,
+        JSON.stringify(p.iv),
+        JSON.stringify(p.inherited || []),
+        p.shiny ? 1 : 0,
+        p.mega || null,
+        p.eggGroup,
+        p.hatchMs,
+        g.sender_name || null,
+        now(),
+      );
+      exec("UPDATE egg_gifts SET claimed=1 WHERE id=?", g.id);
+      const row = q("SELECT * FROM nursery_eggs WHERE id=?", eggId);
+      return {
+        egg: publicEgg(row),
+        nursery: view(uid),
+        summary: summary(uid),
+      };
+    });
+    notifySocial(uid);
+    return res;
   }
   function route(route, uid, b, url) {
     if (route === "/nursery")
       return view(uid, url.searchParams.get("owner") || uid);
     if (route === "/nursery/primary")
       return atomic(() => {
-        if (active(uid)) throw fail(409, "Claim the current hatch first");
+        if (active(uid)) throw fail(409, "Claim the current stay first");
         if (b.dex != null) parent(uid, b.dex);
         exec("DELETE FROM nursery_invites WHERE owner=?", uid);
         exec("DELETE FROM nursery_rooms WHERE owner=?", uid);
@@ -238,11 +515,12 @@ module.exports = function socialServices({
             uid,
           )
         )
-          throw fail(409, "Already participating in a friend hatch");
+          throw fail(409, "Already participating in a friend stay");
         const a = parent(owner, room.dex),
           p = parent(uid, b.dex),
-          duration = G.NurseryRules.duration(room.dex, b.dex, friend);
+          duration = G.NurseryRules.stayDuration(room.dex, b.dex, friend);
         if (!duration) throw fail(400, "Incompatible egg groups");
+        // Breeding lodge stay is strictly fixed at 8 hours and cannot be shortened.
         exec(
           "INSERT INTO nursery_hatches(id,owner,guest,dex,partner,a,b,started,ends,a_shiny,b_shiny) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
           randomUUID(),
@@ -268,6 +546,23 @@ module.exports = function socialServices({
       notifySocial(uid);
       return result;
     }
+    if (route === "/nursery/egg/incubate") {
+      const result = incubateEgg(uid, b);
+      notifySocial(uid);
+      return result;
+    }
+    if (route === "/nursery/egg/hatch") {
+      const result = hatchEgg(uid, b);
+      notifySocial(uid);
+      return result;
+    }
+    if (route === "/nursery/egg/recycle") {
+      const result = recycleEgg(uid, b);
+      notifySocial(uid);
+      return result;
+    }
+    if (route === "/nursery/egg/gift") return giftEgg(uid, b);
+    if (route === "/nursery/egg-gifts/claim") return claimEggGift(uid, b);
     if (route === "/gifts/send") {
       atomic(() => {
         ensureFriend(uid, b.uid);
@@ -333,15 +628,30 @@ module.exports = function socialServices({
     }
     throw fail(404, "Unknown social action");
   }
-  function accelerate(uid,seconds,started){
-    if(!(seconds>180))return [];
-    const at=now(),duration=Math.max(1,at-started),out=[];
-    for(const h of all('SELECT id,owner,guest,started,ends FROM nursery_hatches WHERE ends>? AND ((owner=? AND owner_claim IS NULL) OR (guest=? AND guest_claim IS NULL))',at,uid,uid)){
-      const overlap=Math.max(0,Math.min(1,(at-Math.max(started,h.started))/duration));
-      const ms=Math.min(h.ends-at,Math.floor(seconds*6000*overlap));if(ms<=0)continue;
-      exec('UPDATE nursery_hatches SET ends=ends-? WHERE id=?',ms,h.id);out.push({id:h.id,seconds:ms/1000});notifySocial(h.owner);if(h.guest)notifySocial(h.guest);
-    }
-    return out;
+  // Only accelerates the currently incubating egg in the Hatchery:
+  // 1 hour per full completed Expedition cycle (never shortens the 8h breeding stay!).
+  function accelerate(uid, completedCycles) {
+    const cycles = Math.floor(Number(completedCycles) || 0);
+    if (!(cycles >= 1)) return [];
+    const at = now();
+    const egg = q(
+      "SELECT id, incubate_ends FROM nursery_eggs WHERE owner=? AND status='incubating' AND incubate_ends>? LIMIT 1",
+      uid,
+      at,
+    );
+    if (!egg) return [];
+    const reduceMs = Math.min(
+      egg.incubate_ends - at,
+      cycles * G.NurseryRules.CYCLE_ACCEL_MS,
+    );
+    if (reduceMs <= 0) return [];
+    exec(
+      "UPDATE nursery_eggs SET incubate_ends=incubate_ends-? WHERE id=?",
+      reduceMs,
+      egg.id,
+    );
+    notifySocial(uid);
+    return [{ id: egg.id, cycles, seconds: Math.round(reduceMs / 1000) }];
   }
-  return {summary,route,accelerate};
+  return { summary, route, accelerate };
 };

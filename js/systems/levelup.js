@@ -7,6 +7,7 @@
 G.LevelUp = (() => {
   // Run-local history, shared by initial offers, rerolls and extra choices.
   const missed = new WeakMap();
+  const lastOffered = new WeakMap();
   const CATEGORY = { attack: 5, buff: 2, stat: 3 };
   const family = m => m.kind === 'buff' ? 'buff' : 'attack';
 
@@ -26,27 +27,28 @@ G.LevelUp = (() => {
       apply:p=>G.MovePP.increaseMax(p,1),triple:p=>G.MovePP.increaseMax(p,3)},
     {id:'temppp',stat:'temppp',amount:20,icon:'berry:temppp',title:'Baya Reserva',desc:'Guarda 20 PP de reserva para cuando un movimiento se quede sin PP.',
       apply:p=>p.tempPP=(p.tempPP||0)+20},
-    { id: 'rgn', icon: 'sprout', title: 'Síntesis', desc: '+0.9 de vida regenerada por segundo.',
+    { id: 'rgn', icon: 'pixel:588956', title: 'Síntesis', desc: '+0.9 de vida regenerada por segundo.',
       apply: pl => pl.regenFlat += 0.9, triple:p=>p.regenFlat+=2.7 },
-    { id: 'mag', icon: 'magnet', title: 'Imán', desc: '+30% de radio de recogida de experiencia.',
+    { id: 'mag', icon: 'pixel:622375', title: 'Imán', desc: '+30% de radio de recogida de experiencia.',
       apply: pl => pl.magnet *= 1.30, triple:p=>p.magnet*=1.9, max: 6 },
-    { id: 'xp', icon: 'book', title: 'Aprendizaje', desc: '+12% de experiencia ganada.',
+    { id: 'xp', icon: 'pixel:846319', title: 'Aprendizaje', desc: '+12% de experiencia ganada.',
       apply: pl => pl.xpMul *= 1.12, triple:p=>p.xpMul*=1.36, max: 8 },
     { id: 'heal', icon: 'potion', title: 'Poción', desc: 'Recupera el 45% de tu vida ahora mismo.',
       apply: pl => pl.heal(pl.maxHp * 0.45) }
   ];
 
-  const TEAM_STATS=[berry('hp','Baya Vital','Refuerza la vida natural.','hp',.12),berry('atk','Baya Ofensiva','Refuerza ambos ataques naturales.','attacks',.10,40),berry('def','Baya Protectora','Refuerza ambas defensas naturales.','defenses',.08,30)];
+  const TEAM_STATS=[berry('hp','Baya Vital de Equipo','Refuerza la vida natural.','hp',.12),berry('atk','Baya Ofensiva de Equipo','Refuerza ambos ataques naturales.','attacks',.10,40),berry('def','Baya Protectora de Equipo','Refuerza ambas defensas naturales.','defenses',.08,30)];
+  const TEAM_STAT_COLORS={hp:'#5fe08a',atk:'#ff926b',def:'#67cfff'};
 
   function teamBerryDesc(s,n=1){
     const names={attacks:['ambos ataques base','both base attacks','基础双攻'],defenses:['ambas defensas base','both base defenses','基础双防'],hp:['vida base','base HP','基础生命'],atk:['ataque físico base','base Attack','基础物攻'],spa:['ataque especial base','base Sp. Atk','基础特攻'],defense:['defensa base','base Defense','基础物防'],spdef:['defensa especial base','base Sp. Def','基础特防'],spd:['velocidad base','base movement speed','基础移速'],agility:['agilidad base','base agility','基础敏捷'],stamina:['aguante base','base stamina','基础耐力'],maxpp:['PP máximos','maximum PP','最大PP'],temppp:['PP de reserva','reserve PP','备用PP']};
     const i=G.I18n.lang==='zh'?2:G.I18n.lang==='en'?1:0,amount=Number((s.amount*n*.5*(['maxpp','temppp'].includes(s.stat)?1:100)).toFixed(2)),unit=['maxpp','temppp'].includes(s.stat)?'':'%';
-    return ['Todos los compañeros actuales y futuros: ','All current and future companions: ','全体现有及未来队员：'][i]+names[s.stat][i]+' +'+amount+unit;
+    return ['Todo el equipo: ','Whole squad: ','全队'][i]+names[s.stat][i]+' +'+amount+unit;
   }
   /** Construye el conjunto de cartas candidatas, con pesos. */
   function candidates(pl) {
     const out = [];
-    if(G.Squad?.active)return [...TEAM_STATS.filter(s=>s.stat&&(!s.max||(pl.statsTaken[s.id]||0)<s.max)).map(s=>({w:1,category:'stat',type:'stat',key:'stat:'+s.id,icon:s.icon,color:'#8fa3c4',tag:({zh:'全体队员 · 半效果子',en:'All companions · half strength',es:'Compañeros · media potencia'})[G.I18n.lang],title:s.title,desc:teamBerryDesc(s),apply:p=>{G.ExpeditionGrowth.reward(s.stat,s.amount);p.statsTaken[s.id]=(p.statsTaken[s.id]||0)+1;}})),...(G.ExpeditionGrowth?.levelCards()||[])];
+    if(G.Squad?.active)return [...TEAM_STATS.filter(s=>s.stat&&(!s.max||(pl.statsTaken[s.id]||0)<s.max)).map(s=>({w:1,category:'stat',type:'stat',key:'stat:'+s.id,icon:s.icon,color:TEAM_STAT_COLORS[s.id]||'#8fa3c4',tag:({zh:'全队成长',en:'Whole squad',es:'Todo el equipo'})[G.I18n.lang],title:G.T?G.T(s.title):s.title,desc:teamBerryDesc(s),apply:p=>{G.ExpeditionGrowth.reward(s.stat,s.amount);p.statsTaken[s.id]=(p.statsTaken[s.id]||0)+1;}})),...(G.ExpeditionGrowth?.levelCards()||[])];
 
     // --- movimientos nuevos ---
     if (pl.slots.length < pl.maxMoves) {
@@ -60,7 +62,7 @@ G.LevelUp = (() => {
         out.push({
           w: 1, category: family(d), type: 'new', key: 'new:' + id,
           icon: 'move:' + id, color: G.U.TYPE_COLOR[d.type],
-          tag: G.U.TYPE_NAME[d.type] + ' · ' + G.Moves.classLabel(d),
+          tag: [G.U.TYPE_NAME[d.type], G.Moves.kindLabel(d), G.SquadBonds?.group?.(d.kind) !== d.kind ? G.SquadBonds?.label?.(d.kind) : null, G.Moves.classLabel(d)].filter(Boolean).join(' · '),
           title: d.name, desc: d.desc,
           apply: p => p.addMove(id)
         });
@@ -75,7 +77,7 @@ G.LevelUp = (() => {
       if (!ev.ready) { waiting[ev.needs]=m;if(ev.needs==='atk')waiting.spa=m;if(ev.needs==='def')waiting.spdef=m;continue; }
       out.push({
         w: 0.75, category: family(m), type: 'evo', key: 'evo:' + m.id,
-        icon: 'move:' + m.id, color: '#ffd23f', tag: (G.T ? G.T('EVOLUCIÓN') : 'EVOLUCIÓN') + ' · ' + G.Moves.classLabel(ev),
+        icon: 'move:' + m.id, color: '#ffd23f', tag: [(G.T ? G.T('EVOLUCIÓN') : 'EVOLUCIÓN'), G.Moves.kindLabel(m), G.Moves.classLabel(ev)].filter(Boolean).join(' · '),
         title: m.name + ' → ' + ev.name, desc: ev.text,
         apply: p => {
           G.Moves.evolve(m);
@@ -94,7 +96,7 @@ G.LevelUp = (() => {
       out.push({
         w: 2 + 0.75 * (m.lvl - 1), category: family(m), type: 'up', key: 'up:' + m.id,
         icon: 'move:' + m.id, color: G.U.TYPE_COLOR[m.type],
-        tag: 'Nv.' + m.lvl + ' > ' + (m.lvl + 1) + ' · ' + G.Moves.classLabel(m),
+        tag: 'Nv.' + m.lvl + ' > ' + (m.lvl + 1) + ' · ' + G.Moves.kindLabel(m) + ' · ' + G.Moves.classLabel(m),
         title: m.name, desc: txt,
         apply: () => G.Moves.levelUp(m)
       });
@@ -141,7 +143,22 @@ G.LevelUp = (() => {
 
   /** Three distinct cards; never two consecutive displays without an available upgrade. */
   function offer(pl, n = 3+(G.Items?.count(pl,'luckymedal')||0)) {
+    if (n > 0) n=Math.max(n,G.LeaderHoenn?.active()&&G.LeaderHoenn.f().choices||3);
+    const prevKeys = lastOffered.get(pl);
+    if (G.Squad?.active && G.ExpeditionGrowth?.offerFruits) {
+      const shown = G.ExpeditionGrowth.offerFruits(pl, n, Math.random, prevKeys).map(c => {
+        if (!G.Difficulty || Math.random() >= G.Difficulty.corruptionChance()) return c;
+        return { ...c, corrupted: true, desc: c.desc + ' ' + G.T('Contaminada: -10 de vida máxima.'), apply: p => {
+          c.apply(p); const k = G.Mega?.active(p) ? G.Mega.HP : 1; p.maxHp = Math.max(k, p.maxHp - 10 * k); p.hp = Math.min(p.hp, p.maxHp);
+        } };
+      });
+      if (shown.length) lastOffered.set(pl, new Set(shown.map(c => c.key)));
+      return shown;
+    }
     const pool = candidates(pl);
+    if (prevKeys && pool.length > n) {
+      for (const c of pool) if (prevKeys.has(c.key)) c.w = (c.w || 1) * 0.3;
+    }
     const picked = [];
     const eligible = pool.some(c => c.type === 'up');
     const guarantee = eligible && missed.get(pl);
@@ -152,13 +169,15 @@ G.LevelUp = (() => {
       picked.push(c);
     }
     if (picked.length) missed.set(pl, eligible && !picked.some(c => c.type === 'up'));
-    return picked.map(c=>{
+    const shown = picked.map(c=>{
       if(c.materialize)c=c.materialize();
       if(!G.Difficulty||Math.random()>=G.Difficulty.corruptionChance())return c;
       return {...c,corrupted:true,desc:c.desc+' '+G.T('Contaminada: -10 de vida máxima.'),apply:p=>{
         c.apply(p);const k=G.Mega?.active(p)?G.Mega.HP:1;p.maxHp=Math.max(k,p.maxHp-10*k);p.hp=Math.min(p.hp,p.maxHp);
       }};
     });
+    if (shown.length) lastOffered.set(pl, new Set(shown.map(c => c.key)));
+    return shown;
   }
   function shuffled(a){const out=a.slice();for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
   function evolutionOffer(pl){
@@ -171,7 +190,7 @@ G.LevelUp = (() => {
     return Array.from({length:count},(_,i)=>{
       const direction=directions[options.length===1?0:i],s=pool[i%pool.length],bonus=expedition?()=>G.ExpeditionGrowth.reward(s.stat,s.amount*3):s.triple;
       return {type:'evolution',key:'direction:'+direction.dex+':'+s.id,category:'stat',evolutionDex:direction.dex,evolutionPath:direction.path,
-        statId:s.id,icon:s.icon,color:'#ffd23f',tag:G.T('Dirección evolutiva')+' · ×3',title:s.title,
+        statId:s.id,icon:s.icon,color:'#ffd23f',tag:G.T('Dirección evolutiva')+' · ×3',title:expedition&&G.T?G.T(s.title):s.title,
         desc:expedition?teamBerryDesc(s,3):s.desc+' '+G.T('Efecto triple.'),apply:p=>{if(!G.MonProgression.evolve(p,direction))return false;bonus(p);p.statsTaken[s.id]=(p.statsTaken[s.id]||0)+3;return true;}};
     });
   }

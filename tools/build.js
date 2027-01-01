@@ -25,7 +25,7 @@ const files = [...block.matchAll(/<script[^>]*src="(js\/[^"]+\.js)"/g)].map(m =>
 // Une los archivos en orden; cada uno separado por ';' por si alguno no acaba en punto y coma.
 let joined = files.map(f => `/* ${f} */\n` + (f==='js/core/economy-config.js'
   ? 'G.EconomyConfig='+JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT,'config/economy_config.json'),'utf8')))+';G.EconomyReady=Promise.resolve(G.EconomyConfig);'
-  : f==='js/core/leader-abilities-config.js' ? 'G.LeaderAbilitiesConfig='+JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT,'config/leader_abilities_gen1.json'),'utf8')))+';G.LeaderAbilitiesReady=Promise.resolve(G.LeaderAbilitiesConfig);' : f==='js/core/trainer-talents-config.js' ? 'G.TrainerTalentsConfig='+JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT,'config/trainer_talents.json'),'utf8')))+';G.TrainerTalentsReady=Promise.resolve(G.TrainerTalentsConfig);' : fs.readFileSync(path.join(ROOT, f), 'utf8'))).join('\n;\n');
+  : f==='js/core/leader-abilities-config.js' ? require('./leader_config.cjs').script(ROOT) : f==='js/core/trainer-talents-config.js' ? 'G.TrainerTalentsConfig='+JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT,'config/trainer_talents.json'),'utf8')))+';G.TrainerTalentsReady=Promise.resolve(G.TrainerTalentsConfig);' : fs.readFileSync(path.join(ROOT, f), 'utf8'))).join('\n;\n');
 // Anti-trampas: en la versión publicada el juego va ENCERRADO en una función:
 // G deja de existir en la consola del navegador (F12), y con él los atajos para
 // hacerse invencible, saltar el reloj, etc. (dev.html sigue igual, para programar).
@@ -56,11 +56,16 @@ if (!EXPOSE) {
     '--unicode-escape-sequence', 'false', '--target', 'browser'], { stdio: 'inherit', shell });
 }
 const min = fs.readFileSync(outJs);
-const hash = crypto.createHash('sha1').update(min).update(fs.readFileSync(path.join(ROOT, 'css/style.css'))).update(fs.readFileSync(path.join(ROOT,'css/expedition.css'))).digest('hex').slice(0, 10);
+const hash = crypto.createHash('sha1').update(min).update(fs.readFileSync(path.join(ROOT, 'css/style.css'))).update(fs.readFileSync(path.join(ROOT,'css/expedition.css'))).update(fs.readFileSync(path.join(ROOT,'css/trainer-talents.css'))).update(fs.readFileSync(path.join(ROOT,'css/pokedex.css'))).update(fs.readFileSync(path.join(ROOT,'css/dashboard-ui.css'))).update(fs.readFileSync(path.join(ROOT,'css/namecard.css'))).update(fs.readFileSync(path.join(ROOT,'css/league-hub.css'))).digest('hex').slice(0, 10);
 
 let html = dev.slice(0, i) + `<script defer src="js/app.min.js?v=${hash}"></script>` + dev.slice(j + END.length);
 html = html.replace(/href="css\/style\.css(?:\?[^"]*)?"/, `href="css/style.css?v=${hash}"`);
 html = html.replace(/href="css\/expedition\.css(?:\?[^"]*)?"/, `href="css/expedition.css?v=${hash}"`);
+html = html.replace(/href="css\/trainer-talents\.css(?:\?[^"]*)?"/, `href="css/trainer-talents.css?v=${hash}"`);
+html = html.replace(/href="css\/pokedex\.css(?:\?[^"]*)?"/, `href="css/pokedex.css?v=${hash}"`);
+html = html.replace(/href="css\/dashboard-ui\.css(?:\?[^"]*)?"/, `href="css/dashboard-ui.css?v=${hash}"`);
+html = html.replace(/href="css\/namecard\.css(?:\?[^"]*)?"/, `href="css/namecard.css?v=${hash}"`);
+html = html.replace(/href="css\/league-hub\.css(?:\?[^"]*)?"/, `href="css/league-hub.css?v=${hash}"`);
 html = html.replace(/<meta name="robots" content="noindex">\s*/, '');
 html = html.replace(/[ \t]*<button\b[^>]*data-t="dev"[^>]*>[\s\S]*?<\/button>\r?\n?/g, '');
 // --sin-seo: sin canonical/redes/datos estructurados ni enlaces a las páginas

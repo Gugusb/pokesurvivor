@@ -39,7 +39,10 @@ G.Hazards = (() => {
   function update(dt) {
     const pl = G.Game.player;
     for (let i = list.length - 1; i >= 0; i--) {
+      if (i >= list.length) continue;
       const h = list[i];
+      if (!h) continue;
+      if(G.LeaderSinnoh?.frozenSource(h))continue;
       h.t += dt;
       if (!h.hit && h.t >= h.delay) {
         h.hit = true;
@@ -49,11 +52,15 @@ G.Hazards = (() => {
         if (pl && !pl.dead && inside(h, pl.x, pl.y, pl.r)) {
           pl.invuln = pl.dashGuardT = 0;
           pl.hurt(h.pct ? Math.max(h.dmg, pl.maxHp * h.pct) : h.dmg, h.type, !!h.pure,
-            { kind: h.sourceKind || (h.kind === 'beam' ? 'ranged' : 'environment'), enemy: h.sourceId && G.EnemyMgr.get(h.sourceId) });
+            { kind: h.sourceKind || (h.kind === 'beam' ? 'ranged' : 'environment'),
+              enemy: h.sourceId && G.EnemyMgr.get(h.sourceId), impactX: h.x, impactY: h.y });
         }
       }
       }
-      if (h.hit && h.t >= h.delay + h.end) list.splice(i, 1);
+      if (h.hit && h.t >= h.delay + h.end) {
+        const idx = list.indexOf(h);
+        if (idx >= 0) list.splice(idx, 1);
+      }
     }
   }
 

@@ -14,220 +14,177 @@ G.HUD = (() => {
     ctx.closePath();
   }
 
-  function bar(ctx, x, y, w, h, frac, col, bg = 'rgba(5,11,24,.78)') {
-    const r = Math.min(h / 2, 6);
-    roundRect(ctx, x, y, w, h, r);
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(164,206,255,0.22)';
-    ctx.stroke();
+  function bar(ctx, x, y, w, h, frac, col, bg = 'rgba(0,0,0,.55)') {
+    roundRect(ctx, x, y, w, h, h / 2); ctx.fillStyle = bg; ctx.fill();
     if (frac > 0) {
-      const fw = Math.max(2, w * G.U.clamp(frac, 0, 1));
       ctx.save();
-      roundRect(ctx, x, y, w, h, r);
-      ctx.clip();
+      roundRect(ctx, x, y, w, h, h / 2); ctx.clip();
       ctx.fillStyle = col;
-      ctx.fillRect(x, y, fw, h);
-      // Glossy upper highlight on filled bar for 3D cylindrical depth
-      ctx.fillStyle = 'rgba(255,255,255,0.26)';
-      ctx.fillRect(x, y, fw, Math.max(1, h * 0.42));
+      ctx.fillRect(x, y, w * G.U.clamp(frac, 0, 1), h);
       ctx.restore();
     }
   }
 
-  function panel3D(ctx, x, y, w, h, r, topCol, botCol, borderCol, lipCol) {
-    if (lipCol) {
-      roundRect(ctx, x, y + 3, w, h, r);
-      ctx.fillStyle = lipCol;
-      ctx.fill();
-    }
-    const g = ctx.createLinearGradient(x, y, x, y + h);
-    g.addColorStop(0, topCol);
-    g.addColorStop(1, botCol);
-    roundRect(ctx, x, y, w, h, r);
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = borderCol;
-    ctx.stroke();
+  let xpGrad = null, xpGradW = 0;
+  function draw(ctx, w, h, pl, st) {
     ctx.save();
-    roundRect(ctx, x + 1, y + 1, w - 2, Math.max(2, h * 0.4), Math.max(1, r - 1));
-    ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(x + 1, y + 1, w - 2, 2);
-    ctx.restore();
-  }
-
-  function draw(ctx, rawW, rawH, pl, st) {
-    const hs = G.Touch.hudScale ? G.Touch.hudScale(rawW, rawH) : 1;
-    const w = rawW / hs, h = rawH / hs;
-    ctx.save();
-    if (hs !== 1) ctx.scale(hs, hs);
     ctx.textBaseline = 'alphabetic';
-    G.Touch.clearButtons(hs);
+    G.Touch.clearButtons();
     const touch = G.Touch.active;
+    const compact = h <= 520;
 
     // ---------- barra de experiencia (borde superior) ----------
     const xpF = pl.xp / pl.xpNext;
-    ctx.fillStyle = 'rgba(4,9,22,.78)';
-    ctx.fillRect(0, 0, w, 8);
-    const xpW = w * G.U.clamp(xpF, 0, 1);
-    const g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, '#38bdf8'); g.addColorStop(0.55, '#6366f1'); g.addColorStop(1, '#c084fc');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, xpW, 8);
-    ctx.fillStyle = 'rgba(255,255,255,0.32)';
-    ctx.fillRect(0, 0, xpW, 2);
-    ctx.fillStyle = 'rgba(180,220,255,0.22)';
-    ctx.fillRect(0, 8, w, 1);
+    const xpH = compact ? 5 : 7;
+    ctx.fillStyle = 'rgba(0,0,0,.5)';
+    ctx.fillRect(0, 0, w, xpH);
+    if (xpGradW !== w || !xpGrad) {
+      xpGradW = w;
+      xpGrad = ctx.createLinearGradient(0, 0, w, 0);
+      xpGrad.addColorStop(0, '#4fd1ff'); xpGrad.addColorStop(1, '#a98bff');
+    }
+    ctx.fillStyle = xpGrad;
+    ctx.fillRect(0, 0, w * G.U.clamp(xpF, 0, 1), xpH);
 
-    // ---------- vida + nivel (3D Captain Module) ----------
-    const px = 14, py = 18;
-    const capName = pl.megaForm ? G.MegaPreview.label(G.MegaPreview.BY_ID[pl.megaForm]) + (G.Mega && G.Mega.active(pl) ? ' · Mega ' + Math.ceil(pl.megaState.left) + 's' : ' · ' + G.T('Vista previa de recursos')) : pl.mon.name;
-    ctx.font = F(800, 12);
-    const modW = Math.max(232, ctx.measureText(capName).width + 20);
-    panel3D(ctx, px - 4, py - 4, modW, 42, 11, 'rgba(24,46,88,0.88)', 'rgba(10,20,44,0.92)', 'rgba(148,198,255,0.35)', 'rgba(3,7,18,0.7)');
-
-    ctx.font = F(800, 12);
-    ctx.fillStyle = '#f2f7ff';
+    // ---------- vida + nivel ----------
+    const px = compact ? 10 : 16, py = compact ? 11 : 20;
+    ctx.font = F(800, compact ? 11 : 13);
+    ctx.fillStyle = '#eaf2ff';
     ctx.textAlign = 'left';
-    ctx.fillText(capName, px + 4, py + 10);
+    ctx.fillText(pl.megaForm ? G.MegaPreview.label(G.MegaPreview.BY_ID[pl.megaForm]) + (G.Mega && G.Mega.active(pl) ? ' · Mega ' + Math.ceil(pl.megaState.left) + 's' : ' · ' + G.T('Vista previa de recursos')) : pl.mon.name, px, py + (compact ? 9 : 10));
 
-    // Level pill
-    roundRect(ctx, px + 3, py + 16, 44, 15, 7);
-    ctx.fillStyle = 'rgba(255,212,71,0.18)'; ctx.fill();
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,212,71,0.55)'; ctx.stroke();
-    ctx.font = F(800, 10);
-    ctx.fillStyle = '#ffd447';
-    ctx.textAlign = 'center';
-    ctx.fillText('Lv.' + pl.level, px + 25, py + 27);
+    ctx.font = F(700, compact ? 9 : 11);
+    ctx.fillStyle = '#ffcb3d';
+    ctx.fillText('Nv. ' + pl.level, px, py + (compact ? 21 : 26));
 
-    bar(ctx, px + 52, py + 17, 168, 12, pl.hp / pl.maxHp, '#ff5468');
-    ctx.font = F(800, 10);
-    ctx.fillStyle = 'rgba(255,255,255,.97)';
+    const hpBarX = px + (compact ? 38 : 48), hpBarW = compact ? 124 : 168, hpBarH = compact ? 9 : 11;
+    bar(ctx, hpBarX, py + (compact ? 14 : 17), hpBarW, hpBarH, pl.hp / pl.maxHp, '#ff5f6d');
+    ctx.font = F(700, compact ? 8 : 10);
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
     ctx.textAlign = 'center';
-    ctx.fillText(Math.ceil(pl.hp) + ' / ' + Math.ceil(pl.maxHp), px + 52 + 84, py + 26);
+    ctx.fillText(Math.ceil(pl.hp) + ' / ' + Math.ceil(pl.maxHp), hpBarX + hpBarW / 2, py + (compact ? 21 : 26));
 
     // buffs activos
     const COL = { atk: '#ff6b4d', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };
     const LBL = { atk: 'ATK', spd: 'VEL', def: 'DEF', regen: 'REG' };
+    const buffY = py + (compact ? 26 : 34), buffH = compact ? 13 : 15;
     let bx = px;
     ctx.textAlign = 'left';
     for (const k in pl.buffs) {
       const b = pl.buffs[k];
       if (b.n <= 0) continue;
-      ctx.font = F(800, 9);
+      ctx.font = F(800, compact ? 8 : 9);
       const txt = LBL[k] + ' ×' + pl.buffStacks(b);
-      const tw = ctx.measureText(txt).width + 14;
-      roundRect(ctx, bx, py + 43, tw, 16, 8);
-      ctx.fillStyle = 'rgba(9,19,40,.84)'; ctx.fill();
-      ctx.lineWidth = 1; ctx.strokeStyle = COL[k]; ctx.stroke();
+      const tw = ctx.measureText(txt).width + (compact ? 9 : 12);
+      roundRect(ctx, bx, buffY, tw, buffH, 6);
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fill();
       ctx.fillStyle = COL[k];
-      ctx.fillText(txt, bx + 7, py + 54);
-      bx += tw + 5;
+      ctx.fillText(txt, bx + (compact ? 4 : 6), buffY + buffH - 4);
+      bx += tw + 4;
     }
 
-    ctx.font = F(700, 10); ctx.fillStyle = '#e8c5ff';
-    ctx.fillText(G.Abilities.status(pl), px, py + 76);
+    ctx.font = F(700, compact ? 9 : 10); ctx.fillStyle = '#e8c5ff';
+    ctx.fillText(G.Abilities.status(pl), px, py + (compact ? 50 : 70));
 
     // ---------- reloj / bioma / kills ----------
-    const subTxt = G.World.biomeName().toUpperCase() + '  ·  ' + pl.kills + ' DERROTADOS  ·  ' + pl.coins + ' ' + (G.Expedition?.active?G.T('Pokémonedas'):'MONEDAS');
-    ctx.font = F(600, 10);
-    const clkW = Math.max(210, Math.min(w - 40, ctx.measureText(subTxt).width + 32));
-    panel3D(ctx, w / 2 - clkW / 2, 10, clkW, 56, 13, 'rgba(20,39,76,0.88)', 'rgba(9,18,40,0.92)', 'rgba(148,198,255,0.32)', 'rgba(3,7,18,0.65)');
-
-    ctx.textAlign = 'center';
-    ctx.font = F(800, 24);
-    ctx.fillStyle = '#f8fbff';
-    ctx.fillText(G.U.mmss(st.time), w / 2, 44);
-    if (G.Difficulty) {
-      ctx.font = F(700, 10); ctx.fillStyle = '#ffd46b';
-      ctx.fillText(G.T('Dificultad') + ' ' + (st.difficulty || G.Difficulty.current) + '★ · ' + (G.Game.speed || 1) + '×', w / 2, 22);
+    if (!G.Expedition?.active) {
+      ctx.textAlign = 'center';
+      ctx.font = F(800, 26);
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.fillText(G.U.mmss(st.time), w / 2, 42);
+      if (G.Difficulty) {
+        ctx.font = F(700, 10); ctx.fillStyle = '#ffd46b';
+        ctx.fillText(G.T('Dificultad') + ' ' + (st.difficulty || G.Difficulty.current) + '★ · ' + (G.Game.speed || 1) + '×', w / 2, 16);
+      }
+      ctx.font = F(600, 10);
+      ctx.fillStyle = '#8fa3c4';
+      ctx.fillText(G.World.biomeName().toUpperCase() + '  ·  ' + pl.kills + ' DERROTADOS  ·  ' + pl.coins + ' MONEDAS', w / 2, 58);
     }
-    ctx.font = F(600, 10);
-    ctx.fillStyle = '#9db9de';
-    ctx.fillText(subTxt, w / 2, 59);
 
     // Live score stays clear of the health bar, boss bar and touch controls.
     if(G.Game.runScore){
-      const score=G.Game.runScore();ctx.font=F(800,11);
+      const score=G.Game.runScore();ctx.textAlign='right';ctx.font=F(800,12);
       const label=G.T('Puntuación estimada')+' '+score.total.toLocaleString();
-      const width=ctx.measureText(label).width+20;
-      panel3D(ctx,w-width-12,96,width,25,10,'rgba(24,45,84,0.88)','rgba(11,22,46,0.94)','rgba(255,212,71,0.42)','rgba(3,7,18,0.65)');
-      ctx.textAlign='right';ctx.fillStyle='#ffe19b';ctx.fillText(label,w-22,112);
+      const width=ctx.measureText(label).width+16;
+      roundRect(ctx,w-width-12,98,width,24,8);ctx.fillStyle='rgba(15,24,52,.8)';ctx.fill();
+      ctx.fillStyle='#ffe19b';ctx.fillText(label,w-20,114);
     }
 
     // ---------- clima (arriba a la derecha) ----------
     const wx = G.Weather.current;
     if (wx) {
-      ctx.font = F(800, 11);
+      ctx.font = F(800, compact ? 9 : 11);
       ctx.textAlign = 'left';
       const txt = wx.name.toUpperCase() + ' · ' + Math.ceil(wx.left) + 's' + (G.Weather.suppressed ? ' · ' + G.T('Clima anulado') : '');
-      const tw = ctx.measureText(txt).width + 42;
-      const x0 = w - tw - 14 - (touch ? 56 : 0), y0 = 14;
-      panel3D(ctx, x0, y0, tw, 28, 10, 'rgba(20,39,76,0.88)', 'rgba(9,19,42,0.94)', 'rgba(155,205,255,0.34)', 'rgba(3,7,18,0.65)');
-      G.Icons.draw(ctx, wx.icon, x0 + 7, y0 + 4, 20);
+      const icoS = compact ? 15 : 20, pillH = compact ? 20 : 26;
+      const tw = ctx.measureText(txt).width + (compact ? 28 : 40);
+      const x0 = w - tw - (compact ? 10 : 16) - (touch ? (compact ? 42 : 56) : 0), y0 = compact ? 9 : 14;
+      roundRect(ctx, x0, y0, tw, pillH, compact ? 7 : 9);
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fill();
+      G.Icons.draw(ctx, wx.icon, x0 + 5, y0 + (pillH - icoS) / 2, icoS);
       ctx.fillStyle = wx.color;
-      ctx.fillText(txt, x0 + 33, y0 + 18);
+      ctx.fillText(txt, x0 + (compact ? 24 : 32), y0 + (compact ? 13 : 17));
     }
 
     // ---------- barra del jefe ----------
     const boss = G.EnemyMgr.all().find(e => e.boss && !e.dead);
     if (boss) {
+      let bossY = compact ? 36 : 70;
+      const jsEl = G.Expedition?.active ? document.getElementById('journey-status') : null;
+      if (jsEl && !jsEl.hidden) {
+        const r = jsEl.getBoundingClientRect();
+        if (r.height > 0) bossY = Math.max(bossY, Math.ceil(r.bottom + (compact ? 4 : 8)));
+      }
       ctx.textAlign='center';
-      const bw = Math.min(420, w - 80);
-      panel3D(ctx, (w - bw) / 2 - 4, 69, bw + 8, 18, 9, 'rgba(46,20,32,0.88)', 'rgba(22,9,18,0.94)', 'rgba(255,203,61,0.55)', 'rgba(3,7,18,0.7)');
-      bar(ctx, (w - bw) / 2, 72, bw, 12, boss.hp / boss.maxHp, '#ffcb3d');
-      ctx.font = F(800, 10);
+      const bw = Math.min(compact ? 300 : 420, w - (compact ? 220 : 80));
+      const bh = compact ? 10 : 12;
+      bar(ctx, (w - bw) / 2, bossY, bw, bh, boss.hp / boss.maxHp, '#ffcb3d');
+      ctx.font = F(800, compact ? 8 : 10);
       ctx.fillStyle = '#20160a';
-      ctx.fillText((boss.name+(boss.bossGuard?.resistance>.1?' · '+G.T('Guardia furiosa'):'')).toUpperCase(), w / 2, 82);
+      ctx.fillText((boss.name+(boss.bossGuard?.resistance>.1?' · '+G.T('Guardia furiosa'):'')).toUpperCase(), w / 2, bossY + bh - 2);
+      const is = G.BossCombat?.innate?.(boss);
+      if (is) {
+        const sy = bossY + bh + 3, sh = compact ? 9 : 11;
+        const frac = is.state === 'active' ? is.hp / is.max : is.state === 'stunned' ? is.stunT / 8 : is.charge / is.max;
+        const col = is.state === 'active' ? '#63e0ff' : is.state === 'stunned' ? '#ffb347' : '#b993ff';
+        const lbl = is.state === 'active'
+          ? (G.I18n.lang === 'zh' ? '生得护盾 ' : 'INNATE SHIELD ') + Math.ceil(is.hp) + '/' + is.max
+          : is.state === 'stunned'
+            ? (G.I18n.lang === 'zh' ? '破盾眩晕 ' : 'BROKEN ') + is.stunT.toFixed(1) + 's (+20%)'
+            : (G.I18n.lang === 'zh' ? '护盾充能 ' : 'CHARGING ') + Math.floor(is.charge) + '/' + is.max;
+        bar(ctx, (w - bw) / 2, sy, bw, sh, frac, col, 'rgba(8,18,32,.75)');
+        ctx.font = F(800, compact ? 8 : 9);
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = 'rgba(8,16,28,.85)';
+        ctx.strokeText(lbl, w / 2, sy + sh - 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(lbl, w / 2, sy + sh - 2);
+      }
     }
 
     // ---------- aviso ----------
-    // ---------- shinies fuera de pantalla: destello en el borde ----------
-    const cam = G.Camera, wScale = cam.scale / hs, pulse = 0.6 + Math.sin(performance.now() / 160) * 0.4;
-    for (const e of G.EnemyMgr.shinies()) {
-      const sx = (e.x - cam.left()) * wScale, sy = (e.y - cam.top()) * wScale;
-      if (sx > 0 && sx < w && sy > 0 && sy < h) continue;
-      const M = 34;
-      const ex = G.U.clamp(sx, M, w - M), ey = G.U.clamp(sy, M + 60, h - M - 70);
-      const a = Math.atan2(sy - ey, sx - ex);
-      ctx.save();
-      ctx.globalAlpha = pulse;
-      ctx.translate(ex, ey);
-      ctx.fillStyle = '#9ae6ff';
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 24, Math.sin(a) * 24);
-      ctx.lineTo(Math.cos(a + 2.5) * 12, Math.sin(a + 2.5) * 12);
-      ctx.lineTo(Math.cos(a - 2.5) * 12, Math.sin(a - 2.5) * 12);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      G.Icons.draw(ctx, 'shiny', -12, -12, 24);
-      ctx.restore();
-    }
+    const cam = G.Camera;
 
     // Poder de altar activo.
     if (pl.power) {
       const pw = pl.power, txt = pw.def.name.toUpperCase() + ' ' + Math.ceil(pw.t) + 's';
       ctx.font = F(800, 9);
       ctx.textAlign = 'left';
-      const tw = ctx.measureText(txt).width + 14;
-      roundRect(ctx, bx, py + 43, tw, 16, 8);
-      ctx.fillStyle = 'rgba(9,19,40,.84)'; ctx.fill();
-      ctx.lineWidth = 1; ctx.strokeStyle = pw.def.color; ctx.stroke();
+      const tw = ctx.measureText(txt).width + 12;
+      roundRect(ctx, bx, py + 34, tw, 15, 7);
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fill();
       ctx.fillStyle = pw.def.color;
-      ctx.fillText(txt, bx + 7, py + 54);
+      ctx.fillText(txt, bx + 6, py + 45);
       bx += tw + 5;
     }
 
-    if (G.Coop.active) drawCoop(ctx, w, h, pl, px, py + (G.Abilities.status(pl) ? 84 : bx > px ? 65 : 46), wScale);
+    if (G.Coop.active) drawCoop(ctx, w, h, pl, px, py + (bx > px ? 56 : 40));
 
     // Grieta: flecha grande que late en el borde si no se ve, y si se ve, una
     // flecha que bota encima; en la arena, cuenta atrás.
     const rift = G.Rift.rift;
     if (rift) {
-      const sx = (rift.x - cam.left()) * wScale, sy = (rift.y - 40 - cam.top()) * wScale;
+      const sx = (rift.x - cam.left()) * cam.scale, sy = (rift.y - 40 - cam.top()) * cam.scale;
       const now = performance.now() / 1000, beat = 0.5 + Math.sin(now * 7) * 0.5;
       const label = 'GRIETA · ' + Math.round(G.U.dist(pl.x, pl.y, rift.x, rift.y) / 32) + ' m · ' + Math.ceil(rift.ttl) + ' s';
       const off = sx < 0 || sx > w || sy < 0 || sy > h;
@@ -279,7 +236,7 @@ G.HUD = (() => {
     }
 
     // Eventos: cuenta atrás, flecha al Pokémon perdido / a la marca y a los duendes.
-    G.Events.drawHud(ctx, w, h, pl, F, wScale);
+    G.Events.drawHud(ctx, w, h, pl, F);
 
     // Aviso propio al abrirse una grieta (no lo tapan los otros avisos).
     if (rift && rift.t < 4.5) {
@@ -314,53 +271,55 @@ G.HUD = (() => {
     }
 
     if(G.Targeting?.manual(pl)){
-      const x=(pl.x-cam.left())*wScale,y=(pl.y-cam.top())*wScale,r=Math.max(18,pl.r*wScale+8),a=pl.aim;
+      const x=(pl.x-cam.left())*cam.scale,y=(pl.y-cam.top())*cam.scale,r=Math.max(18,pl.r*cam.scale+8),a=pl.aim;
       ctx.save();ctx.strokeStyle='#8be8ff';ctx.fillStyle='#8be8ff';ctx.lineWidth=2;ctx.globalAlpha=.85;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);ctx.lineTo(x+Math.cos(a)*(r+26),y+Math.sin(a)*(r+26));ctx.stroke();ctx.beginPath();ctx.arc(x+Math.cos(a)*(r+30),y+Math.sin(a)*(r+30),3,0,Math.PI*2);ctx.fill();ctx.restore();
     }
     // ---------- ranura de movimientos ----------
-    const mobile=touch?G.Touch.controls(rawW,rawH):null;
-    const S = mobile?mobile.size/hs:54, GAP = 9;
+    const mobile=touch?G.Touch.controls(w,h):null;
+    const S = mobile?mobile.size:(compact?42:54), GAP = compact?7:9;
     const n = touch?4:Math.max(1, pl.slots.length);
     const hasZ = !!(G.ZMoves && G.ZMoves.hasStone(pl));
     const hasMega = hasZ || !!(pl.megaState && pl.megaState.id);
     const activeItem=!hasMega&&G.Items?.ACTIVE[pl.activeItem];
     const hasEquipment=hasMega||!!activeItem;
     const hasLeader=G.LeaderAbilities?.active();const totalW = (n + Number(hasEquipment)+Number(hasLeader)) * S + (n - 1 + Number(hasEquipment)+Number(hasLeader)) * GAP;
-    let sx = mobile?mobile.item.x/hs:(w - totalW) / 2;
+    let sx = mobile?mobile.item.x:(w - totalW) / 2;
     // Por encima de la barra de inicio del iPhone (allí los toques a veces no llegan).
-    const sy = mobile?mobile.item.y/hs:h-S-18;
-    if(hasLeader){const lx=mobile?mobile.item.x/hs-S-GAP:sx,ly=mobile?Math.max(12,mobile.item.y/hs-S-GAP):sy;G.LeaderAbilitiesUI.hud(ctx,pl,lx,ly,S);if(!mobile)sx+=S+GAP;}
+    const sy = mobile?mobile.item.y:h-S-(compact?14:18);
+    if(hasLeader){const lx=mobile?(mobile.compact?(hasEquipment?mobile.item.x-S-GAP:mobile.item.x):mobile.item.x-S-GAP):sx,ly=mobile?(mobile.compact?mobile.item.y:Math.max(12,mobile.item.y-S-GAP)):sy;G.LeaderAbilitiesUI.hud(ctx,pl,lx,ly,S);if(!mobile)sx+=S+GAP;}
+    const slotIcon = Math.round(S * 0.56);
     if (hasZ) {
       const zs=G.ZMoves.state(pl),ready=zs.phase==='ready'&&zs.charges>0,choosing=zs.phase==='choose',casting=zs.phase==='cast';
-      panel3D(ctx,sx,sy,S,S,13,'rgba(64,46,16,.95)','rgba(28,18,6,.96)',ready||choosing?'#fff0a0':'#a7a2b8','rgba(10,6,2,0.85)');
-      if(choosing){ctx.lineWidth=3.5;ctx.strokeStyle='#fff3a1';roundRect(ctx,sx,sy,S,S,13);ctx.stroke();}
-      G.ZMoves.drawStone(ctx,sx+13,sy+3,28,zs.type);
-      ctx.font=F(800,9);ctx.fillStyle='#fff';ctx.textAlign='center';
-      ctx.fillText(choosing?G.T('Elegir Z'):casting?'Z…':zs.phase==='cooldown'?Math.ceil(zs.cooldown)+'s':zs.charges+'/3',sx+S/2,sy+44);
-      ctx.textAlign='right';ctx.fillText(zs.charges+'/3',sx+S-4,sy+11);ctx.textAlign='center';
-      ctx.fillText('Z',sx+7,sy+11);
+      roundRect(ctx,sx,sy,S,S,compact?9:12);ctx.fillStyle='rgba(40,30,10,.95)';ctx.fill();
+      ctx.strokeStyle=ready||choosing?'#fff0a0':'#a7a2b8';ctx.lineWidth=choosing?3:1.8;ctx.stroke();
+      const zsSize = Math.round(S * 0.50);
+      G.ZMoves.drawStone(ctx,sx+(S-zsSize)/2,sy+2,zsSize,zs.type);
+      ctx.font=F(800,compact?8:9);ctx.fillStyle='#fff';ctx.textAlign='center';
+      ctx.fillText(choosing?G.T('Elegir Z'):casting?'Z…':zs.phase==='cooldown'?Math.ceil(zs.cooldown)+'s':zs.charges+'/3',sx+S/2,sy+S-(compact?6:10));
+      ctx.textAlign='right';ctx.fillText(zs.charges+'/3',sx+S-3,sy+(compact?9:11));ctx.textAlign='center';
+      ctx.fillText('Z',sx+6,sy+(compact?9:11));
       G.Touch.addButton(sx,sy,S,S,()=>G.ZMoves.arm(pl),GAP/2);sx+=S+GAP;
     } else if (hasMega) {
       const ms = pl.megaState, running = G.Mega.active(pl), ready = !running && G.Mega.eligible(pl) && ms.energy >= G.Mega.CAP;
-      panel3D(ctx,sx,sy,S,S,13,'rgba(58,28,88,.95)','rgba(26,12,44,.96)',ready?'#fff2a0':'#dc8cff','rgba(10,4,18,0.85)');
-      if(ready){ctx.lineWidth=2.5;ctx.strokeStyle='#fff2a0';roundRect(ctx,sx,sy,S,S,13);ctx.stroke();}
-      G.Icons.draw(ctx, 'megaStone', sx + 12, sy + 5, 30);
-      ctx.font = F(800, 9); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-      ctx.fillText(running ? Math.ceil(ms.left) + 's' : ready ? G.T('Lista') : Math.floor(ms.energy / G.Mega.CAP * 100) + '%', sx + S / 2, sy + 44);
-      ctx.fillText('F', sx + 7, sy + 11);
-      bar(ctx, sx + 4, sy + S - 6, S - 8, 3, running ? ms.left / G.Mega.DURATION : ms.energy / G.Mega.CAP, '#e373ef');
+      roundRect(ctx, sx, sy, S, S, compact?9:12); ctx.fillStyle = running ? 'rgba(30,27,75,.95)' : 'rgba(26,20,56,.95)'; ctx.fill();
+      ctx.strokeStyle = running ? '#93c5fd' : ready ? '#fff2a0' : '#818cf8'; ctx.lineWidth = (ready || running) ? 2.5 : 1.5; ctx.stroke();
+      G.Icons.draw(ctx, 'megaStone', sx + (S - slotIcon) / 2, sy + 3, slotIcon);
+      ctx.font = F(800, compact?8:9); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.fillText(running ? Math.ceil(ms.left) + 's' : ready ? G.T('Lista') : Math.floor(ms.energy) + '/' + G.Mega.CAP, sx + S / 2, sy + S - (compact?7:10));
+      ctx.fillText('F', sx + 6, sy + (compact?9:11));
+      bar(ctx, sx + 4, sy + S - 5, S - 8, 3, running ? ms.left / G.Mega.DURATION : ms.energy / G.Mega.CAP, running ? '#60a5fa' : '#7c6cff');
       G.Touch.addButton(sx, sy, S, S, () => G.Mega.activate(pl), GAP / 2);
       sx += S + GAP;
     }
     if(activeItem){
       const ix=sx,iy=sy;
-      panel3D(ctx,ix,iy,S,S,13,'rgba(28,54,70,.94)','rgba(12,26,38,.96)',pl.activeItemCd<=0?'#9ef5c1':'#63708b','rgba(4,10,18,0.85)');
-      ctx.font=F(700,9);ctx.textAlign='center';ctx.fillStyle='#c6efda';if(!touch)ctx.fillText(G.T(activeItem.name),ix+S/2,iy-6);
-      G.Icons.draw(ctx,activeItem.icon,ix+11,iy+5,32);ctx.font=F(800,9);ctx.textAlign='center';ctx.fillStyle='#d8f4ff';
-      ctx.fillText(pl.activeItemCd>0?Math.ceil(pl.activeItemCd)+'s':G.T(pl.ppPotionReady?'PP preparados':'Lista'),ix+S/2,iy+S-7);
-      bar(ctx,ix+5,iy+S-4,S-10,3,1-pl.activeItemCd/activeItem.cooldown,'#82e8b0');
+      roundRect(ctx,ix,iy,S,S,compact?9:12);ctx.fillStyle='rgba(20,35,45,.9)';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=pl.activeItemCd<=0?'#9ef5c1':'#63708b';ctx.stroke();
+      ctx.font=F(700,compact?8:9);ctx.textAlign='center';ctx.fillStyle='#c6efda';if(!touch)ctx.fillText(G.T(activeItem.name),ix+S/2,iy-5);
+      G.Icons.draw(ctx,activeItem.icon,ix+(S-slotIcon)/2,iy+3,slotIcon);ctx.font=F(800,compact?8:9);ctx.textAlign='center';ctx.fillStyle='#d8f4ff';
+      ctx.fillText(pl.activeItemCd>0?Math.ceil(pl.activeItemCd)+'s':G.T(pl.ppPotionReady?'PP preparados':'Lista'),ix+S/2,iy+S-(compact?6:7));
+      bar(ctx,ix+4,iy+S-4,S-8,3,1-pl.activeItemCd/activeItem.cooldown,'#82e8b0');
       G.Touch.addButton(ix,iy,S,S,()=>G.Items.useActive(pl),GAP/2);
-      ctx.font=F(800,10);ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText('0',ix+4,iy+11);
+      ctx.font=F(800,compact?8:10);ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText('0',ix+4,iy+(compact?9:11));
       sx+=S+GAP;
     }
 
@@ -377,27 +336,20 @@ G.HUD = (() => {
       const m = g[0];
       const fused = g.length > 1;
       const on = i === pl.active;
-      const x = mobile?mobile.moves[i].x/hs:sx+i*(S+GAP);
-      const y = mobile?mobile.moves[i].y/hs:on?sy-6:sy;
+      const x = mobile?mobile.moves[i].x:sx+i*(S+GAP);
+      const y = mobile?mobile.moves[i].y:on?sy-6:sy;
       // Tocar (o hacer clic en) un icono activa ese movimiento.
       G.Touch.addButton(x,y,S,S,()=>{if(m&&G.Game.state==='playing'){G.MoveControl?G.MoveControl.input(pl,i):pl.setActive(i);G.Audio.sfx('click');}},touch?3:GAP/2+3);
       const col = m ? G.U.TYPE_COLOR[m.type] : '#4a5468';
 
-      // 3D beveled cartridge keycap
-      const rim = fused ? BOND : m && m.evolved ? '#ffd23f' : on ? col : 'rgba(148,188,235,.32)';
-      panel3D(
-        ctx, x, y, S, S, 13,
-        on ? 'rgba(34,58,104,.96)' : 'rgba(18,32,62,.88)',
-        on ? 'rgba(15,28,58,.98)' : 'rgba(8,15,32,.92)',
-        rim,
-        on ? 'rgba(4,9,24,.9)' : 'rgba(4,8,18,.72)'
-      );
-      if (on || fused || (m && m.evolved)) {
-        ctx.lineWidth = on ? 2.4 : 1.8;
-        ctx.strokeStyle = rim;
-        roundRect(ctx, x, y, S, S, 13);
-        ctx.stroke();
-      }
+      // fondo
+      roundRect(ctx, x, y, S, S, 12);
+      ctx.fillStyle = on ? 'rgba(20,30,50,.95)' : 'rgba(10,16,28,.8)';
+      ctx.fill();
+      ctx.lineWidth = on ? 2.5 : fused || (m && m.evolved) ? 2 : 1.2;
+      // Vínculo: borde rosa. Evolucionado: dorado.
+      ctx.strokeStyle = fused ? BOND : m && m.evolved ? '#ffd23f' : on ? col : 'rgba(140,170,210,.22)';
+      ctx.stroke();
 
       if(hasZ && G.ZMoves.busy(pl)){
         const compatible=G.ZMoves.eligible(pl,i).length>0;
@@ -440,21 +392,22 @@ G.HUD = (() => {
         }
 
         // emblema del tipo + insignia de la familia
-        G.Icons.draw(ctx, 'move:' + m.id, x + (S - 32) / 2, y + (S - 32) / 2 - 2, 32);
+        const mvIcon = Math.round(S * 0.58);
+        G.Icons.draw(ctx, 'move:' + m.id, x + (S - mvIcon) / 2, y + (S - mvIcon) / 2 - 2, mvIcon);
 
         // nivel del movimiento (puntitos)
         const dots = m.def.maxLvl;
-        const dw = 4, dgap = 2;
+        const dw = compact ? 3 : 4, dgap = compact ? 1.5 : 2;
         const tw = dots * dw + (dots - 1) * dgap;
         for (let d = 0; d < dots; d++) {
           ctx.fillStyle = d < m.lvl ? col : 'rgba(255,255,255,.18)';
-          ctx.fillRect(x + (S - tw) / 2 + d * (dw + dgap), y + S - 9, dw, 3);
+          ctx.fillRect(x + (S - tw) / 2 + d * (dw + dgap), y + S - (compact ? 8 : 9), dw, compact ? 2.5 : 3);
         }
         const pp=ppOf(m);
         if(pp){
-          bar(ctx,x+5,y+S-4,S-10,3,pp.current/pp.max,pp.current<1?'#ff8a7b':pp.current>pp.max?'#ffd23f':'#77e1f4');
-          ctx.font=F(800,9);ctx.fillStyle=pp.current<1?'#ffad9d':'#b7f4ff';ctx.textAlign='center';
-          ctx.fillText('PP '+Math.floor(pp.current+1e-8)+'/'+pp.max,x+S/2,y+S+11);
+          bar(ctx,x+4,y+S-4,S-8,compact?2.5:3,pp.current/pp.max,pp.current<1?'#ff8a7b':pp.current>pp.max?'#ffd23f':'#77e1f4');
+          ctx.font=F(800,compact?8:9);ctx.fillStyle=pp.current<1?'#ffad9d':'#b7f4ff';ctx.textAlign='center';
+          ctx.fillText((compact?'':'PP ')+Math.floor(pp.current+1e-8)+'/'+pp.max,x+S/2,y+S+(compact?9:11));
         }
       }
 
@@ -478,7 +431,7 @@ G.HUD = (() => {
 
     // ---------- vínculo guardado (aún no hay dos movimientos sueltos) ----------
     if (pl.bonds > 0) {
-      const bx = mobile?mobile.moves[0].x/hs: (w+totalW)/2+12, by=mobile?mobile.moves[0].y/hs-38:sy+S/2-12;
+      const bx = mobile?mobile.moves[0].x: (w+totalW)/2+12, by=mobile?mobile.moves[0].y-38:sy+S/2-12;
       G.Icons.draw(ctx, 'bond', bx, by, 24);
       if (pl.bonds > 1) {
         ctx.font = F(800, 10);
@@ -488,15 +441,40 @@ G.HUD = (() => {
       }
     }
 
+    // ---------- botón de modo automático ----------
+    if (G.AutoMode) {
+      const autoOn = G.AutoMode.isOn();
+      const autoLbl = G.I18n.lang === 'zh'
+        ? ('自动: ' + (autoOn ? '开' : '关') + (touch ? '' : ' · H'))
+        : ('AUTO: ' + (autoOn ? 'ON' : 'OFF') + (touch ? '' : ' · H'));
+      ctx.font = F(800, compact ? 9 : 11);
+      const aw = Math.ceil(ctx.measureText(autoLbl).width + (compact ? 14 : 18));
+      const ah = compact ? 22 : 26;
+      const ax = touch ? hpBarX + hpBarW + 8 : px;
+      const ay = touch ? py + (compact ? 10 : 12) : h - ah - (compact ? 14 : 18);
+      roundRect(ctx, ax, ay, aw, ah, 8);
+      ctx.fillStyle = autoOn ? 'rgba(22,74,48,.9)' : 'rgba(12,18,34,.78)';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = autoOn ? '#6df2a6' : 'rgba(140,170,210,.45)';
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = autoOn ? '#c8ffe0' : '#c6d6ee';
+      ctx.fillText(autoLbl, ax + aw / 2, ay + (compact ? 14 : 17));
+      G.Touch.addButton(ax, ay, aw, ah, () => G.AutoMode.toggle(), 6);
+    }
+
     // ---------- botón de pausa (táctil) ----------
     if (touch) {
       const sa = G.Touch.safeArea();
-      const bx = w - 52 - Math.min(44, sa.right / hs), by = 12 + Math.min(20, sa.top / hs), bs = 40;
-      roundRect(ctx, bx, by, bs, bs, 10);
+      const bs = compact ? 32 : 40;
+      const bx = w - bs - (compact ? 8 : 12) - Math.min(44, sa.right), by = (compact ? 8 : 12) + Math.min(20, sa.top);
+      roundRect(ctx, bx, by, bs, bs, compact ? 8 : 10);
       ctx.fillStyle = 'rgba(10,16,28,.7)'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(244,248,255,.8)'; ctx.stroke();
+      ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(244,248,255,.8)'; ctx.stroke();
       ctx.fillStyle = '#f4f8ff';
-      ctx.fillRect(bx + 13, by + 11, 5, 18); ctx.fillRect(bx + 22, by + 11, 5, 18);
+      const pw = compact ? 4 : 5, ph = compact ? 14 : 18, py0 = by + (bs - ph) / 2;
+      ctx.fillRect(bx + Math.round(bs * 0.31), py0, pw, ph); ctx.fillRect(bx + Math.round(bs * 0.56), py0, pw, ph);
       G.Touch.addButton(bx, by, bs, bs, () => G.Game.togglePause(), 8);
     }
 
@@ -520,7 +498,7 @@ G.HUD = (() => {
    *   y a cuántos metros están (roja y parpadeando si está caído).
    * - Si has caído tú: aviso y barra de "te están levantando".
    */
-  function drawCoop(ctx, w, h, pl, px, top, wScale = G.Camera.scale) {
+  function drawCoop(ctx, w, h, pl, px, top) {
     const cam = G.Camera;
     const t = performance.now() / 1000;
     let y = top;
@@ -550,7 +528,7 @@ G.HUD = (() => {
     for (const m of G.Coop.mates) {
       if (!m.connected) continue;
       const o = m.pl;
-      const sx = (o.x - cam.left()) * wScale, sy = (o.y - o.bodyH * 0.5 - cam.top()) * wScale;
+      const sx = (o.x - cam.left()) * cam.scale, sy = (o.y - o.bodyH * 0.5 - cam.top()) * cam.scale;
       if (sx > 0 && sx < w && sy > 0 && sy < h) continue;
       const M = 42;
       const ex = G.U.clamp(sx, M, w - M), ey = G.U.clamp(sy, M + 70, h - M - 80);

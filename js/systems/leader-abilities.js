@@ -8,10 +8,11 @@ G.LeaderAbilities=(()=>{
  const run=()=>G.Expedition?.run;
  const captain=()=>run()?.captain;
  const definition=dex=>G.LeaderMedals?.family(dex);
- const active=()=>!!(G.Expedition?.active&&definition(captain()?.dex));
+ const unlocked=(dex=captain()?.dex)=>!!(dex&&G.LeaderMedals?.unlocked?.(dex));
+ const active=()=>!!(G.Expedition?.active&&definition(captain()?.dex)&&unlocked(captain()?.dex));
  const actors=()=>G.Squad?.actors?.()||[captain()].filter(Boolean);
  const enemies=()=>G.EnemyMgr?.all?.().filter(e=>!e.dead)||[];
- const team=p=>active()&&!!p&&!p.remote&&actors().includes(p);
+ const team=p=>{if(!p||p.remote||!active())return false;return p===captain()||actors().includes(p);};
  const state=()=>{const r=run();return r&&(r.leaderAbility||=( {charge:0,time:0,events:{},battle:0}));};
  const own=p=>p.leaderState||=( {shield:0,shieldUntil:0,hurt:0,kills:0,stationary:0,lastX:p.x,lastY:p.y,healBudget:0} );
  function merge(out,part){
@@ -28,7 +29,7 @@ G.LeaderAbilities=(()=>{
   if(!active())return null;
   const r=run(),d=definition(r.captain.dex),level=r.trainerLevel||1,key=d.id+':'+level;
   if(r===cachedRun&&key===cachedKey)return effective;
-  const out={};for(const part of [d.base,d.cost,level>=5?d.five:null,level>=8?d.eight:null].filter(Boolean)){
+  const out={};for(const part of [d.base,d.cost,level>=3?d.five:null,level>=5?d.eight:null].filter(Boolean)){
    const moves=out.moves||={};
    for(const [kind,mods]of Object.entries(part.moves||{})){
     const dest=moves[kind]||={};for(const[k,v]of Object.entries(mods))dest[k]=dest[k]==null?v:['count','crit','poison','burn'].includes(k)?dest[k]+v:['arc','critMul'].includes(k)?Math.max(dest[k],v):dest[k]*v;
@@ -39,6 +40,7 @@ G.LeaderAbilities=(()=>{
  }
  const zOn=kind=>active()&&state().z===kind&&state().zUntil>state().time;
  const inZ=()=>active()&&state().zUntil>state().time;
+ const zGuardOn=()=>active()&&!!captain()&&(state().zUntil>state().time||(state().zGuardUntil||0)>state().time);
  const wx=()=>G.Weather?.current?.kind;
  const isRain=()=>wx()==='rain',isSun=()=>wx()==='sun';
  const status=e=>e.poison>0||e.burn>0||e.slowT>0||e.classStunT>0||e.freezeT>0;
@@ -55,7 +57,7 @@ G.LeaderAbilities=(()=>{
    if(f.safeDefense&&state().time-(s.lastHurt||0)>=5)n+=f.safeDefense;
    if(f.painDefense&&s.pain>0)n+=f.painDefense;
    if(f.beamDefense&&s.beamUntil>state().time)n+=f.beamDefense;
-   if(f.butterflyDefense&&zOn('butterflyBeam')&&key==='spdef')n/=f.butterflyDefense;
+   if(f.butterflyDefense&&(zOn('butterflyBeam')||inZ())&&key==='spdef')n/=f.butterflyDefense;
    if(zOn('shellSmash')&&key==='defense')n*=.65;
    if(f.gyaradosSpdef&&p===c&&p.dex!==129&&key==='spdef')n*=f.gyaradosSpdef;
   }
@@ -93,21 +95,20 @@ G.LeaderAbilities=(()=>{
   return Math.max(.1,n);
  }
  function sync(p){
-  if(!p)return;const wanted=factor(p,'hp'),old=p.leaderHpFactor||1;
-  if(Math.abs(wanted-old)>1e-8){const fraction=p.maxHp>0?clamp(p.hp/p.maxHp,0,1):1;p.maxHp=Math.max(1,p.maxHp/old*wanted);p.hp=p.dead?0:p.maxHp*fraction;p.leaderHpFactor=wanted;}
-  if(active()&&p===captain())p.ability=null;
+  if(!p)return;p.leaderHpFactor=factor(p,'hp');p.syncMaxHp?.(true);
+  if(G.Expedition?.active&&p===captain())p.ability=null;
  }
  function move(p,m){
   if(!team(p)||m.leaderApplied||m.leaderGenerated)return m;
   const f=profile(),s=own(p),mods=f.moves?.[m.kind]||{},a={...m,leaderApplied:true};
-  const map={damage:'dmg',range:['cone','projectile','nova'].includes(m.kind)?'life':'radius',radius:'radius',width:'width',life:['buff','mine','turret','trail'].includes(m.kind)?'dur':'life',speed:'speed',cd:'cd',knock:'knock',amount:'amount',windup:'delay'};
+  const map={damage:'dmg',range:['cone','projectile'].includes(m.kind)?'life':'radius',radius:'radius',width:'width',life:['buff','mine','turret','trail'].includes(m.kind)?'dur':'life',speed:'speed',knock:'knock',amount:'amount',windup:'delay'};
   for(const[k,v]of Object.entries(mods)){
    if(map[k])a[map[k]]=(a[map[k]]||(['knock'].includes(k)?0:1))*v;
    if(['count','poison','burn'].includes(k))a[k]=(a[k]||0)+v;
    if(k==='slow')a.slow=Math.max(a.slow||0,v);
    if(k==='arc')a.arc=v;if(k==='arcFactor')a.arc*=v;
    if(k==='countFactor')a.count=Math.max(1,Math.round((a.count||1)*v));
-   if(k==='tickRate'){if(a.rate)a.rate/=v;else a.cd/=v;}
+   if(k==='tickRate'&&a.rate)a.rate/=v;
   }
   if(f.sheerForce){a.burn=0;a.poison=0;a.slow=0;a.stun=0;}
   if(f.projectileTerrain&&m.kind==='projectile')a.phaseWalls=true;
@@ -148,34 +149,42 @@ G.LeaderAbilities=(()=>{
   return a;
  }
  function rate(p,m){
-  if(!team(p))return 1;const f=profile(),mods=f.moves?.[m.kind]||{};let r=1/(f.cooldown||1)/(mods.cd||1);
-  if(f.smallMoveRate&&((m.lvl||1)===1||!p.isPrimaryMove(m)))r*=f.smallMoveRate;
-  if(f.wetCooldown&&['rain','snow'].includes(wx()))r/=f.wetCooldown;
-  if(f.sunCooldown&&isSun())r/=f.sunCooldown;
-  if(f.fullHpNovaCooldown&&captain().hp>=captain().maxHp&&m.kind==='nova')r/=f.fullHpNovaCooldown;
-  if(f.specialCooldown&&m.damageClass==='special')r/=f.specialCooldown;
-  if(f.nonStabCooldown&&!p.mon.types.includes(m.type))r/=f.nonStabCooldown;
-  if(f.dryCooldown&&!isRain())r/=f.dryCooldown;
-  if(f.weather==='sun'&&m.type==='fire'&&(run().trainerLevel||1)>=8)r*=1.25;
-  if(zOn('shellSmash')&&m.kind==='projectile')r*=1.5;
-  if(zOn('harvest')&&m.kind==='meteor'||zOn('genesis'))r=Math.max(r,m.cd*p.cdMul/.15);
-  return clamp(r,.1,Math.max(1,m.cd*p.cdMul/.15));
+  if(!team(p))return 1;const f=profile(),mods=f.moves?.[m.kind]||{};
+  let add=0,pen=1;
+  const applyCd=v=>{if(!Number.isFinite(v)||v===1)return;if(v>0&&v<1)add+=(1-v);else if(v>1)pen*=(1/v);};
+  const applyRate=v=>{if(!Number.isFinite(v)||v===1)return;if(v>1)add+=(v-1);else if(v>0&&v<1)pen*=v;};
+  applyCd(f.cooldown||1);
+  applyCd(mods.cd||1);
+  if(mods.tickRate&&m.kind!=='turret')applyRate(mods.tickRate);
+  if(f.smallMoveRate&&((m.lvl||1)===1||!p.isPrimaryMove(m)))applyRate(f.smallMoveRate);
+  if(f.wetCooldown&&['rain','snow'].includes(wx()))applyCd(f.wetCooldown);
+  if(f.sunCooldown&&isSun())applyCd(f.sunCooldown);
+  if(f.fullHpNovaCooldown&&captain().hp>=captain().maxHp&&m.kind==='nova')applyCd(f.fullHpNovaCooldown);
+  if(f.specialCooldown&&m.damageClass==='special')applyCd(f.specialCooldown);
+  if(f.nonStabCooldown&&!p.mon.types.includes(m.type))applyCd(f.nonStabCooldown);
+  if(f.dryCooldown&&!isRain())applyCd(f.dryCooldown);
+  if(f.weather==='sun'&&m.type==='fire'&&(run().trainerLevel||1)>=5)applyRate(1.25);
+  if(zOn('shellSmash')&&m.kind==='projectile')applyRate(1.5);
+  let r=Math.max(.1,(1+add)*pen);
+  const baseCd=m.baseCd??m.cd??1;
+  if(zOn('harvest')&&m.kind==='meteor'||zOn('genesis'))r=Math.max(r,baseCd/.15);
+  return clamp(r,.1,Math.max(1,baseCd/.15));
  }
  function agility(p,m){if(!team(p))return 1;return profile().moves?.[m.kind]?.agility||1;}
- function ppCost(p,m,n){if(!team(p))return n;if(zOn('genesis'))return 0;const f=profile();return Math.max(0,n+(f.extraPP?.[m.kind]||0)-(f.ppDiscount||0));}
+ function ppCost(p,m,n){if(!team(p))return n;const f=profile();if(zOn('genesis')||(f.genesisNova&&inZ()))return 0;return Math.max(0,n+(f.extraPP?.[m.kind]||0)-(f.ppDiscount||0));}
  function regen(p){if(!team(p))return 1;const f=profile();if(f.noRegen)return 0;let n=f.regenRate||1;if(f.sunRegen&&isSun())n*=f.sunRegen;if(f.safeRegen&&state().time-(own(p).lastHurt||0)>5)n*=f.safeRegen;if(own(p).pollenUntil>state().time)n*=2;return n;}
  function xp(p){return team(p)&&p===captain()&&p.dex===129?(profile().magikarpGrowth||1):1;}
- function allowed(m){const f=profile();return !f||!!m&&!(f.ban||[]).includes(m.kind)&&!(f.banSpecial&&m.damageClass==='special');}
- function learnPool(mon,ids){if(!active())return ids;const f=profile();return (f.allMoves?G.Moves.ALL.map(m=>m.id):ids).filter(id=>allowed(G.Moves.BY_ID[id]));}
+ function allowed(m){const f=profile();return (!G.LeaderGalar||G.LeaderGalar.allows(m))&&(!G.LeaderJohto||G.LeaderJohto.allows(m))&&(!f||!!m&&!(f.ban||[]).includes(m.kind)&&!(f.banSpecial&&m.damageClass==='special'));}
+ function learnPool(mon,ids){if(!active())return ids;const f=profile();return (f.allMoves&&(!f.johto?.sketch||G.LeaderMedals.family(mon.dex)?.root===235)?G.Moves.ALL.map(m=>m.id):ids).filter(id=>allowed(G.Moves.BY_ID[id]));}
  function legalFixed(mon,id){if(!active()||allowed(G.Moves.BY_ID[id]))return id;return learnPool(mon,G.Moves.poolFor(mon)).find(x=>allowed(G.Moves.BY_ID[x]))||null;}
  function screenRadius(){return Math.max(500,Math.min(1600,G.Camera?.outerRadius?.()||700));}
- function shield(p,amount,duration=5){if(!team(p)||p.dead||!(amount>0))return;const s=own(p);s.shield=Math.min(p.maxHp*.4,s.shield+amount);s.shieldUntil=Math.max(s.shieldUntil,state().time+duration);}
+ function shield(p,amount,duration=5){if(G.LeaderUnova?.blocksShield(p))return;if(!team(p)||p.dead||!(amount>0))return;const s=own(p),cap=Math.max(0,p.maxHp*.4-(G.SquadTraits?.shield?.(p)||0));s.shield=Math.min(cap,s.shield+amount);s.shieldUntil=Math.max(s.shieldUntil,state().time+duration);}
  function heal(p,amount){
   if(!p||p.dead||!(amount>0))return 0;const s=own(p),budget=Math.max(0,p.maxHp*.03-s.healBudget),n=Math.min(amount,budget),before=p.hp;
   if(n>0){s.healBudget+=n;p.heal(n);}return Math.max(0,p.hp-before);
  }
  function healTeam(amount,missing=false){for(const p of actors())heal(p,missing?(p.maxHp-p.hp)*amount:p.maxHp*amount);}
- function stun(e,seconds){if(e.dead)return;const t=seconds*(e.boss?.5:1);e.classStunT=Math.max(e.classStunT||0,t);}
+ function stun(e,seconds){if(e.dead)return;const t=seconds*(e.boss?.5:1);return G.Enemy.control(e,'stun',t);}
  function vulnerable(e,value,duration=3){e.leaderVulnerable=Math.max(e.leaderVulnerable||0,value);e.leaderVulnerableUntil=state().time+duration;}
  function pull(e,x,y,distance){if(e.boss||e.dead)return;const d=Math.hypot(x-e.x,y-e.y)||1;e.kx=(e.kx||0)+(x-e.x)/d*distance;e.ky=(e.ky||0)+(y-e.y)/d*distance;}
  function clearShots(x=captain().x,y=captain().y,r=screenRadius(),reflect=false){
@@ -194,7 +203,7 @@ G.LeaderAbilities=(()=>{
   G.FX.ring(x,y,8,r,G.U.TYPE_COLOR[type]||'#dcf4ff',.45,4);
   for(const e of G.EnemyMgr.queryCircle(x,y,r)){if(e.dead)continue;direct(p,e,damage,type,opts);if(opts.stun)stun(e,opts.stun);if(opts.slow)e.applySlow(opts.slow,2);if(opts.poison)e.applyPoison(opts.poison,p);if(opts.burn)e.applyBurn(opts.burn,p);if(opts.pull)pull(e,x,y,opts.pull);if(opts.vulnerable)vulnerable(e,opts.vulnerable);if(opts.breakShield)e.shield=0;}
  }
- function percent(p,e,part,missing=false){return Math.min((missing?Math.max(0,e.maxHp-e.hp):e.hp)*part,(e.boss||e.elite)?budget(p)*.3:Infinity);}
+ function percent(p,e,part,missing=false){return G.Enemy.fractionDamage(e,Math.min((missing?Math.max(0,e.maxHp-e.hp):e.hp)*part,(e.boss||e.elite)?budget(p)*.3:Infinity));}
  function budget(p){const m=p.activeMove?.()||p.moves?.[0];return Math.max(1,(m?.dmg||1)*(m?p.attackFor(m):p.atk)*10/Math.max(.8,m?.cd||2));}
  function field(p,kind,x,y,r,seconds,power,type,opts={}){if(fields.length>=64)return;fields.push({p,kind,x,y,r,left:seconds,wait:0,power,type,opts,suppressed:chargeSuppressed>0});}
  function schedule(delay,fn){if(jobs.length<240){const suppressed=chargeSuppressed;jobs.push({at:state().time+delay,fn:suppressed?()=>withoutCharge(fn):fn});}}
@@ -209,8 +218,10 @@ G.LeaderAbilities=(()=>{
   const s=state(),d=definition(captain().dex);s.events[name]=(s.events[name]||0)+n;
   if(d.charge.event===name&&G.LeaderMedals.unlocked(captain().dex)){
    s.matchingTotal=(s.matchingTotal||0)+n;
-   if(!s.calibrated&&s.time-s.sampleStart>=10){s.targetEvents=Math.max(1,s.matchingTotal/(s.time-s.sampleStart)*60);s.calibrated=true;}
-   s.charge=clamp(s.charge+n/(s.targetEvents||60),0,1);
+   let stacks=1;
+   if(name==='distance'){s.distanceAcc=(s.distanceAcc||0)+n;stacks=Math.floor(s.distanceAcc/80);s.distanceAcc-=stacks*80;}
+   else if(name==='hurtAmount'||name==='heal'||name==='absorb'){const step=Math.max(1,captain().maxHp*.05);s.hpAcc=(s.hpAcc||0)+n;stacks=Math.floor(s.hpAcc/step);s.hpAcc-=stacks*step;}
+   if(stacks>0)s.chargeBoost=Math.min(120,(s.chargeBoost||0)+stacks);
   }
  }
  function estimateTarget(){
@@ -221,14 +232,17 @@ G.LeaderAbilities=(()=>{
   const explicit={kill:1.5,debuffKill:.8,distance:120,heavyHurt:1/12,hurtAmount:captain().maxHp/30,hurtCount:1/5,painTick:1/2,pickup:1.5,fruitPickup:1/10,heal:captain().maxHp/25,shieldBreak:1/8,intercept:1/2,absorb:captain().maxHp/20,burnStack:1.2,poisonStack:1.2,spore:1/4,freeze:1/4,stun:1/2,boomerangReturn:1/2,bounceHit:1/2,echoHit:1,repeatMelee:1/2,poisonHit:1,burnHit:1,electricHit:1,iceHit:1,rangedHit:1,areaHit:1,stabHit:1,distinctType:1/10,knock:.8};
   return Math.max(1,60*(explicit[key]??Math.max(.05,rate)));
  }
+ let zFxList=[];
+ function addFx(fx){if(zFxList.length>=128)zFxList.shift();zFxList.push({t:0,...fx});}
  function begin(r){
-  cachedRun=null;cachedKey='';fields=[];jobs=[];
-  r.captain.zState=null;G.Mega?.init(r.captain,G.DB.save);r.captain.activeItem=G.Equipment?.active(G.DB.save,r.captain.ivDex)||null;
+  cachedRun=null;cachedKey='';fields=[];jobs=[];zFxList=[];
+  G.Mega?.installLeaderHooks?.();
+  r.captain.zState=null;G.Mega?.init(r.captain,G.DB.save);r.captain.activeItem=G.Mega?.hasAccess?.(r.captain)?null:(G.Equipment?.active(G.DB.save,r.captain.ivDex)||null);
   if(!definition(r.captain.dex))return;state();
   for(const p of actors())sync(p);
  }
  function beginBattle(){
-  fields=[];jobs=[];food=[];if(!active())return;const s=state();s.battle++;s.z=null;s.zUntil=0;s.teamKills=0;s.fruitSpawn=0;s.riceSpawn=0;s.fruitCooldown=0;s.types=[];s.targetEvents=estimateTarget();s.sampleStart=s.time;s.matchingTotal=0;s.calibrated=false;
+  fields=[];jobs=[];food=[];zFxList=[];if(!active())return;const s=state();s.battle++;s.z=null;s.zUntil=0;s.zGuardUntil=0;s.zStart=0;s.zPal=null;s.teamKills=0;s.fruitSpawn=0;s.riceSpawn=0;s.fruitCooldown=0;s.types=[];s.targetEvents=120;s.sampleStart=s.time;s.matchingTotal=0;s.calibrated=false;s.chargeBoost=0;s.distanceAcc=0;s.hpAcc=0;
   for(const p of actors()){p.leaderState={shield:0,shieldUntil:0,hurt:0,kills:0,stationary:0,lastX:p.x,lastY:p.y,healBudget:0};sync(p);}
   const f=profile();if(f.weather||f.openingWeather)G.Weather.force(f.weather||f.openingWeather,Math.max(60,run().duration||120));
   if(f.bankShield&&run().gold>=150)for(const p of actors())shield(p,run().gold,run().duration||120);
@@ -236,6 +250,11 @@ G.LeaderAbilities=(()=>{
  }
  function tick(dt){
   if(!active()||run().phase!=='combat'||!(dt>0))return;const s=state(),f=profile(),c=captain();s.time+=dt;
+  if(G.LeaderMedals.unlocked(c.dex)&&s.charge<1){
+   const boost=Math.min(dt,s.chargeBoost||0);
+   if(boost>0)s.chargeBoost=Math.max(0,(s.chargeBoost||0)-dt);
+   s.charge=clamp(s.charge+(dt+boost)/120,0,1);
+  }
   for(const p of actors()){
    const q=own(p),distance=Math.hypot(p.x-q.lastX,p.y-q.lastY);q.lastX=p.x;q.lastY=p.y;q.stationary=distance>.01?0:q.stationary+dt;q.healBudget=Math.max(0,q.healBudget-p.maxHp*.03*dt);
    if(p===c&&distance>0)event('distance',distance);
@@ -250,10 +269,11 @@ G.LeaderAbilities=(()=>{
    if(f.orbitPetals&&!p.dead&&p.moves.some(m=>m.kind==='orbit')){q.petalWait=(q.petalWait||0)-dt;if(q.petalWait<=0){q.petalWait=.5;synthetic(p,'projectile',{type:'grass',count:1,dmg:.25,pierce:1},s.time*2);}}
    if(f.magnet)p.leaderMagnet=f.magnet;else p.leaderMagnet=1;
    if(f.statusPenalty){if(p.slowT>(q.previousSlow||0)+1e-5)p.slowT*=f.statusPenalty;q.previousSlow=p.slowT;if(p.attackDebuffT>(q.previousDebuff||0)+1e-5)p.attackDebuffT*=f.statusPenalty;q.previousDebuff=p.attackDebuffT;}
-   if(f.petalHeal&&zOn('petalDance'))heal(p,p.maxHp*f.petalHeal*dt);
-   if(f.blizzardHeal&&zOn('blizzard'))heal(p,p.maxHp*f.blizzardHeal*dt);
+   if(f.petalHeal&&(zOn('petalDance')||inZ()))heal(p,p.maxHp*f.petalHeal*dt);
+   if(f.blizzardHeal&&(zOn('blizzard')||inZ()))heal(p,p.maxHp*f.blizzardHeal*dt);
    if(f.screenShieldRegen&&q.shield>0)shield(p,p.maxHp*f.screenShieldRegen*dt,2);
   }
+  for(let i=zFxList.length-1;i>=0;i--){const fx=zFxList[i];fx.t+=dt;if(fx.t>=fx.life)zFxList.splice(i,1);}
   for(const j of [...jobs])if(j.at<=s.time){jobs.splice(jobs.indexOf(j),1);j.fn();}
   for(const v of [...fields]){
    v.left-=dt;v.wait-=dt;
@@ -341,7 +361,7 @@ G.LeaderAbilities=(()=>{
   if(f.stationaryCritOff&&q.stationary>1)return -1;
   if(e&&f.firstHealthyCrit&&e.hp/e.maxHp>.8&&!e.leaderFirstHit)return 1;
   if(e&&f.knockCrit&&Math.abs(e.kx)+Math.abs(e.ky)>20)return 1;
-  if(zOn('dataOverflow')||zOn('blizzard')||zOn('rageFists')&&m?.kind==='melee'||zOn('butterflyBeam')&&f.butterflyCrit)return 1;
+  if(zOn('dataOverflow')||zOn('blizzard')||zOn('rageFists')&&m?.kind==='melee'||(zOn('butterflyBeam')||inZ())&&f.butterflyCrit)return 1;
   if(f.lastHitCrit&&q.combo%5===4)return 1;
   if(inZ()&&(f.eightBeamsCrit||f.throwCrit||f.quantumCrit||f.stormFury||f.phoenixCrit||f.psychicStopCrit))n+=.25;
   return n;
@@ -366,7 +386,7 @@ G.LeaderAbilities=(()=>{
   if(m.kind==='aura'&&f.auraSlow)e.applySlow(f.auraSlow,1);
   if(m.kind==='beam'&&f.beamFreeze){e.applySlow(f.beamFreeze,1);if(Math.random()<.15){stun(e,.7);event('freeze');}}
   if(m.kind==='cone'&&f.acidDefense){e.leaderArmor=f.acidDefense;e.leaderArmorUntil=s.time+3;}
-  if(f.trapSilence&&['mine','trail'].includes(m.kind)){e.applySlow(.7,f.trapSilence);e.leaderSilenceUntil=s.time+f.trapSilence;}
+  if(f.trapSilence&&['mine','trail'].includes(m.kind)){e.applySlow(.7,f.trapSilence);G.Enemy.silence(e,s.time,f.trapSilence);}
   if(f.parasiticMines&&m.kind==='mine'){e.leaderParasite=4;e.leaderParasiteOwner=p;event('spore');if(f.parasiteVulnerable)vulnerable(e,f.parasiteVulnerable,4);}
   if(f.moves?.orbit?.poisonChance&&m.kind==='orbit'&&Math.random()<f.moves.orbit.poisonChance)e.applyPoison(1,p);
   if(f.critVenom&&critical&&m.kind==='melee'){e.leaderVenom=(e.leaderVenom||0)+dealt*f.critVenom;e.leaderVenomOwner=p;e.leaderVenomLeft=4;}
@@ -387,18 +407,21 @@ G.LeaderAbilities=(()=>{
   if(f.statusDuration){if(kind==='burn')e.burnT*=f.statusDuration;else e.poisonT*=f.statusDuration;}
  }
  function enemyTick(e,dt){
-  if(!active()||e.dead)return;const f=profile(),s=state();
-  if(zOn('dataOverflow'))e.applySlow(.6,.15);
+  if(e.dead||!active())return;const f=profile(),hasZ=zOn('dataOverflow');
+  if(!hasZ&&!e.poison&&!e.burn&&!e.leaderParasite&&!e.leaderVenomLeft&&!e.leaderSilenceUntil&&!f.pressure&&!f.globalPressure)return;
+  const s=state();
+  if(hasZ)e.applySlow(.6,.15);
   if(e.leaderSilenceUntil>s.time){e.shotCd=Math.max(e.shotCd,.2);e.skillCd=Math.max(e.skillCd,.2);}
-  if(e.poison>0){event('poisonHit',dt/.6);if(f.poisonRate&&G.EnemyMgr.queryCircle(captain().x,captain().y,180).includes(e))e.poisonTick-=dt*(f.poisonRate-1);}
+  if(e.poison>0){event('poisonHit',dt/.6);if(f.poisonRate&&G.U.dist2(e.x,e.y,captain().x,captain().y)<=(180+e.r)**2)e.poisonTick-=dt*(f.poisonRate-1);}
   if(e.burn>0)event('burnHit',dt/.5);
   if((f.pressure||f.globalPressure)&&(!f.pressure||Math.hypot(e.x-captain().x,e.y-captain().y)<250)){e.shotCd+=dt*(f.pressure||f.globalPressure);e.skillCd+=dt*(f.pressure||f.globalPressure);}
-  if(e.leaderParasite>0){e.leaderParasite-=dt;direct(e.leaderParasiteOwner||captain(),e,Math.min(e.maxHp*.015,budget(captain())*.025)*dt,'poison');}
+  if(e.leaderParasite>0){e.leaderParasite-=dt;direct(e.leaderParasiteOwner||captain(),e,G.Enemy.fractionDamage(e,Math.min(e.maxHp*.015,budget(captain())*.025)*dt),'poison');}
   if(e.leaderVenomLeft>0){const d=Math.min(e.leaderVenom,e.leaderVenom/Math.max(dt,e.leaderVenomLeft)*dt);e.leaderVenom-=d;e.leaderVenomLeft-=dt;direct(e.leaderVenomOwner||captain(),e,d,'poison');}
  }
  function beforeHurt(p,type,source){
   if(!team(p))return true;const f=profile(),q=own(p),s=state();
-  if(q.guardUntil>s.time||q.burrowUntil>s.time||zOn('outrage')&&f.outrageInvuln&&s.time<s.zUntil-4)return false;
+  if(p===captain()&&(s.zUntil>s.time||(s.zGuardUntil||0)>s.time))return false;
+  if(q.guardUntil>s.time||q.burrowUntil>s.time||(f.outrageInvuln&&inZ()&&s.time<(s.zStart||0)+1)||zOn('outrage')&&f.outrageInvuln&&s.time<s.zUntil-4)return false;
   if(f.soundImmune&&source.kind==='sound'||f.recoilImmune&&source.kind==='recoil')return false;
   if((f.immune||[]).includes(type)||f.groundImmune&&type==='ground'){
    q.rodUntil=s.time+4;if(f.absorbedHeal)heal(p,p.maxHp*f.absorbedHeal);if(f.waterHeal&&type==='water')heal(p,source.enemy?.dmg*f.waterHeal||p.maxHp*.01);event('absorb',source.enemy?.dmg||10);return false;
@@ -407,27 +430,44 @@ G.LeaderAbilities=(()=>{
   if(f.attackDebuffImmune)p.attackDebuff=0;
   return true;
  }
- function incoming(p,damage,type,source){
-  if(!team(p))return damage;const f=profile(),q=own(p),s=state(),mult=type?G.Types.mult(type,p.mon.types):1;let n=f.incoming||1;
-  n*=f.incomingTypes?.[type]||1;if(p===captain())n*=f.captainIncomingTypes?.[type]||1;
-  if(mult>1){n*=f.weakDamage||1;n*=1-(f.weakReduction||0);}
-  if(mult===1)n*=1-(f.neutralReduction||0);
-  if(f.typeResist&&p.mon.types.includes(type))n*=1-f.typeResist;
-  if(source.kind==='contact'||source.kind==='melee')n*=f.physicalIncoming||1;else if(['ranged','projectile','beam'].includes(source.kind))n*=f.specialIncoming||f.rangedIncoming||1;
-  if(f.dotIncoming&&['weather','environment'].includes(source.kind))n*=f.dotIncoming;
-  if(f.stationaryIncoming&&q.stationary>1)n*=f.stationaryIncoming;
-  if(f.sunIncoming&&isSun())n*=f.sunIncoming;
-  if(f.fullHpReduction&&p.hp>=p.maxHp*.99)n*=1-f.fullHpReduction;
-  if(f.statusDefense&&(p.slowT>0||p.attackDebuffT>0))n*=1-f.statusDefense;
-  if(f.poisonIncoming&&source.enemy?.poison>0)n*=f.poisonIncoming;
-  if(f.castGuard&&s.time-(q.lastCast||0)<.3)n*=1-f.castGuard;
-  if(f.dashGuard&&q.dashUntil>s.time)n*=1-f.dashGuard;
-  if(f.dashAfterIncoming&&q.dashEnd>s.time&&q.dashUntil<=s.time)n*=f.dashAfterIncoming;
-  if(f.dryGrassIncoming&&type==='grass'&&!isRain())n*=f.dryGrassIncoming;
-  if(f.postZWeakness&&q.postZUntil>s.time)n*=f.postZWeakness;
-  if(f.dashRecovery&&q.dashEnd>s.time&&q.dashUntil<=s.time)n*=1+f.dashRecovery;
-  if(source.enemy?.leaderDamageUntil>s.time)n*=source.enemy.leaderDamage||1;
-  let d=damage*n;if(f.hitCap)d=Math.min(d,p.maxHp*f.hitCap);
+ function applyIncomingFactor(ctx,v){
+  if(!ctx||!Number.isFinite(v))return;
+  if(v<=0){ctx.zero=true;return;}
+  if(v<1)ctx.dr+=(1-v);
+  else if(v>1)ctx.vuln*=v;
+ }
+ function incomingMod(p,type,source,ctx){
+  if(!team(p)||!ctx)return;const f=profile(),q=own(p),s=state(),mult=type?G.Types.mult(type,p.mon.types):1;
+  applyIncomingFactor(ctx,f.incoming||1);
+  applyIncomingFactor(ctx,f.incomingTypes?.[type]||1);
+  if(p===captain())applyIncomingFactor(ctx,f.captainIncomingTypes?.[type]||1);
+  if(mult>1){applyIncomingFactor(ctx,f.weakDamage||1);if(f.weakReduction)ctx.dr+=f.weakReduction;}
+  if(mult===1&&f.neutralReduction)ctx.dr+=f.neutralReduction;
+  if(f.typeResist&&p.mon.types.includes(type))ctx.dr+=f.typeResist;
+  if(source.kind==='contact'||source.kind==='melee')applyIncomingFactor(ctx,f.physicalIncoming||1);else if(['ranged','projectile','beam'].includes(source.kind))applyIncomingFactor(ctx,f.specialIncoming||f.rangedIncoming||1);
+  if(f.dotIncoming&&['weather','environment'].includes(source.kind))applyIncomingFactor(ctx,f.dotIncoming);
+  if(f.stationaryIncoming&&q.stationary>1)applyIncomingFactor(ctx,f.stationaryIncoming);
+  if(f.sunIncoming&&isSun())applyIncomingFactor(ctx,f.sunIncoming);
+  if(f.fullHpReduction&&p.hp>=p.maxHp*.99)ctx.dr+=f.fullHpReduction;
+  if(f.statusDefense&&(p.slowT>0||p.attackDebuffT>0))ctx.dr+=f.statusDefense;
+  if(f.poisonIncoming&&source.enemy?.poison>0)applyIncomingFactor(ctx,f.poisonIncoming);
+  if(f.castGuard&&s.time-(q.lastCast||0)<.3)ctx.dr+=f.castGuard;
+  if(f.dashGuard&&q.dashUntil>s.time)ctx.dr+=f.dashGuard;
+  if(f.dashAfterIncoming&&q.dashEnd>s.time&&q.dashUntil<=s.time)applyIncomingFactor(ctx,f.dashAfterIncoming);
+  if(f.dryGrassIncoming&&type==='grass'&&!isRain())applyIncomingFactor(ctx,f.dryGrassIncoming);
+  if(f.postZWeakness&&q.postZUntil>s.time)applyIncomingFactor(ctx,f.postZWeakness);
+  if(f.dashRecovery&&q.dashEnd>s.time&&q.dashUntil<=s.time)applyIncomingFactor(ctx,1+f.dashRecovery);
+  if(source.enemy?.leaderDamageUntil>s.time)applyIncomingFactor(ctx,source.enemy.leaderDamage||1);
+ }
+ function incoming(p,damage,type,source={}){
+  if(!team(p))return damage;const f=profile(),q=own(p);
+  let d=damage;
+  if(!source._leaderDrApplied){
+   const ctx={dr:0,vuln:1,zero:false};
+   incomingMod(p,type,source,ctx);
+   d=ctx.zero?0:damage/(1+Math.max(0,ctx.dr))*Math.max(0,ctx.vuln);
+  }
+  d=G.LeaderUnova?.capIncoming(p,d,source)??d;if(f.hitCap)d=Math.min(d,p.maxHp*f.hitCap);
   if(f.heavyShield&&d>p.maxHp*.2)shield(p,p.maxHp*f.heavyShield);
   if(f.delayedDamage){const part=d*f.delayedDamage;q.pain=(q.pain||0)+part;q.painRate=q.pain/4;d-=part;}
   if(q.shield>0){const absorbed=Math.min(d,q.shield);q.shield-=absorbed;d-=absorbed;event('absorb',absorbed);if(!q.shield&&f.shieldShards)synthetic(p,'nova',{type:'poison',dmg:.3,count:f.shieldShards});}
@@ -467,13 +507,83 @@ G.LeaderAbilities=(()=>{
  let food=[];
  function dropFood(kind,x,y){food.push({kind,x,y,left:30});}
  function tickFood(dt){if(!active())return;for(const q of [...food]){q.left-=dt;const p=actors().find(p=>!p.dead&&Math.hypot(p.x-q.x,p.y-q.y)<p.r+18);if(p){if(q.kind==='fruit'){p.heal((p.maxHp-p.hp)*.08);G.MovePP.add(p,p.moves,1);own(p).fruitUntil=state().time+3;event('fruitPickup');}else p.heal(p.maxHp*.1);food.splice(food.indexOf(q),1);}else if(q.left<=0)food.splice(food.indexOf(q),1);}}
- function draw(ctx){if(!active())return;for(const q of food){ctx.save();ctx.fillStyle=q.kind==='rice'?'#fff4d0':'#ef8ca1';ctx.strokeStyle='#304b43';ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,q.y-G.LIFT,8,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#77cf72';ctx.fillRect(q.x-1,q.y-G.LIFT-11,4,5);ctx.restore();}for(const f of fields){ctx.save();ctx.strokeStyle=G.U.TYPE_COLOR[f.type]||'#e4f6ff';ctx.globalAlpha=.3;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,f.r,f.r*.7,0,0,TAU);ctx.stroke();ctx.restore();}}
+ function zPaletteCols(type,palName){const p=G.VFX?.PAL?.[palName||G.VFX?.zPal?.(type)]||G.VFX?.PAL?.[type];return p||['#4a2800','#b86e00','#ffd028','#fff08a','#ffffff'];}
+ function draw(ctx){
+  if(!active()||!ctx)return;const now=state().time||performance.now()/1000;
+  for(const q of food){ctx.save();ctx.fillStyle=q.kind==='rice'?'#fff4d0':'#ef8ca1';ctx.strokeStyle='#304b43';ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,q.y-G.LIFT,8,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='#77cf72';ctx.fillRect(q.x-1,q.y-G.LIFT-11,4,5);ctx.restore();}
+  for(const f of fields){
+   ctx.save();
+   if(f.opts?.zFx){
+    const P=zPaletteCols(f.type,f.opts.zPal),fade=Math.min(1,f.left*2),pulse=.88+.12*Math.sin(now*9);
+    ctx.globalAlpha=.2*fade;ctx.fillStyle=P[2];ctx.beginPath();ctx.ellipse(f.x,f.y,f.r*pulse,f.r*.7*pulse,0,0,TAU);ctx.fill();
+    ctx.globalAlpha=.75*fade;ctx.strokeStyle=P[3];ctx.lineWidth=3.5;ctx.setLineDash([10,6]);ctx.lineDashOffset=-now*45;ctx.beginPath();ctx.ellipse(f.x,f.y,f.r,f.r*.7,0,0,TAU);ctx.stroke();
+    ctx.setLineDash([]);ctx.globalAlpha=.55*fade;ctx.strokeStyle=P[4];ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(f.x,f.y,f.r*.62,f.r*.43,0,0,TAU);ctx.stroke();
+   }else{
+    ctx.strokeStyle=G.U.TYPE_COLOR[f.type]||'#e4f6ff';ctx.globalAlpha=.3;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,f.r,f.r*.7,0,0,TAU);ctx.stroke();
+   }
+   ctx.restore();
+  }
+  for(const fx of zFxList){
+   const k=fx.t/fx.life,fade=Math.min(1,(fx.life-fx.t)*4,fx.t*8+.25),P=zPaletteCols(fx.type,fx.pal);
+   const cx=fx.follow?fx.follow.x:fx.x,cy=fx.follow?fx.follow.y:fx.y;
+   if(fx.kind==='domain'){
+    ctx.save();const r=fx.r*(.92+.08*Math.sin(now*10));
+    ctx.globalAlpha=.16*fade;ctx.fillStyle=P[2];ctx.beginPath();ctx.ellipse(cx,cy,r,r*.68,0,0,TAU);ctx.fill();
+    ctx.globalAlpha=.75*fade;ctx.strokeStyle=P[3];ctx.lineWidth=4;ctx.setLineDash([12,7]);ctx.lineDashOffset=fx.dir<0?now*60:-now*60;ctx.beginPath();ctx.ellipse(cx,cy,r,r*.68,0,0,TAU);ctx.stroke();
+    ctx.setLineDash([]);ctx.globalAlpha=.55*fade;ctx.strokeStyle=P[4];ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,cy,r*.55,r*.38,0,0,TAU);ctx.stroke();
+    for(let i=0;i<6;i++){const a=now*2.2+i*TAU/6;ctx.fillStyle=P[4];ctx.beginPath();ctx.arc(cx+Math.cos(a)*r*.78,cy+Math.sin(a)*r*.53,4,0,TAU);ctx.fill();}
+    ctx.restore();
+   }else if(fx.kind==='mine'){
+    ctx.save();const blink=Math.sin(now*14+fx.x)>0;
+    ctx.globalAlpha=.24*fade;ctx.fillStyle=P[2];ctx.beginPath();ctx.ellipse(cx,cy,fx.r,fx.r*.65,0,0,TAU);ctx.fill();
+    ctx.globalAlpha=.85*fade;ctx.strokeStyle=blink?P[4]:P[3];ctx.lineWidth=3;ctx.setLineDash([7,5]);ctx.beginPath();ctx.ellipse(cx,cy,fx.r,fx.r*.65,0,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    if(G.VFX?.draw)G.VFX.draw(ctx,fx.shape||'star',fx.pal||P,cx,cy-6,{scale:2.1,alpha:fade,frame:Math.floor(now*10)});
+    ctx.restore();
+   }else if(fx.kind==='meteor'){
+    G.FX?.drawMeteorShadow?.(ctx,fx);
+   }else if(fx.kind==='turret'){
+    ctx.save();ctx.globalAlpha=.38*fade;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(cx,cy,18,7,0,0,TAU);ctx.fill();
+    ctx.strokeStyle=P[3];ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,cy,26,13,0,0,TAU);ctx.stroke();ctx.restore();
+   }else if(fx.kind==='dashBand'){
+    ctx.save();ctx.translate(fx.x,fx.y);ctx.rotate(fx.angle||0);ctx.globalAlpha=.38*fade;ctx.fillStyle=P[2];ctx.fillRect(0,-fx.w/2,fx.len,fx.w);
+    ctx.globalAlpha=.8*fade;ctx.fillStyle=P[4];ctx.fillRect(0,-fx.w*.18,fx.len,fx.w*.36);ctx.restore();
+   }
+  }
+ }
+ function drawAir(ctx){
+  if(!active()||!ctx)return;const s=state(),c=captain(),now=s.time||performance.now()/1000;
+  for(const fx of zFxList){
+   if(fx.kind==='beam'){G.FX?.drawBeam?.(ctx,fx);}
+   else if(fx.kind==='meteor'){G.FX?.drawMeteor?.(ctx,fx);}
+   else if(fx.kind==='turret'&&G.VFX?.draw){
+    const fade=Math.min(1,(fx.life-fx.t)*3,fx.t*6+.25),bob=Math.sin(now*5+fx.x)*3,P=zPaletteCols(fx.type,fx.pal);
+    ctx.save();ctx.globalAlpha=.85*fade;ctx.strokeStyle=P[3];ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(fx.x,fx.y-18+bob,24,0,TAU);ctx.stroke();ctx.restore();
+    G.VFX.draw(ctx,fx.shape||'star',fx.pal||P,fx.x,fx.y-18+bob,{scale:2.3,alpha:fade,frame:Math.floor(now*10)});
+   }else if(fx.kind==='charge'){
+    const cx=fx.follow?fx.follow.x:fx.x,cy=fx.follow?fx.follow.y:fx.y,k=fx.t/fx.life,P=zPaletteCols(fx.type,fx.pal);
+    ctx.save();ctx.strokeStyle=P[4];ctx.lineWidth=4;ctx.globalAlpha=.85;const r=Math.max(22,fx.r*(1-k*.72));
+    ctx.beginPath();ctx.arc(cx,cy-12,r,0,TAU);ctx.stroke();
+    ctx.strokeStyle=P[2];ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy-12,r*1.18,k*8,k*8+Math.PI*1.3);ctx.stroke();ctx.restore();
+   }
+  }
+  if(c&&!c.dead&&(s.zUntil>s.time||(s.zGuardUntil||0)>s.time)){
+   const activeZ=s.zUntil>s.time,rem=(s.zGuardUntil||0)-s.time;
+   if(!activeZ&&rem<.5&&Math.floor(rem*16)%2===1)return;
+   const P=zPaletteCols(c.mon?.types?.[0],s.zPal),spin=now*(activeZ?3.2:1.6),rad=activeZ?36:30;
+   ctx.save();ctx.translate(c.x,c.y-16);
+   ctx.globalAlpha=activeZ?.9:.75;ctx.strokeStyle=activeZ?P[3]:'#ffe478';ctx.lineWidth=activeZ?3.5:2.5;
+   ctx.beginPath();for(let i=0;i<=8;i++){const a=spin+i*TAU/8,px=Math.cos(a)*rad,py=Math.sin(a)*rad*.78;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();
+   ctx.globalAlpha=activeZ?.45:.22;ctx.fillStyle=activeZ?P[2]:'#fff199';ctx.beginPath();ctx.ellipse(0,0,rad*.9,rad*.7,0,0,TAU);ctx.fill();
+   if(activeZ){ctx.globalAlpha=.95;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,rad*1.12,spin*-1.5,spin*-1.5+Math.PI*1.2);ctx.stroke();}
+   ctx.restore();
+  }
+ }
  function finishBattle(){
   if(!active())return;const f=profile(),s=state();
   if(f.bankDamage){run().leaderGold=(run().leaderGold||0)+Math.min(2,Math.floor((s.teamKills||0)/20));run().gold+=Math.min(2,Math.floor((s.teamKills||0)/20));}
   if(f.endHeal)for(const p of actors())if(!p.dead)p.heal((p.maxHp-p.hp)*f.endHeal);
   if(f.endCleanse)for(const p of actors()){p.slowT=0;p.attackDebuffT=0;p.attackDebuff=0;}
-  fields=[];jobs=[];food=[];s.z=null;s.zUntil=0;for(const p of actors())own(p).shield=0;
+  fields=[];jobs=[];food=[];zFxList=[];s.z=null;s.zUntil=0;s.zGuardUntil=0;s.zStart=0;s.zPal=null;for(const p of actors())own(p).shield=0;
  }
  function refreshCost(value){return active()?Math.ceil(value*(profile().shopRefreshFactor||1)):value;}
  function healEvent(p,n){if(team(p)&&n>0){event('heal',n);if(profile().overhealShield&&p.hp>=p.maxHp)shield(p,n*profile().overhealShield);}}
@@ -483,10 +593,10 @@ G.LeaderAbilities=(()=>{
  function extraEliteItems(){return active()&&run().kind==='elite'?(profile().eliteItem||0):0;}
   function description(dex){const d=definition(dex);return d?{definition:d,profile:active()&&dex===captain().dex?profile():d.base,unlocked:G.LeaderMedals.unlocked(dex)}:null;}
  function activate(){return false;} // Filled by the explicit Z dispatch below.
- return {definition,profile,active,state,begin,beginBattle,tick(dt){tick(dt);tickFood(dt);},sync,move,rate,agility,ppCost,regen,xp,allowed,learnPool,legalFixed,
-  factor,onCast,outgoing,penetration,crit,critMultiplier,hit,statusApplied,enemyTick,beforeHurt,incoming,hurt,rescue,killed,finishBattle,refreshCost,healEvent,pickup,slowImmune,phase,extraEliteItems,description,draw,
-  restore(){cachedRun=null;cachedKey='';fields=[];jobs=[];food=[];},
+ return {definition,unlocked,profile,active,state,begin,beginBattle,tick(dt){tick(dt);tickFood(dt);},sync,move,rate,agility,ppCost,regen,xp,allowed,learnPool,legalFixed,
+  factor,onCast,outgoing,penetration,crit,critMultiplier,hit,statusApplied,enemyTick,beforeHurt,incomingMod,incoming,hurt,rescue,killed,finishBattle,refreshCost,healEvent,pickup,slowImmune,phase,extraEliteItems,description,draw,drawAir,zGuardOn,
+  restore(){cachedRun=null;cachedKey='';fields=[];jobs=[];food=[];zFxList=[];},
   activate, get fields(){return fields;},
-  _z:{actors,enemies,captain,state,profile,definition,team,own,zOn,inZ,screenRadius,shield,heal,healTeam,stun,vulnerable,pull,clearShots,direct,blast,percent,budget,field,schedule,synthetic,event,clamp,withoutCharge}
+  _z:{actors,enemies,captain,state,profile,definition,team,own,zOn,inZ,zGuardOn,addFx,screenRadius,shield,heal,healTeam,stun,vulnerable,pull,clearShots,direct,blast,percent,budget,field,schedule,synthetic,event,clamp,withoutCharge,applyIncomingFactor}
  };
 })();

@@ -6,7 +6,7 @@ G.Camera = {
   x: 0, y: 0,
   scale: 1,
   viewMultiplier: 1,
-  VIEW_W: 768,              // un 20% más de vista que al principio (640)
+  VIEW_W: 614,              // +25% zoom-in; keeps max visible area within 25%-35% of 60x40 arena
   shake: 0,
   _sx: 0, _sy: 0,
 
@@ -15,7 +15,7 @@ G.Camera = {
 
   // En pantallas más anchas que 16:9 (móviles en horizontal) se asegura
   // también un alto mínimo de mundo, para no ver una franja estrecha.
-  MIN_VIEW_H: 420,
+  MIN_VIEW_H: 336,
 
   resize(cssW, cssH, dpr = 1) {
     this.cssW = cssW; this.cssH = cssH;
@@ -36,6 +36,13 @@ G.Camera = {
     if (this.viewMultiplier !== view) this.setViewMultiplier(view);
     this.x = G.U.damp(this.x, tx, 9, dt);
     this.y = G.U.damp(this.y, ty, 9, dt);
+    if (G.World?.arena?.shape === 'rect') {
+      const margin = 2.5 * G.World.TS;
+      const maxX = Math.max(0, G.World.arena.halfW * G.World.TS + margin - this.w / 2);
+      const maxY = Math.max(0, G.World.arena.halfH * G.World.TS + margin - this.h / 2);
+      this.x = G.U.clamp(this.x, -maxX, maxX);
+      this.y = G.U.clamp(this.y, -maxY, maxY);
+    }
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 2.4);
       const a = this.shake * 7;

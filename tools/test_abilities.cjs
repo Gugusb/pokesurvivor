@@ -17,12 +17,12 @@ test('Justified requires actual super-effective damage, refreshes five seconds a
   const s=context(),{G}=s,p=s.player(638,'justified');
   G.Types.mult=type=>type==='fire'?2:1;p.maxHp=1000;p.hp=1000;p.atkMul=1.3;
   p.buffs.atk={n:1,t:10,amount:.2};const base=p.baseAtk;
-  p.hurt(1,'normal',true,{kind:'ranged'});approx(p.atk,base*1.2*1.3);
-  p.invuln=0;p.hurt(1,'fire',true,{kind:'ranged'});approx(p.atk,base*1.2*1.7);
+  p.hurt(1,'normal',true,{kind:'ranged'});approx(p.atk,base*1.5);
+  p.invuln=0;p.hurt(1,'fire',true,{kind:'ranged'});approx(p.atk,base*1.9);
   G.Abilities.playerTick(p,4);p.invuln=0;p.hurt(1,'fire',true,{kind:'contact'});
-  approx(p.atk,base*1.2*1.7);G.Abilities.playerTick(p,4.99);approx(p.atk,base*1.2*1.7);
-  G.Abilities.playerTick(p,.01);approx(p.atk,base*1.2*1.3);
-  p.invuln=1;p.hurt(1,'fire');approx(p.atk,base*1.2*1.3);
+  approx(p.atk,base*1.9);G.Abilities.playerTick(p,4.99);approx(p.atk,base*1.9);
+  G.Abilities.playerTick(p,.01);approx(p.atk,base*1.5);
+  p.invuln=1;p.hurt(1,'fire');approx(p.atk,base*1.5);
 });
 
 test('Prankster only accelerates buff cooldowns and Sand Force follows effective sand weather',()=>{
@@ -86,14 +86,14 @@ test('Download compares normalized permanent growth and can improve each of five
   for(let pick=0;pick<5;pick++){
     const s=context(),{G}=s,p=s.player(649,'download'),st=G.Abilities.state(p);
     const baseHp=G.MonProgression.stats(p.dex).hp;p.maxHp=p.hp=baseHp*1.2;
-    p.atkMul=p.spdMul=1.2;p.cdMul=1/1.2;p.dmgReduce=1-1/1.2;
+    p.atkMul=p.spdMul=1.2;p.cdMul=.8;p.dmgReduce=.2;
     s.random([(pick+.01)/5]);const hp=p.maxHp;G.Abilities.onLevel(p);
     assert.equal(st.downloadLast,['hp','atk','spd','cd','def'][pick]);
     if(pick===0)approx(p.maxHp,hp+baseHp*.02);
     if(pick===1)approx(p.atk,p.baseAtk*1.22);
     if(pick===2)approx(p.spd,p.baseSpd*1.22);
     if(pick===3)approx(G.Abilities.cooldownRate(p,{kind:'melee'}),1.02);
-    if(pick===4)approx(G.Abilities.damageFactor(p,{kind:'attack'}),.98);
+    if(pick===4)approx(G.Abilities.damageFactor(p,{kind:'attack'}),1/1.02);
     p.buffs.atk={n:50,t:5,amount:1};p.buffs.spd={n:50,t:5,amount:1};
     G.Abilities.onLevel(p);assert.notEqual(st.downloadLast,['hp','atk','spd','cd','def'][pick]);
   }
@@ -121,7 +121,7 @@ test('attack and damage bonuses sum in separate buckets; Electric field affects 
   const s=context(),{G}=s,p=s.player(894,'transistor');
   s.load('js/data/items.js');s.load('js/systems/levelup.js');
   p.atkMul=1.4;G.LevelUp.STATS.find(x=>x.id==='atk').apply(p);p.buffs.atk={n:1,t:5,amount:.2};
-  approx(p.atk,p.baseAtk*1.3*1.4);assert.equal(G.Items.gain(p,'lifeorb'),false);approx(p.atk,p.baseAtk*1.3*1.4);
+  approx(p.atk,p.baseAtk*1.7);assert.equal(G.Items.gain(p,'lifeorb'),false);approx(p.atk,p.baseAtk*1.7);
   approx(G.Abilities.outgoingDamage(p,{kind:'projectile',type:'electric'}),1.1);
   let e=s.enemy();e.hurt(100,'#fff',0,0,0,null,p,{kind:'projectile',type:'electric'});assert.equal(e.hp,390);
   const ally=new G.Player(G.DEX_BY[894]);ally.ability='transistor';s.players.push(ally);
@@ -268,13 +268,13 @@ test('Levitate never triggers a ground trap, but another grounded unit can still
   G.Interact.update(.1,p);assert.equal(breaks,2);
 });
 
-test('Telepathy always halves matching typed damage; only its five-percent heal has a one-second cooldown', () => {
+test('Telepathy raises damage reduction multiplier by +50% against matching typed damage; only its five-percent heal has a one-second cooldown', () => {
   const s=context(),{G}=s,p=s.player(483,'telepathy');p.maxHp=100;p.hp=60;
-  p.hurt(20,'dragon',true,{kind:'attack'});approx(p.hp,55);
-  p.invuln=0;p.hurt(20,'dragon',true,{kind:'attack'});approx(p.hp,45);
-  p.invuln=0;p.hurt(10,'fire',true,{kind:'attack'});approx(p.hp,35);
-  G.Abilities.playerTick(p,1);p.invuln=0;p.hurt(20,'steel',true,{kind:'attack'});approx(p.hp,30);
-  p.invuln=0;p.hurt(5,null,true);approx(p.hp,25);
+  p.hurt(20,'dragon',true,{kind:'attack'});approx(p.hp,60-20/1.5+5);
+  p.invuln=0;p.hurt(20,'dragon',true,{kind:'attack'});approx(p.hp,60-40/1.5+5);
+  p.invuln=0;p.hurt(10,'fire',true,{kind:'attack'});approx(p.hp,60-40/1.5+5-10);
+  G.Abilities.playerTick(p,1);p.invuln=0;p.hurt(20,'steel',true,{kind:'attack'});approx(p.hp,60-60/1.5+10-10);
+  p.invuln=0;p.hurt(5,null,true);approx(p.hp,60-60/1.5+10-15);
 });
 
 test('Flash Fire grants fifty-percent attack for five seconds, refreshes without stacking and requires actual Fire damage', () => {
@@ -320,9 +320,9 @@ test('Bad Dreams drains current HP each second under any slow, stops when slow e
 test('Multitype ignores type resistance, immunity and weakness; all received and caused damage has its fixed modifier', () => {
   const s=context(),{G}=s,p=s.player(493,'multitype'),e=s.enemy();p.maxHp=100;p.hp=100;
   G.Types.mult=()=>0;assert.equal(G.Abilities.outgoingType(p,'normal',['ghost']),1);
-  p.hurt(10,'normal',true,{kind:'attack'});approx(p.hp,92);p.invuln=0;
-  G.Types.mult=()=>4;p.hurt(10,'fighting',true,{kind:'attack'});approx(p.hp,84);p.invuln=0;
-  p.hurt(10);approx(p.hp,76);
+  p.hurt(10,'normal',true,{kind:'attack'});approx(p.hp,100-10/1.2);p.invuln=0;
+  G.Types.mult=()=>4;p.hurt(10,'fighting',true,{kind:'attack'});approx(p.hp,100-20/1.2);p.invuln=0;
+  p.hurt(10);approx(p.hp,100-30/1.2);
   e.hurt(10,'#fff',0,0,0,null,p);assert.equal(e.hp,488);
   e.applyBurn(1,p);e.burnTick=0;e.update(.1,p);assert.equal(e.hp,486);
   e.remote=true;let sent;G.Coop.hit=(target,d)=>sent=d;e.hurt(10,'#fff',0,0,0,null,p);assert.equal(sent,10);
@@ -539,7 +539,7 @@ test('combat contact honors Fear, and teammate visual projectiles never damage o
   G.World.propsInCircle=()=>[];G.World.projectileBlock=()=>null;
   const hp=e.hp;s.random([0,5.1/6]);G.Combat.resolve(.1,p,1);assert.equal(e.hp,hp);assert.equal(e.fearT,undefined);
   e.x=p.x;e.y=p.y;e.fearT=3;e.touchCd=0;const before=p.hp;
-  G.Combat.resolve(.1,p,2);approx(p.hp,before-8*G.DEX_BY[e.dex].atk/Math.max(G.DEX_BY[e.dex].atk,G.DEX_BY[e.dex].spa));
+  G.Combat.resolve(.1,p,2);approx(p.hp,before-20*G.DEX_BY[e.dex].atk/Math.max(G.DEX_BY[e.dex].atk,G.DEX_BY[e.dex].spa));
 });
 
 test('co-op host validates weather requests, applies melee Repel and credits the actual peer killer', () => {
@@ -648,13 +648,13 @@ test('70th ability pull replaces legendary with one medal, duplicate refunds and
   result = G.AbilityGacha.pull(save, 1)[0]; assert.equal(result.refund, 300); assert.equal(save.coins, coins + 300);
   assert.equal(result.isNew, false);
 });
-test('ordinary Pokémon gacha still grants Pokémon, never consumes gems', () => {
+test('ordinary Pokémon gacha grants Invitation, never consumes gems', () => {
   const s = context(), { G } = s, save = G.DB.save;
   save.tickets.t1 = 1; save.pity[1] = 69;
   const pool = G.Gacha.pool(5, 1), i = pool.findIndex(p => p.dex === 150);
   s.random([(i + .01) / pool.length, .9]);
   const result = G.Gacha.pull(save, 1)[0]; assert.equal(result.dex, 150);
-  assert.ok(save.owned[150]); assert.equal(save.abilityGems, 10); assert.equal(Object.keys(save.abilityMedals).length, 0);
+  assert.equal(save.invites[150], 1); assert.equal(save.owned[150], undefined); assert.equal(save.abilityGems, 10); assert.equal(Object.keys(save.abilityMedals).length, 0);
 });
 
 test('Dragonite five-star rewards become either medal; duplicates refund, normal gacha still grants Dragonite', () => {
@@ -741,7 +741,7 @@ test('flame body snapshots one fireball, deals five ticks, does not copy origina
   p.hurt(10, null, false, { kind: 'contact', enemy: e }); assert.ok(e.abilityBurn);
   const expected = Math.round(G.Abilities.fireballDamage(p) / 5) * 5, before = e.hp;
   G.Abilities.enemyTick(e, .99); assert.equal(e.hp, before);
-  G.Abilities.enemyTick(e, 4.01); assert.equal(e.hp, before - expected); assert.equal(e.abilityBurn, null); assert.equal(e.dmg, 10);
+  G.Abilities.enemyTick(e, 4.01); assert.equal(e.hp, before - expected); assert.equal(e.abilityBurn, null); assert.equal(e.dmg, 25);
   G.Abilities.enemyTick(e, 5); assert.equal(e.hp, before - expected);
 });
 test('unnerve halves healing for three seconds and refreshes on hit', () => {

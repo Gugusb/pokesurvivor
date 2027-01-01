@@ -54,31 +54,21 @@
     "NORMAL_BATTLE": 2,
     "ELITE_BATTLE": 2,
     "BOSS_BATTLE": 6,
-    "SHOP": 0,
-    "SKILL_TRAINING": 2,
+    "SHOP": 1,
+    "FATE": 1,
+    "SKILL_TRAINING": 1,
     "WILD_EXPEDITION": 1,
-    "POKEMON_TRAINING": 0,
-    "REST": 0
+    "POKEMON_TRAINING": 1,
+    "REST": 1
   },
   "buyXp": {
-    "goldCost": 4,
-    "xpGain": 4
+    "enabled": false,
+    "goldCost": 0,
+    "xpGain": 0
   },
   "levels": [
     {
       "level": 1,
-      "squadCap": 1,
-      "xpToNext": 4,
-      "odds": [
-        100,
-        0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "level": 2,
       "squadCap": 2,
       "xpToNext": 6,
       "odds": [
@@ -90,105 +80,70 @@
       ]
     },
     {
-      "level": 3,
+      "level": 2,
       "squadCap": 3,
-      "xpToNext": 10,
+      "xpToNext": 16,
       "odds": [
-        75,
-        25,
+        70,
+        30,
         0,
+        0,
+        0
+      ]
+    },
+    {
+      "level": 3,
+      "squadCap": 4,
+      "xpToNext": 24,
+      "odds": [
+        45,
+        35,
+        20,
         0,
         0
       ]
     },
     {
       "level": 4,
-      "squadCap": 4,
-      "xpToNext": 16,
+      "squadCap": 5,
+      "xpToNext": 26,
       "odds": [
-        55,
+        25,
+        30,
         30,
         15,
-        0,
         0
       ]
     },
     {
       "level": 5,
-      "squadCap": 5,
-      "xpToNext": 24,
+      "squadCap": 6,
+      "xpToNext": 28,
       "odds": [
-        45,
-        33,
-        20,
-        2,
-        0
+        15,
+        22,
+        30,
+        25,
+        8
       ]
     },
     {
       "level": 6,
-      "squadCap": 6,
-      "xpToNext": 36,
-      "odds": [
-        30,
-        40,
-        25,
-        5,
-        0
-      ]
-    },
-    {
-      "level": 7,
       "squadCap": 7,
-      "xpToNext": 52,
+      "xpToNext": 30,
       "odds": [
-        19,
-        30,
-        35,
-        15,
-        1
-      ]
-    },
-    {
-      "level": 8,
-      "squadCap": 8,
-      "xpToNext": 72,
-      "odds": [
-        15,
-        20,
-        32,
-        27,
-        6
-      ]
-    },
-    {
-      "level": 9,
-      "squadCap": 9,
-      "xpToNext": 96,
-      "odds": [
-        10,
-        15,
-        25,
-        35,
-        15
-      ]
-    },
-    {
-      "level": 10,
-      "squadCap": 10,
-      "xpToNext": null,
-      "odds": [
-        5,
-        10,
-        20,
-        40,
-        25
+        8,
+        14,
+        24,
+        34,
+        20
       ]
     }
   ],
+  "postMaxLevelXpStep": 2,
   "unitTiers": {
     "1": {
-      "cost": 2,
+      "cost": 3,
       "poolPerSpecies": 22,
       "starMultipliers": [
         1,
@@ -197,8 +152,8 @@
       ],
       "sellValues": [
         1,
-        3,
-        9
+        1,
+        1
       ]
     },
     "2": {
@@ -210,13 +165,13 @@
         3.1
       ],
       "sellValues": [
-        2,
-        5,
-        17
+        1,
+        1,
+        1
       ]
     },
     "3": {
-      "cost": 4,
+      "cost": 3,
       "poolPerSpecies": 15,
       "starMultipliers": [
         1,
@@ -224,13 +179,13 @@
         3.25
       ],
       "sellValues": [
-        3,
-        8,
-        26
+        1,
+        1,
+        1
       ]
     },
     "4": {
-      "cost": 5,
+      "cost": 3,
       "poolPerSpecies": 12,
       "starMultipliers": [
         1,
@@ -238,13 +193,13 @@
         3.4
       ],
       "sellValues": [
-        4,
-        11,
-        35
+        1,
+        1,
+        1
       ]
     },
     "5": {
-      "cost": 6,
+      "cost": 3,
       "poolPerSpecies": 9,
       "starMultipliers": [
         1,
@@ -252,17 +207,18 @@
         4.2
       ],
       "sellValues": [
-        5,
-        14,
-        44
+        1,
+        1,
+        1
       ]
     }
   },
   "shop": {
-    "unitSlotCount": 5,
+    "unitSlotCount": 3,
     "itemSlotCount": 3,
-    "baseRefreshCost": 2,
-    "endlessCycle5PlusRefreshCost": 3,
+    "baseRefreshCost": 1,
+    "maxRefreshCost": 10,
+    "endlessCycle5PlusRefreshCost": 2,
     "shopDayFreeRefreshes": 1,
     "itemSellRefundRatio": 0.5
   },
@@ -273,17 +229,17 @@
       "maxPrice": 6
     },
     "TACTIC": {
-      "unlockLevel": 4,
+      "unlockLevel": 3,
       "minPrice": 8,
       "maxPrice": 10
     },
     "EMBLEM": {
-      "unlockLevel": 5,
+      "unlockLevel": 4,
       "minPrice": 12,
       "maxPrice": 15
     },
     "POP_CAP": {
-      "unlockLevel": 6,
+      "unlockLevel": 5,
       "price": 20,
       "maxPurchasesPerRun": 1
     }
@@ -316,10 +272,10 @@
     "gold": 0,
     "trainerLevel": 1,
     "trainerXp": 0,
-    "squadHp": 100
+    "squadHp": 4
   },
   "compatibility": {
-    "mergeCopies": 2,
+    "mergeCopies": 3,
     "maxRank": 3,
     "shopSellsItems": false,
     "enableMega": false,
@@ -384,11 +340,11 @@
   },
   "captainEvolutionLevels": [
     1,
-    5,
-    8
+    3,
+    5
   ],
   "wild": {
-    "minEncounters": 2,
+    "minEncounters": 3,
     "maxEncounters": 3
   },
   "bossEmblem": {
@@ -399,9 +355,47 @@
     "battle": 10,
     "elite": 2,
     "shop": 5,
-    "wild": 5,
-    "training": 1.5,
-    "pokemon-training": 1.5
+    "rest": 1.875,
+    "fate": 2
+  },
+  "fate": {
+    "subEvents": [
+      "item-shop",
+      "peddler",
+      "wild",
+      "fate-captain-skill",
+      "fate-member-replace",
+      "fate-specialize",
+      "fate-link",
+      "pokemon-training",
+      "fate-treasure",
+      "fate-barter",
+      "fate-berry-manor",
+      "fate-berry-plant",
+      "fate-mystery-egg",
+      "fate-contest"
+    ],
+    "initialWeights": {
+      "item-shop": 128,
+      "peddler": 128,
+      "wild": 128,
+      "fate-captain-skill": 128,
+      "fate-member-replace": 128,
+      "fate-specialize": 128,
+      "fate-link": 128,
+      "pokemon-training": 128,
+      "fate-treasure": 128,
+      "fate-barter": 128,
+      "fate-berry-manor": 64,
+      "fate-berry-plant": 64,
+      "fate-mystery-egg": 64,
+      "fate-contest": 64
+    },
+    "decayFactor": 0.5,
+    "itemShopSlots": 3,
+    "itemShopMaxRefreshes": 1,
+    "itemShopMinPrice": 12,
+    "itemShopMaxPrice": 36
   },
   "nonCombatEquivalentGoldByCycle": {
     "1": [
@@ -437,27 +431,43 @@
   "classBonds": {
     "layerNodes": [
       0,
-      200,
-      500
+      400,
+      800
     ],
-    "after500SlopeFactor": 0.5,
+    "after500SlopeFactor": 0.25,
     "bossStunFactor": 0.5,
+    "tier1FinalDamage": [
+      0.3,
+      0.6,
+      1
+    ],
+    "tier1ResistIgnore": 0.4,
     "projectile": {
+      "thresholds": [
+        3,
+        6
+      ],
       "agility": [
+        0.2,
         0.5,
-        1,
-        1.5
+        0.8
       ],
       "stamina": [
         0.5,
         1,
         1.5
       ],
+      "pierceBonus": 3,
+      "critDamageMultiplier": 1.5,
       "pierceGrowth": 0.2,
       "maxSizeMultiplier": 6,
       "maxRadius": 128
     },
     "melee": {
+      "thresholds": [
+        3,
+        6
+      ],
       "range": [
         0.5,
         1,
@@ -469,35 +479,50 @@
       "maxCrowd": 10
     },
     "area": {
+      "thresholds": [
+        3,
+        8
+      ],
       "agility": [
-        0.8,
-        1.5,
-        2.5
+        0.2,
+        0.5,
+        1
       ],
       "stamina": [
-        0.8,
-        1.5,
-        2.5
+        0.2,
+        0.5,
+        1
       ],
       "windupMultiplier": 2,
       "windupSeconds": 1,
-      "maxRadiusMultiplier": 3,
+      "maxRadiusMultiplier": 2,
       "placementMultiplier": 2,
       "trailPlacementBase": 160,
       "trailMinDistanceMultiplier": 1.1,
       "placementAttempts": 16
     },
     "bloom": {
-      "damage": [
-        0.2,
-        1,
-        1.5
+      "thresholds": [
+        3,
+        5
       ],
-      "rangeBonus": 2,
-      "stunChance": 0.25,
-      "stunSeconds": 1
+      "maxStacks": 10,
+      "baseMarkDamage": 3,
+      "markDamage": [
+        4,
+        5,
+        6
+      ],
+      "tier2StunSeconds": 2,
+      "tier2SpreadStacks": 6,
+      "spreadRadius": 200,
+      "splashRadius": 72
     },
     "orbit": {
+      "thresholds": [
+        3,
+        8
+      ],
       "radiusBonus": 1,
       "damage": [
         0.5,
@@ -512,10 +537,10 @@
       "curveSeconds": 0.22
     },
     "summon": {
-      "life": [
-        0.5,
-        1,
-        1.5
+      "targetRange": [
+        0.3,
+        0.6,
+        0.9
       ],
       "quantity": [
         1,
@@ -523,11 +548,11 @@
         3
       ],
       "turretTargetsBonus": 2,
-      "fireRateMultiplier": 3,
+      "fireRateMultiplier": 2,
       "turretDamage": [
-        0.2,
-        0.5,
-        1
+        0.1,
+        0.3,
+        0.5
       ],
       "mineRadiusBonus": 2,
       "mineDamage": [
@@ -640,11 +665,106 @@
       30
     ]
   },
-  "earlyCompanionBattles": 3,
+  "earlyCompanionBattles": 0,
   "eliteClearBonusXp": 2,
-  "clearCompanionChance": 0.2,
+  "eliteEnemyRatioByCycle": [
+    0.2,
+    0.25,
+    0.3
+  ],
+  "clearCompanionChance": 0,
   "rest": {
     "healFraction": 0.5,
-    "trainerXp": 3
+    "trainerXp": 2
+  },
+  "monsterLevel": {
+    "xpPerLv": 100,
+    "hpBase": 4.0625,
+    "hpPerLv": 0.40625,
+    "dmgBase": 1.0,
+    "dmgPerLv": 0.013,
+    "spdBase": 1.0,
+    "spdPerLv": 0.0011,
+    "spdCap": 1.8,
+    "baseDayXp": 30,
+    "baseBattleXp": 30,
+    "cycleXpMults": [
+      1.0,
+      4.5,
+      11.4
+    ],
+    "endlessCycleBase": 1.8,
+    "potentialTierBonus": {
+      "silver": 0,
+      "great": 0.03,
+      "ultra": 0.06,
+      "master": 0.1
+    },
+    "difficulty": [
+      {
+        "star": 1,
+        "hpGrowthMul": 1.0,
+        "dmgGrowthMul": 1.0,
+        "baseCycleEndXp": 320,
+        "damageReduction": 0.0,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 2,
+        "hpGrowthMul": 1.15,
+        "dmgGrowthMul": 1.15,
+        "baseCycleEndXp": 370,
+        "damageReduction": 0.02,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 3,
+        "hpGrowthMul": 1.38,
+        "dmgGrowthMul": 1.3,
+        "baseCycleEndXp": 430,
+        "damageReduction": 0.06,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 4,
+        "hpGrowthMul": 1.65,
+        "dmgGrowthMul": 1.48,
+        "baseCycleEndXp": 490,
+        "damageReduction": 0.1,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 5,
+        "hpGrowthMul": 1.98,
+        "dmgGrowthMul": 1.68,
+        "baseCycleEndXp": 560,
+        "damageReduction": 0.15,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 6,
+        "hpGrowthMul": 2.35,
+        "dmgGrowthMul": 1.9,
+        "baseCycleEndXp": 640,
+        "damageReduction": 0.2,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 7,
+        "hpGrowthMul": 2.75,
+        "dmgGrowthMul": 2.15,
+        "baseCycleEndXp": 720,
+        "damageReduction": 0.25,
+        "resistancePerLv": 0
+      },
+      {
+        "star": 8,
+        "hpGrowthMul": 3.2,
+        "dmgGrowthMul": 2.4,
+        "baseCycleEndXp": 820,
+        "damageReduction": 0.3,
+        "resistancePerLv": 1
+      }
+    ]
   }
 }

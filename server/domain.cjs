@@ -20,6 +20,7 @@ for (const f of [
   "js/data/egg-groups.js",
   "js/data/mega-forms.js",
   "js/data/mega-types.js",
+  "js/data/fixed-skills.js",
   "js/systems/z-access.js",
   "js/systems/equipment.js",
   "js/systems/nursery-rules.js",
@@ -29,6 +30,7 @@ for (const f of [
   "js/systems/expedition-rules.js",
   "js/systems/difficulty.js",
   "js/systems/league-rank.js",
+  "js/systems/champion-road.js",
   "js/systems/failure-protection.js",
   "js/systems/offline.js",
   "js/data/upgrades.js",
@@ -37,6 +39,11 @@ for (const f of [
   "js/data/breakthrough-items.js",
   "js/data/expedition-cards.js",
   "js/systems/card-packs.js",
+  "js/systems/nobility.js",
+  "js/systems/mailbox.js",
+  "js/systems/capture.js",
+  "js/systems/homestead.js",
+  "js/systems/namecard.js",
   "js/systems/save-sync.js",
   "js/core/db.js",
 ]) {
@@ -44,7 +51,7 @@ for (const f of [
     filename: f,
   });
 }
-ctx.G.LeaderAbilitiesConfig=JSON.parse(fs.readFileSync(path.join(ROOT,"config/leader_abilities_gen1.json"),"utf8"));
+ctx.G.LeaderAbilitiesConfig=require('../tools/leader_config.cjs').read(ROOT);
 ctx.G.LeaderMedals.install();
 const G = ctx.G,
   clone = (x) => JSON.parse(JSON.stringify(x));
@@ -86,26 +93,49 @@ function sanitize(input, old, name, options={}) {
   for (const v of Object.values(s.stats))
     if (typeof v === "number" && (!Number.isFinite(v) || v < 0 || v > 1e12))
       throw new Error("Invalid statistics");
-  const strField = (v, n = 24) => (typeof v === "string" ? v.slice(0, n) : "");
-  const avatarDex = Number(s.profile.avatarDex) || 0;
+  const rawProfile = clone(s.profile);
   s.profile = {
-    title: strField(s.profile.title, 48),
-    titlePrefix: strField(s.profile.titlePrefix, 24),
-    titleSuffix: strField(s.profile.titleSuffix, 24),
-    avatarDex: G.DEX_BY[avatarDex] && s.owned?.[avatarDex] ? avatarDex : 0,
-    avatarShiny: !!(G.DEX_BY[avatarDex] && s.shiny?.[avatarDex] && s.profile.avatarShiny),
-    avatarFrame: strField(s.profile.avatarFrame, 24),
-    cardBorder: strField(s.profile.cardBorder, 24),
-    favs: Array.isArray(s.profile.favs)
-      ? s.profile.favs
+    ...rawProfile,
+    title:
+      typeof rawProfile.title === "string" ? rawProfile.title.slice(0, 96) : "",
+    ...(typeof rawProfile.titlePrefix === "string" ? { titlePrefix: rawProfile.titlePrefix.slice(0, 48) } : {}),
+    ...(typeof rawProfile.titleSuffix === "string" ? { titleSuffix: rawProfile.titleSuffix.slice(0, 48) } : {}),
+    favs: Array.isArray(rawProfile.favs)
+      ? rawProfile.favs
           .filter((f) => f && G.DEX_BY[f.dex])
           .slice(0, 3)
           .map((f) => ({ dex: f.dex, shiny: !!f.shiny }))
       : [],
   };
-  for (const k of ["coins", "abilityGems"])
+  for (const k of ["coins", "abilityGems", "leagueCoins"])
     if (!Number.isSafeInteger(s[k]) || s[k] < 0 || s[k] > 1e8)
       throw new Error("Invalid currency");
+  if (!s.abilityVouchers || typeof s.abilityVouchers !== "object" || Array.isArray(s.abilityVouchers)) s.abilityVouchers = {};
+  for (const [id, cnt] of Object.entries(s.abilityVouchers)) {
+    const v = Math.floor(+cnt || 0);
+    if (!G.AbilityDefs?.BY_ID?.[id] || v <= 0 || v > 9999) delete s.abilityVouchers[id];
+    else s.abilityVouchers[id] = v;
+  }
+  if (!s.tmUnlocked || typeof s.tmUnlocked !== "object" || Array.isArray(s.tmUnlocked)) s.tmUnlocked = {};
+  const validInnateIds = new Set((G.INNATE_SKILLS || []).map(x => x.id));
+  for (const [id, rec] of Object.entries(s.tmUnlocked)) {
+    if (!validInnateIds.has(id) || !rec || typeof rec !== "object" || Array.isArray(rec)) delete s.tmUnlocked[id];
+  }
+  if (!s.leagueRankRewards || typeof s.leagueRankRewards !== "object" || Array.isArray(s.leagueRankRewards)) s.leagueRankRewards = {};
+  if (!s.pokeballs || typeof s.pokeballs !== "object" || Array.isArray(s.pokeballs)) s.pokeballs = { pokeball: 5, masterball: 0 };
+  const legacyPoke = Math.max(0, Math.floor(+s.pokeballs.greatball || 0)) * 2 + Math.max(0, Math.floor(+s.pokeballs.ultraball || 0)) * 5;
+  s.pokeballs = {
+    pokeball: Math.max(0, Math.min(9999, Math.floor(+s.pokeballs.pokeball || 0) + legacyPoke)),
+    masterball: Math.max(0, Math.min(9999, Math.floor(+s.pokeballs.masterball || 0))),
+  };
+  s.pokeballFails = Math.max(0, Math.min(9999, Math.floor(+s.pokeballFails || 0)));
+  s.expeditionLossStreak = Math.max(0, Math.min(9999, Math.floor(+s.expeditionLossStreak || 0)));
+  const rawDf = s.disabledFruits && typeof s.disabledFruits === "object" && !Array.isArray(s.disabledFruits) ? s.disabledFruits : {};
+  const validFruits = G.ExpeditionCards?.FRUITS ? new Set(G.ExpeditionCards.FRUITS.map(f => f.id)) : null;
+  s.disabledFruits = Object.fromEntries(Object.keys(rawDf).filter(id => rawDf[id] === true && (validFruits ? validFruits.has(id) : String(id).startsWith("fruit:"))).map(id => [id, true]));
+  G.Homestead.normalize(s);
+  s.nobility = G.Nobility.normalize(s);
+  G.Mailbox.normalize(s);
   for (const k of ["t1", "t10"])
     if (
       !Number.isSafeInteger(s.tickets?.[k]) ||
@@ -132,8 +162,20 @@ function sanitize(input, old, name, options={}) {
       }
     }
   }
-  if (s.partner != null && (!G.DEX_BY[s.partner] || !s.owned[s.partner]))
-    throw new Error("Partner not owned");
+  if (!s.invites || typeof s.invites !== "object" || Array.isArray(s.invites)) s.invites = {};
+  for (const [d, cnt] of Object.entries(s.invites)) {
+    const v = Math.floor(+cnt || 0);
+    if (!G.DEX_BY[d] || v <= 0 || v > 9999 || s.owned[d]) delete s.invites[d];
+    else s.invites[d] = v;
+  }
+  if (s.partner != null && (!G.DEX_BY[s.partner] || (!s.owned[s.partner] && !(s.invites[s.partner] > 0)))) {
+    if (G.DEX_BY[s.partner] && (old.invites?.[s.partner] > 0 || old.partner === s.partner)) {
+      const fallback = (old.partner && s.owned[old.partner]) ? old.partner : Number(Object.keys(s.owned)[0]) || null;
+      s.partner = fallback;
+    } else {
+      throw new Error("Partner not owned");
+    }
+  }
   s.name = name;
   s.updated = Date.now();
   s.created = old.created;
@@ -151,6 +193,13 @@ function sanitize(input, old, name, options={}) {
   s.offline = clone(old.offline);
   s.failureProtection = clone(old.failureProtection||{});
   s.leagueRank=clone(old.leagueRank||{v:1,results:{}});
+  s.championRoad=clone(old.championRoad||{seasons:{}});
+  G.ChampionRoad?.normalize?.(s);
+  s.titles=Array.isArray(s.titles)?s.titles.filter(t=>typeof t==='string'&&t.length<=64).slice(0,1500):[];
+  s.avatars=Array.isArray(s.avatars)?s.avatars.map(Number).filter(d=>G.DEX_BY[d]).slice(0,500):[];
+  s.avatarFrames=Array.isArray(old.avatarFrames)?clone(old.avatarFrames):[];
+  G.LeagueRank.syncRewards(s);
+  G.Namecard.normalize(s);
   Object.assign(s,G.ZAccess.merge(s,old));
   for(const [d,type] of Object.entries(s.zEquipped))
     if(!G.DEX_BY[d] || type!==null && (!G.ZAccess.TYPES.includes(type)||!G.ZAccess.allowed(s,d)))delete s.zEquipped[d];

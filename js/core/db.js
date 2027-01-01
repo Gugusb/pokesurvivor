@@ -74,7 +74,21 @@ G.DB = (() => {
       created: Date.now(),
       updated: Date.now(),    // última modificación (para fusionar)
       coins: START_COINS,
-      owned: {},              // dex -> { at, from: 'starter'|'gacha'|'wild' }
+      leagueCoins: 0,
+      owned: {},              // dex -> { at, from: 'starter'|'gacha'|'capture'|'golden-ball' }
+      invites: {},            // dex -> count of invitation cards
+      inviteIVs: {},          // dex -> 8-stat max IV array recorded from invitations before permanent ownership
+      pokeballs: { pokeball: 5, masterball: 0 },
+      pokeballFails: 0,
+      expeditionLossStreak: 0,
+      disabledFruits: {},
+      homestead: [],
+      nobility: { level: 1, xp: 0, totalMedals: 0 },
+      mailbox: [],
+      research: {},           // rootDex -> { diff, star3, riftBosses, zCasts, innateCasts, claimed: {} }
+      titles: [],             // unlocked custom title IDs
+      avatars: [],            // unlocked avatar dex IDs
+      avatarFrames: [],       // unlocked custom avatar frame IDs
       shiny: {},              // dex -> { at, from } — variantes shiny conseguidas
       partner: null,          // dex del Pokémon con el que juegas
       partnerShiny: false,    // jugar con su versión shiny (si la tienes)
@@ -87,13 +101,16 @@ G.DB = (() => {
       abilityGems: 10,        // regalo inicial, una sola vez por partida guardada
       abilityStarterGranted: true,
       abilityMedals: {},      // dex-habilidad -> { at, from }
+      abilityVouchers: {},    // medalId -> count (duplicate leader medals)
       abilityPity: {},        // contador independiente por banner de habilidades
       abilityEquipped: {},    // una sola medalla equipada por especie
       megaStones: {},         // permanent collection keyed by Mega form
+      tmUnlocked: {},         // innate skill TMs unlocked via Mystery Shop: moveId -> { at }
       activeEquipped: {}, megaEquipped: {},       // one matching stone per base species
       zStones: {}, zEquipped: {}, zAccess:{}, zDuplicates:{}, zAccessMigrated:true,
       difficulty: { selected: 1, cleared: {}, cashouts:{} },
       leagueRank: {v:1,results:{}},
+      leagueRankRewards: {},  // tierKey -> leagueCoins already claimed,
       difficultyRecords: {},  // dex -> stars -> { best: seconds, won }
       failureProtection: {},
       offline: { seen: 0, carry: 0, rates: null },
@@ -103,7 +120,7 @@ G.DB = (() => {
       evoMoves: {},           // id -> fecha: movimientos evolucionados alguna vez
       ach: {},                // id -> fecha: logros conseguidos
       missions: {},           // misiones del día / semana (systems/progress.js)
-      profile: { favs: [], title: '', titlePrefix: 'starlight', titleSuffix: 'trainer', avatarDex: 0, avatarShiny: false, avatarFrame: 'gold', cardBorder: 'sanctuary' },   // perfil público personalizado
+      profile: { favs: [], title: '', avatar: 0 },   // perfil público: 3 favoritos, título y avatar
       stats: { runs: 0, bestScore: 0, bestTime: 0, bestLevel: 0, totalKills: 0, pulls: 0, coinsEarned: 0, shinies: 0,
                bossesTotal: 0, riftWins: 0, evolutions: 0, missionsDone: 0, groupRuns: 0, bestGroupTime: 0, abilityPulls: 0 }
     };
@@ -115,9 +132,7 @@ G.DB = (() => {
     const needsAbilityGift = !s.abilityStarterGranted;
     const base = newSave(name || s.name);
     for (const k in base) if (s[k] == null) s[k] = base[k];
-    for (const k in base.stats) if (s.stats[k] == null) s.stats[k] = base[k] ? base.stats[k] : 0;
-    if (!s.profile || typeof s.profile !== 'object' || Array.isArray(s.profile)) s.profile = { ...base.profile };
-    else for (const k in base.profile) if (s.profile[k] == null) s.profile[k] = base.profile[k];
+    for (const k in base.stats) if (s.stats[k] == null) s.stats[k] = base.stats[k];
     // v1 -> v2: había un único banner (Kanto) con el pity como número.
     if (typeof s.pity === 'number') s.pity = { 1: s.pity };
     // v2 -> v3: las mejoras eran de la cuenta; pasan al compañero de entonces.
@@ -148,6 +163,8 @@ G.DB = (() => {
     G.LeagueRank?.normalize(s);
     if (G.FailureProtection) G.FailureProtection.normalize(s);
     if (G.Offline) G.Offline.normalize(s);
+    if (!Array.isArray(s.avatarFrames)) s.avatarFrames = [];
+    G.Namecard?.normalize(s);
     if (!s.megaStones || typeof s.megaStones !== 'object' || Array.isArray(s.megaStones)) s.megaStones = {};
     if (!s.megaEquipped || typeof s.megaEquipped !== 'object' || Array.isArray(s.megaEquipped)) s.megaEquipped = {};
     if (G.Mega) {
@@ -161,9 +178,25 @@ G.DB = (() => {
     G.Equipment?.normalize(s);
     const n = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0);
     s.coins = n(s.coins);
+    s.leagueCoins = n(s.leagueCoins);
     s.tickets.t1 = n(s.tickets.t1);
     s.tickets.t10 = n(s.tickets.t10);
     s.abilityGems = n(s.abilityGems);
+    s.expeditionLossStreak = Math.min(9999, n(s.expeditionLossStreak));
+    if (!s.disabledFruits || typeof s.disabledFruits !== 'object' || Array.isArray(s.disabledFruits)) s.disabledFruits = {};
+    const validFruits = G.ExpeditionCards?.FRUITS ? new Set(G.ExpeditionCards.FRUITS.map(f => f.id)) : null;
+    for (const id of Object.keys(s.disabledFruits)) {
+      if (s.disabledFruits[id] !== true || (validFruits && !validFruits.has(id)) || (!validFruits && !String(id).startsWith('fruit:'))) {
+        delete s.disabledFruits[id];
+      }
+    }
+    if (!s.abilityVouchers || typeof s.abilityVouchers !== 'object' || Array.isArray(s.abilityVouchers)) s.abilityVouchers = {};
+    for (const id of Object.keys(s.abilityVouchers)) {
+      const cnt = Math.min(9999, n(s.abilityVouchers[id]));
+      if (cnt <= 0 || (G.AbilityDefs && !Object.prototype.hasOwnProperty.call(G.AbilityDefs.BY_ID, id))) delete s.abilityVouchers[id];
+      else s.abilityVouchers[id] = cnt;
+    }
+    if (!s.leagueRankRewards || typeof s.leagueRankRewards !== 'object' || Array.isArray(s.leagueRankRewards)) s.leagueRankRewards = {};
     if (!s.abilityMedals || typeof s.abilityMedals !== 'object' || Array.isArray(s.abilityMedals)) s.abilityMedals = {};
     if (G.AbilityDefs) {
       for (const id of Object.keys(s.abilityMedals)) {
@@ -186,6 +219,36 @@ G.DB = (() => {
     }
     for (const entry of Object.values(s.owned || {}))
       if (entry && G.MonProgression) entry.iv = G.MonProgression.normalizeIV(entry.iv);
+    if (!s.invites || typeof s.invites !== 'object' || Array.isArray(s.invites)) s.invites = {};
+    for (const d of Object.keys(s.invites)) {
+      const cnt = Math.max(0, Math.floor(+s.invites[d] || 0));
+      if (!G.DEX_BY?.[d] || cnt <= 0 || s.owned?.[d]) delete s.invites[d];
+      else s.invites[d] = cnt;
+    }
+    if (!s.inviteIVs || typeof s.inviteIVs !== 'object' || Array.isArray(s.inviteIVs)) s.inviteIVs = {};
+    for (const d of Object.keys(s.inviteIVs)) {
+      if (!G.DEX_BY?.[d] || s.owned?.[d]) delete s.inviteIVs[d];
+      else if (G.MonProgression) s.inviteIVs[d] = G.MonProgression.normalizeIV(s.inviteIVs[d]);
+    }
+    if (!s.pokeballs || typeof s.pokeballs !== 'object' || Array.isArray(s.pokeballs)) s.pokeballs = { pokeball: 5, masterball: 0 };
+    const legacyPoke = Math.max(0, Math.floor(+s.pokeballs.greatball || 0)) * 2 + Math.max(0, Math.floor(+s.pokeballs.ultraball || 0)) * 5;
+    s.pokeballs = {
+      pokeball: Math.max(0, Math.min(9999, Math.floor(+s.pokeballs.pokeball || 0) + legacyPoke)),
+      masterball: Math.max(0, Math.min(9999, Math.floor(+s.pokeballs.masterball || 0)))
+    };
+    s.pokeballFails = Math.max(0, Math.min(9999, Math.floor(+s.pokeballFails || 0)));
+    if (G.Homestead?.normalize) G.Homestead.normalize(s);
+    else if (!Array.isArray(s.homestead)) s.homestead = [];
+    if (G.Nobility?.normalize) s.nobility = G.Nobility.normalize(s);
+    else if (!s.nobility || typeof s.nobility !== 'object' || Array.isArray(s.nobility)) s.nobility = { level: 1, xp: 0, totalMedals: 0 };
+    if (G.Mailbox?.normalize) G.Mailbox.normalize(s);
+    else if (!Array.isArray(s.mailbox)) s.mailbox = [];
+    if (!s.tmUnlocked || typeof s.tmUnlocked !== 'object' || Array.isArray(s.tmUnlocked)) s.tmUnlocked = {};
+    if (!s.research || typeof s.research !== 'object' || Array.isArray(s.research)) s.research = {};
+    if (!Array.isArray(s.titles)) s.titles = [];
+    if (!Array.isArray(s.avatars)) s.avatars = [];
+    if (!s.profile || typeof s.profile !== 'object') s.profile = { favs: [], title: '', avatar: 0 };
+    if (s.profile.avatar == null) s.profile.avatar = 0;
     // Atajos: 4 huecos con un movimiento que exista (o null), sin repetir.
     if (s.pbind && typeof s.pbind === 'object') {
       for (const d of Object.keys(s.pbind)) {
@@ -242,7 +305,7 @@ G.DB = (() => {
       r.tickets ||= {t1:0,t10:0}; r.tickets.t1 += delta('tickets');
       r.abilityGems = (r.abilityGems || 0) + delta('gems');
     }
-    for (const coll of ['owned', 'shiny', 'abilityMedals', 'megaStones', 'zStones']) {
+    for (const coll of ['owned', 'shiny', 'abilityMedals', 'megaStones', 'zStones', 'tmUnlocked']) {
       r[coll] = r[coll] || {};
       for (const k in older[coll] || {}) {
         if (!r[coll][k] || (older[coll][k].at || 0) < (r[coll][k].at || 0)) r[coll][k] = older[coll][k];
@@ -253,8 +316,75 @@ G.DB = (() => {
       const aIV=G.MonProgression.normalizeIV(a.owned?.[d]?.iv),bIV=G.MonProgression.normalizeIV(b.owned?.[d]?.iv);
       r.owned[d]={...r.owned[d],iv:aIV.map((v,i)=>Math.max(v,bIV[i]))};
     }
+    r.inviteIVs = r.inviteIVs || {};
+    if (G.MonProgression) for (const d of new Set([...Object.keys(a.inviteIVs || {}), ...Object.keys(b.inviteIVs || {})])) {
+      if (r.owned?.[d]) { delete r.inviteIVs[d]; continue; }
+      const aIV = G.MonProgression.normalizeIV(a.inviteIVs?.[d]), bIV = G.MonProgression.normalizeIV(b.inviteIVs?.[d]);
+      r.inviteIVs[d] = aIV.map((v, i) => Math.max(v, bIV[i]));
+    }
+    r.titles = [...new Set([...(newer.titles || []), ...(older.titles || [])])];
+    r.avatars = [...new Set([...(newer.avatars || []), ...(older.avatars || [])])];
+    r.research = r.research || {};
+    for (const d of Object.keys(older.research || {})) {
+      const cur = r.research[d] || { diff: {}, star3: 0, riftBosses: 0, zCasts: 0, innateCasts: 0, claimed: {} };
+      const old = older.research[d] || {};
+      const diff = { ...(old.diff || {}) };
+      for (const [k, v] of Object.entries(cur.diff || {})) diff[k] = Math.max(diff[k] || 0, v || 0);
+      r.research[d] = {
+        diff,
+        star3: Math.max(cur.star3 || 0, old.star3 || 0),
+        riftBosses: Math.max(cur.riftBosses || 0, old.riftBosses || 0),
+        zCasts: Math.max(cur.zCasts || 0, old.zCasts || 0),
+        innateCasts: Math.max(cur.innateCasts || 0, old.innateCasts || 0),
+        battles: Math.max(cur.battles || 0, old.battles || 0),
+        kills: Math.max(cur.kills || 0, old.kills || 0),
+        bosses: Math.max(cur.bosses || 0, old.bosses || 0),
+        wins: Math.max(cur.wins || 0, old.wins || 0),
+        maxLv: Math.max(cur.maxLv || 0, old.maxLv || 0),
+        claimed: { ...(old.claimed || {}), ...(cur.claimed || {}) }
+      };
+    }
+    if (r.pokeballFails == null) r.pokeballFails = older.pokeballFails || 0;
+    if (r.expeditionLossStreak == null) r.expeditionLossStreak = older.expeditionLossStreak || 0;
+    if (!r.disabledFruits || typeof r.disabledFruits !== 'object' || Array.isArray(r.disabledFruits)) {
+      r.disabledFruits = older.disabledFruits && typeof older.disabledFruits === 'object' ? { ...older.disabledFruits } : {};
+    }
+    if (Array.isArray(older.homestead) || Array.isArray(r.homestead)) {
+      const mergedHs = [...(r.homestead || []), ...(older.homestead || [])];
+      r.homestead = mergedHs;
+      if (G.Homestead?.normalize) G.Homestead.normalize(r);
+    }
+    if (a.nobility || b.nobility) {
+      const na = G.Nobility?.normalize ? G.Nobility.normalize(a) : (a.nobility || { level: 1, xp: 0, totalMedals: 0 });
+      const nb = G.Nobility?.normalize ? G.Nobility.normalize(b) : (b.nobility || { level: 1, xp: 0, totalMedals: 0 });
+      const useA = na.level > nb.level || (na.level === nb.level && na.xp >= nb.xp);
+      const best = useA ? na : nb;
+      r.nobility = { level: best.level, xp: best.xp, totalMedals: Math.max(na.totalMedals || 0, nb.totalMedals || 0, best.totalMedals || 0) };
+      if (G.Nobility?.normalize) r.nobility = G.Nobility.normalize(r);
+    }
+    if (Array.isArray(older.mailbox) || Array.isArray(r.mailbox)) {
+      const byDate = new Map();
+      for (const m of [...(older.mailbox || []), ...(r.mailbox || [])]) {
+        if (!m || typeof m.date !== 'string') continue;
+        const prev = byDate.get(m.date);
+        if (!prev) { byDate.set(m.date, { ...m }); continue; }
+        byDate.set(m.date, {
+          ...prev,
+          ...m,
+          claimed: !!(prev.claimed || m.claimed),
+          claimedAt: prev.claimedAt || m.claimedAt || 0,
+          balls: Math.max(+prev.balls || 0, +m.balls || 0),
+          level: Math.max(+prev.level || 1, +m.level || 1)
+        });
+      }
+      r.mailbox = [...byDate.values()];
+      if (G.Mailbox?.normalize) G.Mailbox.normalize(r);
+    }
     // Cuando están presentes, el saldo y el pity son los de la copia reciente.
     if (r.abilityGems == null) r.abilityGems = older.abilityGems || 0;
+    if (r.leagueCoins == null) r.leagueCoins = older.leagueCoins || 0;
+    r.abilityVouchers = Object.assign({}, older.abilityVouchers || {}, r.abilityVouchers || {});
+    r.leagueRankRewards = Object.assign({}, older.leagueRankRewards || {}, r.leagueRankRewards || {});
     if (r.abilityPity == null) r.abilityPity = JSON.parse(JSON.stringify(older.abilityPity || {}));
     if (r.abilityEquipped == null) r.abilityEquipped = JSON.parse(JSON.stringify(older.abilityEquipped || {}));
     if (r.megaEquipped == null) r.megaEquipped = JSON.parse(JSON.stringify(older.megaEquipped || {}));
@@ -289,7 +419,7 @@ G.DB = (() => {
     if(G.Difficulty)r.stats.coinsEarned=Math.max(0,(newer.stats?.coinsEarned||0)-G.Difficulty.cashoutTotal(newer),(older.stats?.coinsEarned||0)-G.Difficulty.cashoutTotal(older))+G.Difficulty.cashoutTotal(r);
     if (r.starter == null) r.starter = older.starter;
     if (r.personality == null) r.personality = older.personality;
-    if (r.partner == null || !r.owned[r.partner]) { r.partner = older.partner; r.partnerShiny = older.partnerShiny; }
+    if (r.partner == null || (!r.owned[r.partner] && !(r.invites?.[r.partner] > 0))) { r.partner = older.partner; r.partnerShiny = older.partnerShiny; }
     r.created = Math.min(a.created || Date.now(), b.created || Date.now());
     r.updated = Math.max(a.updated || 0, b.updated || 0);
     if(G.CardPacks){const pack=newer.cardPack||older.cardPack;if(pack)r.cardPack=JSON.parse(JSON.stringify(pack));G.CardPacks.normalize(r);}else normalizeUpgrades(r);
@@ -921,19 +1051,75 @@ G.DB = (() => {
     return e.iv;
   }
 
-  function grant(dex, from) {
-    const zUnlocked=G.ZAccess?.acquired(save,dex) || false;
-    const fresh = !save.owned[dex];
-    if (fresh) save.owned[dex] = { at: Date.now(), from, iv: Array.from({length:8},randomIv) };
-    const old = fresh ? save.owned[dex].iv : ivOf(dex);
-    const next = fresh ? old.slice() : Array.from({length:8},randomIv);
+  function canUse(dex) { return !!(owns(dex) || (save?.invites?.[dex] || 0) > 0); }
+
+  function mergeIvArray(target, incoming) {
     const raised = [];
-    if (!fresh) for (let i = 0; i < 8; i++) {
-      if (next[i] > old[i]) raised.push(i);
-      old[i] = Math.max(old[i], next[i]);
+    for (let i = 0; i < 8; i++) {
+      if (incoming[i] > target[i]) raised.push(i);
+      target[i] = Math.max(target[i], incoming[i]);
     }
-    if(zUnlocked)G.UI?.toast(G.T('Permiso Z desbloqueado para esta familia.'),4500);
-    return { isNew: fresh, ivUp: raised.length > 0, ivRaised: raised, zUnlocked };
+    return raised;
+  }
+
+  function grant(dex, from, targetSave = save, ivOverride = null) {
+    const s = targetSave;
+    const fresh = !s.owned[dex];
+    const ivRoll = Array.isArray(ivOverride) && ivOverride.length === 8
+      ? (G.MonProgression ? G.MonProgression.normalizeIV(ivOverride) : ivOverride.map(v => Math.max(1, Math.min(31, Math.round(+v || 1)))))
+      : Array.from({ length: 8 }, randomIv);
+    if (fresh) {
+      const invIv = s.inviteIVs?.[dex];
+      const baseIv = invIv ? invIv.map((v, i) => Math.max(v, ivRoll[i])) : ivRoll;
+      s.owned[dex] = { at: Date.now(), from, iv: baseIv };
+      if (s.inviteIVs) delete s.inviteIVs[dex];
+    }
+    const old = fresh ? s.owned[dex].iv : (s === save ? ivOf(dex) : s.owned[dex].iv);
+    const raised = fresh ? [] : mergeIvArray(old, ivRoll);
+    let convertedCoins = 0;
+    if (s.invites && s.invites[dex] > 0) {
+      const rate = G.Gacha?.REFUND?.[G.DEX_BY?.[dex]?.rarity] || 30;
+      convertedCoins = s.invites[dex] * rate;
+      s.coins = (s.coins || 0) + convertedCoins;
+      delete s.invites[dex];
+    }
+    return { isNew: fresh, ivUp: raised.length > 0, ivRaised: raised, iv: ivRoll.slice(), convertedCoins, zUnlocked: false };
+  }
+
+  function grantFamily(dex, from, targetSave = save, ivOverride = null) {
+    const fam = G.MonProgression?.familyFor(dex) || [+dex];
+    let first = null;
+    for (const d of fam) {
+      const r = grant(d, from, targetSave, ivOverride);
+      if (+d === +dex || !first) first = r;
+    }
+    return first;
+  }
+
+  function grantInvitation(dex, targetSave = save) {
+    const s = targetSave;
+    const ivRoll = Array.from({ length: 8 }, randomIv);
+    if (s.owned?.[dex]) {
+      const raised = mergeIvArray(s.owned[dex].iv, ivRoll);
+      const coins = G.Gacha?.REFUND?.[G.DEX_BY?.[dex]?.rarity] || 30;
+      s.coins = (s.coins || 0) + coins;
+      return { owned: true, convertedCoins: coins, ivUp: raised.length > 0, ivRaised: raised };
+    }
+    s.invites ||= {};
+    s.inviteIVs ||= {};
+    s.invites[dex] = (s.invites[dex] || 0) + 1;
+    const prev = s.inviteIVs[dex] || Array(8).fill(0);
+    const raised = mergeIvArray(prev, ivRoll);
+    s.inviteIVs[dex] = prev;
+    return { owned: false, count: s.invites[dex], ivUp: raised.length > 0, ivRaised: raised };
+  }
+
+  function consumeInvitation(dex, targetSave = save) {
+    const s = targetSave;
+    if (!s || s.owned?.[dex] || !(s.invites?.[dex] > 0)) return false;
+    s.invites[dex]--;
+    if (s.invites[dex] <= 0) delete s.invites[dex];
+    return true;
   }
 
   function ownsShiny(dex) { return !!(save && save.shiny && save.shiny[dex]); }
@@ -960,11 +1146,20 @@ G.DB = (() => {
     return save.pupg[upgradeRoot(dex)] ||= {};
   }
 
-  /** Da la versión shiny (y la normal, si no la tenía). Devuelve true si es nueva. */
-  function grantShiny(dex, from) {
-    const result = grant(dex, from);
-    const shinyNew = !save.shiny[dex];
-    if (shinyNew) save.shiny[dex] = { at: Date.now(), from };
+  /** Da la versión shiny (y la normal, si no la tenía). Desbloquea shiny para toda la familia. */
+  function grantShiny(dex, from, targetSave = save, ivOverride = null) {
+    const s = targetSave;
+    const result = grantFamily(dex, from, s, ivOverride);
+    s.shiny ||= {};
+    const fam = G.MonProgression?.familyFor(dex) || [+dex];
+    let shinyNew = false;
+    for (const d of fam) {
+      if (!G.Sprites?.hasShiny(d) && +d !== +dex) continue;
+      if (!s.shiny[d]) {
+        s.shiny[d] = { at: Date.now(), from };
+        if (+d === +dex) shinyNew = true;
+      }
+    }
     return { ...result, shinyNew };
   }
 
@@ -975,7 +1170,7 @@ G.DB = (() => {
     serverSync: setSync,
     serverClear() {user=key=save=uid=null;guest=false;setSync('ok');},
     ready, register, login, retryConnection, legacyBackup, loginWithGoogle, playAsGuest, logout, commit, deleteAccount, settleOffline, claimVictoryBonus, flush: pushNow,
-    owns, grant, ownsShiny, grantShiny, ivOf, merge, setName, upgradesOf,
+    owns, canUse, grant, grantFamily, grantInvitation, consumeInvitation, ownsShiny, grantShiny, ivOf, merge, setName, upgradesOf,
     onSync(fn) { listeners.add(fn); },
     onLeave(fn) { leaveHooks.push(fn); },
     /** Acceso de bajo nivel para los módulos de red (sólo en modo nube). */

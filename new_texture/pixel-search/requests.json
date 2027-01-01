@@ -1,0 +1,1175 @@
+{
+  "schema": 1,
+  "source": "https://huggingface.co/spaces/cfahlgren1/pixel-search",
+  "revision": "9687c39d60881ba80208e671ba12ac216019b1d0",
+  "requests": [
+    {
+      "id": "item:masterytm",
+      "name": "专精学习机",
+      "en": "Mastery TM",
+      "currentIcon": "book",
+      "reason": "no-dedicated-item-icon",
+      "query": "blue compact disc"
+    },
+    {
+      "id": "item:linker",
+      "name": "技能联合器",
+      "en": "Move Linker",
+      "currentIcon": "bond",
+      "reason": "no-dedicated-item-icon",
+      "query": "chain link"
+    },
+    {
+      "id": "item:luckymedal",
+      "name": "幸运奖章",
+      "en": "Lucky Medal",
+      "currentIcon": "medal3",
+      "reason": "no-dedicated-item-icon",
+      "query": "gold clover medal"
+    },
+    {
+      "id": "item:candyjar",
+      "name": "糖果罐",
+      "en": "Candy Jar",
+      "currentIcon": "berry",
+      "reason": "no-dedicated-item-icon",
+      "query": "candy jar"
+    },
+    {
+      "id": "item:couragemedal",
+      "name": "勇气奖章",
+      "en": "Courage Medal",
+      "currentIcon": "medal1",
+      "reason": "no-dedicated-item-icon",
+      "query": "red medal"
+    },
+    {
+      "id": "item:flamethrower",
+      "name": "喷火器",
+      "en": "Flamethrower",
+      "currentIcon": "type:fire",
+      "reason": "no-dedicated-item-icon",
+      "query": "flamethrower"
+    },
+    {
+      "id": "item:bugnet",
+      "name": "捕虫网",
+      "en": "Bug Net",
+      "currentIcon": "ball",
+      "reason": "no-dedicated-item-icon",
+      "query": "butterfly net"
+    },
+    {
+      "id": "item:silkscarf",
+      "name": "丝绸围巾",
+      "en": "Silk Scarf",
+      "currentIcon": "type:normal",
+      "reason": "no-dedicated-item-icon",
+      "query": "white silk scarf"
+    },
+    {
+      "id": "item:charcoal",
+      "name": "木炭",
+      "en": "Charcoal",
+      "currentIcon": "type:fire",
+      "reason": "no-dedicated-item-icon",
+      "query": "charcoal"
+    },
+    {
+      "id": "item:mysticwater",
+      "name": "神秘水滴",
+      "en": "Mystic Water",
+      "currentIcon": "type:water",
+      "reason": "no-dedicated-item-icon",
+      "query": "water drop pendant"
+    },
+    {
+      "id": "item:miracleseed",
+      "name": "奇迹种子",
+      "en": "Miracle Seed",
+      "currentIcon": "type:grass",
+      "reason": "no-dedicated-item-icon",
+      "query": "green seed"
+    },
+    {
+      "id": "item:magnetitem",
+      "name": "磁铁",
+      "en": "Magnet",
+      "currentIcon": "type:electric",
+      "reason": "no-dedicated-item-icon",
+      "query": "horseshoe magnet"
+    },
+    {
+      "id": "item:nevermeltice",
+      "name": "不融冰",
+      "en": "Never-Melt Ice",
+      "currentIcon": "type:ice",
+      "reason": "no-dedicated-item-icon",
+      "query": "ice crystal"
+    },
+    {
+      "id": "item:blackbelt",
+      "name": "黑带",
+      "en": "Black Belt",
+      "currentIcon": "type:fighting",
+      "reason": "no-dedicated-item-icon",
+      "query": "black martial arts belt"
+    },
+    {
+      "id": "item:poisonbarb",
+      "name": "毒针",
+      "en": "Poison Barb",
+      "currentIcon": "type:poison",
+      "reason": "no-dedicated-item-icon",
+      "query": "purple poison fang"
+    },
+    {
+      "id": "item:softsand",
+      "name": "柔软沙子",
+      "en": "Soft Sand",
+      "currentIcon": "type:ground",
+      "reason": "no-dedicated-item-icon",
+      "query": "sand pile"
+    },
+    {
+      "id": "item:sharpbeak",
+      "name": "锐利鸟嘴",
+      "en": "Sharp Beak",
+      "currentIcon": "type:flying",
+      "reason": "no-dedicated-item-icon",
+      "query": "bird beak"
+    },
+    {
+      "id": "item:twistedspoon",
+      "name": "弯曲的汤匙",
+      "en": "Twisted Spoon",
+      "currentIcon": "type:psychic",
+      "reason": "no-dedicated-item-icon",
+      "query": "bent spoon"
+    },
+    {
+      "id": "item:silverpowder",
+      "name": "银粉",
+      "en": "Silver Powder",
+      "currentIcon": "type:bug",
+      "reason": "no-dedicated-item-icon",
+      "query": "silver powder pouch"
+    },
+    {
+      "id": "item:hardstone",
+      "name": "硬石头",
+      "en": "Hard Stone",
+      "currentIcon": "type:rock",
+      "reason": "no-dedicated-item-icon",
+      "query": "round gray stone"
+    },
+    {
+      "id": "item:spelltag",
+      "name": "诅咒之符",
+      "en": "Spell Tag",
+      "currentIcon": "type:ghost",
+      "reason": "no-dedicated-item-icon",
+      "query": "paper talisman"
+    },
+    {
+      "id": "item:dragonfang",
+      "name": "龙之牙",
+      "en": "Dragon Fang",
+      "currentIcon": "type:dragon",
+      "reason": "no-dedicated-item-icon",
+      "query": "dragon fang"
+    },
+    {
+      "id": "item:blackglasses",
+      "name": "黑色眼镜",
+      "en": "Black Glasses",
+      "currentIcon": "type:dark",
+      "reason": "no-dedicated-item-icon",
+      "query": "black sunglasses"
+    },
+    {
+      "id": "item:metalcoat",
+      "name": "金属膜",
+      "en": "Metal Coat",
+      "currentIcon": "type:steel",
+      "reason": "no-dedicated-item-icon",
+      "query": "metal ingot"
+    },
+    {
+      "id": "item:fairyfeather",
+      "name": "妖精之羽",
+      "en": "Fairy Feather",
+      "currentIcon": "type:fairy",
+      "reason": "no-dedicated-item-icon",
+      "query": "pink feather"
+    },
+    {
+      "id": "item:scopelens",
+      "name": "焦点镜",
+      "en": "Scope Lens",
+      "currentIcon": "star",
+      "reason": "no-dedicated-item-icon",
+      "query": "Scope Lens"
+    },
+    {
+      "id": "item:zoomlens",
+      "name": "对焦镜",
+      "en": "Zoom Lens",
+      "currentIcon": "star",
+      "reason": "no-dedicated-item-icon",
+      "query": "Zoom Lens"
+    },
+    {
+      "id": "item:wiseglasses",
+      "name": "博识眼镜",
+      "en": "Wise Glasses",
+      "currentIcon": "star",
+      "reason": "no-dedicated-item-icon",
+      "query": "round eyeglasses"
+    },
+    {
+      "id": "item:muscleband",
+      "name": "力量头带",
+      "en": "Muscle Band",
+      "currentIcon": "star",
+      "reason": "no-dedicated-item-icon",
+      "query": "red wristband"
+    },
+    {
+      "id": "item:safetygoggles",
+      "name": "防尘护目镜",
+      "en": "Safety Goggles",
+      "currentIcon": "star",
+      "reason": "no-dedicated-item-icon",
+      "query": "safety goggles"
+    },
+    {
+      "id": "item:metronomeitem",
+      "name": "节拍器",
+      "en": "Metronome",
+      "currentIcon": "star",
+      "reason": "no-dedicated-item-icon",
+      "query": "Metronome"
+    },
+    {
+      "id": "item:lightclay",
+      "name": "光之黏土",
+      "en": "Light Clay",
+      "currentIcon": "star",
+      "reason": "no-dedicated-item-icon",
+      "query": "clay lump"
+    },
+    {
+      "id": "item:ejectbutton",
+      "name": "逃脱按键",
+      "en": "Eject Button",
+      "currentIcon": "up",
+      "reason": "no-dedicated-item-icon",
+      "query": "red button"
+    },
+    {
+      "id": "item:redcard",
+      "name": "红牌",
+      "en": "Red Card",
+      "currentIcon": "cards",
+      "reason": "no-dedicated-item-icon",
+      "query": "red playing card"
+    },
+    {
+      "id": "item:roomservice",
+      "name": "客房服务",
+      "en": "Room Service",
+      "currentIcon": "bond",
+      "reason": "no-dedicated-item-icon",
+      "query": "service bell"
+    },
+    {
+      "id": "item:throatspray",
+      "name": "爽喉喷雾",
+      "en": "Throat Spray",
+      "currentIcon": "spiritspray",
+      "reason": "no-dedicated-item-icon",
+      "query": "spray bottle"
+    },
+    {
+      "id": "item:blunderpolicy",
+      "name": "打空保险",
+      "en": "Blunder Policy",
+      "currentIcon": "shield",
+      "reason": "no-dedicated-item-icon",
+      "query": "insurance paper"
+    },
+    {
+      "id": "item:bigroot",
+      "name": "大根茎",
+      "en": "Big Root",
+      "currentIcon": "sprout",
+      "reason": "no-dedicated-item-icon",
+      "query": "tree root"
+    },
+    {
+      "id": "item:bindingband",
+      "name": "紧绑束带",
+      "en": "Binding Band",
+      "currentIcon": "bond",
+      "reason": "no-dedicated-item-icon",
+      "query": "leather strap"
+    },
+    {
+      "id": "item:terrainextender",
+      "name": "大地膜",
+      "en": "Terrain Extender",
+      "currentIcon": "type:grass",
+      "reason": "no-dedicated-item-icon",
+      "query": "moss stone"
+    },
+    {
+      "id": "item:whiteherb",
+      "name": "白色香草",
+      "en": "White Herb",
+      "currentIcon": "sprout",
+      "reason": "no-dedicated-item-icon",
+      "query": "white herb"
+    },
+    {
+      "id": "item:cellbattery",
+      "name": "充电电池",
+      "en": "Cell Battery",
+      "currentIcon": "type:electric",
+      "reason": "no-dedicated-item-icon",
+      "query": "Cell Battery"
+    },
+    {
+      "id": "item:campkit",
+      "name": "急救背包",
+      "en": "Camp Kit",
+      "currentIcon": "heart",
+      "reason": "no-dedicated-item-icon",
+      "query": "first aid backpack"
+    },
+    {
+      "id": "item:talentseal",
+      "name": "灵感印章",
+      "en": "Inspiration Seal",
+      "currentIcon": "medal3",
+      "reason": "no-dedicated-item-icon",
+      "query": "wax seal stamp"
+    },
+    {
+      "id": "item:studycharm",
+      "name": "学习护符",
+      "en": "Study Charm",
+      "currentIcon": "book",
+      "reason": "no-dedicated-item-icon",
+      "query": "book pendant"
+    },
+    {
+      "id": "item:jarpump",
+      "name": "经验补给器",
+      "en": "Jar Refill Kit",
+      "currentIcon": "berry",
+      "reason": "no-dedicated-item-icon",
+      "query": "glass jar pump"
+    },
+    {
+      "id": "item:shopstamp",
+      "name": "返利卡",
+      "en": "Rebate Card",
+      "currentIcon": "coin",
+      "reason": "no-dedicated-item-icon",
+      "query": "stamp card"
+    },
+    {
+      "id": "item:trailguide",
+      "name": "野外笔记",
+      "en": "Field Notes",
+      "currentIcon": "book",
+      "reason": "no-dedicated-item-icon",
+      "query": "field notebook"
+    },
+    {
+      "id": "item:elitescout",
+      "name": "精英侦察镜",
+      "en": "Elite Scope",
+      "currentIcon": "lens",
+      "reason": "undefined-icon",
+      "query": "telescope"
+    },
+    {
+      "id": "item:interestbond",
+      "name": "联盟存折",
+      "en": "League Passbook",
+      "currentIcon": "coin",
+      "reason": "no-dedicated-item-icon",
+      "query": "bank passbook"
+    },
+    {
+      "id": "levelup:rgn",
+      "name": "光合作用",
+      "en": "Synthesis",
+      "currentIcon": "sprout",
+      "reason": "shared-choice-icon",
+      "query": "healing herb"
+    },
+    {
+      "id": "levelup:mag",
+      "name": "磁铁",
+      "en": "Magnet",
+      "currentIcon": "magnet",
+      "reason": "shared-choice-icon",
+      "query": "blue magnet"
+    },
+    {
+      "id": "levelup:xp",
+      "name": "学习",
+      "en": "Learning",
+      "currentIcon": "book",
+      "reason": "shared-choice-icon",
+      "query": "open book"
+    },
+    {
+      "id": "upgrade:hp",
+      "name": "生命力",
+      "en": "Vitality",
+      "currentIcon": "heart",
+      "reason": "shared-choice-icon",
+      "query": "red heart"
+    },
+    {
+      "id": "upgrade:spd",
+      "name": "步伐",
+      "en": "Stride",
+      "currentIcon": "boot",
+      "reason": "shared-choice-icon",
+      "query": "running boot"
+    },
+    {
+      "id": "upgrade:cd",
+      "name": "反应",
+      "en": "Reflexes",
+      "currentIcon": "clock",
+      "reason": "shared-choice-icon",
+      "query": "stopwatch"
+    },
+    {
+      "id": "upgrade:def",
+      "name": "护甲",
+      "en": "Armor",
+      "currentIcon": "shield",
+      "reason": "shared-choice-icon",
+      "query": "steel shield"
+    },
+    {
+      "id": "upgrade:regen",
+      "name": "光合作用",
+      "en": "Synthesis",
+      "currentIcon": "sprout",
+      "reason": "shared-choice-icon",
+      "query": "sprout icon"
+    },
+    {
+      "id": "upgrade:magnet",
+      "name": "磁铁",
+      "en": "Magnet",
+      "currentIcon": "magnet",
+      "reason": "shared-choice-icon",
+      "query": "red magnet"
+    },
+    {
+      "id": "upgrade:xp",
+      "name": "智慧",
+      "en": "Wisdom",
+      "currentIcon": "book",
+      "reason": "shared-choice-icon",
+      "query": "closed book"
+    },
+    {
+      "id": "upgrade:coins",
+      "name": "幸运",
+      "en": "Fortune",
+      "currentIcon": "coin",
+      "reason": "shared-choice-icon",
+      "query": "gold coin"
+    },
+    {
+      "id": "upgrade:moves",
+      "name": "开局额外等级",
+      "en": "Extra Starting Level",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "playing cards"
+    },
+    {
+      "id": "upgrade:crit",
+      "name": "暴击",
+      "en": "Critical Hit",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "target icon"
+    },
+    {
+      "id": "upgrade:reroll",
+      "name": "卡牌重抽",
+      "en": "Card reroll",
+      "currentIcon": "up",
+      "reason": "shared-choice-icon",
+      "query": "refresh icon"
+    },
+    {
+      "id": "menu:play",
+      "name": "开始游戏",
+      "en": "Play",
+      "currentIcon": "ball",
+      "reason": "shared-choice-icon",
+      "query": "crossed swords icon"
+    },
+    {
+      "id": "menu:dex",
+      "name": "宝可梦",
+      "en": "Pokémon",
+      "currentIcon": "book",
+      "reason": "shared-choice-icon",
+      "query": "encyclopedia book"
+    },
+    {
+      "id": "menu:nursery",
+      "name": "Guardería",
+      "en": "Guardería",
+      "currentIcon": "ball",
+      "reason": "shared-choice-icon",
+      "query": "egg nest"
+    },
+    {
+      "id": "menu:upgrades",
+      "name": "游戏卡包",
+      "en": "Card Packs",
+      "currentIcon": "up",
+      "reason": "shared-choice-icon",
+      "query": "up arrow icon"
+    },
+    {
+      "id": "menu:ability-gacha",
+      "name": "Gacha de habilidades",
+      "en": "Gacha de habilidades",
+      "currentIcon": "gem",
+      "reason": "shared-choice-icon",
+      "query": "purple gem"
+    },
+    {
+      "id": "menu:exchange",
+      "name": "交易所（寄售商店）",
+      "en": "Bolsa de consignación",
+      "currentIcon": "coin",
+      "reason": "shared-choice-icon",
+      "query": "balance scale"
+    },
+    {
+      "id": "menu:goals",
+      "name": "任务",
+      "en": "Missions",
+      "currentIcon": "medal3",
+      "reason": "shared-choice-icon",
+      "query": "gold trophy"
+    },
+    {
+      "id": "menu:offline",
+      "name": "Ingresos sin conexión",
+      "en": "Ingresos sin conexión",
+      "currentIcon": "clock",
+      "reason": "shared-choice-icon",
+      "query": "hourglass"
+    },
+    {
+      "id": "card:skill:maxpp",
+      "name": "PP上限",
+      "en": "PP Capacity",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "blue potion"
+    },
+    {
+      "id": "card:skill:agility",
+      "name": "敏捷成长",
+      "en": "Agility",
+      "currentIcon": "clock",
+      "reason": "shared-choice-icon",
+      "query": "winged boot"
+    },
+    {
+      "id": "card:skill:stamina",
+      "name": "耐力成长",
+      "en": "Stamina",
+      "currentIcon": "boot",
+      "reason": "shared-choice-icon",
+      "query": "stamina potion"
+    },
+    {
+      "id": "card:skill:retention",
+      "name": "PP留存率",
+      "en": "PP Retention",
+      "currentIcon": "gem",
+      "reason": "shared-choice-icon",
+      "query": "blue gem"
+    },
+    {
+      "id": "card:gems",
+      "name": "特性宝石 ×20",
+      "en": "20 Ability Gems",
+      "currentIcon": "gem",
+      "reason": "shared-choice-icon",
+      "query": "20 Ability Gems"
+    },
+    {
+      "id": "card:theme:sprout",
+      "name": "初芽",
+      "en": "First Sprout",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "green sprout"
+    },
+    {
+      "id": "card:theme:ocean",
+      "name": "海风",
+      "en": "Sea Breeze",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "sea wave"
+    },
+    {
+      "id": "card:theme:sunset",
+      "name": "落日",
+      "en": "Sunset",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "sunset icon"
+    },
+    {
+      "id": "card:theme:stars",
+      "name": "星夜",
+      "en": "Starry Sky",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "starry night"
+    },
+    {
+      "id": "card:theme:snow",
+      "name": "初雪",
+      "en": "Soft Snow",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "snowflake"
+    },
+    {
+      "id": "card:theme:forest",
+      "name": "林间",
+      "en": "Forest",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "pine tree"
+    },
+    {
+      "id": "card:theme:flame",
+      "name": "火花",
+      "en": "Spark",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "fire spirit"
+    },
+    {
+      "id": "card:theme:thunder",
+      "name": "雷光",
+      "en": "Lightning",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "lightning bolt"
+    },
+    {
+      "id": "card:theme:sakura",
+      "name": "樱雨",
+      "en": "Petals",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "cherry blossom"
+    },
+    {
+      "id": "card:theme:journey",
+      "name": "启程",
+      "en": "New Journey",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "travel map"
+    },
+    {
+      "id": "card:speed:1.5",
+      "name": "1.5倍速权限",
+      "en": "1.5× Speed",
+      "currentIcon": "clock",
+      "reason": "shared-choice-icon",
+      "query": "fast forward icon"
+    },
+    {
+      "id": "card:speed:2",
+      "name": "2倍速权限",
+      "en": "2× Speed",
+      "currentIcon": "clock",
+      "reason": "shared-choice-icon",
+      "query": "fast forward icon"
+    },
+    {
+      "id": "card:speed:3",
+      "name": "3倍速权限",
+      "en": "3× Speed",
+      "currentIcon": "clock",
+      "reason": "shared-choice-icon",
+      "query": "fast forward icon"
+    },
+    {
+      "id": "card:training:specialize",
+      "name": "技能专精",
+      "en": "Skill specialization",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "magic scroll"
+    },
+    {
+      "id": "card:training:link",
+      "name": "技能联结",
+      "en": "Skill link",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "chain link"
+    },
+    {
+      "id": "card:training:breakthrough",
+      "name": "技能突破",
+      "en": "Skill breakthrough",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "magic sword"
+    },
+    {
+      "id": "card:training:pokemon-breakthrough",
+      "name": "宝可梦突破",
+      "en": "Pokémon breakthrough",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "rainbow crystal"
+    },
+    {
+      "id": "card:fruit:crit",
+      "name": "暴击果实",
+      "en": "Crit Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "red berry"
+    },
+    {
+      "id": "card:fruit:critDamage",
+      "name": "爆伤果实",
+      "en": "Crit Damage Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "purple berry"
+    },
+    {
+      "id": "card:fruit:type:normal",
+      "name": "一般属性果实",
+      "en": "Normal Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "normal fruit"
+    },
+    {
+      "id": "card:fruit:type:fire",
+      "name": "火属性果实",
+      "en": "Fire Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "fire fruit"
+    },
+    {
+      "id": "card:fruit:type:water",
+      "name": "水属性果实",
+      "en": "Water Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "water fruit"
+    },
+    {
+      "id": "card:fruit:type:grass",
+      "name": "草属性果实",
+      "en": "Grass Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "grass fruit"
+    },
+    {
+      "id": "card:fruit:type:electric",
+      "name": "电属性果实",
+      "en": "Electric Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "electric fruit"
+    },
+    {
+      "id": "card:fruit:type:ice",
+      "name": "冰属性果实",
+      "en": "Ice Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "ice fruit"
+    },
+    {
+      "id": "card:fruit:type:fighting",
+      "name": "格斗属性果实",
+      "en": "Fighting Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "fighting fruit"
+    },
+    {
+      "id": "card:fruit:type:poison",
+      "name": "毒属性果实",
+      "en": "Poison Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "poison fruit"
+    },
+    {
+      "id": "card:fruit:type:ground",
+      "name": "地面属性果实",
+      "en": "Ground Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "ground fruit"
+    },
+    {
+      "id": "card:fruit:type:flying",
+      "name": "飞行属性果实",
+      "en": "Flying Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "flying fruit"
+    },
+    {
+      "id": "card:fruit:type:psychic",
+      "name": "超能属性果实",
+      "en": "Psychic Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "psychic fruit"
+    },
+    {
+      "id": "card:fruit:type:bug",
+      "name": "虫属性果实",
+      "en": "Bug Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "bug fruit"
+    },
+    {
+      "id": "card:fruit:type:rock",
+      "name": "岩石属性果实",
+      "en": "Rock Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "rock fruit"
+    },
+    {
+      "id": "card:fruit:type:ghost",
+      "name": "幽灵属性果实",
+      "en": "Ghost Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "ghost fruit"
+    },
+    {
+      "id": "card:fruit:type:dragon",
+      "name": "龙属性果实",
+      "en": "Dragon Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "dragon fruit"
+    },
+    {
+      "id": "card:fruit:type:dark",
+      "name": "恶属性果实",
+      "en": "Dark Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "dark fruit"
+    },
+    {
+      "id": "card:fruit:type:steel",
+      "name": "钢属性果实",
+      "en": "Steel Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "steel fruit"
+    },
+    {
+      "id": "card:fruit:type:fairy",
+      "name": "妖精属性果实",
+      "en": "Fairy Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "fairy fruit"
+    },
+    {
+      "id": "card:fruit:skill:projectile",
+      "name": "投射物技能果实",
+      "en": "Projectile Skill Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "projectile fruit"
+    },
+    {
+      "id": "card:fruit:skill:melee",
+      "name": "近战技能果实",
+      "en": "Melee Skill Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "melee fruit"
+    },
+    {
+      "id": "card:fruit:skill:beam",
+      "name": "能量柱技能果实",
+      "en": "Beam Skill Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "beam fruit"
+    },
+    {
+      "id": "card:fruit:skill:chain",
+      "name": "连锁技能果实",
+      "en": "Chain Skill Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "chain fruit"
+    },
+    {
+      "id": "card:fruit:skill:area",
+      "name": "区域打击技能果实",
+      "en": "Area Strike Skill Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "area fruit"
+    },
+    {
+      "id": "card:fruit:skill:bloom",
+      "name": "绽放技能果实",
+      "en": "Bloom Skill Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "bloom fruit"
+    },
+    {
+      "id": "card:fruit:skill:orbit",
+      "name": "环绕技能果实",
+      "en": "Orbit Skill Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "orbit fruit"
+    },
+    {
+      "id": "card:fruit:skill:summon",
+      "name": "召唤技能果实",
+      "en": "Summon Skill Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "summon fruit"
+    },
+    {
+      "id": "card:fruit:skill:buff",
+      "name": "辅助技能果实",
+      "en": "Support Skill Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "buff fruit"
+    },
+    {
+      "id": "card:fruit:slot:2",
+      "name": "2号位改造",
+      "en": "Slot 2 Upgrade",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "number 2 badge icon"
+    },
+    {
+      "id": "card:fruit:slot:3",
+      "name": "3号位改造",
+      "en": "Slot 3 Upgrade",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "number 3 badge icon"
+    },
+    {
+      "id": "card:fruit:slot:4",
+      "name": "4号位改造",
+      "en": "Slot 4 Upgrade",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "number 4 badge icon"
+    },
+    {
+      "id": "card:fruit:slot:5",
+      "name": "5号位改造",
+      "en": "Slot 5 Upgrade",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "number 5 badge icon"
+    },
+    {
+      "id": "card:fruit:slot:6",
+      "name": "6号位改造",
+      "en": "Slot 6 Upgrade",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "number 6 badge icon"
+    },
+    {
+      "id": "card:fruit:slot:7",
+      "name": "7号位改造",
+      "en": "Slot 7 Upgrade",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "number 7 badge icon"
+    },
+    {
+      "id": "card:fruit:slot:8",
+      "name": "8号位改造",
+      "en": "Slot 8 Upgrade",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "number 8 badge icon"
+    },
+    {
+      "id": "card:fruit:slot:9",
+      "name": "9号位改造",
+      "en": "Slot 9 Upgrade",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "number 9 badge icon"
+    },
+    {
+      "id": "card:fruit:slot:10",
+      "name": "10号位改造",
+      "en": "Slot 10 Upgrade",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "number 10 badge icon"
+    },
+    {
+      "id": "card:fruit:hormone",
+      "name": "激素果实",
+      "en": "Hormone Fruit",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "golden apple"
+    },
+    {
+      "id": "card:expedition:startGold",
+      "name": "行路盘缠",
+      "en": "Travel Purse",
+      "currentIcon": "coin",
+      "reason": "shared-choice-icon",
+      "query": "coin purse"
+    },
+    {
+      "id": "card:expedition:startShield",
+      "name": "小队护盾",
+      "en": "Squad Shield",
+      "currentIcon": "gem",
+      "reason": "shared-choice-icon",
+      "query": "blue shield"
+    },
+    {
+      "id": "card:expedition:maxHp",
+      "name": "生命扩容",
+      "en": "Squad Vitality",
+      "currentIcon": "heart",
+      "reason": "shared-choice-icon",
+      "query": "heart container"
+    },
+    {
+      "id": "card:expedition:startLevel",
+      "name": "出发特训",
+      "en": "Departure Training",
+      "currentIcon": "star",
+      "reason": "shared-choice-icon",
+      "query": "training sword"
+    },
+    {
+      "id": "card:expedition:clearHeal",
+      "name": "凯旋补给",
+      "en": "Victory Rations",
+      "currentIcon": "heart",
+      "reason": "shared-choice-icon",
+      "query": "food ration"
+    },
+    {
+      "id": "card:expedition:jarCapacity",
+      "name": "经验罐扩容",
+      "en": "Larger XP Jar",
+      "currentIcon": "berry",
+      "reason": "shared-choice-icon",
+      "query": "large glass jar"
+    },
+    {
+      "id": "card:expedition:jarExtraction",
+      "name": "经验提取",
+      "en": "XP Extraction",
+      "currentIcon": "book",
+      "reason": "shared-choice-icon",
+      "query": "glass dropper"
+    },
+    {
+      "id": "card:expedition:inviteChance",
+      "name": "伙伴亲和",
+      "en": "Companion Affinity",
+      "currentIcon": "ball",
+      "reason": "shared-choice-icon",
+      "query": "friendship heart"
+    },
+    {
+      "id": "card:expedition:reserve:1",
+      "name": "候补扩充 I",
+      "en": "Reserve Expansion I",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "storage box"
+    },
+    {
+      "id": "card:expedition:reserve:2",
+      "name": "候补扩充 II",
+      "en": "Reserve Expansion II",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "storage box"
+    },
+    {
+      "id": "card:expedition:reserve:3",
+      "name": "候补扩充 III",
+      "en": "Reserve Expansion III",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "storage box"
+    },
+    {
+      "id": "card:expedition:reserve:4",
+      "name": "候补扩充 IV",
+      "en": "Reserve Expansion IV",
+      "currentIcon": "cards",
+      "reason": "shared-choice-icon",
+      "query": "storage box"
+    },
+    {
+      "id": "card:event:peddler",
+      "name": "流浪商人",
+      "en": "Wandering Merchant",
+      "currentIcon": "coin",
+      "reason": "shared-choice-icon",
+      "query": "merchant cart"
+    }
+  ]
+}

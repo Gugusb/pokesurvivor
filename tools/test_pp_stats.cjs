@@ -31,9 +31,9 @@ test('ordinary casts include agility as a separate multiplier and short dash pro
 });
 test('PP maxima follow the type hierarchy, spend only on an actual cast and independently block ready moves',()=>{
   const s=setup(),{G}=s,p=s.player(6),[m]=s.learn(p,['ember']);
-  for(const [kind,n]of [['melee',24],['dash',20],['projectile',15],['buff',10]])assert.equal(G.MovePP.baseMax({kind}),n);
-  const pp=G.MovePP.state(p,m);p.target=null;G.Combat.tick(0,p,0);assert.equal(pp.current,15);
-  p.target=s.enemies[0];m.t=0;G.Combat.tick(0,p,0);assert.equal(pp.current,14);assert.equal(G.Projectiles.all().length,1);
+  for(const [kind,n]of [['melee',15],['dash',10],['buff',10],['projectile',24],['cone',5],['boomerang',12],['beam',5],['chain',12],['aura',12],['nova',3],['meteor',3],['trail',2],['orbit',16],['mine',5],['turret',3]])assert.equal(G.MovePP.baseMax({kind}),n);
+  const pp=G.MovePP.state(p,m);p.target=null;G.Combat.tick(0,p,0);assert.equal(pp.current,24);
+  p.target=s.enemies[0];m.t=0;G.Combat.tick(0,p,0);assert.equal(pp.current,23);assert.equal(G.Projectiles.all().length,1);
   G.Projectiles.clear();pp.current=0;m.t=0;G.Combat.tick(0,p,0);assert.equal(G.Projectiles.all().length,0);assert.equal(m.t,0);
   p.tempPP=20;G.Combat.tick(0,p,0);assert.equal(p.tempPP,19);assert.equal(pp.current,0);assert.equal(G.Projectiles.all().length,1);
 });
@@ -44,21 +44,21 @@ test('parallel secondary moves recover PP; fractional ordinary PP is preserved w
   assert.equal(G.MovePP.consume(p,ms[0]),false);p.tempPP=1;assert.equal(G.MovePP.consume(p,ms[0]),true);close(G.MovePP.state(p,ms[0]).current,.7);
   G.MovePP.tick(p,3/7);assert.equal(G.MovePP.consume(p,ms[0]),true);close(G.MovePP.state(p,ms[0]).current,0);
   p.dead=true;G.MovePP.tick(p,30);close(G.MovePP.state(p,ms[0]).current,0);
-  p.dead=false;p.baseStamina=1000000000;G.MovePP.tick(p,1);assert.ok(G.MovePP.state(p,ms[0]).current>2.49);
+  p.dead=false;p.baseStamina=1000000000;G.MovePP.tick(p,1);close(G.MovePP.state(p,ms[0]).current,0);G.MovePP.tick(p,1);assert.ok(G.MovePP.state(p,ms[0]).current>2.49);
 });
 test('linked moves spend PP separately; max-PP berries affect learned and future moves and preserve level-up PP',()=>{
   const s=setup(),{G}=s,p=s.player(6),[a,b]=s.learn(p,['ember','tackle']);p.slots=[[a,b]];
   G.MovePP.state(p,a).current=0;G.MovePP.state(p,b).current=2;
   G.Combat.tick(0,p,0);assert.equal(G.Projectiles.all().length,0);assert.equal(G.MovePP.state(p,b).current,1);
-  G.MovePP.increaseMax(p);assert.equal(G.MovePP.state(p,a).max,16);assert.equal(G.MovePP.state(p,a).current,1);assert.equal(G.MovePP.state(p,b).max,25);
+  G.MovePP.increaseMax(p);assert.equal(G.MovePP.state(p,a).max,25);assert.equal(G.MovePP.state(p,a).current,1);assert.equal(G.MovePP.state(p,b).max,16);
   G.Moves.levelUp(a);assert.equal(G.MovePP.state(p,a).current,1);
-  assert.equal(G.MovePP.state(p,G.Moves.instance('quick-attack')).max,21);
+  assert.equal(G.MovePP.state(p,G.Moves.instance('quick-attack')).max,11);
 });
 test('orbit PP sustains a cooldown cycle then removes exhausted orbs without affecting linked moves',()=>{
   const s=setup(),{G}=s,p=s.player(6),[m]=s.learn(p,['fire-spin']);p.baseAgility=80;p.baseStamina=0;m.cd=.5;G.MovePP.state(p,m).current=1;
   G.Combat.tick(0,p,0);assert.ok(G.Projectiles.all().some(o=>o.orb));assert.equal(G.MovePP.state(p,m).current,0);
   G.Combat.tick(.5,p,.5);assert.ok(!G.Projectiles.all().some(o=>o.orb));
-  G.Combat.tick(1.5,p,2);assert.ok(G.Projectiles.all().some(o=>o.orb));
+  G.Combat.tick(2.5,p,3);assert.ok(G.Projectiles.all().some(o=>o.orb));
   p.baseAgility=160;G.Combat.tick(0,p,1);for(const o of G.Projectiles.all())close(o.rehit,.5*p.agilityCooldown);
 });
 test('Z ignores PP and agility, restores every move of the selected slot only after completion and preserves reserve PP',()=>{
@@ -78,12 +78,12 @@ test('cancelled Z does not refill PP or mutate learned move definitions',()=>{
 });
 test('berries boost their own base stat layer; HP growth scales with evolution and leaves other multipliers intact',()=>{
   const s=setup(),{G}=s,p=s.player(4),berry=id=>G.LevelUp.STATS.find(b=>b.id===id);p.atkMul=1.5;p.cdMul=.8;p.dmgReduce=.2;
-  berry('atk').apply(p);close(p.atk,p.baseAtk*1.1*1.5);close(p.spa,p.baseSpa*1.5);
-  berry('spa').apply(p);close(p.spa,p.baseSpa*1.1*1.5);
+  berry('atk').apply(p);close(p.atk,p.baseAtk*1.6);close(p.spa,p.baseSpa*1.5);
+  berry('spa').apply(p);close(p.spa,p.baseSpa*1.6);close(p.atk,p.baseAtk*1.6);
   berry('def').apply(p);berry('spdef').apply(p);close(p.defenseFor({kind:'contact'}),p.baseDefense*1.08);close(p.dmgReduce,.2);
   berry('cd').apply(p);berry('stamina').apply(p);close(p.agility,p.baseAgility*1.12);close(p.stamina,p.baseStamina*1.12);close(p.cdMul,.8);
   berry('hp').apply(p);close(p.maxHp,p.baseHp*1.12);p.addMaxHp(20);p.hp=p.maxHp*.4;p.level=8;p.evolutionPath=[4,5,6];
-  assert.ok(G.MonProgression.evolve(p,{dex:5}));close(p.maxHp,p.baseHp*1.12+20);close(p.hp,p.maxHp*.4);close(p.atk,p.baseAtk*1.1*1.5);
+  assert.ok(G.MonProgression.evolve(p,{dex:5}));close(p.maxHp,p.baseHp*1.12+20);close(p.hp,p.maxHp*.4);close(p.atk,p.baseAtk*1.6);
   berry('temppp').apply(p);assert.equal(p.tempPP,20);berry('ppmax').apply(p);assert.equal(p.maxPpBonus,1);
 });
 test('either physical or special berries can unlock existing attack/defense ultimate prerequisites',()=>{

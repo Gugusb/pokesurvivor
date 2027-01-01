@@ -21,7 +21,157 @@
     return G.U.clamp(Math.round(110 / h * 2) / 2, 1, 2);
   }
 
+  function captainAttackSum(fallback) {
+    const cap = G.Game?.st?.pl || (fallback && !fallback.isSquadMember ? fallback : null) || fallback;
+    if (!cap) return 0;
+    const mon = cap.mon || {};
+    const b = mon.baseStats || {};
+    const atkDen = mon.atk || 0;
+    const spaDen = (mon.spa ?? mon.atk) || 0;
+    const curAtk = Number.isFinite(cap.atk) ? cap.atk : (atkDen || 1);
+    const curSpa = Number.isFinite(cap.spa) ? cap.spa : (Number.isFinite(cap.atk) ? cap.atk : (spaDen || 1));
+    const atkVal = atkDen > 0 ? (b.atk ?? atkDen) * (curAtk / atkDen) : curAtk * 60;
+    const spaVal = spaDen > 0 ? (b.spa ?? spaDen) * (curSpa / spaDen) : curSpa * 60;
+    return Math.max(0, atkVal + spaVal);
+  }
+
+  const bloomBadgeCache = new Array(11);
+  function bloomBadge(marks) {
+    const n = Math.max(1, Math.min(10, marks | 0));
+    if (bloomBadgeCache[n]) return bloomBadgeCache[n];
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 30; c.height = 16;
+    const g = c.getContext && c.getContext('2d');
+    if (!g) return null;
+    g.save();
+    g.translate(8, 8);
+    const pr = 4.6;
+    g.fillStyle = '#ff8bc7';
+    g.strokeStyle = '#3a1026';
+    g.lineWidth = 1;
+    for (let i = 0; i < 5; i++) {
+      const a = i * (Math.PI * 2 / 5) - Math.PI / 2;
+      g.beginPath();
+      g.arc(Math.cos(a) * pr * 0.65, Math.sin(a) * pr * 0.65, pr * 0.56, 0, Math.PI * 2);
+      g.fill(); g.stroke();
+    }
+    g.fillStyle = '#ffe985';
+    g.beginPath(); g.arc(0, 0, 2.2, 0, Math.PI * 2); g.fill();
+    g.restore();
+    g.font = '700 10px system-ui,sans-serif';
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = '#240818';
+    g.fillText(String(n), 17, 9);
+    g.fillStyle = '#ffd9ee';
+    g.fillText(String(n), 16, 8);
+    return (bloomBadgeCache[n] = c);
+  }
+  let innateShieldTex = null;
+  function getInnateShieldTex() {
+    if (innateShieldTex) return innateShieldTex;
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext && c.getContext('2d');
+    if (!g) return null;
+    const gr = g.createRadialGradient(32, 32, 8, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(99,224,255,0.04)');
+    gr.addColorStop(0.7, 'rgba(99,224,255,0.22)');
+    gr.addColorStop(1, 'rgba(180,245,255,0.45)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(32, 32, 32, 0, Math.PI * 2); g.fill();
+    return (innateShieldTex = c);
+  }
+
+  let icePrisonTex = null;
+  function getIcePrisonTex() {
+    if (icePrisonTex) return icePrisonTex;
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 96;
+    const g = c.getContext && c.getContext('2d');
+    if (!g) return null;
+    const poly = [[48, 6], [84, 24], [88, 64], [70, 90], [26, 90], [8, 64], [12, 24]];
+    g.save();
+    g.beginPath();
+    g.moveTo(poly[0][0], poly[0][1]);
+    for (let i = 1; i < poly.length; i++) g.lineTo(poly[i][0], poly[i][1]);
+    g.closePath();
+    const grad = g.createLinearGradient(14, 8, 82, 90);
+    grad.addColorStop(0, 'rgba(225, 252, 255, 0.72)');
+    grad.addColorStop(0.38, 'rgba(116, 224, 255, 0.48)');
+    grad.addColorStop(0.75, 'rgba(66, 178, 245, 0.52)');
+    grad.addColorStop(1, 'rgba(182, 244, 255, 0.66)');
+    g.fillStyle = grad;
+    g.fill();
+    g.clip();
+    g.fillStyle = 'rgba(255, 255, 255, 0.36)';
+    g.beginPath();
+    g.moveTo(16, 20); g.lineTo(48, 6); g.lineTo(54, 46); g.lineTo(22, 58);
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    g.beginPath();
+    g.moveTo(56, 12); g.lineTo(74, 20); g.lineTo(34, 86); g.lineTo(18, 80);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(230, 253, 255, 0.62)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(48, 6); g.lineTo(52, 46); g.lineTo(88, 64);
+    g.moveTo(52, 46); g.lineTo(26, 90);
+    g.moveTo(12, 24); g.lineTo(52, 46);
+    g.stroke();
+    g.restore();
+    g.beginPath();
+    g.moveTo(poly[0][0], poly[0][1]);
+    for (let i = 1; i < poly.length; i++) g.lineTo(poly[i][0], poly[i][1]);
+    g.closePath();
+    g.strokeStyle = '#dffbff';
+    g.lineWidth = 3.2;
+    g.lineJoin = 'round';
+    g.stroke();
+    g.strokeStyle = '#4cc8ff';
+    g.lineWidth = 1.4;
+    g.stroke();
+    return (icePrisonTex = c);
+  }
+
   class Enemy {
+    static BASE_DAMAGE_MULTIPLIER = 2.5;
+    static BASE_DAMAGE_REDUCTION = 0.10;
+    static BASE_RESISTANCE = 0;
+
+    // One window per boss and control kind. A rejected attempt never extends either timer.
+    static acceptControl(e, kind, duration) {
+      if (!(duration > 0)) return false;
+      if (!e.boss) return true;
+      const timers = e.controlResistance ||= new Map();
+      if (timers.has(kind)) return false;
+      timers.set(kind, duration * 2);
+      return true;
+    }
+    static tickResistance(e, dt) {
+      if (!e.controlResistance?.size) return;
+      for (const [kind, left] of e.controlResistance) {
+        if (left <= dt + 1e-8) e.controlResistance.delete(kind);
+        else e.controlResistance.set(kind, left - dt);
+      }
+    }
+    static control(e, kind, duration) {
+      if (!Enemy.acceptControl(e, kind, duration)) return false;
+      const key = kind === 'stun' ? 'classStunT' : 'freezeT';
+      e[key] = Math.max(e[key] || 0, duration);
+      return true;
+    }
+    static silence(e, now, duration) {
+      if (Enemy.acceptControl(e, 'silence', duration)) e.leaderSilenceUntil = now + duration;
+    }
+    static fractionDamage(e, amount) {
+      return e.boss ? amount * 0.15 : amount;
+    }
+
     constructor(def, x, y, sc, boss = false) {
       this.id = nextId++;
       this.def = def;
@@ -33,7 +183,10 @@
       this.x = x; this.y = y;
       this.boss = boss;
       this.spawnTime = G.Game?.st?.time || 0;
-      this.scale = boss ? bossScale(this.spriteDex) : 1;
+      this.scale = def.exactScale || ((boss ? bossScale(this.spriteDex) : 1) * (def.scaleMul || 1));
+      this.immobile = !!def.immobile;
+      this.eternatus = !!def.eternatus;
+      this.hpFloorRatio = Number(def.hpFloorRatio) || 0;
       this.anim = new G.Sprites.Animator(this.spriteDex, this.scale);
       this.r = G.Sprites.bodyRadius(this.spriteDex, this.scale);
       this.bodyH = G.Sprites.bodyHeight(this.spriteDex, this.scale);
@@ -42,9 +195,20 @@
       this.maxHp = Math.max(1, Math.round(def.hp * sc.hp * difficulty.hp));
       this.hp = this.maxHp;
       this.spd = def.spd * sc.spd * (difficulty.spd || 1);
-      this.dmg = def.dmg * sc.dmg * difficulty.dmg;
+      // Remote enemies already carry the host's scaled damage.
+      const baseDamageMultiplier = def.networkStats ? 1 : Enemy.BASE_DAMAGE_MULTIPLIER;
+      this.dmg = def.dmg * baseDamageMultiplier * sc.dmg * difficulty.dmg;
       this.defense = G.DEX_BY[this.dex]?.defense || 1;
       this.spdef = G.DEX_BY[this.dex]?.spdef || 1;
+      // 怪物防守机制：取消双防结算，改用「减伤率（累乘）」与「抗性（累加固定减伤）」。
+      this.baseDamageReduction = Enemy.BASE_DAMAGE_REDUCTION;
+      this.baseResistance = Enemy.BASE_RESISTANCE;
+      this.drMods = [];
+      this.resMods = [];
+      const diffDr = sc?.dr != null ? Number(sc.dr) : (!def.networkStats && G.Difficulty?.damageReduction ? G.Difficulty.damageReduction() : 0);
+      if (diffDr > 0) this.addDamageReduction(diffDr, 0, 'difficulty');
+      const diffRes = Number(sc?.res) || 0;
+      if (diffRes > 0) this.addResistance(diffRes, 0, 'difficulty_8star');
       this.xp = def.xp;
       this.behavior = def.behavior;
 
@@ -59,6 +223,7 @@
       this.slow = 0; this.slowT = 0;
       this.burn = 0; this.burnT = 0; this.burnTick = 0;
       this.poison = 0; this.poisonT = 0; this.poisonTick = 0;
+      this.bloomMarks = 0; this.bloomMarkT = 0; this.bloomMarkCol = null;
       this.lavaTick = 0;
       this.kx = 0; this.ky = 0;
       this.touchCd = 0;
@@ -72,6 +237,7 @@
       this.shotCd = def.shotCd ? G.U.rand(0.3, def.shotCd) : 0;
       // desatasco
       this.stuckT = 0; this.sideT = 0; this.side = 1;
+      this.wallStuckT = 0; this.wallAnchorX = x; this.wallAnchorY = y;
       this.bob = Math.random() * 6.28;
       this.shiny = false;
       this.sparkT = 0;
@@ -88,6 +254,31 @@
     }
 
     cy() { return this.y; }
+
+    /** Restaura vida, estados y posición para reaparecer tras atascarse en edificios. */
+    resetFullState(x, y) {
+      this.id = nextId++;
+      this.x = x; this.y = y;
+      this.hp = this.maxHp;
+      this.dead = false; this.fade = 0; this.flash = 0;
+      this.slow = 0; this.slowT = 0;
+      this.burn = 0; this.burnT = 0; this.burnTick = 0; this.burnOwner = null;
+      this.poison = 0; this.poisonT = 0; this.poisonTick = 0;
+      this.bloomMarks = 0; this.bloomMarkT = 0; this.bloomMarkCol = null; this.poisonOwner = null;
+      this.lavaTick = 0; this.kx = 0; this.ky = 0; this.touchCd = 0;
+      this.staticT = 0; this.unnerveT = 0; this.fearT = 0; this.repelT = 0;
+      this.abilityBurn = null; this.nightmareTick = 1;
+      this.freezeT = 0; this.classStunT = 0; this.controlResistance = null;
+      delete this.typeBondState; delete this.typeBondDeathDone;
+      this.leaderSilenceUntil = 0; this.leaderParasite = 0; this.leaderVenom = 0; this.leaderVenomLeft = 0;
+      this.shield = 0; this.shieldT = 0;
+      this.phase = 'walk'; this.pt = 0; this.dx = 0; this.dy = 0;
+      this.jump = null; this.jumpLift = 0; this.contactHold = 0;
+      this.stuckT = 0; this.sideT = 0; this.wallStuckT = 0;
+      this.wallAnchorX = x; this.wallAnchorY = y; this.lagT = 0;
+      this.lastAttacker = null;
+      this.anim = new G.Sprites.Animator(this.spriteDex, this.scale, !!this.shiny);
+    }
 
     /** Lo convierte en shiny: otro sprite, más aguante y mucha más XP. */
     makeShiny() {
@@ -114,27 +305,152 @@
       this.xp *= 2;
     }
 
+    /** 为怪物添加减伤率（同名/多项效果按 remain *= (1 - rate) 累乘）。 */
+    addDamageReduction(rate, dur = 0, id = null) {
+      if (!(rate > 0)) return;
+      const r = G.U.clamp(rate, 0, 0.9999);
+      const until = dur > 0 ? performance.now() / 1000 + dur : 0;
+      this.drMods ||= [];
+      if (id) {
+        const cur = this.drMods.find(m => m.id === id);
+        if (cur) { cur.rate = Math.max(cur.rate, r); cur.until = until > 0 ? Math.max(cur.until || 0, until) : 0; return; }
+      }
+      this.drMods.push({ id, rate: r, until });
+    }
+    removeDamageReduction(id) {
+      if (!id || !this.drMods) return;
+      this.drMods = this.drMods.filter(m => m.id !== id);
+    }
+    /** 计算怪物当前总减伤率（初始 10% 与所有附加减伤率累乘：1 - Π(1 - r_i)）。 */
+    damageReductionRate(extraRates = null, now = performance.now() / 1000) {
+      let remain = 1 - G.U.clamp(this.baseDamageReduction ?? Enemy.BASE_DAMAGE_REDUCTION, 0, 0.9999);
+      if (this.drMods && this.drMods.length) {
+        for (let i = this.drMods.length - 1; i >= 0; i--) {
+          const m = this.drMods[i];
+          if (m.until > 0 && now >= m.until) { this.drMods.splice(i, 1); continue; }
+          if (m.rate > 0) remain *= (1 - G.U.clamp(m.rate, 0, 0.9999));
+        }
+      }
+      if (extraRates && extraRates.length) {
+        for (const r of extraRates) {
+          if (r > 0) remain *= (1 - G.U.clamp(r, 0, 0.9999));
+        }
+      }
+      return G.U.clamp(1 - remain, 0, 0.9999);
+    }
+    /** 为怪物添加固定抗性（同名/多项效果累加，在减伤率后固定抵消伤害）。 */
+    addResistance(amount, dur = 0, id = null) {
+      if (!(amount > 0)) return;
+      const until = dur > 0 ? performance.now() / 1000 + dur : 0;
+      this.resMods ||= [];
+      if (id) {
+        const cur = this.resMods.find(m => m.id === id);
+        if (cur) { cur.amount = Math.max(cur.amount, amount); cur.until = until > 0 ? Math.max(cur.until || 0, until) : 0; return; }
+      }
+      this.resMods.push({ id, amount, until });
+    }
+    removeResistance(id) {
+      if (!id || !this.resMods) return;
+      this.resMods = this.resMods.filter(m => m.id !== id);
+    }
+    /** 计算怪物当前总固定抗性（初始 0 + 所有生效抗性累加）。 */
+    resistanceValue(now = performance.now() / 1000) {
+      let total = Math.max(0, this.baseResistance ?? Enemy.BASE_RESISTANCE);
+      if (this.resMods && this.resMods.length) {
+        for (let i = this.resMods.length - 1; i >= 0; i--) {
+          const m = this.resMods[i];
+          if (m.until > 0 && now >= m.until) { this.resMods.splice(i, 1); continue; }
+          if (m.amount > 0) total += m.amount;
+        }
+      }
+      return total;
+    }
+    /** 结算怪物受击减伤：先按减伤率（受无视防御比例削减）比例减伤，再减去固定抗性（经抗性减免后最低保留减伤后伤害的 10%，且不低于 1）。 */
+    mitigateDamage(amount, penetration = 0, opts = {}) {
+      if (!(amount > 0)) return 0;
+      if (opts.trueDamage) return amount;
+      const drRate = this.damageReductionRate(opts.extraDr);
+      const pen = G.U.clamp(penetration || 0, 0, 1);
+      const effectiveDr = drRate * (1 - pen);
+      const afterDr = amount * (1 - effectiveDr);
+      const res = this.resistanceValue();
+      if (res > 0) return Math.max(1, afterDr * 0.1, afterDr - res);
+      return afterDr;
+    }
+
     /** @param eff  'super' | 'weak' | null (tabla de tipos, sólo para enseñarlo) */
     hurt(amount, color = '#fff', dirX = 0, dirY = 0, knock = 0, eff = null, attacker = null, attack = {}) {
       if (this.dead || !(amount > 0)) return 0;
+      const leaderActive = !!(G.LeaderAbilities && G.LeaderAbilities.active());
+      if(leaderActive&&G.LeaderSinnoh?.has(attacker)&&G.LeaderSinnoh.f().fireTrue&&attack.type==='fire'&&(this.sinnohArmor>0||this.sinnohPhysicalArmor>0&&(!this.sinnohPhysicalArmorUntil||this.sinnohPhysicalArmorUntil>G.LeaderSinnoh.now())||this.sinnohSoftUntil>G.LeaderSinnoh.now()))attack={...attack,leaderTrue:true};
       const shielded = this.shield > 0;
-      const leaderFactor=G.LeaderAbilities?.outgoing(attacker,this,attack)||1;amount*=leaderFactor;
-      const bypass = !!attack.typeBondFraction||!this.remote && shielded && attacker && attack.kind === 'melee' &&
-        G.Abilities.has(attacker, 'unseenfist') && Math.random() < 0.3;
-      const bond=!this.remote?G.TypeBonds?.beforeHit(attacker,this,attack):null;
-      if(bond)amount*=bond.factor;
-      const terminal=G.SquadTraits?.beforeHit(attacker,this,attack);if(terminal)amount*=terminal.factor;
-      const damageContext={contributions:[...(bond?.contributions||[]),...(terminal?.contributions||[])],execute:!!(bond?.execute||terminal?.execute),executionSource:terminal?.execute?terminal.executionSource:'fairy'};
-      if(G.TypeBonds)knock*=G.TypeBonds.knock(attacker,attack);
-      // Los golpes del invitado llegan sin este factor; sólo la autoridad lo aplica.
-      if (!this.remote && attacker&&!attack.typeBondFraction&&!attack.talentPulse) amount *= G.Abilities.outgoingDamage(attacker, attack, bypass)*(G.TrainerTalents?.outgoing(attacker)||1)*(G.ExpeditionGrowth?.damageFactor(attacker,attack)||1);
-      if (!this.remote && attack.damageClass) {
-        const defense=attack.damageClass==='special'?this.spdef:this.defense;
-        amount /= (defense || 1)*(1-(G.LeaderAbilities?.penetration(attacker,this,attack)||0));
+      const settledKalos=leaderActive&&!!(attack.kalosSettled&&G.LeaderKalos?.has(attacker));
+      const directBond=!!attack.typeBondDirect;
+      const leaderFactor=!leaderActive||directBond||settledKalos?1:G.LeaderAbilities.outgoing(attacker,this,attack)??1;
+      const bypass = !directBond && ((leaderActive && (!!G.LeaderGalar?.shieldBypass(attacker,attack)||!!G.LeaderPaldea?.shieldBypass(attacker,attack)||!!(G.LeaderUnova?.has(attacker)&&G.LeaderUnova.f().moldBreaker)||!!(G.LeaderSinnoh?.has(attacker)&&(G.LeaderSinnoh.f().infiltrator||G.LeaderSinnoh.f().moldBreaker||attack.sinnohBreak))||!!(G.LeaderHoenn?.has(attacker)&&attack.hoennVenom&&G.LeaderHoenn.f().venomBypass)||!!(G.LeaderJohto?.has(attacker)&&G.LeaderJohto.f().infiltrator)))||!!attack.typeBondFraction||!this.remote && shielded && attacker && attack.kind === 'melee' &&
+        G.Abilities.has(attacker, 'unseenfist') && Math.random() < 0.3);
+      const bond=!this.remote&&!settledKalos?G.TypeBonds?.beforeHit(attacker,this,attack):null;
+      const terminal=!directBond&&!settledKalos?G.SquadTraits?.beforeHit(attacker,this,attack):null;
+      const hasBondC=!!(bond?.contributions?.length),hasTermC=!!(terminal?.contributions?.length),isExec=!!(bond?.execute||terminal?.execute);
+      const damageContext=(hasBondC||hasTermC||isExec)?{contributions:(hasBondC&&hasTermC)?[...bond.contributions,...terminal.contributions]:hasBondC?bond.contributions:hasTermC?terminal.contributions:[],execute:isExec,executionSource:terminal?.execute?terminal.executionSource:'fairy'}:null;
+      if (knock > 0 && (attack?.kind || attack?.moveId || attack?.id || attack?.zMove)) knock *= 2.5;
+      if(G.TypeBonds&&this.typeBondState?.weightless>0)knock*=G.TypeBonds.knock(attacker,attack,this);
+      // Merge C3 (leader outgoing) + C4 (unpacked type bonds) + C5 (abilities/items) + C6 (talents) + C7 (type fruits) into one additive bucket; <1 penalties multiply independently.
+      let outBonus=0,outPenalty=1;
+      const mergeOut=f=>{if(!Number.isFinite(f))return;if(f<=0){outPenalty=0;return;}if(f>=1)outBonus+=(f-1);else outPenalty*=f;};
+      if(leaderFactor!==1)mergeOut(leaderFactor);
+      if(bond){
+        if(bond.bonuses&&bond.bonuses.length){
+          for(const b of bond.bonuses){if(b>=0)outBonus+=b;else outPenalty*=Math.max(0,1+b);}
+        }else if(bond.factor!==1)mergeOut(bond.factor);
+        if(bond.critFactor&&bond.critFactor!==1)amount*=bond.critFactor;
+        if(bond.dotAmp&&bond.dotAmp!==1)amount*=bond.dotAmp;
       }
-      if (!this.remote && this.mega&&!attack.typeBondFraction) amount /= 1.3;
-      if(bond?.execute||terminal?.execute)amount=Math.max(amount,this.hp+(this.shield||0)+1);
-      const d = Math.max(1, Math.round(amount));
+      if(terminal&&terminal.factor!==1)mergeOut(terminal.factor);
+      // Los golpes del invitado llegan sin este factor; sólo la autoridad lo aplica.
+      if(!directBond&&!this.remote&&attacker&&!attack.typeBondFraction&&!attack.talentPulse&&!settledKalos){
+        mergeOut(G.Abilities.outgoingDamage(attacker,attack,bypass));
+        const talOut=G.TrainerTalents?.outgoing(attacker)??1;if(talOut!==1)mergeOut(talOut);
+        const expOut=G.ExpeditionGrowth?.damageFactor(attacker,attack)??1;if(expOut!==1)mergeOut(expOut);
+        outBonus+=(G.UniqueItems?.outgoingBonus?.(attacker,this,attack)||0)+(G.SpecialBonds?.outgoingBonus?.(attacker,this,attack)||0)+(G.FateEvents?.dmgBonus?.(attacker)||0);
+      }
+      amount*=Math.max(0,1+outBonus)*outPenalty;
+      if(!directBond&&!this.remote&&attacker&&!attack.typeBondFraction&&!attack.talentPulse&&!settledKalos){
+        amount*=G.ExpeditionGrowth?.skillDamageFactor?.(attacker,attack)??1;
+        const classBondMul=G.SquadBonds?.finalDamageFactor?.(attacker,attack)??1;
+        if(classBondMul!==1)amount*=classBondMul;
+      }
+      if (!this.remote && !attack.typeBondFraction) {
+        const pen = directBond
+          ? G.U.clamp(attack.directPenetration || 0, 0, 1)
+          : G.U.clamp(
+              (bond?.penetration || 0)
+              + (leaderActive ? (G.LeaderAbilities.penetration?.(attacker, this, attack) || 0) : 0)
+              + (G.UniqueItems?.penetration?.(attacker, this, attack) || 0)
+              + (G.TypeBonds?.penetration?.(attacker) || 0),
+              0,
+              1
+            );
+        const extraDr = (this.mega && (directBond || !(leaderActive && G.LeaderUnova?.has(attacker) && G.LeaderUnova.f().moldBreaker)))
+          ? [1 - 1 / 1.3]
+          : null;
+        amount = this.mitigateDamage(amount, pen, { trueDamage: !!attack.leaderTrue, extraDr });
+      }
+      if(isExec)amount=Math.max(amount,this.hp+(this.shield||0)+1);
+      if(leaderActive){
+        if(attack.hoennZ&&(this.boss||this.elite)&&G.LeaderHoenn?.has(attacker))amount=Math.min(amount,G.LeaderAbilities._z.budget(attacker)*.3);
+        if((attack.sinnohZ||attack.sinnohSoul)&&(this.boss||this.elite)&&G.LeaderSinnoh?.has(attacker))amount=Math.min(amount,G.LeaderAbilities._z.budget(attacker)*.3);
+        if(attack.unovaZ)amount=G.LeaderUnova?.zBudget(this,amount,attack)??amount;
+        if(attack.kalosZ)amount=G.LeaderKalos?.zBudget(this,amount,attack)??amount;
+      }
+      if (attack.fractionBeforeCap) {
+        if (attack.typeBondFraction) amount = Enemy.fractionDamage(this, amount);
+        if (attack.statusCap > 0) amount = Math.min(amount, attack.statusCap);
+      } else {
+        if(attack.statusCap>0)amount=Math.min(amount,attack.statusCap);
+        if (attack.typeBondFraction) amount = Enemy.fractionDamage(this, amount);
+      }
+      if(!(amount>0))return 0;const d = Math.max(1, Math.round(amount));
       // Copia de un enemigo del anfitrión: el golpe se le manda a él, que es
       // quien decide si cae. Aquí sólo se ve (número, destello y animación).
       if (this.remote) {
@@ -145,37 +461,45 @@
       }
       let hpDamage = d, shieldDamage = 0;
       if (shielded && !bypass) {
-        const shieldFactor = G.Abilities.has(attacker, 'turboblaze') && attack.kind ? 1.3 : 1;
+        const shieldFactor = !directBond && G.Abilities.has(attacker, 'turboblaze') && attack.kind ? 1.3 : 1;
         shieldDamage = Math.min(this.shield, d * shieldFactor);
         this.shield -= shieldDamage;
         hpDamage = Math.max(0, d - shieldDamage / shieldFactor);
-        if (G.Abilities.has(attacker, 'teravolt') && attack.kind) hpDamage += d * 0.5;
+        if (!directBond && G.Abilities.has(attacker, 'teravolt') && attack.kind) hpDamage += d * 0.5;
       }
       hpDamage = Math.round(hpDamage);
       if (!hpDamage) {
-        G.LeaderAbilities?.hit(attacker,this,attack,shieldDamage,eff==='crit',shielded);G.ExpeditionDamage?.record(attacker,attack,shieldDamage,damageContext);G.SquadTraits?.hit(attacker,attack,eff==='crit',shieldDamage);
+        if(leaderActive)G.LeaderAbilities.hit(attacker,this,attack,shieldDamage,eff==='crit',shielded);G.ExpeditionDamage?.record(attacker,attack,shieldDamage,damageContext);G.SquadTraits?.hit(attacker,attack,eff==='crit',shieldDamage);
         if(bond)G.TypeBonds.afterHit(attacker,this,attack,shieldDamage,bond);G.TrainerTalents?.pulse(attacker,this,attack,shieldDamage);
         G.FX.dmgText(this.x, this.y - this.bodyH - 4, Math.round(shieldDamage), '#9fd8ff'); this.flash = 0.05;
-        if(shieldDamage>0)G.Audio.sfx('hit',{kind:attack.kind,type:attack.type});
+        if(shieldDamage>0)G.Audio.sfx('hit',attack);
         return shieldDamage;
       }
-      if (G.BossCombat&&!attack.typeBondFraction) hpDamage = G.BossCombat.damage(this,hpDamage);
+      if (G.BossCombat&&!attack.typeBondFraction) { const adj = G.BossCombat.damage(this,hpDamage,attack,attacker); hpDamage = adj > 0 ? Math.max(1, Math.round(adj)) : 0; }
       if (!(hpDamage > 0)) return shieldDamage;
-      G.ExpeditionDamage?.record(attacker,attack,Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage,damageContext);G.SquadTraits?.hit(attacker,attack,eff==='crit',Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage);
-      const actualDealt=Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage;this.hp -= hpDamage;
+      const actualDealt=Math.min(Math.max(0,this.hp),hpDamage)+shieldDamage;
+      G.ExpeditionDamage?.record(attacker,attack,actualDealt,damageContext);G.SquadTraits?.hit(attacker,attack,eff==='crit',actualDealt);
+      this.hp -= hpDamage;
+      if (this.eternatus && this.hpFloorRatio > 0 && G.Expedition?.isArceusAlive?.()) {
+        const floorHp = Math.max(1, Math.ceil(this.maxHp * this.hpFloorRatio));
+        if (this.hp < floorHp) this.hp = floorHp;
+      }
       if (attacker) this.lastAttacker = attacker;
       this.lastTypeBondAttack=attack;
       if(bond)G.TypeBonds.afterHit(attacker,this,attack,hpDamage+shieldDamage,bond);
-      if (attacker) {G.Abilities.onHit(attacker, this, attack);G.Items?.onHit(attacker,this,attack);G.Specialization?.onHit(attacker,this,attack,hpDamage);}
-      G.TrainerTalents?.pulse(attacker,this,attack,actualDealt);G.Judgment.noteDmg(hpDamage, this);
+      if (attacker) {if(attacker.ability)G.Abilities.onHit(attacker, this, attack);G.Items?.onHit(attacker,this,attack);G.UniqueItems?.onHit?.(attacker,this,attack,actualDealt,eff==='crit');G.SpecialBonds?.onHit?.(attacker,this,attack);G.Specialization?.onHit(attacker,this,attack,hpDamage);}
+      G.TrainerTalents?.pulse(attacker,this,attack,actualDealt);if(G.Judgment.active)G.Judgment.noteDmg(hpDamage, this);
       this.showHurt(hpDamage, color, dirX, dirY, eff, attack);
-      if (knock > 0 && !this.boss) {
+      if (knock > 0 && Number.isFinite(knock) && !this.boss) {
         const [nx, ny] = G.U.norm(dirX, dirY);
         this.kx += nx * knock;
         this.ky += ny * knock;
+        const km = Math.hypot(this.kx, this.ky);
+        if (km > 1200) { const s = 1200 / km; this.kx *= s; this.ky *= s; }
+        else if (!Number.isFinite(km)) { this.kx = 0; this.ky = 0; }
       }
       if (G.Coop.isHost) G.Coop.hurtShown(this, hpDamage, color);
-      G.LeaderAbilities?.hit(attacker,this,attack,actualDealt,eff==='crit',shielded);if (this.hp <= 0) this.die();
+      if(leaderActive)G.LeaderAbilities.hit(attacker,this,attack,actualDealt,eff==='crit',shielded);if (this.hp <= 0) this.die();
       return hpDamage + shieldDamage;
     }
 
@@ -187,13 +511,16 @@
                    this.boss || eff === 'super' || eff === 'crit');
       G.FX.spark(this.x, this.y - this.bodyH * 0.5, color, dirX, dirY, 3);
       if (!this.anim.busy() && this.phase !== 'dash') this.anim.play('Hurt');
-      G.Audio.sfx('hit',{kind:attack.kind,type:attack.type});
+      G.Audio.sfx('hit', attack);
     }
 
     applySlow(factor, dur = 1.2) {
       if (this.remote) { G.Coop.status(this, 's', factor, dur); return; }
+      dur = G.TypeBonds?.controlDuration?.('slow', dur) ?? dur;
+      if (!Enemy.acceptControl(this, 'slow', dur)) return false;
       this.slow = Math.max(this.slow, factor);
       this.slowT = Math.max(this.slowT, dur);
+      return true;
     }
     applyBurn(stacks = 1, owner = null, generated = false) {
       if (this.remote) { G.Coop.status(this, 'b', stacks); return; }
@@ -202,32 +529,68 @@
     }
     applyPoison(stacks = 1, owner = null, generated = false) {
       if (this.remote) { G.Coop.status(this, 'p', stacks); return; }
-      const before=this.poison;this.poison = Math.min(8, this.poison + stacks);G.LeaderAbilities?.statusApplied(this,'poison',owner,this.poison-before,generated); this.poisonT = 4;
+      const before=this.poison;this.poison = Math.min(5, this.poison + stacks);G.LeaderAbilities?.statusApplied(this,'poison',owner,this.poison-before,generated); this.poisonT = 4;
       if (owner) this.poisonOwner = owner;
+    }
+
+    applyBloomMark(col = '#ff8bc7', maxStacks = 10, dur = 12) {
+      if (this.dead) return false;
+      const cap = Math.max(1, maxStacks | 0);
+      this.bloomMarks = Math.min(cap, (this.bloomMarks || 0) + 1);
+      this.bloomMarkT = Math.max(this.bloomMarkT || 0, dur);
+      if (col) this.bloomMarkCol = col;
+      return true;
+    }
+    consumeBloomMark() {
+      if (!(this.bloomMarks > 0)) return false;
+      this.bloomMarks = Math.max(0, this.bloomMarks - 1);
+      if (this.bloomMarks <= 0) this.bloomMarkT = 0;
+      return true;
+    }
+    consumeAllBloomMarks() {
+      const n = this.bloomMarks || 0;
+      this.bloomMarks = 0;
+      this.bloomMarkT = 0;
+      return n;
     }
 
     die() {
       if (this.dead) return;
-      this.dead = true;G.LeaderAbilities?.killed(this);
-      G.TypeBonds?.death(this);G.SquadTraits?.kill(this.lastAttacker);
-      if (G.Rift && G.Rift.noteDefeated) G.Rift.noteDefeated(this);
+      this.dead = true;
+      const prevBloomMarks = this.bloomMarks || 0;
+      const prevBloomCol = this.bloomMarkCol || '#ff8bc7';
+      this.bloomMarks = 0; this.bloomMarkT = 0;
+      const inOutro = !!G.Expedition?.inOutro;
+      if (!inOutro && prevBloomMarks > 0) G.Combat?.onEnemyBloomDeath?.(this, prevBloomMarks, prevBloomCol);
+      if (!inOutro) {
+        G.LeaderAbilities?.killed(this);
+        G.TypeBonds?.death(this);G.SquadTraits?.kill(this.lastAttacker);
+        if (G.Rift && G.Rift.noteDefeated) G.Rift.noteDefeated(this);
+      }
       this.fade = 0.9;
       this.anim.play('Faint', { hold: true });
       const col = this.boss ? '#ffd95e' : '#ffffff';
       const cy = this.y - this.bodyH * 0.5;
-      const palette=G.Sprites.themeColors?.(this.spriteDex,this.shiny)||this.types.map(t=>G.U.TYPE_COLOR[t]).filter(Boolean);
-      if(G.FX.koSplash)G.FX.koSplash(this.x,cy,palette,this.boss);else G.FX.burst(this.x,cy,palette[0]||col,this.boss?34:14,this.boss?200:125);
-      G.FX.ring(this.x, this.y, this.r, this.r * (this.boss ? 6 : 2.6), col, this.boss ? 0.6 : 0.3, this.boss ? 6 : 3);
+      const showKoFx = G.Settings?.get?.('koFx') !== false;
+      if (showKoFx) {
+        const palette=G.Sprites.themeColors?.(this.spriteDex,this.shiny)||this.types.map(t=>G.U.TYPE_COLOR[t]).filter(Boolean);
+        if(G.FX.koSplash)G.FX.koSplash(this.x,cy,palette,this.boss);else G.FX.burst(this.x,cy,palette[0]||col,this.boss?34:14,this.boss?200:125);
+        G.FX.ring(this.x, this.y, this.r, this.r * (this.boss ? 6 : 2.6), col, this.boss ? 0.6 : 0.3, this.boss ? 6 : 3);
+      }
+      if (inOutro) {
+        G.Audio.sfx(this.boss ? 'bossDown' : 'faint',{elite:!!this.elite});
+        return;
+      }
       // En una copia, el botín y los shinies los reparte el anfitrión.
       if (this.remote) {
         if (this.boss) G.Camera.kick(0.9);
         G.Audio.sfx(this.boss ? 'bossDown' : 'faint',{elite:!!this.elite});
-        if (this.shiny) { G.FX.burst(this.x, cy, '#ffe9a0', 30, 220); G.FX.ring(this.x, this.y, this.r, this.r * 7, '#9ae6ff', 0.7, 5); }
+        if (this.shiny && showKoFx) { G.FX.burst(this.x, cy, '#ffe9a0', 30, 220); G.FX.ring(this.x, this.y, this.r, this.r * 7, '#9ae6ff', 0.7, 5); }
         return;
       }
       G.Expedition?.killed(this);G.TrainerTalents?.onKill(this.lastAttacker);
       G.Abilities.onKill(this.lastAttacker, this.id);
-      if (G.Mega) G.Mega.onKill(this.lastAttacker, this.id);
+      if (G.Mega) G.Mega.onKill(this.lastAttacker, this.id, this);
       if(G.ZMoves)G.ZMoves.onKill(this);
       // All Boss rewards wait inside a chest, including Judgment summons.
       if (this.boss) {
@@ -243,15 +606,15 @@
         const n = (this.def.loot === 'ticket10' ? 6 : 20)*(this.elite?5:1);
         for (let i = 0; i < n; i++) G.Pickups.drop('coin', this.x + G.U.rand(-36, 36), this.y + G.U.rand(-26, 26), 5);
         if (this.def.loot === 'ticket10') G.Pickups.drop('ticket10', this.x, this.y - 12, this.elite?5:1);
-        G.FX.ring(this.x, this.y, this.r, this.r * 5, '#ffd23f', 0.6, 4);
+        if (showKoFx) G.FX.ring(this.x, this.y, this.r, this.r * 5, '#ffd23f', 0.6, 4);
       }
       G.Audio.sfx(this.boss ? 'bossDown' : 'faint',{elite:!!this.elite});
-      if (this.shiny) {
+      if (this.shiny && showKoFx) {
         G.FX.burst(this.x, cy, '#ffe9a0', 30, 220);
         G.FX.ring(this.x, this.y, this.r, this.r * 7, '#9ae6ff', 0.7, 5);
-        if (G.onShinyCaught) G.onShinyCaught(this);
+        // Shinies are captured via G.Capture fainted flow, not auto-granted on KO.
       }
-      if (G.MonProgression && G.Game && G.Game.challenge) G.MonProgression.tryCapture(this, G.Game.challenge);
+      G.Capture?.trySpawn(this);
     }
 
     /**
@@ -303,12 +666,13 @@
       try{this.updateAI(dt,pl);}finally{if(locked&&!this.dead){this.x=x;this.y=y;this.kx=this.ky=0;}}
     }
     updateAI(dt, pl) {
+      Enemy.tickResistance(this, dt);
       // Fuera de pantalla no hace falta animar (sí moverse y pensar).
       const seen = G.Camera.sees(this.x, this.y, 120);
       if (seen || this.dead) this.anim.update(dt);
       if (this.flash > 0) this.flash -= dt;
       if (this.dead) { this.fade -= dt; return; }
-      if(G.BossCombat&&!(this.classStunT>0))G.BossCombat.tick(this,dt);
+      if(G.BossCombat)G.BossCombat.tick(this,dt);
       if (this.shiny && seen) {
         this.sparkT -= dt;
         if (this.sparkT <= 0) {
@@ -325,19 +689,29 @@
 
       // --- estados ---
       if (this.slowT > 0) { this.slowT -= dt; if (this.slowT <= 0) this.slow = 0; }
+      if (this.bloomMarkT > 0) { this.bloomMarkT -= dt; if (this.bloomMarkT <= 0) { this.bloomMarks = 0; this.bloomMarkT = 0; } }
       if (this.burn > 0) {
-        this.burnT -= dt; this.burnTick -= dt;
-        if (this.burnTick <= 0) { this.burnTick = 0.5; this.hurt(1.6 * this.burn * (1 + pl.level * 0.06), '#ff9a4d', 0, 0, 0, null, this.burnOwner,{typeBondSecondary:true,typeBondDot:true}); }
+        this.burnT -= dt; this.burnTick -= dt * (G.TypeBonds?.dotRate?.('burn') || 1);
+        if (this.burnTick <= 0) { this.burnTick = 0.5; this.hurt(1.6 * this.burn * (1 + pl.level * 0.06), '#ff9a4d', 0, 0, 0, null, this.burnOwner,{typeBondSecondary:true,typeBondDot:true,burnDot:true,statusKind:'burn',...(G.LeaderUnova?.has(this.burnOwner)?{unovaBurnDot:true,type:'fire'}:{})}); }
         if (this.burnT <= 0) this.burn = 0;
       }
       if (this.poison > 0) {
-        this.poisonT -= dt; this.poisonTick -= dt;
-        if (this.poisonTick <= 0) { this.poisonTick = 0.6; this.hurt(this.maxHp * 0.012 * this.poison + 1, '#d47cf0', 0, 0, 0, null, this.poisonOwner,{typeBondSecondary:true,typeBondDot:true}); }
+        this.poisonT -= dt; this.poisonTick -= dt * (G.TypeBonds?.dotRate?.('legacy_poison') || 1);
+        if (this.poisonTick <= 0) {
+          this.poisonTick = 1.0;
+          const capSum = captainAttackSum(this.poisonOwner || pl);
+          const capLimit = capSum > 0 ? capSum * 0.3 : 0;
+          const rawPoison = this.maxHp * 0.012 * this.poison + 1;
+          this.hurt(rawPoison, '#d47cf0', 0, 0, 0, null, this.poisonOwner, {
+            typeBondSecondary: true, typeBondDot: true, typeBondFraction: true, fractionBeforeCap: true, poisonDot: true, statusKind: 'poison',
+            ...(capLimit > 0 ? { statusCap: capLimit } : {})
+          });
+        }
         if (this.poisonT <= 0) this.poison = 0;
       }
       if (this.dead) return;
 
-      if(this.classStunT>0){this.classStunT=Math.max(0,this.classStunT-dt);this.kx=this.ky=0;this.anim.loop('Idle');return;}
+      if(this.classStunT>0){if(this.boss && this.freezeT>0)this.freezeT=Math.max(0,this.freezeT-dt);this.classStunT=Math.max(0,this.classStunT-dt);this.kx=this.ky=0;this.anim.loop('Idle');return;}
 
       // --- terreno ---
       let terrainMul = 1;
@@ -346,17 +720,60 @@
         const le = G.World.liquidEffect(this.types);
         if (le.dmg) {
           this.lavaTick -= dt;
-          if (this.lavaTick <= 0) { this.lavaTick = le.every; this.hurt(6 + this.maxHp * 0.04, le.color); }
+          if (this.lavaTick <= 0) { this.lavaTick = le.every; this.hurt(6 + Enemy.fractionDamage(this, this.maxHp * 0.04), le.color); }
           if (this.dead) return;
         } else if (le.slow) terrainMul = le.slow < 0.5 ? 0.45 : 0.55;
       }
 
       const spd = this.spd * G.Abilities.slowFactor(this, terrainMul * G.Weather.speedFor(this.types))*(G.TypeBonds?G.TypeBonds.enemySpeed(this):1);
-      let [dx, dy] = G.U.norm(pl.x - this.x, pl.y - this.y);
-      const dist = G.U.dist(this.x, this.y, pl.x, pl.y);
+      const rx = pl.x - this.x, ry = pl.y - this.y;
+      const dist = Math.hypot(rx, ry);
+      let dx = dist > 1e-6 ? rx / dist : 0, dy = dist > 1e-6 ? ry / dist : 0;
       this.contactHold=Math.max(0,(this.contactHold||0)-dt);
       if(!this.boss&&!this.keepsDistance()&&this.behavior!=='bomber'&&this.behavior!=='thief'&&dist<=this.r+pl.r&&this.contactHold<=0)this.contactHold=.65;
       if(this.freezeT>0){this.freezeT=Math.max(0,this.freezeT-dt);this.kx=this.ky=0;this.anim.loop('Idle');return;}
+      // Immobile colossal Eternatus boss: anchored at top-center, fires varied cosmic ranged barrages
+      if (this.immobile) {
+        this.kx = 0; this.ky = 0; this.wallStuckT = 0;
+        const aim = Math.atan2(ry, rx);
+        this.anim.dir = G.Sprites.dirFromAngle(aim);
+        this.anim.loop('Idle', 1.1);
+        if (this.eternatus && !this.dead) {
+          this.shotCd = (this.shotCd || 1.6) - dt;
+          if (this.shotCd <= 0) {
+            this.etPattern = ((this.etPattern || 0) + 1) % 3;
+            this.shotCd = this.etPattern === 1 ? 2.6 : 2.1;
+            const dmgVal = G.Abilities.enemyDamage(this, this.shotDmg(), 'ranged');
+            const mtype = this.etPattern === 0 ? 'dragon' : 'poison';
+            const col = this.etPattern === 0 ? '#ff4fa3' : '#b76bff';
+            if (this.etPattern === 0) {
+              // 5-way aimed cosmic fan
+              const n = 5, spread = 0.72, sp = 185;
+              for (let i = 0; i < n; i++) {
+                const a = aim + (i / (n - 1) - 0.5) * spread;
+                G.Projectiles.spawn({ x: this.x, y: this.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: dmgVal, r: 9, life: 4.5, friendly: false, color: col, mtype, sourceId: this.id, vis: G.VFX.forType(mtype) });
+              }
+            } else if (this.etPattern === 1) {
+              // 12-bolt radial dark-tide nova ring
+              const n = 12, sp = 155, off = (this.etPhase = (this.etPhase || 0) + 0.26);
+              for (let i = 0; i < n; i++) {
+                const a = off + (i / n) * Math.PI * 2;
+                G.Projectiles.spawn({ x: this.x, y: this.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: dmgVal * 0.85, r: 8, life: 5.0, friendly: false, color: col, mtype, sourceId: this.id, vis: G.VFX.forType(mtype) });
+              }
+            } else {
+              // 3 high-speed aimed crimson-dragon lances
+              const sp = 240;
+              for (let i = -1; i <= 1; i++) {
+                const a = aim + i * 0.14;
+                G.Projectiles.spawn({ x: this.x, y: this.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: dmgVal * 1.15, r: 10, life: 4.2, friendly: false, color: '#ff3b78', mtype: 'dragon', sourceId: this.id, vis: G.VFX.forType('dragon') });
+              }
+            }
+            G.FX?.ring?.(this.x, this.y - this.bodyH * 0.35, 16, this.r * 1.4, col, 0.35, 3);
+            this.anim.play?.('Shoot', { hold: false });
+          }
+        }
+        return;
+      }
       // Duende del tesoro: huye de ti (en zigzag) en cuanto te acercas.
       if (this.behavior === 'thief') {
         this.zig = (this.zig || 0) + dt;
@@ -421,7 +838,7 @@
       } else if (this.behavior === 'charger') {
         this.pt -= dt * (this.phase === 'walk' ? attackRate : 1);
         if (this.phase === 'walk') {
-          if (dist < 200 && this.pt <= 0) {
+          if (dist < 200 && this.pt <= 0&&!G.LeaderJohto?.anchored(this)) {
             this.phase = 'aim'; this.pt = 0.55;
             this.anim.play('Charge', { speed: 1.6 });
           }
@@ -457,10 +874,11 @@
       this.kx *= Math.pow(0.0015, dt); this.ky *= Math.pow(0.0015, dt);
       this.x += vx * dt; this.y += vy * dt;
 
-      if (!this.flying && G.World.collide(this)) {
+      const want = Math.hypot(vx, vy) * dt;
+      const collided = this.flying ? !!G.World.clampToArena?.(this) : G.World.collide(this);
+      const got = Math.hypot(this.x - ox, this.y - oy);
+      if (collided) {
         // ¿Ha avanzado bastante menos de lo que quería?
-        const want = Math.hypot(vx, vy) * dt;
-        const got = Math.hypot(this.x - ox, this.y - oy);
         if (want > 0.5 && got < want * 0.35) {
           this.stuckT += dt;
           if (this.stuckT > 0.35 && this.sideT <= 0) {
@@ -468,6 +886,18 @@
             this.side = Math.random() < 0.5 ? -1 : 1;
           }
         } else this.stuckT = 0;
+        if (want > 0.25 && (got < want * 0.45 || G.U.dist2(this.x, this.y, this.wallAnchorX, this.wallAnchorY) < 28 * 28)) {
+          if (this.wallStuckT <= 0) { this.wallAnchorX = ox; this.wallAnchorY = oy; }
+          this.wallStuckT += dt;
+        } else {
+          this.wallStuckT = 0; this.wallAnchorX = this.x; this.wallAnchorY = this.y;
+        }
+      } else if (this.wallStuckT > 0) {
+        if (G.U.dist2(this.x, this.y, this.wallAnchorX, this.wallAnchorY) > 28 * 28) {
+          this.wallStuckT = 0; this.wallAnchorX = this.x; this.wallAnchorY = this.y;
+        } else if (want > 0.25 && got >= want * 0.6) {
+          this.wallStuckT = Math.max(0, this.wallStuckT - dt * 2);
+        }
       }
 
       // --- animación ---
@@ -505,7 +935,7 @@
       if (!ai.fury && this.hp < this.maxHp * 0.5) this.enrage();
       const k = ai.fury ? 1.25 : 1;
       if (ai.cast) return this.bossCast(dt, pl);
-      ai.modeT -= dt; ai.cd -= dt * k * G.Abilities.pressure(this)*(G.TypeBonds?.enemyRate(this)||1);
+      ai.modeT -= dt; ai.cd -= dt * k * G.Abilities.pressure(this)*(G.TypeBonds?.enemyRate(this)||1)*(G.BossCombat?.rateMul?.(this)||1);
       // Alterna siempre: en su distancia favorita está más rato (7-9 s) que en la otra (4-5 s).
       if (ai.modeT <= 0) {
         ai.mode = ai.mode === 'far' ? 'close' : 'far';
@@ -731,12 +1161,14 @@
     }
 
     startFuse() {
+      if(G.LeaderJohto?.damp())return;
       this.phase = 'fuse'; this.pt = 1.0;
       this.hazard({ kind: 'zone', x: this.x, y: this.y, r: 62, delay: 1.0, dmg: this.dmg * 1.4, type: this.atkType, color: '#ff7b3d' });
     }
 
     startJump(pl) {
       const tx = pl.x, ty = pl.y;
+      if(G.LeaderJohto?.anchored(this))return;
       this.jump = { sx: this.x, sy: this.y, tx, ty, t: -0.45, dur: 0.6 };
       this.anim.play('Charge', { speed: 1.4 });
       this.hazard({ kind: 'zone', sourceKind: 'contact', x: tx, y: ty, r: 50, delay: 1.05, dmg: this.dmg * 1.2, type: this.atkType,
@@ -755,7 +1187,7 @@
       this.anim.dir = G.Sprites.dirFromAngle(Math.atan2(j.ty - j.sy, j.tx - j.sx));
       if (k >= 1) {
         this.jump = null; this.jumpLift = 0;
-        if (!this.flying) G.World.collide(this);
+        if (!this.flying) G.World.collide(this); else G.World.clampToArena?.(this);
         this.anim.play('Attack', { speed: 1.4 });
       }
     }
@@ -772,6 +1204,43 @@
       const alpha = this.dead ? G.U.clamp(this.fade / 0.5, 0, 1) : 1;
       if (alpha <= 0) return;
 
+      const dep = G.Expedition?.enemyDepartProgress?.() || 0;
+      if (dep > 0) {
+        const ease = 1 - Math.pow(1 - dep, 2.2);
+        const vanishAlpha = alpha * Math.max(0, 1 - dep * 1.12);
+        const ringAlpha = Math.sin(dep * Math.PI) * 0.72;
+        const sc = Math.max(0.06, 1 - ease * 0.88);
+        const lift = (this.flying && !this.boss ? 1 + Math.sin(this.bob) * 1.5 : 0) + (this.jumpLift || 0) + ease * 26;
+        ctx.save();
+        if (ringAlpha > 0.01) {
+          ctx.strokeStyle = `rgba(216,180,255,${ringAlpha.toFixed(3)})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(this.x, this.y, this.r * (0.7 + ease * 1.45), this.r * (0.35 + ease * 0.65), 0, 0, 6.2832);
+          ctx.stroke();
+          for (let k = 0; k < 4; k++) {
+            const ang = k * 1.5708 + dep * 3.2;
+            const dist = this.r * (0.4 + ease * 1.6);
+            const sx = this.x + Math.cos(ang) * dist;
+            const sy = this.y - this.bodyH * 0.4 - ease * 30 + Math.sin(ang) * dist * 0.45;
+            ctx.fillStyle = `rgba(240,215,255,${(ringAlpha * 0.95).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(sx, sy, Math.max(1.5, 3.2 * (1 - dep)), 0, 6.2832); ctx.fill();
+          }
+        }
+        if (vanishAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = vanishAlpha * 0.65;
+          G.Sprites.drawShadow(ctx, this.spriteDex, this.x, this.y, this.scale * sc);
+          ctx.restore();
+          ctx.translate(this.x, this.y - lift);
+          ctx.scale(sc, sc * (1 + dep * 0.22));
+          ctx.translate(-this.x, -this.y);
+          this.anim.draw(ctx, this.x, this.y, { flash: dep < 0.35, alpha: vanishAlpha });
+        }
+        ctx.restore();
+        return;
+      }
+
       const gold = this.golden || this.behavior === 'thief' || (this.remote && !this.boss && G.Events.golden);
       if ((this.boss || this.shiny || gold) && !this.dead) {
         ctx.save();
@@ -781,14 +1250,17 @@
         ctx.restore();
       }
 
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      G.Sprites.drawShadow(ctx, this.spriteDex, this.x, this.y, this.scale);
-      // Los que flotan ya van en el aire en su sprite: sólo se mecen un poco.
-      // (Y los que saltan, en arco.)
       const lift = (this.flying && !this.boss ? 1 + Math.sin(this.bob) * 1.5 : 0) + (this.jumpLift || 0);
-      this.anim.draw(ctx, this.x, this.y - lift, { flash: this.flash > 0, alpha });
-      ctx.restore();
+      if (alpha < 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        G.Sprites.drawShadow(ctx, this.spriteDex, this.x, this.y, this.scale);
+        this.anim.draw(ctx, this.x, this.y - lift, { flash: this.flash > 0, alpha });
+        ctx.restore();
+      } else {
+        G.Sprites.drawShadow(ctx, this.spriteDex, this.x, this.y, this.scale);
+        this.anim.draw(ctx, this.x, this.y - lift, { flash: this.flash > 0, alpha: 1 });
+      }
 
       if (this.dead) return;
       if(this.elite){
@@ -799,6 +1271,53 @@
       }
 
       if(this.classStunT>0){const t=performance.now()/1000;for(let i=0;i<3;i++){const a=t*4+i*Math.PI*2/3;G.VFX.draw(ctx,'star','class:bloom',this.x+Math.cos(a)*this.r,this.y-this.bodyH-8+Math.sin(a)*3,{scale:.65,frame:(t*12)|0});}}
+      // 冰系羁绊冰冻晶块特效：半透明棱柱冰棺 + 地面霜环 + 闪烁冰晶反光（清晰标识冻结目标）
+      const iceLeft = Math.max(this.typeBondState?.frozen || 0, this.freezeT > 0.28 ? this.freezeT : 0);
+      if (iceLeft > 0) {
+        const t = performance.now() / 1000;
+        const flicker = iceLeft < 0.35 ? (0.62 + 0.35 * Math.sin(t * 36)) : 0.94;
+        const pw = Math.max(30, this.r * 2.65);
+        const ph = Math.max(34, this.bodyH * 1.38);
+        const cx = this.x, cy = this.y - lift - this.bodyH * 0.45;
+        ctx.save();
+        // Ground frost patch
+        ctx.globalAlpha = 0.52 * flicker;
+        ctx.fillStyle = '#8ef0ff';
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y + 1, pw * 0.56, Math.max(7, this.r * 0.46), 0, 0, 6.2832);
+        ctx.fill();
+        ctx.strokeStyle = '#e8ffff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        // Pre-baked translucent faceted crystal ice prison encasing the enemy
+        const tex = getIcePrisonTex();
+        if (tex) {
+          ctx.globalAlpha = flicker;
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(tex, cx - pw * 0.5, cy - ph * 0.52, pw, ph);
+        }
+        // Subtle crisp frost star glints on corners (skipped in calm mode)
+        if (!G.Settings?.get?.('calm')) {
+          const pulse = 0.65 + 0.35 * Math.sin(t * 9 + this.id);
+          ctx.globalAlpha = pulse * flicker;
+          ctx.fillStyle = '#ffffff';
+          const gx = cx - pw * 0.28, gy = cy - ph * 0.30, gs = 4.5;
+          ctx.fillRect(gx - gs, gy - 1, gs * 2, 2);
+          ctx.fillRect(gx - 1, gy - gs, 2, gs * 2);
+          const gx2 = cx + pw * 0.26, gy2 = cy + ph * 0.14, gs2 = 3.2;
+          ctx.fillRect(gx2 - gs2, gy2 - 1, gs2 * 2, 2);
+          ctx.fillRect(gx2 - 1, gy2 - gs2, 2, gs2 * 2);
+        }
+        ctx.restore();
+      }
+      if (this.bloomMarks > 0) {
+        const badge = bloomBadge(this.bloomMarks);
+        if (badge) {
+          const sc = this.boss ? 1.2 : 1;
+          const bw = badge.width * sc, bh = badge.height * sc;
+          ctx.drawImage(badge, (this.x - bw * 0.5) | 0, (this.y - this.bodyH - (this.boss ? 20 : 12) - bh * 0.5) | 0, bw, bh);
+        }
+      }
 
       // Escudo: burbuja azul.
       if (this.shield > 0 || (this.net && this.net.st & 4)) {
@@ -809,6 +1328,47 @@
         ctx.beginPath(); ctx.ellipse(this.x, this.y - this.bodyH * 0.45, this.r * 1.5, this.bodyH * 0.65, 0, 0, 6.2832);
         ctx.fill(); ctx.stroke();
         ctx.restore();
+      }
+      // 生得护盾外观展示（护盾激活 / 破盾眩晕 / 充能中）
+      const is = this.boss ? G.BossCombat?.innate?.(this) : null;
+      if (is) {
+        const t = performance.now() / 1000;
+        const cx = this.x, cy = this.y - this.bodyH * 0.48;
+        const rx = Math.max(this.r * 1.55, 28), ry = Math.max(this.bodyH * 0.68, 30);
+        if (!Number.isFinite(cx) || !Number.isFinite(cy) || !(rx > 0) || !(ry > 0)) { /* skip invalid geometry */ }
+        else {
+        ctx.save();
+        if (is.state === 'active') {
+          const pulse = 0.75 + Math.sin(t * 4) * 0.14;
+          const tex = getInnateShieldTex();
+          if (tex) { ctx.imageSmoothingEnabled = true; ctx.drawImage(tex, cx - rx, cy - ry, rx * 2, ry * 2); }
+          ctx.strokeStyle = '#79ebff'; ctx.lineWidth = 2.6; ctx.globalAlpha = pulse;
+          ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#ffe999'; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.85;
+          const rot = -t * 0.9;
+          for (let seg = 0; seg < 8; seg++) {
+            const a0 = rot + seg * (Math.PI / 4);
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx + 5, ry + 5, 0, a0, a0 + 0.45);
+            ctx.stroke();
+          }
+        } else if (is.state === 'stunned') {
+          ctx.strokeStyle = '#ff9843'; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.45 + Math.sin(t * 8) * 0.25;
+          for (let seg = 0; seg < 8; seg++) {
+            const a0 = seg * (Math.PI / 4);
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, a0, a0 + 0.35);
+            ctx.stroke();
+          }
+        } else if (is.state === 'charging') {
+          const frac = Math.max(0, Math.min(1, is.charge / Math.max(1e-6, is.max)));
+          ctx.strokeStyle = 'rgba(185,147,255,0.3)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#c59bff'; ctx.lineWidth = 3; ctx.globalAlpha = 0.9;
+          ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
+        }
+        ctx.restore();
+        }
       }
 
       if (this.burn > 0 || this.abilityBurn || this.poison > 0 || (this.net && this.net.st & 3)) {
@@ -834,22 +1394,34 @@
         ctx.fillRect(this.x - w / 2, y, w, 3.4);
         ctx.fillStyle = this.boss ? '#ffcb3d' : '#ff5f6d';
         ctx.fillRect(this.x - w / 2, y, w * Math.max(0, this.hp / this.maxHp), 3.4);
+        if (is) {
+          const sy = y + 4.4;
+          const frac = is.state === 'active' ? is.hp / is.max : is.state === 'stunned' ? is.stunT / 8 : is.charge / is.max;
+          ctx.fillStyle = 'rgba(0,0,0,.65)';
+          ctx.fillRect(this.x - w / 2, sy, w, 3.2);
+          ctx.fillStyle = is.state === 'active' ? '#63e0ff' : is.state === 'stunned' ? '#ffb347' : '#b993ff';
+          ctx.fillRect(this.x - w / 2, sy, w * Math.max(0, Math.min(1, frac)), 3.2);
+        }
       }
     }
   }
 
   // ---------------- gestor ----------------
 
+  Enemy.captainAttackSum = captainAttackSum;
   G.Enemy = Enemy;
 
   G.EnemyMgr = (() => {
     let list = [];            // vivos
     let corpses = [];         // cayendo / desvaneciéndose
+    let pendingRespawns = []; // avisos de reaparición por atasco
+    const WALL_STUCK_LIMIT = 5;
     const CELL = 52;
     const grid = new Map();
+    const bucketPool = [];
 
     const byId = new Map();
-    function clear() { list = []; corpses = []; grid.clear(); byId.clear(); }
+    function clear() { list = []; corpses = []; pendingRespawns = []; for (const b of grid.values()) { b.length = 0; bucketPool.push(b); } grid.clear(); byId.clear(); }
     function all() { return list; }
     function add(e) {
       list.push(e);
@@ -882,13 +1454,13 @@
     function stash() {
       stashed = list.filter(e => !e.dead);
       for (const e of stashed) byId.delete(e.id);
-      list = []; corpses = [];
+      list = []; corpses = []; pendingRespawns = [];
     }
 
     /** Al volver: quita los de la arena y devuelve los del mapa (avisando a los demás). */
     function restore() {
       for (const e of list) { byId.delete(e.id); if (G.Coop.isHost) G.Coop.enemyGone(e, false); }
-      list = []; corpses = [];
+      list = []; corpses = []; pendingRespawns = [];
       for (const e of stashed || []) add(e);
       stashed = null;
     }
@@ -911,32 +1483,76 @@
       if (died) corpses.push(e);
     }
 
-    function key(cx, cy) { return cx * 73856093 ^ cy * 19349663; }
+    function key(cx, cy) { return (cx + 1048576) * 2097152 + (cy + 1048576); }
 
     function rebuildGrid() {
+      for (const b of grid.values()) { b.length = 0; bucketPool.push(b); }
       grid.clear();
-      for (const e of list) {
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
         if (e.dead) continue;
         const k = key(Math.floor(e.x / CELL), Math.floor(e.y / CELL));
         let b = grid.get(k);
-        if (!b) grid.set(k, b = []);
+        if (!b) { b = bucketPool.length ? bucketPool.pop() : []; grid.set(k, b); }
         b.push(e);
       }
     }
 
-    /** Enemigos vivos cuyo círculo toca este círculo. */
-    function queryCircle(x, y, r) {
-      const out = [];
+    /** Enemigos vivos cuyo círculo toca este círculo (con fallback lineal para radios grandes). */
+    function forEachInCircle(x, y, r, fn) {
+      const n = list.length;
+      if (!n) return;
       const c0x = Math.floor((x - r) / CELL) - 1, c1x = Math.floor((x + r) / CELL) + 1;
       const c0y = Math.floor((y - r) / CELL) - 1, c1y = Math.floor((y + r) / CELL) + 1;
+      const cells = (c1x - c0x + 1) * (c1y - c0y + 1);
+      if (cells > n) {
+        for (let i = 0; i < n; i++) {
+          const e = list[i];
+          if (e.dead) continue;
+          const dx = e.x - x, dy = e.y - y, rr = r + e.r;
+          if (dx * dx + dy * dy <= rr * rr) fn(e);
+        }
+        return;
+      }
       for (let cy = c0y; cy <= c1y; cy++) {
         for (let cx = c0x; cx <= c1x; cx++) {
           const b = grid.get(key(cx, cy));
           if (!b) continue;
-          for (const e of b) {
+          for (let i = 0; i < b.length; i++) {
+            const e = b[i];
             if (e.dead) continue;
-            const rr = r + e.r;
-            if (G.U.dist2(x, y, e.x, e.y) <= rr * rr) out.push(e);
+            const dx = e.x - x, dy = e.y - y, rr = r + e.r;
+            if (dx * dx + dy * dy <= rr * rr) fn(e);
+          }
+        }
+      }
+    }
+
+    function queryCircle(x, y, r) {
+      const out = [];
+      const n = list.length;
+      if (!n) return out;
+      const c0x = Math.floor((x - r) / CELL) - 1, c1x = Math.floor((x + r) / CELL) + 1;
+      const c0y = Math.floor((y - r) / CELL) - 1, c1y = Math.floor((y + r) / CELL) + 1;
+      const cells = (c1x - c0x + 1) * (c1y - c0y + 1);
+      if (cells > n) {
+        for (let i = 0; i < n; i++) {
+          const e = list[i];
+          if (e.dead) continue;
+          const dx = e.x - x, dy = e.y - y, rr = r + e.r;
+          if (dx * dx + dy * dy <= rr * rr) out.push(e);
+        }
+        return out;
+      }
+      for (let cy = c0y; cy <= c1y; cy++) {
+        for (let cx = c0x; cx <= c1x; cx++) {
+          const b = grid.get(key(cx, cy));
+          if (!b) continue;
+          for (let i = 0; i < b.length; i++) {
+            const e = b[i];
+            if (e.dead) continue;
+            const dx = e.x - x, dy = e.y - y, rr = r + e.r;
+            if (dx * dx + dy * dy <= rr * rr) out.push(e);
           }
         }
       }
@@ -945,14 +1561,15 @@
 
     function separate(dt) {
       for (const e of list) {
-        if (e.dead) continue;
+        if (e.dead || e.immobile) continue;
         const cx = Math.floor(e.x / CELL), cy = Math.floor(e.y / CELL);
         let px = 0, py = 0, n = 0;
-        for (let j = -1; j <= 1; j++) {
+        outer: for (let j = -1; j <= 1; j++) {
           for (let i = -1; i <= 1; i++) {
             const b = grid.get(key(cx + i, cy + j));
             if (!b) continue;
-            for (const o of b) {
+            for (let k = 0; k < b.length; k++) {
+              const o = b[k];
               if (o === e || o.dead) continue;
               const min = (e.r + o.r) * 0.82;
               const dx = e.x - o.x, dy = e.y - o.y;
@@ -961,7 +1578,7 @@
               const d = Math.sqrt(d2);
               const f = (min - d) / min;
               px += (dx / d) * f; py += (dy / d) * f;
-              if (++n > 6) break;
+              if (++n >= 6) break outer;
             }
           }
         }
@@ -969,7 +1586,7 @@
           const hold=e.contactHold>0?.05:1;
           e.x += px * 42 * dt*hold;
           e.y += py * 42 * dt*hold;
-          if (!e.flying) G.World.collide(e);
+          if (!e.flying) G.World.collide(e); else G.World.clampToArena?.(e);
         }
       }
     }
@@ -1004,15 +1621,23 @@
         } else { p._vx = 0; p._vy = 0; }
         p._px = p.x; p._py = p.y;
       }
-      rebuildGrid();
-      for (const e of list) {
-        if (e.remote) e.netUpdate(dt);
-        else e.update(dt, nearestPlayer(players, e.x, e.y) || pl);
-      }
-      if (!G.Coop.active || G.Coop.isHost) separate(dt);
-      for (let i = list.length - 1; i >= 0; i--) {
+      for (let i = 0; i < list.length; i++) {
         const e = list[i];
-        if (e.remote) continue;
+        if (!e) continue;
+        if (e.remote) e.netUpdate(dt);
+        else {
+          const near = players.length === 1 ? pl : (nearestPlayer(players, e.x, e.y) || pl);
+          e._near = near;
+          e.update(dt, near);
+        }
+      }
+      rebuildGrid();
+      if (!G.Coop.active || G.Coop.isHost) separate(dt);
+      const outerR = G.Camera.outerRadius() + 40, outerR2 = outerR * outerR;
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (i >= list.length) continue;
+        const e = list[i];
+        if (!e || e.remote) continue;
         if (e.dead) {
           pl.kills++;
           if(G.Game.scoreKill)G.Game.scoreKill(e);
@@ -1024,7 +1649,7 @@
           if (G.Coop.isHost) G.Coop.enemyGone(e, true);
           continue;
         }
-        const near = nearestPlayer(players, e.x, e.y) || pl;
+        const near = e._near || pl;
         // El duende del tesoro se escapa si no lo atrapas a tiempo.
         if (e.behavior === 'thief' && (e.life -= dt) <= 0) {
           G.FX.burst(e.x, e.y - 10, '#ffd23f', 16, 140);
@@ -1033,27 +1658,79 @@
           if (G.Coop.isHost) G.Coop.enemyGone(e, false);
           continue;
         }
+        if (e.wallStuckT >= WALL_STUCK_LIMIT) {
+          if (G.Camera.sees(e.x, e.y, 40)) G.FX.ring(e.x, e.y, e.r * 0.5, e.r * 1.8, '#9ca3af', 0.25, 2);
+          list.splice(i, 1);
+          byId.delete(e.id);
+          if (G.Coop.isHost) G.Coop.enemyGone(e, false);
+          if (G.Expedition?.active && G.Expedition.inCombat && G.Expedition.requeueEnemy) {
+            G.Expedition.requeueEnemy(e, near);
+          } else {
+            const pt = findFreeNear(near, Math.max(16, e.r));
+            e.resetFullState(pt[0], pt[1]);
+            pendingRespawns.push({ enemy: e, left: 2 });
+          }
+          continue;
+        }
         if (e.boss || e.shiny || G.Rift.inArena) continue;
         // Rezagados: los que se quedan atrás mientras corres y llevan un rato
         // FUERA DE LA VISTA (de todos) vuelven a salir por delante de ti. Así
         // no se puede huir sin más, y nunca desaparece uno que estés viendo.
         const d2 = G.U.dist2(e.x, e.y, near.x, near.y);
-        const R = G.Camera.outerRadius() + 40;
-        const unseen = d2 > R * R && !G.Camera.sees(e.x, e.y, 60);
-        const sp = Math.hypot(near._vx || 0, near._vy || 0);
-        const behind = sp > 40 && ((e.x - near.x) * near._vx + (e.y - near.y) * near._vy) < -0.2 * Math.sqrt(d2) * sp;
-        if (unseen && behind) e.lagT += dt;
-        else if (!unseen) e.lagT = 0;
+        const unseen = d2 > outerR2 && !G.Camera.sees(e.x, e.y, 60);
+        if (unseen) {
+          const sp = Math.hypot(near._vx || 0, near._vy || 0);
+          const behind = sp > 40 && ((e.x - near.x) * near._vx + (e.y - near.y) * near._vy) < -0.2 * Math.sqrt(d2) * sp;
+          if (behind) e.lagT += dt;
+        } else e.lagT = 0;
         if ((unseen && e.lagT > LAG_T) || d2 > 1400 * 1400) {
           e.lagT = 0;
           if (!G.Spawner.ahead(e, near) && !e.expedition) { list.splice(i, 1); byId.delete(e.id); if (G.Coop.isHost) G.Coop.enemyGone(e, false); }
         }
       }
       for (let i = corpses.length - 1; i >= 0; i--) {
+        if (i >= corpses.length || !corpses[i]) continue;
         if (corpses[i].remote) corpses[i].netUpdate(dt); else corpses[i].update(dt, pl);
-        if (corpses[i].fade <= 0) corpses.splice(i, 1);
+        if (corpses[i] && corpses[i].fade <= 0) corpses.splice(i, 1);
       }
       if (corpses.length > 120) corpses.splice(0, corpses.length - 120);
+      for (let i = pendingRespawns.length - 1; i >= 0; i--) {
+        if (i >= pendingRespawns.length || !pendingRespawns[i]) continue;
+        pendingRespawns[i].left -= dt;
+        if (pendingRespawns[i].left <= 0) {
+          const w = pendingRespawns.splice(i, 1)[0];
+          if (w?.enemy) add(w.enemy);
+        }
+      }
+    }
+
+    function findFreeNear(anchor, radius = 20) {
+      const maxR = Math.max(180, G.Camera?.outerRadius?.() || 300);
+      for (let i = 0; i < 24; i++) {
+        const a = Math.random() * Math.PI * 2, d = 100 + Math.sqrt(Math.random()) * maxR;
+        const px = anchor.x + Math.cos(a) * d, py = anchor.y + Math.sin(a) * d;
+        if ((!G.World.isFree || G.World.isFree(px, py, radius)) && (!G.World.arenaContains || G.World.arenaContains(px, py, radius + 16))) return [px, py];
+      }
+      for (let r = 100; r <= maxR + 180; r += 40) {
+        for (let j = 0; j < 32; j++) {
+          const a = j * Math.PI / 16, px = anchor.x + Math.cos(a) * r, py = anchor.y + Math.sin(a) * r;
+          if ((!G.World.isFree || G.World.isFree(px, py, radius)) && (!G.World.arenaContains || G.World.arenaContains(px, py, radius + 16))) return [px, py];
+        }
+      }
+      return [anchor.x, anchor.y];
+    }
+
+    function drawWarnings(ctx) {
+      if (!pendingRespawns.length) return;
+      ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 15px sans-serif';
+      for (const w of pendingRespawns) {
+        const e = w.enemy, r = e.boss ? 65 : 30, k = 1 - w.left / 2;
+        ctx.globalAlpha = 0.55 + 0.35 * Math.sin(k * Math.PI * 8) ** 2;
+        ctx.fillStyle = '#571438'; ctx.strokeStyle = '#fff494'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(e.x, e.y, r, r * 0.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.fillText('! ' + Math.max(0, w.left).toFixed(1), e.x, e.y + 5);
+      }
+      ctx.restore();
     }
 
     /** Lo que hay que dibujar ordenado por Y junto al resto de la escena. */
@@ -1067,7 +1744,7 @@
     function bossAlive() { return list.some(e => e.boss && !e.dead); }
     function shinies() { return list.filter(e => e.shiny && !e.dead); }
 
-    return { clear, all, add, get, addRemote, removeRemote, stash, restore, clearRemote, update, drawables, queryCircle, rebuildGrid, bossAlive, shinies, nearestPlayer,
-             get count() { return list.length; } };
+    return { clear, all, add, get, addRemote, removeRemote, stash, restore, clearRemote, update, drawables, drawWarnings, findFreeNear, queryCircle, forEachInCircle, rebuildGrid, bossAlive, shinies, nearestPlayer,
+             get count() { return list.length; }, get pendingCount() { return pendingRespawns.length; } };
   })();
 })();

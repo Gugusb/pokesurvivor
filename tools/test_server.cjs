@@ -764,7 +764,7 @@ test('invalid, decreasing and implausible score counters are rejected without ad
     const r=await f.request('/run/beat',{...base,scoreCounts:{...base.scoreCounts,...bad}},a.cookie);assert.equal(r.status,400);
   }
   assert.equal((await f.request('/run/beat',{...base,kills:11},a.cookie)).status,400);
-  assert.equal(f.app.db.prepare('SELECT score_counts FROM runs WHERE id=?').get(start.data.id).score_counts,JSON.stringify(base.scoreCounts));
+  assert.equal(f.app.db.prepare('SELECT score_counts FROM runs WHERE id=?').get(start.data.id).score_counts,JSON.stringify(G.Difficulty.scoreCounts(base.scoreCounts)));
 });
 test('score ranking can place a shorter higher-tier run above a longer easy run; old time-only records stay archived',async t=>{
   const f=await fixture(t),a=await f.account('LongEasyScore'),b=await f.account('ShortHardScore');await f.seed(a);await f.seed(b);
@@ -808,4 +808,28 @@ test('quit, debugging and ordinary early heartbeats never manufacture failure po
     let r=await f.request('/run/beat',{id:start.data.id,t:10,alive:false,failed:true,clean},a.cookie);assert.equal(r.status,200);assert.equal(r.data.progress.failureProtection,undefined);
     r=await f.request('/run/end',{id:start.data.id,t:10,alive:clean,failed:!clean,clean,kills:0},a.cookie);assert.equal(r.status,200);assert.equal(r.data.save.failureProtection[1]?.losses||0,0);assert.equal(r.data.save.failureProtection[1]?.points||0,0);
   }
+});
+
+test('season ladder uses S1 medals before protocol and nobility uses level then XP', async t=>{
+  const f=await fixture(t), a=await f.account('SurfOne'), b=await f.account('SurfTwo');
+  const db=f.app.db;
+  function update(player,protocol,xp){
+    const uid=player.user.uid;
+    const save=JSON.parse(db.prepare('SELECT payload FROM saves WHERE uid=?').get(uid).payload);
+    save.leagueRank={results:{}};
+    for(let i=0;i<7+protocol;i++) save.leagueRank.results['training'+i]={kind:i<7?'stars':'protocol',award:i<7?3:1,hp:3,at:i};
+    save.nobility={level:5,xp};
+    db.prepare('UPDATE saves SET payload=?,rev=rev+1 WHERE uid=?').run(JSON.stringify(save),uid);
+  }
+  update(a,0,2);update(b,2,3);
+  const list=async board=>(await f.request('/ranking?board='+board,undefined,a.cookie)).data;
+  db.prepare("INSERT INTO champion_road_medals VALUES('S2',?,1,'future',0,1)").run(a.user.uid);
+  assert.equal((await list('ladder')).me.pos,2);
+  db.prepare("INSERT INTO champion_road_medals VALUES('S1',?,1,'current',0,1)").run(a.user.uid);
+  assert.equal((await list('ladder')).me.pos,1);
+  assert.equal((await list('nobility')).me.pos,2);
+  update(a,0,4);
+  assert.equal((await list('nobility')).me.pos,1);
+  db.prepare('UPDATE users SET ban=1 WHERE uid=?').run(b.user.uid);
+  assert.equal((await list('ladder')).rows.length,1);
 });

@@ -26,11 +26,12 @@ G.Spawner = (() => {
   let sector=0,sectorT=0,wave=null;
   function formation(t){if(!G.Enemies.waveTypes||Math.random()>=.5)return null;const type=G.U.pick(G.Enemies.waveTypes(t));return type?{type,...G.Enemies.typeWave(type,t)}:null;}
 
+  const ENEMY_ANIMS = ['Idle', 'Walk', 'Attack', 'Hurt', 'Faint'];
   function reset() {
     acc = 0; bossIdx = 0; surgeT = 32; announce = null; announceT = 0; preloadT = 0;
     sector=Math.random()*Math.PI*2;sectorT=G.U.rand(30,50);
     G.Enemies.rollRun();wave=formation(0);
-    G.Sprites.preload(G.Enemies.upcomingDex(0, 80));
+    G.Sprites.preload(G.Enemies.upcomingDex(0, 80), 8000, false, ENEMY_ANIMS);
   }
 
   /** Enemigos por segundo según el minuto de la run. */
@@ -91,10 +92,6 @@ G.Spawner = (() => {
     if (shiny) e.makeShiny();
     if (G.Events.golden) e.makeGolden();
     G.EnemyMgr.add(e);
-    if (shiny) {
-      say('¡Un ' + e.name + ' shiny anda cerca!', 3.4);
-      G.Audio.sfx('shiny');
-    }
     return e;
   }
   function spawnAngle(){
@@ -107,7 +104,7 @@ G.Spawner = (() => {
     const e = new G.Enemy(b, x, y, scaled(G.Enemies.bossScale(t), G.Coop.scaleHp(players.length) * (players.length > 1 ? 1.4 : 1)), true);
     if (rollShiny(b.dex)) e.makeShiny();
     G.EnemyMgr.add(e);
-    say('¡' + e.name + (e.shiny ? ' shiny' : '') + ' salvaje apareció!', 3.2);
+    say('¡' + e.name + ' salvaje apareció!', 3.2);
     G.Camera.kick(1.1);
     G.Audio.sfx('boss');
     return e;
@@ -124,7 +121,7 @@ G.Spawner = (() => {
 
     // Precarga lo que va a salir en el próximo minuto.
     preloadT -= dt;
-    if (preloadT <= 0) { preloadT = 10; G.Sprites.preload(G.Enemies.upcomingDex(t, 60)); }
+    if (preloadT <= 0) { preloadT = 10; G.Sprites.preload(G.Enemies.upcomingDex(t, 60), 8000, false, ENEMY_ANIMS); }
 
     // --- jefes ---
     const b = G.Enemies.BOSSES[bossIdx];

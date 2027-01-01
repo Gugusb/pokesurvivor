@@ -6,6 +6,8 @@ G.GachaUI = (() => {
   let busy = false;
   let gen = 1;
   let mode = 'pokemon';
+  const phoneLayout=matchMedia('(orientation:landscape) and (max-height:550px), (orientation:landscape) and (pointer:coarse)');
+  phoneLayout.addEventListener('change',()=>{if(!busy&&!$('scr-gacha').classList.contains('hidden'))refresh();});
 
   function init() {
     $('pull-1').onclick = () => pull(1);
@@ -37,10 +39,11 @@ G.GachaUI = (() => {
 
   function refresh() {
     const ability = mode === 'ability';
+    $('scr-gacha')?.classList.toggle('is-ability', ability);
     $('gacha-heading').textContent = ability ? 'Gacha de habilidades' : 'Gacha';
     $('gacha-pokemon-mode').classList.toggle('on', !ability);
     $('gacha-ability-mode').classList.toggle('on', ability);
-    $('ability-medals').classList.toggle('hidden', !ability);
+    $('ability-medals').classList.toggle('hidden', !ability || phoneLayout.matches);
     $('pull-10b').classList.toggle('hidden', ability);
     document.querySelectorAll('#gacha-gens .gen-tab').forEach(t => t.classList.toggle('hidden', ability && !G.AbilityGacha.GENS.includes(+t.dataset.gen)));
     if (ability) { refreshAbilities(); return; }
@@ -73,8 +76,7 @@ G.GachaUI = (() => {
     $('gacha-rates').innerHTML = '<h3>Probabilidades</h3>' + G.Gacha.RATES.slice().reverse().map(([r, w]) => `
       <div><span style="color:${G.Gacha.RARITY_COLOR[r]}">${G.UI.stars(r, 10)} ${G.Gacha.RARITY_NAME[r]}</span>
       <span>${w}% · ${G.Gacha.pool(r, gen).length}</span></div>`).join('') +
-      `<div><span>${G.Icons.html('shiny', 12)} Shiny</span><span>1%</span></div>
-       <p class="note">${G.T('El gacha conserva sus recompensas, garantías y premios shiny.')}</p>`;
+      `<p class="note">${G.T('Las tiradas entregan invitaciones para usar al Pokémon como capitán; si ya lo tienes, se convierten en monedas.')}</p>`;
 
     const t = s.tickets;
     $('cost-1').innerHTML = `${G.Icons.html('ticket', 18)} 1`;
@@ -88,10 +90,12 @@ G.GachaUI = (() => {
   }
 
   G.I18n.add({
-    'El gacha conserva sus recompensas, garantías y premios shiny.': 'The gacha keeps its rewards, pity systems and shiny prizes.'
+    'Las tiradas entregan invitaciones para usar al Pokémon como capitán; si ya lo tienes, se convierten en monedas.': 'Pulls grant invitations to deploy that Pokémon as captain; duplicates convert into PokéCoins.',
+    '¡BOLA DORADA!': 'GOLDEN BALL!', 'Invitación': 'Invitation', '¡NUEVA INVITACIÓN!': 'NEW INVITATION!'
   });
   G.I18n.addChinese({
-    'El gacha conserva sus recompensas, garantías y premios shiny.': '抽卡奖励、保底和异色奖励均沿用。'
+    'Las tiradas entregan invitaciones para usar al Pokémon como capitán; si ya lo tienes, se convierten en monedas.': '抽卡获得对应宝可梦的“邀请函”（可作为队长出战）；若已拥有该宝可梦，则自动转化为宝可梦币。',
+    '¡BOLA DORADA!': '金色精灵球！', 'Invitación': '邀请函', '¡NUEVA INVITACIÓN!': '新邀请函！'
   });
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -143,28 +147,71 @@ G.GachaUI = (() => {
 
   function refreshAbilities() {
     const s = G.DB.save;
-    const banner = G.Gacha.BANNERS[gen - 1], species = G.AbilityDefs.SPECIES.filter(d => G.DEX_BY[d].gen === gen);
+    const banner = G.Gacha.BANNERS[gen - 1];
+    const medals = G.AbilityGacha.familyMedals(gen);
+    const species = medals.map(m => m.dex);
+    const L = (es, en, zh) => G.I18n.lang === 'zh' ? zh : G.I18n.lang === 'en' ? en : es;
     document.querySelectorAll('#gacha-gens .gen-tab').forEach(t => t.classList.toggle('on', +t.dataset.gen === gen));
     $('banner').style.background = 'linear-gradient(135deg, #3a1d6e, #1b2f78 55%, #0f4d6e)';
-    $('banner-title').textContent = banner.name + ' · Medallas de habilidad';
-    const complete = G.AbilityGacha.pool(5, gen).every(p => G.AbilityDefs.medalsFor(p.dex).length);
-    $('banner-desc').textContent = complete ? 'Las especies de cinco estrellas dan medallas de habilidad. El resto da Pokémon.' : 'Sólo las especies con habilidades disponibles dan medallas; las demás dan Pokémon.';
-    const medals = G.AbilityDefs.LIST.filter(m => G.DEX_BY[m.dex].gen === gen);
-    $('gacha-owned').textContent = 'Medallas: ' + medals.filter(m => s.abilityMedals[m.id]).length + ' / ' + medals.length;
+    $('banner-title').textContent = banner.name + ' · ' + L('Medallas de capitán', 'Captain Medals', '队长特性抽卡');
+    $('banner-desc').textContent = L(
+      `2% medalla de capitán (${medals.length} familias con igual peso; duplicados → vale de canje) · 98% invitación de Gen ${gen} (con Bola Dorada 0,1%).`,
+      `2% Captain Medal (${medals.length} families, equal weight; duplicates → Medal Voucher) · 98% Gen ${gen} Invitation (0.1% Golden Ball kept).`,
+      `2% 概率获得本世代队长特性勋章（${medals.length} 个家族等权均分；重复转为特性勋章兑换券）· 98% 概率获得本世代宝可梦邀请函（保留 0.1% 金色精灵球）。`
+    );
+    $('gacha-owned').textContent = L('Medallas', 'Medals', '已解锁勋章') + ': ' + medals.filter(m => s.abilityMedals[m.id]).length + ' / ' + medals.length;
     const feat = $('gacha-feat'); feat.innerHTML = '';
     for (const dex of species.slice(-3)) feat.appendChild(medalArt(dex));
-    $('gacha-pity').textContent = 'Tiradas sin legendaria en ' + banner.name + ': ' + (s.abilityPity[gen] || 0) + ' / ' + G.Gacha.PITY_5;
-    $('gacha-rates').innerHTML = '<h3>Probabilidades</h3>' + G.Gacha.RATES.slice().reverse().map(([r, w]) =>
-      '<div><span style="color:' + G.Gacha.RARITY_COLOR[r] + '">' + G.UI.stars(r, 10) + ' ' + G.Gacha.RARITY_NAME[r] + '</span><span>' + w + '%</span></div>').join('') +
-      '<p class="note">' + G.T('Cada especie conserva su probabilidad. Sus medallas se reparten por igual.') + '<br>· ' + G.T('La tirada ×10 y la garantía siguen activas.') + '<br>· ' + G.T('Las medallas repetidas se convierten en Pokémonedas.') + '<br>· ' + G.T('Los premios Pokémon pueden ser shiny; las medallas no.') + '<br>· ' + G.T('Las gemas de habilidad se consiguen en las grietas.') + '</p>';
+    $('gacha-pity').textContent = L('Tiradas sin 5★ en ', 'Pulls without 5★ in ', '距离 5★ 保底（' + banner.name + '）：') + (s.abilityPity[gen] || 0) + ' / ' + G.Gacha.PITY_5;
+    const eachPct = medals.length ? (2 / medals.length).toFixed(3) : '0';
+    $('gacha-rates').innerHTML = '<h3>' + L('Probabilidades', 'Rates', '卡池概率') + '</h3>' +
+      `<div><span style="color:#ffcb3d">✦ ${L('Medalla de capitán', 'Captain Medal', '队长特性勋章')}</span><span>2% (${L('cada familia', 'each family', '每家族')} ${eachPct}%)</span></div>` +
+      `<div><span style="color:#7fe0ff">★ ${L('Invitación de Gen ' + gen, 'Gen ' + gen + ' Invitation', '本世代宝可梦邀请函')}</span><span>98%</span></div>` +
+      `<p class="note">· ${L('Medalla repetida → Vale de medalla familiar (intercambiable en la Bolsa).', 'Duplicate medal → Family Medal Voucher (tradable in the Exchange).', '重复获得队长特性勋章时，自动转化为该家族的「特性勋章兑换券」（可在交易所寄售）。')}<br>· ${L('Las invitaciones mantienen el 0,1% de Bola Dorada y la garantía de 70 tiradas.', 'Invitations keep the 0.1% Golden Ball and 70-pull 5★ pity.', '邀请函池保留 0.1% 金色精灵球与 70 抽 5★ 保底机制。')}<br>· ${L('Las gemas de habilidad se consiguen en las grietas.', 'Ability Gems are earned from Rifts.', '特性宝石可通过裂隙与交易所获取。')}</p>`;
     $('cost-1').innerHTML = G.Icons.html('gem', 18) + ' 1';
     $('cost-10').innerHTML = G.Icons.html('gem', 18) + ' 10';
-    $('gacha-tickets').innerHTML = G.Icons.html('gem', 18) + ' <b>' + s.abilityGems + '</b> Gemas de habilidad';
+    $('gacha-tickets').innerHTML = G.Icons.html('gem', 18) + ' <b>' + s.abilityGems + '</b> ' + L('Gemas de habilidad', 'Ability Gems', '特性宝石');
     $('pull-1').disabled = !G.AbilityGacha.costOf(s, 1);
     $('pull-10').disabled = !G.AbilityGacha.costOf(s, 10);$('pull-100').disabled=!G.AbilityGacha.costOf(s,100);$('cost-100').textContent='100 '+G.T('Gemas de habilidad');
     const inventory = $('ability-medals'); inventory.innerHTML = '';
+    if(phoneLayout.matches){G.UI.refreshCoins();return;}
+    const vEntries = Object.entries(s.abilityVouchers || {}).filter(([, cnt]) => cnt > 0);
+    if (vEntries.length) {
+      const vBox = document.createElement('div');
+      vBox.className = 'ability-equipment';
+      vBox.innerHTML = '<h3>' + L('Vales de medalla de capitán', 'Captain Medal Vouchers', '持有的特性勋章兑换券') + '</h3><p class="note">' +
+        vEntries.map(([id, cnt]) => { const m = G.AbilityDefs.BY_ID[id]; return (m ? G.T(G.DEX_BY[m.dex]?.name || '') + ' · ' + G.T(m.name) : id) + ' ×' + cnt; }).join(' / ') + '</p>';
+      inventory.appendChild(vBox);
+    }
     for (const dex of species) renderEquipment(inventory, dex);
     G.UI.refreshCoins();
+  }
+
+  async function playGoldenEvolution(r) {
+    const mon = G.DEX_BY[r.dex];
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(255,215,0,.35),rgba(10,12,24,.95));color:#fff;text-align:center;animation:fadeIn .25s ease';
+    const ball = document.createElement('div');
+    ball.style.cssText = 'width:96px;height:96px;border-radius:50%;border:4px solid #ffe066;background:linear-gradient(180deg,#ffd700 48%,#222 48%,#222 54%,#fff7cc 54%);box-shadow:0 0 40px #ffd700;transition:transform .5s ease,box-shadow .5s ease';
+    const label = document.createElement('div');
+    label.style.cssText = 'margin-top:20px;font-size:20px;font-weight:700;letter-spacing:1px;color:#ffe680';
+    label.textContent = G.T('Invitación') + '…';
+    overlay.append(ball, label);
+    document.body.appendChild(overlay);
+    G.Audio.sfx('legend');
+    await wait(350);
+    ball.style.transform = 'scale(1.25) rotate(12deg)';
+    ball.style.boxShadow = '0 0 70px #fff4a3';
+    label.textContent = G.T('¡BOLA DORADA!');
+    await wait(550);
+    ball.style.transform = 'scale(0.1)';
+    ball.style.opacity = '0';
+    await wait(250);
+    ball.replaceWith(G.UI.spriteCanvas(r.dex, 160, 160, { lively: true, scale: 3, shiny: !!r.shiny }));
+    label.textContent = (r.shiny ? '★ ' : '') + mon.name;
+    G.Audio.sfx(r.shiny ? 'shinyGet' : 'reveal', { rarity: 5 });
+    await wait(1100);
+    overlay.remove();
   }
 
   async function pull(n, use = 't1') {
@@ -188,21 +235,28 @@ G.GachaUI = (() => {
     slot.style.display = 'none';
 
     for (const r of res) {
+      if (r.goldenBall) await playGoldenEvolution(r);
       const mon = G.DEX_BY[r.dex];
       const c = document.createElement('div');
-      c.className = 'pcard r' + r.rarity + (r.shiny ? ' shiny' : '');
-      c.style.setProperty('--rc', r.shiny ? '#9ae6ff' : G.Gacha.RARITY_COLOR[r.rarity]);
+      c.className = 'pcard r' + r.rarity + (r.shiny ? ' shiny' : '') + (r.goldenBall ? ' golden-ball' : '');
+      c.style.setProperty('--rc', r.goldenBall ? '#ffd700' : r.shiny ? '#9ae6ff' : G.Gacha.RARITY_COLOR[r.rarity]);
       c.innerHTML = `<div class="stars">${G.UI.stars(r.rarity, 24)}</div>`;
       if (r.medal) c.appendChild(medalArt(r.dex));
       else {
         const art = document.createElement('div'); art.className = 'iv-improved-art';
-        art.appendChild(G.UI.spriteCanvas(r.dex, 132, 120, { lively: r.rarity >= 4 || r.shiny, scale: 2, shiny: r.shiny }));
+        art.appendChild(G.UI.spriteCanvas(r.dex, 132, 120, { lively: r.rarity >= 4 || r.shiny || r.goldenBall, scale: 2, shiny: r.shiny }));
         if (r.ivUp) art.insertAdjacentHTML('beforeend', '<span class="iv-up" title="' + G.T('IV mejorados') + '" aria-label="' + G.T('IV mejorados') + '">↑</span>');
         c.appendChild(art);
       }
-      const tag = r.isNew
-        ? `<span class="new">${r.shiny ? '¡SHINY NUEVO!' : '¡NUEVO!'}</span>`
-        : `Repetido · <span class="coin"></span> +${r.refund}`;
+      const tag = r.voucher
+        ? `<span class="new">${G.I18n.lang === 'zh' ? '重复 · 特性勋章兑换券 +1' : G.I18n.lang === 'en' ? 'Duplicate · Medal Voucher +1' : 'Repetida · Vale de medalla +1'}</span>`
+        : r.goldenBall
+          ? `<span class="new">${r.shiny ? '¡SHINY NUEVO!' : G.T('¡BOLA DORADA!')}</span>`
+          : r.invitation
+            ? `<span class="new">${r.isNew ? G.T('¡NUEVA INVITACIÓN!') : G.T('Invitación') + ' ×' + (r.invites || 1)}</span>`
+            : r.isNew
+              ? `<span class="new">¡NUEVO!</span>`
+              : `Repetido · <span class="coin"></span> +${r.refund}`;
       const medal = r.medal && G.AbilityDefs.BY_ID[r.medal];
       c.insertAdjacentHTML('beforeend', `<b>${r.shiny ? G.Icons.html('shiny', 12) + ' ' : ''}${mon.name}${medal ? ' · ' + medal.name : ''}</b>${medal ? '<small>Medalla de habilidad</small>' : ''}<div class="tag">${tag}</div>`);
       out.appendChild(c);

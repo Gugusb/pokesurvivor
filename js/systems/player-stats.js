@@ -21,7 +21,34 @@ G.PlayerStats=(()=>{
       return {key,name,base,permanent,fruit,skills,other,total,battle};
     });
   }
-  function cooldown(p,m){return Math.max(.05,m.cd*p.cdMul)*(p.agilityCooldownFor?.(m)||p.agilityCooldown)*(G.Items?.cooldownFactor(p)||1)*(G.Specialization?.stats(m).cooldown||1)/G.Abilities.cooldownRate(p,m)/(G.Mega?.cooldownRate(p,m)||1)*(G.SquadTraits?.cooldown(p)||1)/(G.TrainerTalents?.rate(p)||1);}
-  function move(p,m){let view=G.Specialization?.move(p,m)||m;view=G.Mega?.move(p,view)||view;view=G.SquadBonds?.move(p,view)||view;view=G.TypeBonds?.move(p,view)||view;view=G.Abilities.move(p,view);view=G.SquadTraits?.move(p,view)||view;view=G.TrainerTalents?.move(p,view)||view;return {view,cd:cooldown(p,m),pp:G.MovePP.state(p,m),power:view.dmg||0};}
-  return {rows,move,cooldown,fmt};
+  function cooldown(p,m){
+    if(G.Combat?.effectiveCooldown)return G.Combat.effectiveCooldown(p,m);
+    const speed=1/((p.agilityCooldownFor?.(m)||p.agilityCooldown||1)*(G.Items?.cooldownFactor(p)||1)*(G.Specialization?.stats(m).cooldown||1)*(G.SquadTraits?.cooldown(p)||1)*(G.TrainerTalents?.cooldownFactor?.(p)??(1/(G.TrainerTalents?.rate(p)||1)))/(G.LeaderAbilities?.rate(p,m)||1)/(G.Abilities?.cooldownRate(p,m)||1)/(G.Mega?.cooldownRate(p,m)||1));
+    return Math.max(.05,(m.baseCd??m.cd)/Math.max(.05,speed));
+  }
+  function move(p,m){
+    const view=G.Combat?.resolveMove?G.Combat.resolveMove(p,m):(()=>{let v=G.Specialization?.move(p,m)||m;v=G.Mega?.move(p,v)||v;v=G.SquadBonds?.move(p,v)||v;v=G.TypeBonds?.move(p,v)||v;v=G.SquadTraits?.move(p,v)||v;v=G.Abilities.move(p,v);v=G.TrainerTalents?.move(p,v)||v;v=G.LeaderAbilities?.move(p,v)||v;return v;})();
+    return {view,cd:cooldown(p,m),pp:G.MovePP?.state?.(p,m)||null,power:view.dmg||0};
+  }
+  function dp(p){
+    if(!p||!Array.isArray(p.moves)||!p.moves.length)return null;
+    let total=0,hasAttack=false;
+    for(const m of p.moves){
+      if(!m||m.kind==='buff')continue;
+      const info=move(p,m);
+      if(!(info.power>0)||!(info.cd>0))continue;
+      const atk=typeof p.attackFor==='function'
+        ?p.attackFor(m)
+        :(m.damageClass==='special'?(p.spa??p.atk)*.65+p.atk*.35:p.atk*.65+(p.spa??p.atk)*.35);
+      if(!Number.isFinite(atk)||atk<=0)continue;
+      total+=atk*info.power/info.cd;
+      hasAttack=true;
+    }
+    return hasAttack&&Number.isFinite(total)?Math.round(total):null;
+  }
+  function dpForCandidate(dex,rank=1,moveId=null){
+    if(!G.Squad?.previewMember||!G.DEX_BY?.[dex])return null;
+    return dp(G.Squad.previewMember(dex,rank,moveId));
+  }
+  return {rows,move,cooldown,fmt,dp,dpForCandidate};
 })();

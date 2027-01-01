@@ -39,3 +39,68 @@ const {g,Q}=setup(),p=g.Squad.recruit(19,null,3);close(g.SquadTraits.weight(p),3
 test('reserve PP remains usable on sorties and an uncastable doubled-PP move returns instead of stalling',()=>{
 const {g,A,p,cap,point,pp}=sortie();A.plan(p,cap,point);p.x=100;pp.current=0;p.tempPP=2;A.plan(p,cap,point);assert.equal(A.mode(p),'assault');assert.equal(A.empty(p),false);p.tempPP=0;pp.current=1;g.Specialization.stats=()=>({double:true});A.plan(p,cap,point);assert.equal(A.mode(p),'return');
 });
+
+test('locked pursuit, one second reacquisition and hard return limits',()=>{
+  const {A,p,e,cap,point,pp}=sortie();
+  const {leash,search}=A.ranges(p);
+  assert.equal(leash,500);
+  A.plan(p,cap,point,.1);
+  p.x=400;e.x=610;
+  A.plan(p,cap,point,.1);
+  assert.equal(p.target,e);
+  e.x=626;
+  A.plan(p,cap,point,.9);
+  assert.equal(p.target,null);
+  assert.equal(A.canAttack(p),false);
+  e.x=610;
+  A.plan(p,cap,point,.05);
+  assert.equal(p.target,null);
+  e.x=490;
+  A.plan(p,cap,point,.05);
+  assert.equal(p.target,e);
+  p.x=100;e.x=p.x+search*1.2;
+  A.plan(p,cap,point,.2);
+  assert.equal(p.target,e);
+  e.dead=true;
+  A.plan(p,cap,point,.99);
+  assert.equal(A.mode(p),'assault');
+  A.plan(p,cap,point,.01);
+  assert.equal(A.mode(p),'return');
+  e.dead=false;e.x=150;
+  A.plan(p,cap,point,.1);
+  assert.equal(A.mode(p),'return');
+  A.reset(p);A.plan(p,cap,point,.1);
+  pp.current=0;A.plan(p,cap,point,.01);
+  assert.equal(A.mode(p),'return');
+});
+test('body allowance applies once to melee previews and pursuit, never dash',()=>{
+  const {g,A,p}=sortie(),m=p.moves[0];
+  p.r=10;const base=A.ranges(p).reach;
+  p.r=31.68;close(A.ranges(p).reach,base+8.84);
+  close(g.Combat.resolveMove(p,m).radius,base+8.84);
+  p.r=60;close(A.ranges(p).reach,base+12);
+  const dash=g.Moves.instance(g.FIXED_SKILLS[133]);
+  const r=g.Combat.resolveMove(p,dash).radius;
+  p.r=10;close(g.Combat.resolveMove(p,dash).radius,r);
+});
+
+test('trees block projectiles only while rocks still block movement',()=>{
+  const s=context('zh',false),g=s.G;
+  g.Tiles={T:16,BIOMES:[{liquid:'water'}]};
+  g.Sprites.PX=2;
+  s.load('js/world/world.js');
+  const w=g.World;
+  w.reset(412);
+  const pending=new Set(['tree','rock']);
+  for(let x=0;x<90&&pending.size;x++)for(let y=0;y<90&&pending.size;y++){
+    const o=w.projectileBlock(x*w.TS+16,y*w.TS+28,2);
+    if(!pending.delete(o?.type))continue;
+    const u={x:o.x+1,y:o.y,r:3},solid=o.type==='rock';
+    assert.equal(w.walkable(o.tx,o.ty),!solid);
+    assert.equal(w.isFree(u.x,u.y,u.r,true),!solid);
+    assert.equal(w.overlapsSolid(u.x,u.y,u.r),solid);
+    assert.equal(w.collide(u),solid);
+    assert.equal(w.projectileBlock(o.x,o.y,2),o);
+  }
+  assert.equal(pending.size,0);
+});

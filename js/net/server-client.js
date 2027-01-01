@@ -14,9 +14,10 @@ G.Server = (() => {
     runPromise = null,
     runGeneration = 0,
     beatTimer = null,
-    lastError = 0;
+    lastError = 0,
+    lastErrorMsg = "";
   let pendingSave=null,retryTimer=null,retryDelay=2000,beating=null,displayRun=null;
-  let packTimer=null,packSince=0,packDirty=false,localPacksSupported=false;
+  let packTimer=null,packSince=0,packDirty=false,localPacksSupported=false,inFlight=false;
   const ident=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
   const reconcile=(c,b,n)=>G.SaveSync?G.SaveSync.rebase(c,b,n):G.DB.merge(c,n);
   const changed=(a,b)=>G.SaveSync?G.SaveSync.changed(a,b):JSON.stringify(a)!==JSON.stringify(b);
@@ -42,6 +43,16 @@ G.Server = (() => {
       'Gift already sent today':['Ya has enviado un regalo hoy a este amigo.','今天已经向这位好友送过礼物。'],
       'Daily gift limit reached':['Has alcanzado los 10 regalos diarios.','今天已向 10 位好友赠礼，请明日再来。'],
       'Gift not found':['Regalo no encontrado.','未找到这份礼物。'],
+      'Item cannot be consigned':['Este objeto no puede consignarse.','该物品不可寄售。'],
+      'Insufficient Ability Gems':['Gemas de habilidad insuficientes.','特性宝石数量不足。'],
+      'Insufficient Poké Balls':['Poké Balls insuficientes.','精灵球数量不足。'],
+      'Insufficient Medal Vouchers':['Vales de medalla insuficientes.','特性勋章兑换券数量不足。'],
+      'Listing not found or already sold':['Anuncio no encontrado o ya vendido.','该寄售商品不存在或已被买走。'],
+      'Cannot buy your own listing':['No puedes comprar tu propio anuncio.','不能购买自己寄售的商品。'],
+      'Insufficient League Coins':['Monedas de la Liga insuficientes.','联盟币余额不足。'],
+      'Ability medal already owned':['Ya posees esta medalla de capitán.','你已拥有该家族的特性勋章，无需重复购买。'],
+      'Listing not found':['Anuncio no encontrado.','未找到该寄售商品。'],
+      'Partner not owned':['El compañero seleccionado no está desbloqueado.','当前伙伴尚未拥有或没有邀请函。'],
       'Wallet limit reached':['Alcanza el límite del monedero; gasta primero.','货币达到上限，请先消耗后再领取。'],
       "Sign in required": ["Inicia sesión de nuevo.", "请重新登录。"],
       "Account suspended": ["Cuenta suspendida.", "账号已被封禁。"],
@@ -118,9 +129,40 @@ G.Server = (() => {
         "Espera a la conexión directa de todos los jugadores.",
         "请等待所有玩家完成 P2P 直连；本版不提供战斗中转。",
       ],
+      "Stay not finished yet": [
+        "La estancia de 8 horas aún no ha terminado.",
+        "进驻尚未满 8 小时，请耐心等待。",
+      ],
+      "Hatchery is full (max 8 eggs)": [
+        "La incubadora está llena (máx. 8 huevos).",
+        "孵蛋小屋已满（最多放置 8 颗蛋），请先孵化、回收或赠送。",
+      ],
+      "Only one egg can be incubated at a time": [
+        "Solo puedes incubar un huevo a la vez.",
+        "同一时间只能孵化一颗蛋。",
+      ],
+      "Egg is not ready to hatch": [
+        "El huevo aún no está listo para eclosionar.",
+        "这颗蛋尚未完成孵化。",
+      ],
+      "Cannot gift an incubating egg": [
+        "No puedes regalar un huevo que se está incubando.",
+        "正在孵化中的蛋无法赠送。",
+      ],
+      "Daily egg gift limit reached (2/day)": [
+        "Has alcanzado el límite diario de regalos de huevos (2/día).",
+        "今天已达到主动赠送宝可梦蛋的上限（每日最多 2 次）。",
+      ],
+      "Incompatible egg groups": [
+        "Los grupos huevo no son compatibles.",
+        "两只宝可梦的蛋组不兼容。",
+      ],
     };
     const m = messages[message];
     return m ? text(m[0], message, m[1]) : message;
+  }
+  function isPermanentClientError(e) {
+    return !!(e && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 408 && e.status !== 429);
   }
   function scheduleRetry(){
     if(!user||retryTimer)return;
@@ -128,9 +170,17 @@ G.Server = (() => {
     retryDelay=Math.min(60000,retryDelay*2);
   }
   function error(e) {
-    conflict=false;remember();G.DB.serverSync('pending');scheduleRetry();
+    conflict=false;remember();G.DB.serverSync('pending');
+    if(!isPermanentClientError(e))scheduleRetry();
     const at=Date.now();
-    if(!lastError){lastError=at;const message=e.status===401?text('Tu progreso está guardado aquí. Inicia sesión para sincronizar.','Your progress is saved here. Sign in to sync.','进度已保存在本机，重新登录后可继续同步。'):e.status&&e.status<500?text('Progreso conservado aquí. Acción pendiente: ','Progress kept here. Action pending: ','进度已在本机保留，此次操作尚未同步：')+e.message:text('Progreso guardado aquí; se sincronizará al volver la conexión.','Progress saved here; it will sync when the connection returns.','进度已保存在本机，网络恢复后会自动同步。');G.UI?.toast(message,4500);}
+    const message=e.status===401?text('Tu progreso está guardado aquí. Inicia sesión para sincronizar.','Your progress is saved here. Sign in to sync.','进度已保存在本机，重新登录后可继续同步。'):e.status&&e.status<500?text('Progreso conservado aquí. Acción pendiente: ','Progress kept here. Action pending: ','进度已在本机保留，此次操作尚未同步：')+e.message:text('Progreso guardado aquí; se sincronizará al volver la conexión.','Progress saved here; it will sync when the connection returns.','进度已保存在本机，网络恢复后会自动同步。');
+    const sameRecent = lastError && lastErrorMsg === message && (at - lastError) < 60000;
+    const anyRecent = lastError && (at - lastError) < 12000;
+    if(!sameRecent && !anyRecent){
+      lastError=at;
+      lastErrorMsg=message;
+      G.UI?.toast(message,4500);
+    }
   }
   async function api(route, data, timeout=15000) {
     const controller = new AbortController(),
@@ -243,6 +293,7 @@ G.Server = (() => {
       const h = await api("/health");
       coopEnabled=h.coopEnabled===true;
       localPacksSupported=h.localPacks===true;
+      G.ChampionRoad?.setServerConfig?.(h);
       available = h?.ok === true && h.protocol === 2 && h.transport === "p2p";
       probeStatus = available ? 200 : 503;
       return available;
@@ -255,7 +306,9 @@ G.Server = (() => {
   }
   async function restore() {
     try {
-      return open(await api("/session"));
+      const ses = await api("/session");
+      G.ChampionRoad?.setServerConfig?.(ses);
+      return open(ses);
     } catch (e) {
       if (e.status !== 401) error(e);
       return false;
@@ -289,14 +342,21 @@ G.Server = (() => {
       clearTimeout(packTimer);packTimer=null;packSince=0;
       pendingSave ||= {operation:ident(),localPacks:packDirty,base:copy(baseline||G.DB.save),save:copy(G.DB.save)};
       const sent=pendingSave;remember();G.DB.serverSync('syncing');
+      inFlight=true;
       try{
         if(sent.localPacks&&!localPacksSupported){const h=await api('/health');localPacksSupported=h.localPacks===true;if(!localPacksSupported)throw Object.assign(new Error(text('Paquete guardado aquí; se sincronizará más tarde.','Pack progress is saved here and will sync later.','卡包进度已保存在本机，稍后自动同步。')),{status:503});}
         const r=await api('/save',{rev,...sent});if(user?.uid!==target)return;
-        accept(r,true,sent.save);pendingSave=null;packDirty=packDirty&&JSON.stringify(G.DB.save.cardPack)!==JSON.stringify(baseline.cardPack);dirty=changed(G.DB.save,baseline);conflict=false;retryDelay=2000;lastError=0;remember();
+        accept(r,true,sent.save);pendingSave=null;packDirty=packDirty&&JSON.stringify(G.DB.save.cardPack)!==JSON.stringify(baseline.cardPack);dirty=changed(G.DB.save,baseline);conflict=false;retryDelay=2000;remember();
         G.DB.serverSync(dirty?'pending':'ok');if(dirty)commit();
-      }catch(e){dirty=true;remember();error(e);throw e;}
+      }catch(e){
+        if(isPermanentClientError(e)&&e.status!==409){pendingSave=null;dirty=false;}
+        else dirty=true;
+        remember();error(e);throw e;
+      }
+      finally{inFlight=false;}
   }
   function flush(){return enqueue(upload);}
+  function markPackDirty(){dirty=true;packDirty=true;if(pendingSave&&!inFlight){pendingSave.localPacks=true;pendingSave.save=copy(G.DB.save);}remember();G.DB.serverSync('pending');}
   function packLocal(data){
     const result=G.CardPacks.apply(G.DB.save,data);G.DB.save.updated=Date.now();dirty=true;packDirty=true;remember();G.DB.serverSync('pending');
     const at=Date.now();if(!packSince)packSince=at;clearTimeout(packTimer);
@@ -319,6 +379,18 @@ G.Server = (() => {
         remember();
       } else accept(r, true);
       return r.report;
+    });
+  }
+  async function exchangeAction(route, data) {
+    await flush();
+    return enqueue(async () => {
+      if (dirty || pendingSave) await upload();
+      const r = data === undefined ? await api(route) : await api(route, data);
+      if (r && r.save) {
+        accept(r, true);
+        G.UI?.refreshCoins?.();
+      }
+      return r;
     });
   }
   async function socialAction(route,data={},reward=false) {
@@ -383,18 +455,35 @@ G.Server = (() => {
   function storeReceipt(b){const all=receipts(),i=all.findIndex(x=>x.id===b.id);if(i<0)all.push(b);else all[i]=b;localStorage.setItem('ps.pending-runs.'+user.uid,JSON.stringify(all));}
   function removeReceipt(id){localStorage.setItem('ps.pending-runs.'+user.uid,JSON.stringify(receipts().filter(x=>x.id!==id)));}
   async function ensureStarted(target){if(!target.started){await api('/run/start',target.start||target,5000);target.started=true;}return target;}
-  async function prepareRun(mode,dex,stars,controlsSpeed=true){
+  async function prepareRun(mode,dex,stars,controlsSpeed=true,extra=null){
     clearInterval(beatTimer);++runGeneration;
-    const start={id:ident(),clientStarted:Date.now(),dex,stars,mode,clean:!G.Dev?.enabled,speed:controlsSpeed&&G.CardPacks?.speedAllowed(G.DB.save,G.Settings.get('runSpeed'))?G.Settings.get('runSpeed'):1};
+    const start={id:ident(),clientStarted:Date.now(),dex,stars,mode,clean:!G.Dev?.enabled,speed:controlsSpeed&&G.CardPacks?.speedAllowed(G.DB.save,G.Settings.get('runSpeed'))?G.Settings.get('runSpeed'):1,...(extra&&typeof extra==='object'?extra:{})};
     const current={id:start.id,start,started:false};run=current;displayRun=current.id;runPromise=Promise.resolve(current);
     if(mode==='g'){await flush();await ensureStarted(current);}
     else flush().then(()=>retryRuns().catch(error)).then(()=>enqueue(()=>ensureStarted(current))).catch(error);
     return current;
   }
+  async function abandonRun(id=null){
+    clearInterval(beatTimer);
+    const targetId=id||run?.id||null;
+    if(!id||run?.id===id){run=null;runPromise=null;}
+    if(!G.DB.online||G.DB.mode!=='server')return {ok:true};
+    try{return await api('/run/abandon',targetId?{id:targetId}:{});}catch{return {ok:false};}
+  }
+  async function championRoadHall(){
+    if(!G.DB.online||G.DB.mode!=='server')return null;
+    return api('/champion-road/hall');
+  }
+  async function championRoadAdmin(payload){
+    if(!G.DB.online||G.DB.mode!=='server')return null;
+    const r=await api('/admin/champion-road',payload||{});
+    G.ChampionRoad?.setServerConfig?.(r);
+    return r;
+  }
   function startRun(){if(!G.DB.online||G.DB.mode!=='server'||!run)return;clearInterval(beatTimer);beatTimer=setInterval(()=>heartbeat().catch(error),60000);}
   async function heartbeat(){
     if(!run)return;if(beating)return beating;const target=run;
-    beating=enqueue(async()=>{if(run!==target)return;if(dirty||pendingSave)await upload();await ensureStarted(target);const r=await api('/run/beat',{...snapshot(),id:target.id,rev});accept(r,!!r.save);lastError=0;return r;});
+    beating=enqueue(async()=>{if(run!==target)return;if(dirty||pendingSave)await upload();await ensureStarted(target);const r=await api('/run/beat',{...snapshot(),id:target.id,rev});accept(r,!!r.save);lastError=0;lastErrorMsg="";return r;});
     try{return await beating;}finally{beating=null;}
   }
   function recordDps(id,report){const target=run?.id===id?run:null;return enqueue(async()=>{if(target)await ensureStarted(target);return api('/run/dps',{id,report});});}
@@ -421,17 +510,20 @@ G.Server = (() => {
       return r.extra;
     });
   }
-  function finish(clean,failed){
+  function finish(clean,failed,extra=null){
     clearInterval(beatTimer);clearTimeout(pushTimer);pushTimer=null;const target=run;if(!target)return Promise.resolve();
-    const b={...snapshot(clean),start:target.start};if(typeof failed==='boolean')b.failed=failed;
+    const b={...snapshot(clean),start:target.start,...(extra&&typeof extra==='object'?extra:{})};if(typeof failed==='boolean')b.failed=failed;
     storeReceipt(b);run=null;runPromise=null;remember();
-    return enqueue(async()=>{try{if(dirty||pendingSave)await upload();await ensureStarted(target);const r=await api('/run/end',b);accept(r,!!r.save);removeReceipt(b.id);dirty=changed(G.DB.save,baseline);remember();G.DB.serverSync(dirty?'pending':'ok');if(dirty)commit(true);return r;}catch(e){error(e);throw e;}});
+    return enqueue(async()=>{try{if(dirty||pendingSave)await upload();await ensureStarted(target);const r=await api('/run/end',b);accept(r,!!r.save);removeReceipt(b.id);dirty=changed(G.DB.save,baseline);remember();G.DB.serverSync(dirty?'pending':'ok');if(dirty)commit(true);return r;}catch(e){if(isPermanentClientError(e))removeReceipt(b.id);error(e);throw e;}});
   }
   async function retryRuns(){
     if(!user)return;
     return enqueue(async()=>{if(dirty||pendingSave)await upload();let failure;for(const b of receipts()){
-      try{if(b.start)await ensureStarted({start:b.start,started:false});const r=await api('/run/end',b);accept(r,!!r.save);removeReceipt(b.id);}catch(e){error(e);failure=e;}
-    }if(failure)throw failure;});
+      try{if(b.start)await ensureStarted({start:b.start,started:false});const r=await api('/run/end',b);accept(r,!!r.save);removeReceipt(b.id);}catch(e){
+        if(isPermanentClientError(e))removeReceipt(b.id);
+        else failure=e;
+      }
+    }if(failure)throw failure;else {lastError=0;lastErrorMsg="";}});
   }
   async function logout() {
     clearTimeout(packTimer);packTimer=null;packSince=0;
@@ -476,13 +568,17 @@ G.Server = (() => {
     restore,
     authenticate,
     commit,
-    flush,packAction,packLocal,
+    flush,packAction,packLocal,markPackDirty,
     settleOffline,
     socialAction,
+    exchangeAction,
     claimBonus,
     checkpointRun:()=>run?{id:run.id,start:{...run.start}}:null,pauseCheckpoint:()=>clearInterval(beatTimer),
     async restoreCheckpoint(saved){if(!user||!saved?.start||saved.start.mode!=='q'||typeof saved.id!=='string'||!/^[\w-]{8,100}$/.test(saved.id)||saved.id!==saved.start.id)throw Error('Invalid saved run');clearInterval(beatTimer);++runGeneration;run={id:saved.id,start:{...saved.start},started:false};displayRun=run.id;runPromise=Promise.resolve(run);await enqueue(()=>ensureStarted(run));await heartbeat();startRun();},
     prepareRun,
+    abandonRun,
+    championRoadHall,
+    championRoadAdmin,
     startRun,
     heartbeat,
     recordDps,
@@ -513,7 +609,7 @@ G.Server = (() => {
 /* P2P transport is defined in p2p.js before this module. */
 G.Social = (() => {
   let started = false,
-    extras = {gifts:{sent:[],inbox:[]},nurseryInvites:[],nurseryReady:false},
+    extras = {gifts:{sent:[],inbox:[]},eggGifts:{sentCount:0,limit:2,inbox:[]},nurseryInvites:[],nurseryReady:false},
     friends = [],
     invites = [],
     room = null,
@@ -523,7 +619,7 @@ G.Social = (() => {
     for (const fn of listeners) fn(what);
   };
   function apply(r) {
-    for(const k of ['gifts','nurseryInvites','nurseryReady'])if(k in r)extras[k]=r[k];
+    for(const k of ['gifts','eggGifts','nurseryInvites','nurseryReady'])if(k in r)extras[k]=r[k];
     G.NurseryUI?.notify(extras);
     if (r.friends) friends = r.friends;
     if (r.invites) invites = r.invites;
@@ -560,7 +656,7 @@ G.Social = (() => {
     room = null;
     friends = [];
     invites = [];
-    extras={gifts:{sent:[],inbox:[]},nurseryInvites:[],nurseryReady:false};
+    extras={gifts:{sent:[],inbox:[]},eggGifts:{sentCount:0,limit:2,inbox:[]},nurseryInvites:[],nurseryReady:false};
     G.SelfNet.disconnect();
     emit("stop");
   }
@@ -655,43 +751,23 @@ G.Social = (() => {
       G.Server.api("/profile?uid=" + encodeURIComponent(uid)),
     profileData() {
       const s = G.DB.save;
-      const completed = Object.keys(s.difficultyRecords || {}).map(Number).filter(dex => G.DEX_BY[dex] && G.Difficulty?.frame(s, dex) === "ruby");
-      const lv = G.LeagueRank ? G.LeagueRank.view(s) : null;
-      const avDex = (s.profile?.avatarDex && G.DEX_BY[s.profile.avatarDex] && s.owned?.[s.profile.avatarDex]) ? s.profile.avatarDex : (s.partner || 25);
-      const avShiny = !!((s.profile?.avatarDex && s.owned?.[s.profile.avatarDex]) ? (s.profile.avatarShiny && G.DB.ownsShiny(avDex)) : (s.partner && s.partnerShiny && G.DB.ownsShiny(s.partner)));
+      const displayName = G.DB.guest ? G.T('Invitado') : G.DB.user;
       return {
-        cardTheme: G.CardPacks?.normalize(s).theme,
-        name: G.DB.user || (G.I18n.lang === "zh" ? "旅行训练家" : "Trainer"),
-        partner: s.partner || 25,
-        partnerShiny: !!(s.partner && s.partnerShiny && G.DB.ownsShiny(s.partner)),
-        avatarDex: avDex,
-        avatarShiny: avShiny,
-        avatarFrame: s.profile?.avatarFrame || "gold",
-        cardBorder: s.profile?.cardBorder || "sanctuary",
-        titlePrefix: s.profile?.titlePrefix || "",
-        titleSuffix: s.profile?.titleSuffix || "",
-        leagueTier: lv?.tier || 1,
-        leagueStars: lv?.points ?? lv?.stars ?? 0,
-        championStage: lv?.protocol || 0,
-        completedDex: completed.slice(0, 12),
+        cardTheme:G.CardPacks?.normalize(s).theme,
+        name: displayName,
+        created: s.created || Date.now(),
+        leagueRank: G.LeagueRank?.view(s),
+        namecard: G.Namecard?.publicData(s, { name: displayName }),
         favs: s.profile?.favs || [],
-        title: s.profile?.title || "",
+        title: G.Namecard?.resolveTitleLabel ? G.Namecard.resolveTitleLabel(s.profile?.title) : (s.profile?.title || ""),
         best: {
           solo: s.stats.bestTime || 0,
           group: s.stats.bestGroupTime || 0,
           level: s.stats.bestLevel || 1,
           kills: s.stats.totalKills || 0,
-          legends: Object.keys(s.legends || {}).length,
           medals: G.Difficulty.completedCount(s),
-          abilityMedals: Object.keys(s.abilityMedals || {}).length,
-          achCount: Object.keys(s.ach || {}).length,
-          ownedCount: Object.keys(s.owned || {}).filter(d => G.DEX_BY[d]).length,
-          shinyCount: Object.keys(s.shiny || {}).filter(d => G.DEX_BY[d]).length,
-          runs: s.stats.runs || 0,
-          bosses: s.stats.bossesTotal || 0,
-          score: s.stats.bestScore || 0,
         },
-        medals: Object.keys(s.ach || {}).slice(0, 24),
+        medals: [],
       };
     },
   };

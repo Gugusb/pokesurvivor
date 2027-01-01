@@ -16,7 +16,7 @@ test('insufficient ten-draw funds leave wallet, stock and pending state unchange
 });
 test('card sync preserves unsent choices, cloud token grants and separately paid pending offers',()=>{
  const base=fresh('Merge');base.coins=20000;const a=copy(base),b=copy(base);G.CardPacks.draw(a,()=>0);G.CardPacks.draw(b,()=>.9);const merged=G.SaveSync.rebase(a,base,b);assert.equal(merged.cardPack.waiting.length,1);assert.equal(merged.coins,18400);
- const send=copy(a);G.CardPacks.choose(a,a.cardPack.pending.seq,0,()=>0);G.CardPacks.grantToken(b,'breakthrough',2);const preserved=G.SaveSync.rebase(b,send,a);assert.equal(preserved.cardPack.tokens.breakthrough,2);assert.equal(preserved.cardPack.taken['stat:hp'],1);assert.ok(!preserved.cardPack.pending||preserved.cardPack.pending.id!==send.cardPack.pending.id);
+ const send=copy(a);G.CardPacks.choose(a,a.cardPack.pending.seq,0,()=>0);G.CardPacks.grantToken(b,'long-march',2);const preserved=G.SaveSync.rebase(b,send,a);assert.equal(preserved.cardPack.tokens['long-march'],2);assert.equal(preserved.cardPack.taken['stat:hp'],1);assert.ok(!preserved.cardPack.pending||preserved.cardPack.pending.id!==send.cardPack.pending.id);
  for(const c of G.CardPacks.cards)assert.ok(preserved.cardPack.taken[c.id]<=c.max);
 });
 test('hundred pulls use ten-pull vouchers first then fill the remainder with single tickets',()=>{

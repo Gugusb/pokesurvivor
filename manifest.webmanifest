@@ -1,12 +1,12 @@
 {
-  "name": "PokéSurvivor",
-  "short_name": "PokéSurvivor",
+  "name": "poookmooon",
+  "short_name": "poookmooon",
   "description": "Fan game gratuito: sobrevive a las hordas con tu compañero Pokémon. Sin anuncios.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "orientation": "any",
+  "orientation": "landscape",
   "background_color": "#0a1430",
   "theme_color": "#0a1430",
   "icons": [

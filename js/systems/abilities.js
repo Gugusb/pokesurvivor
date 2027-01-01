@@ -9,7 +9,7 @@ G.Abilities = (() => {
     return p.abilityState || (p.abilityState = { safeTime: 0, naturalReady: true, weatherTime: 0,
       casts: 0, confidence: [], haste: 0, hasteT: 0, sturdyUsed: false, stage: 0, kills: new Set(), phaseInside: false, phaseT: 0,
       contactCd: 0, telepathyCd: 0, kindleT: 0, sandTick: 0, justiceT: 0,
-      growthAtk: 0, growthSpeed: 0, growthCooldown: 0, defenseFactor: 1 });
+      growthAtk: 0, growthSpeed: 0, growthCooldown: 0, growthDr: 0, defenseFactor: 1 });
   }
   const buffDuration = (p, dur) => dur * (has(p, 'clearbody') ? 1.5 : 1);
   const attackBonus = p => state(p).growthAtk + (has(p, 'justified') && state(p).justiceT > 0 ? 0.4 :
@@ -17,9 +17,17 @@ G.Abilities = (() => {
   const speedBonus = p => has(p, 'lightmetal') || has(p, 'sandveil') ? state(p).haste * 0.2 : 0;
   const cooldownRate = (p, m) => 1 + state(p).growthCooldown + (has(p, 'prankster') && m.kind === 'buff' ? 0.15 : 0) +
     (has(p, 'sandforce') && weatherActive('sand') ? 0.25 : 0);
-  const electricField = () => players().some(p => has(p, 'transistor'));
+  const electricField = () => {
+    const all = G.Game ? G.Game.everyone() : null;
+    if (!all) return false;
+    for (let i = 0; i < all.length; i++) {
+      const p = all[i];
+      if (p && !p.dead && p.ability === 'transistor') return true;
+    }
+    return false;
+  };
   const fieldDamage = type => type === 'electric' && electricField() ? 1.1 : 1;
-  const suppressEffects = p => has(p, 'sheerforce');
+  const suppressEffects = p => has(p, 'sheerforce')||!!G.LeaderUnova?.suppresses(p);
   function move(p, m) {
     if (!suppressEffects(p) || m.kind === 'buff') return m;
     return { ...m, burn: 0, poison: 0, slow: 0, knock: 0, drain: 0 };
@@ -27,21 +35,22 @@ G.Abilities = (() => {
   function onLevel(p) {
     const s = state(p);
     if (has(p, 'intrepidsword')) s.growthAtk += 0.02;
-    if (has(p, 'dauntlessshield')) s.defenseFactor *= 0.99;
+    if (has(p, 'dauntlessshield')) { s.growthDr += 0.01; s.defenseFactor = 1 / (1 + s.growthDr); }
     if (!has(p, 'download')) return;
     const baseHp = G.MonProgression ? G.MonProgression.stats(p.monStage || p.dex).hp : p.mon.hp;
     const hpScale = G.Mega && G.Mega.active(p) ? G.Mega.HP : 1;
     // Compare dimensionless permanent growth, never raw HP against speed or temporary buffs.
+    const cdSpeed = 1 + s.growthCooldown + Math.max(0, 1 - p.cdMul);
     const scores = [p.maxHp / hpScale / baseHp, p.atkMul + s.growthAtk,
-      p.spdMul + s.growthSpeed, (1 + s.growthCooldown) / p.cdMul,
-      1 / ((1 - Math.min(0.8, p.dmgReduce)) * s.defenseFactor)];
+      p.spdMul + s.growthSpeed, cdSpeed,
+      1 + Math.max(0, p.dmgReduce) + s.growthDr];
     const lowest = Math.min(...scores), ties = scores.map((v, i) => v <= lowest + 1e-8 ? i : -1).filter(i => i >= 0);
     const pick = G.U.pick(ties);
     if (pick === 0) p.addMaxHp(baseHp * 0.02);
     if (pick === 1) s.growthAtk += 0.02;
     if (pick === 2) s.growthSpeed += 0.02;
     if (pick === 3) s.growthCooldown += 0.02;
-    if (pick === 4) s.defenseFactor *= 0.98;
+    if (pick === 4) { s.growthDr += 0.02; s.defenseFactor = 1 / (1 + s.growthDr); }
     s.downloadLast = ['hp', 'atk', 'spd', 'cd', 'def'][pick];
   }
   const weatherActive = kind => !!(G.Weather.current && G.Weather.current.kind === kind && !weatherSuppressed());
@@ -58,10 +67,11 @@ G.Abilities = (() => {
   const enemyDamage = (e, dmg, kind='contact') => {
     const mon=e && G.DEX_BY[e.dex], max=mon && Math.max(mon.atk,mon.spa??mon.atk);
     const power=max>0?(kind==='contact'||kind==='melee'?mon.atk:(mon.spa??mon.atk))/max:1;
-    return dmg * power * (e && e.repelT > 0 ? 0.75 : e && e.fearT > 0 ? 0.8 : 1);
+    return dmg * power * (G.TypeBonds?.enemyAttack?.(e) ?? 1) * (e && e.repelT > 0 ? 0.75 : e && e.fearT > 0 ? 0.8 : 1);
   };
   const critMultiplier = p => has(p, 'airlock') && !(G.Weather.hasWeather && G.Weather.hasWeather()) ? 2.25 : 1.5;
   function canCast(p) {
+    if(p.actorStunT>0||G.LeaderJohto&&!G.LeaderJohto.canCast(p)||G.LeaderHoenn&&!G.LeaderHoenn.canCast(p)||G.LeaderSinnoh&&!G.LeaderSinnoh.canCast(p)||G.LeaderUnova&&!G.LeaderUnova.canCast(p))return false;
     return !(has(p, 'levitate') && G.World.overlapsSolid && G.World.overlapsSolid(p.x, p.y, p.r));
   }
   function updatePhase(p, dt = 0) {
@@ -121,15 +131,23 @@ G.Abilities = (() => {
     return true;
   }
   function pressure(e) {
-    return players().some(p => has(p, 'pressure') && G.U.dist2(p.x, p.y, e.x, e.y) <= PRESSURE_RADIUS ** 2) ? 0.8 : 1;
+    const ps = players(), r2 = PRESSURE_RADIUS * PRESSURE_RADIUS;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (has(p, 'pressure') && G.U.dist2(p.x, p.y, e.x, e.y) <= r2) return 0.8;
+    }
+    return 1;
   }
   function slowStrength(factor) {
-    const k = players().some(p => has(p, 'synchronize')) ? 1.1 : 1;
-    return Math.min(0.95, Math.max(0, factor) * k);
+    if (factor <= 0) return 0;
+    const ps = players();
+    let k = 1;
+    for (let i = 0; i < ps.length; i++) if (has(ps[i], 'synchronize')) { k = 1.1; break; }
+    return Math.min(0.95, factor * k);
   }
   function slowFactor(e, environmental = 1) {
     const raw = 1 - (1 - (e.slow || 0)) * (e.staticT > 0 ? 0.9 : 1) * (e.repelT > 0 ? 0.5 : 1) * environmental;
-    return 1 - slowStrength(raw);
+    return raw <= 0 ? 1 : 1 - slowStrength(raw);
   }
   function show(p, text, color) { if (G.FX) G.FX.dmgText(p.x, p.y - (p.bodyH || 0) - 10, text, color); }
   function beforeHurt(p, source) {
@@ -144,20 +162,24 @@ G.Abilities = (() => {
     }
     return true;
   }
-  function damageFactor(p, source, type = null) {
+  function damageReductionBonus(p, source = {}, type = null) {
+    const s = state(p);
+    let bonus = s.growthDr || Math.max(0, 1 - (s.defenseFactor ?? 1));
+    if (has(p, 'multitype')) bonus += 0.2;
+    if (has(p, 'telepathy') && type && p.mon.types.includes(type)) bonus += 0.5;
+    if (has(p, 'multiscale') && p.hp >= p.maxHp && ['contact', 'ranged', 'attack'].includes(source.kind)) bonus += 0.5;
+    return bonus;
+  }
+  function damageFactor(p, source = {}, type = null) {
     if (G.ZMoves && G.ZMoves.immune(p)) return 0;
-    const factor = state(p).defenseFactor;
-    if (has(p, 'multitype')) return factor * 0.8;
-    if (has(p, 'telepathy') && type && p.mon.types.includes(type)) return factor * 0.5;
-    return factor * (has(p, 'multiscale') && p.hp >= p.maxHp &&
-      ['contact', 'ranged', 'attack'].includes(source.kind) ? 0.5 : 1);
+    return 1 / (1 + damageReductionBonus(p, source, type));
   }
   function applyEffect(e, kind, value, owner = null) {
     if (!e || e.dead) return;
-    if (kind === 'static') e.staticT = 2;
+    if (kind === 'static' && G.Enemy.acceptControl(e, 'static', 2)) e.staticT = 2;
     if (kind === 'unnerve') e.unnerveT = 3;
     if (kind === 'fear') e.fearT = 3;
-    if (kind === 'repel') e.repelT = 3;
+    if (kind === 'repel' && G.Enemy.acceptControl(e, 'repel', 3)) e.repelT = 3;
     if (kind === 'slow') e.applySlow(0.2, 3);
     if (kind === 'burn') e.applyBurn(1, owner);
     if (kind === 'poison') e.applyPoison(1, owner);
@@ -243,28 +265,44 @@ G.Abilities = (() => {
   }
   function enemyTick(e, dt) {
     // El anfitrión calcula el drenaje global una vez, incluso con varios Darkrai.
-    const nightmare = players().find(p => has(p, 'baddreams'));
-    let environmental = G.Weather.speedFor(e.types || []);
-    if (!e.flying && !e.legend && !e.judge && G.World.isLiquid(e.x, e.y)) {
-      const le = G.World.liquidEffect(e.types || []);
-      if (!le.dmg && le.slow) environmental *= le.slow < 0.5 ? 0.45 : 0.55;
-    }
-    if (nightmare && slowFactor(e, environmental) < 1) {
-      const active = environmental < 1 ? dt : Math.min(dt, Math.max(e.slow > 0 ? e.slowT || 0 : 0, e.staticT || 0));
-      e.nightmareTick = (e.nightmareTick == null ? 1 : e.nightmareTick) - active;
-      while (e.nightmareTick <= 1e-8 && !e.dead) { e.nightmareTick += 1; e.hurt(e.hp * 0.05, '#a878dc', 0, 0, 0, null, nightmare); }
-    } else e.nightmareTick = 1;
-    e.staticT = Math.max(0, (e.staticT || 0) - dt);
-    e.unnerveT = Math.max(0, (e.unnerveT || 0) - dt);
-    e.fearT = Math.max(0, (e.fearT || 0) - dt);
-    e.repelT = Math.max(0, (e.repelT || 0) - dt);
+    const ps = players();
+    let nightmare = null;
+    for (let i = 0; i < ps.length; i++) if (has(ps[i], 'baddreams')) { nightmare = ps[i]; break; }
+    if (nightmare) {
+      let environmental = G.Weather.speedFor(e.types || []);
+      if (!e.flying && !e.legend && !e.judge && G.World.isLiquid(e.x, e.y)) {
+        const le = G.World.liquidEffect(e.types || []);
+        if (!le.dmg && le.slow) environmental *= le.slow < 0.5 ? 0.45 : 0.55;
+      }
+      if (slowFactor(e, environmental) < 1) {
+        const active = environmental < 1 ? dt : Math.min(dt, Math.max(e.slow > 0 ? e.slowT || 0 : 0, e.staticT || 0));
+        e.nightmareTick = (e.nightmareTick == null ? 1 : e.nightmareTick) - active;
+        while (e.nightmareTick <= 1e-8 && !e.dead) {
+          e.nightmareTick += 1;
+          let dmg = e.hp * 0.05;
+          let statusCap = 0;
+          if (e.boss) {
+            const sum = G.Enemy?.captainAttackSum ? G.Enemy.captainAttackSum(nightmare) : ((nightmare?.atk || 0) + (nightmare?.spa || 0)) * 60;
+            if (sum > 0) { statusCap = sum * 2; dmg = Math.min(dmg, statusCap); }
+          }
+          e.hurt(dmg, '#a878dc', 0, 0, 0, null, nightmare, {
+            typeBondSecondary: true, typeBondFraction: true, typeBondDot: true, statusKind: 'nightmare',
+            ...(statusCap > 0 ? { statusCap } : {})
+          });
+        }
+      } else e.nightmareTick = 1;
+    } else if (e.nightmareTick != null) e.nightmareTick = 1;
+    if (e.staticT > 0) e.staticT = Math.max(0, e.staticT - dt);
+    if (e.unnerveT > 0) e.unnerveT = Math.max(0, e.unnerveT - dt);
+    if (e.fearT > 0) e.fearT = Math.max(0, e.fearT - dt);
+    if (e.repelT > 0) e.repelT = Math.max(0, e.repelT - dt);
     const b = e.abilityBurn;
     if (!b) return;
     const active = Math.min(dt, b.remaining);
     b.remaining -= active; b.tick -= active;
     while (b.tick <= 1e-8 && !e.dead) {
       b.tick += 1;
-      e.hurt(b.total / 5, '#ff9a4d', 0, 0, 0, null, b.owner,{typeBondSecondary:true,typeBondDot:true});
+      e.hurt(b.total / 5, '#ff9a4d', 0, 0, 0, null, b.owner, { typeBondSecondary: true, typeBondDot: true, burnDot: true, statusKind: 'burn' });
     }
     if (b.remaining <= 1e-8 || e.dead) e.abilityBurn = null;
   }
@@ -292,6 +330,6 @@ G.Abilities = (() => {
   return { has, equipped, equip, state, buffDuration, attackBonus, speedBonus, slowImmune, debuffImmune, weatherActive, weatherSuppressed,
            xpFactor, levelChoices, projectileSpeed, outgoingType, outgoingDamage, cooldownRate, fieldDamage, move, suppressEffects, onLevel,
            enemyDamage, critMultiplier, canCast, updatePhase, movementFactor, onDamage, resetStage, saveLethal, onCast, onKill, WEATHER, DEBUFFS, status,
-           pressure, slowStrength, slowFactor, beforeHurt, damageFactor, afterHurt,
+           pressure, slowStrength, slowFactor, beforeHurt, damageFactor, damageReductionBonus, afterHurt,
            onHit, applyEffect, fireballDamage, reflectSlow, playerTick, enemyTick, healEnemy, PRESSURE_RADIUS };
 })();

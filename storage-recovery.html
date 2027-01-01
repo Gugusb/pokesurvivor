@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>poookmooon · 远征存档急救</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101c2b;color:#eaf5ff;font:16px/1.7 system-ui,sans-serif}
+main{max-width:620px;margin:8vh auto;padding:24px}header{letter-spacing:2px;color:#67e2ca;font-weight:bold}
+h1{font-size:26px}p{color:#c0d3e5}article{padding:20px;border:1px solid #3c556b;border-radius:16px;background:#1b3045;margin:16px 0}
+button{font:inherit;cursor:pointer;font-weight:bold;background:#72e7cb;border:none;border-radius:10px;color:#142939;padding:10px 18px}
+button:disabled{opacity:.55;cursor:default}strong{color:#ffda92}output{display:block;margin:12px 0}
+</style>
+<main>
+<header>poookmooon</header>
+<h1>给旧版远征存档腾空间</h1>
+<strong>请保持原来的游戏页面打开，不要刷新。</strong>
+<p>只整理本机的历史伤害统计。先在此浏览器的 IndexedDB 中备份并核对，再释放对应的 localStorage 空间。不会修改远征存档、账号、结算记录或待上传统计。</p>
+<section id="list"></section>
+<p id="hint">处理后回到原游戏页面，立即重试「手动保存」。看到成功提示后再刷新。若没有可整理的统计，请检查是否在同一浏览器、同一网址和端口打开。</p>
+</main>
+<script>
+const lang=navigator.language.split('-')[0];
+const t=(zh,en,es)=>lang==='zh'?zh:lang==='es'?es:en;
+const list=document.getElementById('list');
+if(lang!=='zh'){
+ document.documentElement.lang=lang==='es'?'es':'en';
+ document.title=document.querySelector('h1').textContent=t('','Free space for an expedition save','Liberar espacio para una expedición');
+ document.querySelector('strong').textContent=t('','Keep the original game tab open. Do not reload.','Mantén abierta la pestaña del juego sin recargarla.');
+ document.querySelector('p').textContent=t('','Only local damage history is archived and verified in IndexedDB. Checkpoints, accounts, rewards and pending reports stay in place.','Solo se archiva y verifica el historial local de daño en IndexedDB. Se conservan partidas, cuentas, recompensas e informes pendientes.');
+ document.getElementById('hint').textContent=t('','Retry Save now in the original tab before reloading. Use the same browser, address and port.','Vuelve a guardar en la pestaña original antes de recargar. Usa el mismo navegador, dirección y puerto.');
+}
+function archive(key,raw){
+ return new Promise((resolve,reject)=>{
+   const req=indexedDB.open('ps.damage-history-archive',1);
+   req.onupgradeneeded=()=>req.result.createObjectStore('history',{autoIncrement:true});
+   req.onerror=req.onblocked=()=>reject();
+   req.onsuccess=()=>{
+     const db=req.result,tx=db.transaction('history','readwrite'),store=tx.objectStore('history');
+     const add=store.add({key,raw,time:Date.now()});
+     add.onsuccess=()=>{
+       const check=store.get(add.result);
+       check.onsuccess=()=>{if(check.result?.raw!==raw)tx.abort();};
+     };
+     tx.oncomplete=()=>{db.close();resolve();};
+     tx.onabort=()=>{db.close();reject();};
+   };
+ });
+}
+function row(key){
+ const raw=localStorage.getItem(key),obj=JSON.parse(raw);
+ if(!Array.isArray(obj.records)||!obj.records.length||!Array.isArray(obj.pending))return;
+ const next=JSON.stringify({...obj,records:[]});
+ const card=document.createElement('article'),title=document.createElement('b'),button=document.createElement('button'),status=document.createElement('output');
+ title.textContent=t('统计缓存','History','Historial')+' · …'+key.slice(-6)+' · '+obj.records.length+t(' 条',' records',' registros')+' · '+Math.round((raw.length-next.length)/1024)+' KiB';
+ button.textContent=t('备份并释放统计缓存','Archive and free space','Archivar y liberar espacio');
+ button.onclick=async()=>{
+   button.disabled=true;
+   try{
+     await archive(key,raw);
+     if(localStorage.getItem(key)!==raw)throw Error();
+     localStorage.setItem(key,next);
+     status.textContent=t('已备份，请回原页面重试手动保存。','Archived. Retry saving in the original tab.','Archivado. Vuelve a guardar en la pestaña original.');
+   }catch{
+     status.textContent=t('未能整理，请保留游戏页面。','Could not archive. Keep the game open.','No se pudo archivar. Mantén abierto el juego.');
+   }
+ };
+ card.append(title,status,button);list.append(card);
+}
+try{for(const k of Object.keys(localStorage))if(k.startsWith('ps.expedition-dps.'))try{row(k);}catch{}}catch{}
+if(!list.children.length)list.textContent=t('没有可整理的统计缓存。','No history to archive.','No hay historial para archivar.');
+</script></html>

@@ -37,10 +37,14 @@ G.STARTERS = [
 ];
 
 G.STARTER_BY = {};
-for (const s of G.STARTERS) G.STARTER_BY[s.dex] = s;
+for (const s of G.STARTERS) {
+  if (G.FIXED_SKILLS?.[s.dex] && G.Moves?.BY_ID?.[G.FIXED_SKILLS[s.dex]]) s.start = G.FIXED_SKILLS[s.dex];
+  G.STARTER_BY[s.dex] = s;
+}
 
 /** Movimiento inicial de cualquier Pokémon (starter o del gacha). */
 G.startMoveOf = dex => {
+  if (G.FIXED_SKILLS?.[dex] && G.Moves?.BY_ID?.[G.FIXED_SKILLS[dex]]) return G.FIXED_SKILLS[dex];
   const s = G.STARTER_BY[dex];
   return s ? s.start : G.Moves.startFor(G.DEX_BY[dex]);
 };

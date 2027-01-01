@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PokéSurvivor – Juego Pokémon gratis online estilo Survivor.io</title>
+<title>poookmooon – Juego Pokémon gratis online estilo Survivor.io</title>
 <meta name="description" content="Sobrevive a hordas de Pokémon con tu compañero en este fan game gratis para navegador y móvil: 966 Pokémon, shinies, legendarios y cooperativo con amigos. Sin descargas ni anuncios.">
 <!-- seo:begin -->
 <link rel="canonical" href="https://pokesurvivor.com/">
@@ -14,17 +14,17 @@
 <meta name="color-scheme" content="dark">
 <!-- Compartir en redes (WhatsApp, Discord, Twitter/X...) -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="PokéSurvivor">
+<meta property="og:site_name" content="poookmooon">
 <meta property="og:locale" content="es_ES">
 <meta property="og:url" content="https://pokesurvivor.com/">
-<meta property="og:title" content="PokéSurvivor – Sobrevive a las hordas Pokémon">
+<meta property="og:title" content="poookmooon – Sobrevive a las hordas Pokémon">
 <meta property="og:description" content="Fan game gratis para navegador y móvil: 966 Pokémon, shinies, legendarios y cooperativo hasta 4 amigos. Sin descargas ni anuncios.">
 <meta property="og:image" content="https://pokesurvivor.com/assets/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="PokéSurvivor: un Pokémon rodeado de hordas en un mapa pixel art">
+<meta property="og:image:alt" content="poookmooon: un Pokémon rodeado de hordas en un mapa pixel art">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="PokéSurvivor – Sobrevive a las hordas Pokémon">
+<meta name="twitter:title" content="poookmooon – Sobrevive a las hordas Pokémon">
 <meta name="twitter:description" content="Fan game gratis para navegador y móvil, con cooperativo hasta 4. Sin descargas ni anuncios.">
 <meta name="twitter:image" content="https://pokesurvivor.com/assets/og-image.jpg">
 <script>window.PS_PAGES = true;</script>
@@ -39,7 +39,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="PokéSurvivor">
+<meta name="apple-mobile-web-app-title" content="poookmooon">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preload" href="assets/fonts/PixelifyPS-400.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="assets/fonts/PixelifyPS-700.ttf" as="font" type="font/ttf" crossorigin>
@@ -53,13 +53,13 @@
       "@type": "WebSite",
       "@id": "https://pokesurvivor.com/#web",
       "url": "https://pokesurvivor.com/",
-      "name": "PokéSurvivor",
+      "name": "poookmooon",
       "inLanguage": "es"
     },
     {
       "@type": ["VideoGame", "WebApplication"],
       "@id": "https://pokesurvivor.com/#juego",
-      "name": "PokéSurvivor",
+      "name": "poookmooon",
       "url": "https://pokesurvivor.com/",
       "description": "Fan game gratuito de supervivencia (bullet heaven, estilo Survivor.io) con Pokémon: elige compañero, sobrevive a hordas, sube de nivel, evoluciona tus ataques, enfréntate a legendarios en grietas y juega en cooperativo con hasta 4 amigos.",
       "image": "https://pokesurvivor.com/assets/og-image.jpg",
@@ -83,6 +83,28 @@
 <link rel="stylesheet" href="css/trainer-talents.css">
 <link rel="stylesheet" href="css/league-rank.css">
 <link rel="stylesheet" href="css/leader-abilities.css">
+<link rel="stylesheet" href="css/hoenn-market.css">
+<link rel="stylesheet" href="css/pokedex.css">
+<link rel="stylesheet" href="css/dashboard-ui.css">
+<link rel="stylesheet" href="css/namecard.css">
+<style>
+#moon-sky{position:fixed;inset:0;border:0;width:100%;height:100%;background:#1453a8;z-index:69;pointer-events:none}
+body:not(:has(#boot:not(.hidden),#tap-start:not(.hidden))) #moon-sky{display:none}
+#boot,#tap-start{background:linear-gradient(transparent 60%,#06295c99 100%);align-items:flex-end;padding-bottom:clamp(12px,7vh,75px)}
+:is(#boot,#tap-start) .boot-in{padding:0 14px;max-width:96vw;color:white;text-shadow:0 2px 4px #042354}
+:is(#boot,#tap-start) h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+:is(#boot,#tap-start) p{font-size:clamp(13px,2.2vh,19px);color:white;letter-spacing:.06em;margin:0}
+#boot .boot-ld,#tap-start .tap-blink{margin:12px auto 0!important;font-weight:bold}
+#boot .boot-ld:after{content:"";display:block;margin:9px auto 0;height:6px;width:min(240px,60vw);border-radius:8px;background:linear-gradient(100deg,#ffbd36 35%,#fffbd3 48%,#ffbd36 60%) 0 0/240% 100%;box-shadow:0 0 0 3px #0b3576;animation:moon-load 1.4s linear infinite}
+@keyframes moon-load{to{background-position:180% 0}}
+#tap-start .tap-blink{display:inline-block;background:linear-gradient(#fff590,#ffc231);padding:.55em 2.6em;border:3px solid #fff8cf;border-radius:40px;box-shadow:0 4px #c66c12,0 6px 0 2px #082960;color:#12376b!important;text-shadow:none;animation:none!important;margin-top:10px!important}
+#scr-menu .menu-left>.logo{width:100%;display:flex;justify-content:center;margin:0;flex-shrink:0}
+#scr-menu .menu-left .logo{width:min(100%,620px,63vh)}
+.moon-title{color-scheme:light;mask-image:linear-gradient(transparent,#000 10% 93%,transparent);display:block;width:100%;aspect-ratio:1490/575;border:0;background:none}
+@media(max-height:480px){#tap-start p:first-of-type,#boot p:first-of-type{display:none}#boot,#tap-start{padding-bottom:6vh}#scr-menu .menu-left .logo{width:min(100%,71vh);margin-block:0 -1.4vh}#scr-menu #menu-partner{height:min(26vh,105px)}}
+@media(prefers-reduced-motion:reduce){#boot .boot-ld:after{animation:none}}
+</style>
+<link rel="stylesheet" href="css/league-hub.css">
 </head>
 <body>
 
@@ -92,7 +114,7 @@
 <section id="scr-login" class="scr hidden">
   <div class="box" style="width:min(420px,100%)">
     <div class="logo">
-      <div class="t1">PokéSurvivor</div>
+      <div class="t1">poookmooon</div>
       <div class="t2">Mundo Misterioso</div>
     </div>
     <p class="login-tag">Sobrevive a las hordas con tu compañero Pokémon · gratis, en PC y móvil</p>
@@ -167,8 +189,7 @@
 <section id="scr-menu" class="scr hidden">
   <div class="menu-left">
     <div class="logo">
-      <div class="t1 menu-title"><span>PokéSurvivor</span><span class="edition-badge" translate="no">GG版</span></div>
-      <div class="t2">Mundo Misterioso</div>
+      <iframe class="moon-title" title="poookmooon" src="assets/title.html#menu" loading="lazy" sandbox="allow-scripts"></iframe>
     </div>
     <div class="partner-card">
       <canvas id="menu-partner" class="stage" width="260" height="200"></canvas>
@@ -186,19 +207,21 @@
       <div class="menu-list">
         <div class="play-row">
           <button class="menu-item play" data-go="play">Jugar<small>Entra en la mazmorra</small></button>
-          <div class="difficulty-picker"><label for="menu-difficulty">Dificultad</label><select id="menu-difficulty"></select><small id="difficulty-note"></small></div>
         </div>
         <button class="menu-item" data-go="dex">Pokémon<small id="menu-dex-count">Tu colección</small></button>
+        <button class="menu-item" data-go="homestead">Hogar Pokémon<small id="menu-homestead-sub">Pokémon debilitados (24 h)</small></button>
+        <button class="menu-item" data-go="nobility">Nobleza de la Liga<small id="menu-nobility-sub">Rango, medallas y recompensas</small></button>
+        <button class="menu-item" data-go="mail">Correo de la Liga<small id="menu-mail-sub">Suministro diario por rango</small></button>
         <button class="menu-item" data-go="upgrades">Paquetes de cartas<small>Cartas para toda tu colección</small></button>
         <button class="menu-item" data-go="gacha">Gacha<small>9 regiones · Pokémon y shinies</small></button>
         <button class="menu-item" data-go="ability-gacha">Gacha de habilidades<small>Medallas de las regiones disponibles</small></button>
-        <button class="menu-item" data-go="nursery">Guardería<small id="menu-nursery-sub">Huevos y crianza con amigos</small></button>
+        <button class="menu-item" data-go="exchange">Tienda misteriosa<small>Ofertas cada 12 h · comparte con amigos</small></button>
+        <button class="menu-item" data-go="namecard">Tarjeta de jugador<small>Avatar, marco, fondo y título</small></button>
         <button class="menu-item" data-go="goals">Misiones<small id="menu-goals-sub">Misiones, logros y perfil</small></button>
-        <button class="menu-item" data-go="achievements">Logros de la Liga<small>Trofeos, medallas y títulos</small></button>
         <button class="menu-item" data-go="offline">Ingresos sin conexión<small id="menu-offline-rate">Sólo cuentas registradas</small></button>
+        <button class="menu-item" data-go="nursery">Guardería<small id="menu-nursery-sub">Huevos y crianza con amigos</small></button>
         <button class="menu-item" data-go="friends">Amigos<small id="menu-friends-sub">Guardería y regalos</small></button>
-        <button class="menu-item" data-go="mail">Buzón<small>Regalos e invitaciones</small></button>
-        <button class="menu-item" data-go="rank">Ranking<small>Medallas completas y supervivencia 8★</small></button>
+        <button class="menu-item" data-go="rank">Ranking</button>
         <button class="menu-item" data-go="settings">Ajustes<small>Sonido, gráficos, controles y cuenta</small></button>
       </div>
     </div>
@@ -210,8 +233,11 @@
 
 <div id="topbar" class="topbar hidden">
   <div class="pill"><span class="coin"></span><span id="coins">0</span></div>
+  <div class="pill league-pill" id="league-coins-pill" title="Monedas Liga">🏅 <span id="league-coins">0</span></div>
   <div class="pill" id="tickets-pill" title="Tickets del gacha"></div>
   <div class="pill" id="user-pill"></div>
+  <button id="btn-nobility" class="btn small ghost" title="Nobleza de la Liga">🎖️ <span id="nobility-lv-text">Lv.1</span></button>
+  <button id="btn-mail" class="btn small ghost" title="Correo de la Liga">📬<span id="mail-dot" class="mail-dot hidden"></span></button>
   <button id="btn-news" class="btn small ghost news-btn" title="Novedades"></button>
   <button id="btn-support" class="btn small gold hidden" title="Apoyar el proyecto"></button>
   <button id="btn-sound" class="btn small ghost" title="Sonido"></button>
@@ -222,11 +248,107 @@
 <div id="sound-panel" class="box sound-panel hidden"></div>
 <div id="credits-line" class="credits-line hidden">Proyecto de fan sin ánimo de lucro · Sprites: SpriteCollab (CC BY-NC 4.0) · Pokémon © Nintendo/Creatures/GAME FREAK · <a href="#" class="legal-link" data-legal>Aviso legal</a></div>
 
+<!-- ====== Hogar Pokémon (Homestead) ====== -->
+<section id="scr-homestead" class="scr dim hidden">
+  <div class="ui-shell homestead-box">
+    <header class="ui-hero no-dock">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles hs-hero-row">
+          <h2>Hogar Pokémon</h2>
+          <span id="homestead-count-pill" class="hs-hero-count"></span>
+        </div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small ghost" id="homestead-close" type="button">Volver</button>
+      </div>
+    </header>
+    <div class="ui-body hs-shell-body">
+      <div id="homestead-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Nobleza de la Liga (Nobility) ====== -->
+<section id="scr-nobility" class="scr dim hidden">
+  <div class="ui-shell nobility-box">
+    <header class="ui-hero no-dock">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles">
+          <h2>Nobleza de la Liga</h2>
+          <p class="ui-hero-sub">Medallas, rango, probabilidad de aturdimiento y títulos</p>
+        </div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small ghost" id="nobility-close" type="button">Volver</button>
+      </div>
+    </header>
+    <div class="ui-body">
+      <div id="nobility-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Correo de la Liga (Mailbox) ====== -->
+<section id="scr-mail" class="scr dim hidden">
+  <div class="ui-shell mail-box">
+    <header class="ui-hero no-dock">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles">
+          <h2>Correo de la Liga</h2>
+          <p class="ui-hero-sub">Suministro diario según tu nivel de Nobleza</p>
+        </div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small gold" id="mail-claim-all" type="button">Recoger todo</button>
+        <button class="btn small ghost" id="mail-close" type="button">Volver</button>
+      </div>
+    </header>
+    <div class="ui-body">
+      <div id="mail-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== Tienda misteriosa (Mystery Shop) ====== -->
+<section id="scr-exchange" class="scr dim hidden">
+  <div class="ui-shell exchange-box">
+    <header class="ui-hero">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles">
+          <h2>Tienda misteriosa</h2>
+          <p class="ui-hero-sub">Monedas Liga: 🏅 <b id="exchange-balance">0</b> <span class="ms-hero-sep">·</span> <span id="exchange-countdown" class="ms-countdown">10:00 / 22:00 UTC+8</span></p>
+        </div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small ghost" onclick="G.ExchangeUI.refresh()">Actualizar</button>
+        <button class="btn small ghost" data-back>Volver</button>
+      </div>
+    </header>
+    <div class="ui-tabs-dock">
+      <div class="tabs" id="exchange-tabs">
+        <button class="gen-tab on" data-t="shop">Escaparate</button>
+        <button class="gen-tab" data-t="share">Compartir</button>
+        <button class="gen-tab" data-t="invites">Invitaciones</button>
+      </div>
+    </div>
+    <div class="ui-body">
+      <div id="exchange-body" class="exchange-body"></div>
+    </div>
+  </div>
+</section>
+
 <!-- ====== Novedades (cambios del juego) ====== -->
 <section id="scr-news" class="scr dim hidden">
-  <div class="box news-box">
-    <div class="row between"><h2>Novedades</h2><button class="btn small ghost" id="news-close">Cerrar</button></div>
-    <div id="news-body" class="news-body"></div>
+  <div class="ui-shell ui-medium news-box">
+    <header class="ui-hero no-dock">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles"><h2>Novedades</h2></div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small ghost" id="news-close">Cerrar</button>
+      </div>
+    </header>
+    <div id="news-body" class="ui-body news-body"></div>
   </div>
 </section>
 
@@ -246,27 +368,43 @@
 
 <!-- ====== Apoyar el proyecto (donaciones) ====== -->
 <section id="scr-support" class="scr dim hidden">
-  <div class="box support">
-    <div class="row between"><h2>Apoyar el proyecto</h2><button class="btn small ghost" id="sup-close">Cerrar</button></div>
-    <div id="sup-body"></div>
+  <div class="ui-shell ui-medium support">
+    <header class="ui-hero no-dock">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles"><h2>Apoyar el proyecto</h2></div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small ghost" id="sup-close">Cerrar</button>
+      </div>
+    </header>
+    <div id="sup-body" class="ui-body"></div>
   </div>
 </section>
 
 <!-- ====== Ajustes ====== -->
 <section id="scr-settings" class="scr dim hidden">
-  <div class="box settings">
-    <div class="row between"><h2>Ajustes</h2><button class="btn small ghost" id="set-close">Cerrar</button></div>
-    <div class="tabs" id="set-tabs">
-      <button class="gen-tab" data-t="sound">Sonido</button>
-      <button class="gen-tab" data-t="gfx">Gráficos</button>
-      <button class="gen-tab" data-t="ctl">Controles</button>
-      <button class="gen-tab" data-t="expedition">Guardar expedición</button>
-      <button class="gen-tab" data-t="acc">Cuenta</button>
-      <button class="gen-tab" data-t="about">Acerca de</button>
-      <button class="gen-tab" data-t="league">Parque de la Liga</button>
-      <button class="gen-tab" data-t="dev">Desarrollador</button>
+  <div class="ui-shell ui-medium settings">
+    <header class="ui-hero">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles"><h2>Ajustes</h2></div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small ghost" id="set-close">Cerrar</button>
+      </div>
+    </header>
+    <div class="ui-tabs-dock">
+      <div class="tabs" id="set-tabs">
+        <button class="gen-tab" data-t="sound">Sonido</button>
+        <button class="gen-tab" data-t="gfx">Gráficos</button>
+        <button class="gen-tab" data-t="ctl">Controles</button>
+        <button class="gen-tab" data-t="expedition">Guardar expedición</button>
+        <button class="gen-tab" data-t="acc">Cuenta</button>
+        <button class="gen-tab" data-t="about">Acerca de</button>
+        <button class="gen-tab" data-t="league">Parque de la Liga</button>
+        <button class="gen-tab" data-t="dev">Desarrollador</button>
+      </div>
     </div>
-    <div id="set-body" class="set-body"></div>
+    <div id="set-body" class="ui-body set-body"></div>
   </div>
 </section>
 
@@ -275,13 +413,13 @@
   <div class="box legal" style="width:min(640px,100%)">
     <div class="row between"><h2>Aviso legal</h2><button class="btn small ghost" id="legal-close">Cerrar</button></div>
     <h3>Proyecto de fan</h3>
-    <p><b>PokéSurvivor</b> es un juego hecho por fans, <b>gratuito y sin ánimo de lucro</b>.
+    <p><b>poookmooon</b> es un juego hecho por fans, <b>gratuito y sin ánimo de lucro</b>.
       No tiene anuncios ni compras. Se puede apoyar con donaciones voluntarias, que se usan sólo para pagar los servidores y el dominio, y que no dan ninguna ventaja en el juego.</p>
     <p>No está afiliado, patrocinado ni aprobado por Nintendo, Creatures Inc., GAME FREAK ni
       The Pokémon Company. Pokémon y todos los nombres y personajes relacionados son marcas y
       propiedad de sus respectivos dueños.</p>
     <h3>Criptomonedas</h3>
-    <p>PokéSurvivor no tiene ninguna criptomoneda, token ni NFT oficial, y su autor no ha creado ninguno. Cualquier token que use el nombre del juego lo han creado terceros: no nos hacemos cargo de ninguna compra, venta o inversión que hagas con ellos, y nada de lo que hay aquí es una recomendación de inversión.</p>
+    <p>poookmooon no tiene ninguna criptomoneda, token ni NFT oficial, y su autor no ha creado ninguno. Cualquier token que use el nombre del juego lo han creado terceros: no nos hacemos cargo de ninguna compra, venta o inversión que hagas con ellos, y nada de lo que hay aquí es una recomendación de inversión.</p>
     <h3>Contenido de terceros</h3>
     <p>Sprites de <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank" rel="noopener">SpriteCollab</a>
       (CC BY-NC 4.0, créditos completos en CREDITS.md del repositorio). Datos de la Pokédex de
@@ -303,9 +441,10 @@
     </div>
   </div>
 </section>
-<div id="boot" class="boot">
+<iframe id="moon-sky" title="poookmooon" src="assets/title.html" aria-hidden="true" tabindex="-1" sandbox="allow-scripts"></iframe>
+<div id="boot" class="boot" role="status">
   <div class="boot-in">
-    <h1>PokéSurvivor</h1>
+    <h1>poookmooon</h1>
     <p>Juego de supervivencia con Pokémon, gratis en el navegador y en el móvil.</p>
     <p class="boot-ld">Cargando…</p>
   </div>
@@ -314,8 +453,9 @@
   (function () {
     var s = null; try { s = localStorage.getItem('ps.lang'); } catch (e) {}
     var n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'es').toLowerCase();
-    var l = s === 'es' || s === 'en' ? s : (/\/en(\/|$)/.test(location.pathname) ? 'en' : (n.indexOf('es') === 0 ? 'es' : 'en'));
+    var l = s === 'zh' || (!s && n.startsWith('zh') && !location.pathname.includes('/en/')) ? 'zh' : s === 'es' || s === 'en' ? s : (/\/en(\/|$)/.test(location.pathname) ? 'en' : (n.indexOf('es') === 0 ? 'es' : 'en'));
     document.documentElement.lang = l;
+    if(l==='zh'){const p=document.querySelectorAll('#boot p');p[0].textContent='与你的宝可梦伙伴一起冒险';p[1].textContent='正在加载…';}
     if (l === 'en') {
       var p = document.querySelectorAll('#boot p');
       p[0].textContent = 'A Pokémon survival game, free in your browser and on mobile.';
@@ -325,15 +465,15 @@
 </script>
 <div id="tap-start" class="tapstart hidden">
   <div class="tapstart-content">
-    <h1>PokéSurvivor</h1>
+    <h1>poookmooon</h1>
     <p class="tap-blink">Haz clic en cualquier lugar para entrar al juego</p>
   </div>
 </div>
 <noscript>
   <div class="boot noscript">
     <div class="boot-in">
-      <h1>PokéSurvivor</h1>
-      <p>PokéSurvivor necesita JavaScript para funcionar. Actívalo para jugar.</p>
+      <h1>poookmooon</h1>
+      <p>poookmooon necesita JavaScript para funcionar. Actívalo para jugar.</p>
       <p>Fan game gratuito de supervivencia con 966 Pokémon de las 9 regiones: elige tu compañero, sobrevive a las hordas, evoluciona tus ataques, enfréntate a legendarios y juega en cooperativo con hasta 4 amigos.</p>
       <!-- seo:begin --><p><a href="guia/">Guía del juego</a> · <a href="pokedex/">Pokédex: todos los Pokémon jugables</a></p><!-- seo:end -->
     </div>
@@ -357,26 +497,47 @@
 
 <!-- ====== Amigos ====== -->
 <section id="scr-friends" class="scr dim hidden">
-  <div class="box wide">
-    <div class="row between"><h2>Amigos</h2>
-      <div class="row"><button id="fr-room" class="btn small gold hidden">Ir a la sala</button><button class="btn small ghost" data-back>Volver</button></div></div>
-    <p class="sub" id="fr-me"></p>
-    <form id="fr-add" class="row" autocomplete="off">
-      <input id="fr-name" class="field grow" maxlength="16" spellcheck="false" placeholder="Apodo de tu amigo">
-      <button class="btn gold" type="submit" data-sfx="confirm">Añadir amigo</button>
-    </form>
-    <p id="fr-msg" class="note"></p>
-    <div id="fr-inbox"></div>
-    <div id="fr-list" class="fr-list"></div>
+  <div class="ui-shell">
+    <header class="ui-hero no-dock">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles"><h2>Amigos</h2></div>
+      </div>
+      <div class="ui-hero-actions">
+        <button id="fr-room" class="btn small gold hidden">Ir a la sala</button>
+        <button class="btn small ghost" data-back>Volver</button>
+      </div>
+    </header>
+    <div class="ui-body">
+      <div class="fr-top-card">
+        <p class="sub" id="fr-me"></p>
+        <form id="fr-add" class="row" autocomplete="off">
+          <input id="fr-name" class="field grow" maxlength="16" spellcheck="false" placeholder="Apodo de tu amigo">
+          <button class="btn gold" type="submit" data-sfx="confirm">Añadir amigo</button>
+        </form>
+        <p id="fr-msg" class="note"></p>
+      </div>
+      <div id="fr-inbox"></div>
+      <div id="fr-list" class="fr-list"></div>
+    </div>
   </div>
 </section>
 
 <!-- ====== Sala (partida en grupo) ====== -->
-<section id="scr-league-mail" class="scr dim hidden"><div class="box wide"><div class="row between"><h2>Buzón</h2><button class="btn small ghost" data-back>Volver</button></div><div id="league-mail-body"></div></div></section>
 <section id="scr-nursery" class="scr dim hidden">
-  <div class="box wide nursery-box">
-    <div class="nursery-toolbar"><div class="nursery-heading"><span class="nursery-emblem" aria-hidden="true"><i class="nursery-egg"></i></span><div><h2 id="nursery-title">Guardería</h2><p>Un hogar para nuevos compañeros</p></div></div><button id="nursery-back" class="btn small ghost">Volver</button></div>
-    <p id="nursery-message" class="note" role="status"></p><div id="nursery-body"></div>
+  <div class="ui-shell nursery-box">
+    <header class="ui-hero no-dock nursery-toolbar">
+      <div class="ui-hero-left nursery-heading">
+        <span class="nursery-emblem" aria-hidden="true"><i class="nursery-egg"></i></span>
+        <div class="ui-hero-titles"><h2 id="nursery-title">Guardería</h2><p>Un hogar para nuevos compañeros</p></div>
+      </div>
+      <div class="ui-hero-actions">
+        <button id="nursery-back" class="btn small ghost">Volver</button>
+      </div>
+    </header>
+    <div class="ui-body">
+      <p id="nursery-message" class="note" role="status"></p>
+      <div id="nursery-body"></div>
+    </div>
   </div>
 </section>
 <section id="scr-lobby" class="scr dim hidden">
@@ -397,18 +558,15 @@
 
 <!-- ====== Ranking ====== -->
 <section id="scr-rank" class="scr dim hidden">
-  <div class="box wide">
-    <div class="row between"><h2>Ranking</h2><span class="row" style="gap:6px"><button id="rk-mod" class="btn small ghost hidden">Moderación</button><button class="btn small ghost" data-back>Volver</button></span></div>
-    <div class="gen-tabs" id="rk-mode"></div>
-    <div class="filters" id="rk-period"></div>
-    <div class="row rk-tools">
-      <div class="filters" id="rk-scope" style="margin:0"></div>
-      <input id="rk-poke" class="field" list="rk-dl" placeholder="Filtrar por Pokémon (histórico)" spellcheck="false">
-      <datalist id="rk-dl"></datalist>
-      <button id="rk-clear" class="btn small ghost hidden">Quitar filtro</button>
-    </div>
-    <div id="rk-list" class="rk-list"></div>
-    <div id="rk-me" class="rk-me"></div>
+  <div class="tide">
+    <header><strong id="rk-season"></strong><h2 id="rk-theme"></h2>
+      <button id="rk-mod" class="hidden">Moderación</button>
+      <button id="rk-refresh"></button><button data-back>Volver</button>
+    </header>
+    <nav id="rk-mode"></nav>
+
+    <div id="rk-list" aria-live="polite"></div>
+    <footer id="rk-me"></footer>
   </div>
 </section>
 
@@ -426,14 +584,23 @@
 
 <!-- ====== Misiones, logros y perfil ====== -->
 <section id="scr-goals" class="scr dim hidden">
-  <div class="box wide">
-    <div class="row between"><h2>Misiones</h2><button class="btn small ghost" data-back>Volver</button></div>
-    <div class="tabs" id="goals-tabs">
-      <div class="tab on" data-tab="missions">Misiones</div>
-      <div class="tab" data-tab="ach">Logros</div>
-      <div class="tab" data-tab="profile">Perfil</div>
+  <div class="ui-shell">
+    <header class="ui-hero">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles"><h2>Misiones</h2></div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small ghost" data-back>Volver</button>
+      </div>
+    </header>
+    <div class="ui-tabs-dock">
+      <div class="tabs" id="goals-tabs">
+        <div class="tab on" data-tab="missions">Misiones</div>
+        <div class="tab" data-tab="ach">Logros</div>
+        <div class="tab" data-tab="profile">Perfil</div>
+      </div>
     </div>
-    <div id="goals-body" class="goals-body"></div>
+    <div id="goals-body" class="ui-body goals-body"></div>
   </div>
 </section>
 
@@ -456,48 +623,97 @@
 
 <!-- ====== Colección ====== -->
 <section id="scr-dex" class="scr dim hidden">
-  <div class="box wide">
-    <div class="row between"><h2>Pokémon <span id="dex-total" class="sub" style="font-size:15px"></span></h2><button class="btn small ghost" data-back>Volver</button></div>
-    <div class="gen-tabs" id="dex-gens"></div>
-    <div class="split" style="margin-top:8px">
-      <div>
-        <div class="filters" id="dex-filters"></div>
-        <div class="grid" id="dex-grid"></div>
+  <div class="dex-frame">
+    <nav class="dex-top-nav" id="dex-top-nav" aria-label="Dex sections"></nav>
+    <div class="dex-shell">
+    <div class="dex-showcase" id="dex-detail"></div>
+    <aside class="dex-roster">
+      <div class="dex-cat-bar" id="dex-cat-bar"></div>
+      <div class="dex-toolbar">
+        <div class="dex-search-wrap">
+          <input id="dex-search" type="search" autocomplete="off" spellcheck="false" placeholder="Nombre, nº o habilidad de capitán">
+          <button type="button" id="dex-search-clear" class="dex-search-clear hidden" aria-label="Clear">×</button>
+        </div>
+        <button type="button" id="dex-filter-toggle" class="dex-tool-btn">Filtrar ▾</button>
+        <button type="button" id="dex-random" class="dex-tool-btn">↻ Aleatorio</button>
       </div>
-      <div class="panel" id="dex-detail"></div>
+      <div class="dex-gen-wrap" id="dex-gen-wrap">
+        <button type="button" class="dex-gen-arrow prev" id="dex-gen-prev" aria-label="Scroll left">‹</button>
+        <div class="gen-tabs dex-gen-strip" id="dex-gens"></div>
+        <button type="button" class="dex-gen-arrow next" id="dex-gen-next" aria-label="Scroll right">›</button>
+      </div>
+      <div class="filters dex-filter-tray collapsed" id="dex-filters"></div>
+      <button type="button" hidden id="dex-leader-count"></button>
+      <div class="grid dex-roster-grid" id="dex-grid"></div>
+      <div class="dex-roster-foot">
+        <div class="dex-prog-row">
+          <span id="dex-prog-label">Progreso</span>
+          <div class="dex-prog-track"><i id="dex-prog-fill" style="width:0%"></i></div>
+          <span id="dex-total"></span>
+        </div>
+        <div class="dex-quick-strip" id="dex-quick-strip"></div>
+      </div>
+    </aside>
     </div>
   </div>
 </section>
 
 <!-- ====== Mejoras ====== -->
-<section id="scr-upgrades" class="scr dim hidden"><div class="box wide pack-house"><div class="row between"><h2>Paquetes de cartas</h2><button class="btn small ghost" data-back>Volver</button></div><div id="pack-body"></div></div></section>
+<section id="scr-upgrades" class="scr dim hidden">
+  <div class="ui-shell pack-house">
+    <header class="ui-hero no-dock">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles"><h2>Paquetes de cartas</h2></div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn small ghost" data-back>Volver</button>
+      </div>
+    </header>
+    <div class="ui-body">
+      <div id="pack-body"></div>
+    </div>
+  </div>
+</section>
 
 <!-- ====== Gacha ====== -->
 <section id="scr-gacha" class="scr dim hidden">
-  <div class="box wide">
-    <div class="row between"><h2 id="gacha-heading">Gacha</h2><button class="btn small ghost" data-back>Volver</button></div>
-    <div class="seg gacha-mode"><button id="gacha-pokemon-mode">Pokémon</button><button id="gacha-ability-mode">Habilidades</button></div>
-    <div class="gen-tabs" id="gacha-gens"></div>
-    <div class="split" style="margin-top:8px">
-      <div>
-        <div class="banner" id="banner">
-          <h3 id="banner-title"></h3>
-          <p id="banner-desc" style="margin:4px 0 6px"></p>
-          <p class="sub" id="gacha-owned" style="margin:0"></p>
-          <div class="feat" id="gacha-feat"></div>
-        </div>
-        <div class="row wrap" style="margin-top:14px">
-          <button id="pull-1" class="btn grow" data-sfx="none">Tirar ×1 · <span id="cost-1"></span></button>
-          <button id="pull-10" class="btn gold grow" data-sfx="none">Tirar ×10 · <span id="cost-10"></span></button>
-          <button id="pull-100" class="btn gold grow" data-sfx="none">Tirar ×100 · <span id="cost-100"></span></button>
-          <button id="pull-10b" class="btn gold grow" data-sfx="none">Tirar ×10 · <span id="cost-10b"></span></button>
-        </div>
-        <p class="note tickets-line" id="gacha-tickets"></p>
-        <p class="note" id="gacha-pity"></p>
+  <div class="ui-shell">
+    <header class="ui-hero">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles"><h2 id="gacha-heading">Gacha</h2></div>
       </div>
-      <div class="panel rates" id="gacha-rates"></div>
+      <div class="ui-hero-actions">
+        <button class="btn small ghost" data-back>Volver</button>
+      </div>
+    </header>
+    <div class="ui-tabs-dock">
+      <div class="seg gacha-mode"><button id="gacha-pokemon-mode">Pokémon</button><button id="gacha-ability-mode">Habilidades</button></div>
     </div>
-    <div id="ability-medals" class="hidden"></div>
+    <div class="ui-body">
+      <div class="gen-tabs" id="gacha-gens"></div>
+      <div class="split">
+        <div>
+          <div class="banner" id="banner">
+            <h3 id="banner-title"></h3>
+            <p id="banner-desc" style="margin:4px 0 6px"></p>
+            <p class="sub" id="gacha-owned" style="margin:0"></p>
+            <div class="feat" id="gacha-feat"></div>
+          </div>
+          <div class="gacha-pull-bar">
+            <button id="pull-1" class="btn grow" data-sfx="none">Tirar ×1 · <span id="cost-1"></span></button>
+            <button id="pull-10" class="btn gold grow" data-sfx="none">Tirar ×10 · <span id="cost-10"></span></button>
+            <button id="pull-100" class="btn gold grow" data-sfx="none">Tirar ×100 · <span id="cost-100"></span></button>
+            <button id="pull-10b" class="btn gold grow" data-sfx="none">Tirar ×10 · <span id="cost-10b"></span></button>
+          </div>
+          <div class="gacha-meta-bar">
+            <p class="note tickets-line" id="gacha-tickets"></p>
+            <p class="note" id="gacha-pity"></p>
+          </div>
+        </div>
+        <div class="panel rates" id="gacha-rates"></div>
+      </div>
+      <div id="ability-medals" class="hidden"></div>
+    </div>
   </div>
 </section>
 
@@ -508,107 +724,157 @@
 </div>
 
 <!-- ====== Durante la run ====== -->
-<section id="scr-levelup" class="scr dim hidden">
-  <div class="box center">
-    <h2>¡Nivel <span id="lvl-num">2</span>!</h2>
-    <p class="sub">Elige una recompensa</p>
+<section id="scr-levelup" class="scr dim hidden levelup-overlay">
+  <div class="box center levelup-panel">
+    <div class="levelup-head">
+      <div id="lvl-eyebrow" class="levelup-eyebrow">队长升级</div>
+      <h2 class="levelup-title">¡Nivel <span id="lvl-num">2</span>!</h2>
+      <h2 id="lvl-evolution-title" class="levelup-title hidden"></h2>
+      <p id="lvl-sub" class="sub levelup-sub">Elige una recompensa</p>
+      <div id="lvl-meta" class="levelup-meta hidden"></div>
+    </div>
     <div id="cards" class="cards"></div>
-    <button id="lvl-reroll" class="btn small ghost hidden" data-sfx="none" style="margin-top:10px">Cambiar opciones (<span id="lvl-rr-n">1</span>) · <kbd>R</kbd></button>
+    <div class="levelup-foot">
+      <button id="lvl-reroll" class="btn small ghost hidden" data-sfx="none">Cambiar opciones (<span id="lvl-rr-n">1</span>) · <kbd>R</kbd></button>
+      <div id="lvl-hint" class="levelup-hint">按 1–3 快捷选择 · 点击卡片领取</div>
+    </div>
     <p id="lvl-wait" class="note hidden"></p>
   </div>
 </section>
 
-<button id="backpack-open" class="bag-open hidden" title="Abrir mochila" aria-label="Abrir mochila">▣<kbd>E</kbd></button>
-<section id="scr-backpack" class="scr dim hidden">
-  <div class="box bag-panel">
-    <header class="bag-header"><div><h2>Mochila de combate</h2><small id="backpack-mode"></small></div><button id="backpack-close" class="btn">Cerrar · E</button></header>
-    <div class="bag-columns">
-      <div class="bag-profile"><div class="bag-mon"><div id="backpack-portrait"></div><div><h3 id="backpack-name"></h3><p id="backpack-vital"></p></div></div>
-        <p class="bag-legend">Base · mejoras · bayas · movimientos · otros</p><div id="backpack-stats"></div><p id="backpack-def-note" class="bag-note"></p>
-      </div>
-      <div class="bag-content"><h3>Movimientos</h3><div id="backpack-moves"></div><h3>Objeto equipado</h3><div id="backpack-active"></div><h3>Objetos especiales</h3><div id="backpack-passive"></div><p id="backpack-tokens" class="bag-note"></p></div>
-    </div><footer class="bag-note">Mochila: E · Cambiar: Q / Tab</footer>
+
+<section id="scr-specialization" class="scr dim hidden inrun-overlay inrun-choice-overlay mastery-overlay">
+  <div class="box mastery-panel inrun-panel inrun-choice-panel">
+    <div class="inrun-choice-head">
+      <div class="eyebrow inrun-eyebrow">Especialización</div>
+      <h2 id="specialization-title"></h2>
+      <p id="specialization-help" class="muted"></p>
+    </div>
+    <div id="specialization-cards"></div>
+    <div class="inrun-choice-foot"><button id="specialization-reroll" class="btn small ghost hidden"></button></div>
   </div>
 </section>
-<section id="scr-specialization" class="scr dim hidden">
-  <div class="box mastery-panel"><div class="eyebrow">Especialización</div><h2 id="specialization-title"></h2><p id="specialization-help" class="muted"></p><div id="specialization-cards"></div><button id="specialization-reroll" class="btn hidden"></button></div>
-</section>
-<section id="scr-bond" class="scr dim hidden">
-  <div class="box center">
-    <h2 class="bond-title">¡Vínculo!</h2>
-    <p class="sub bond-hint">Los movimientos unidos se lanzan a la vez y ocupan un solo hueco</p>
-    <p id="bond-sub" class="sub"></p>
+<section id="scr-bond" class="scr dim hidden inrun-overlay inrun-choice-overlay bond-overlay">
+  <div class="box center inrun-panel inrun-choice-panel bond-panel">
+    <div class="inrun-choice-head">
+      <div class="inrun-eyebrow">VÍNCULO DE MOVIMIENTOS</div>
+      <h2 class="bond-title">¡Vínculo!</h2>
+      <p class="sub bond-hint">Los movimientos unidos se lanzan a la vez y ocupan un solo hueco</p>
+      <p id="bond-sub" class="sub"></p>
+    </div>
     <div id="bond-cards" class="cards"></div>
-    <div class="row" style="justify-content:center"><button id="bond-back" class="btn hidden">Atrás</button></div>
+    <div class="row inrun-choice-foot" style="justify-content:center"><button id="bond-back" class="btn small ghost hidden">Atrás</button></div>
   </div>
 </section>
 
-<section id="scr-item" class="scr dim hidden">
-  <div class="box center">
-    <h2>Objetos especiales</h2>
-    <p class="sub">Elige un objeto especial para esta aventura.</p>
+<section id="scr-item" class="scr dim hidden inrun-overlay inrun-choice-overlay item-overlay">
+  <div class="box center inrun-panel inrun-choice-panel item-panel">
+    <div class="inrun-choice-head">
+      <div class="inrun-eyebrow">TESORO DE EXPEDICIÓN</div>
+      <h2>Objetos especiales</h2>
+      <p class="sub">Elige un objeto especial para esta aventura.</p>
+    </div>
     <div id="item-cards" class="cards"></div>
   </div>
 </section>
 
 <section id="scr-offline" class="scr dim hidden">
-  <div class="box" style="width:min(520px,100%);max-height:90dvh;overflow:auto">
-    <h2>Ingresos sin conexión</h2><div id="offline-body"></div>
-    <button id="offline-close" class="btn gold">Volver</button>
+  <div class="ui-shell ui-compact">
+    <header class="ui-hero no-dock">
+      <div class="ui-hero-left">
+        <div class="ui-hero-titles"><h2>Ingresos sin conexión</h2></div>
+      </div>
+    </header>
+    <div class="ui-body">
+      <div id="offline-body"></div>
+    </div>
+    <footer class="ui-footer">
+      <button id="offline-close" class="btn gold">Volver</button>
+    </footer>
   </div>
 </section>
 
-<section id="scr-victory" class="scr dim hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
-  <div class="box center" style="width:min(540px,100%)">
+<section id="scr-victory" class="scr dim hidden inrun-overlay victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+  <div class="box center inrun-panel victory-panel">
+    <div id="victory-eyebrow" class="inrun-eyebrow victory-eyebrow">✦ VICTORY</div>
     <h2 id="victory-title">¡Has ganado esta partida!</h2>
-    <p id="victory-unlock" class="sub"></p>
-    <p id="victory-question" class="sub">¿Terminar ahora o seguir sobreviviendo hasta el jefe más poderoso?</p>
-    <p id="victory-bonus" class="note"></p>
+    <p id="victory-unlock" class="sub victory-unlock-pill"></p>
+    <p id="victory-question" class="sub victory-question"></p>
+    <p id="victory-bonus" class="note victory-bonus"></p>
     <p id="victory-team" class="note hidden"></p>
-    <div class="row wrap" style="justify-content:center;margin-top:18px">
+    <div class="row wrap victory-actions">
       <button id="victory-cashout" class="btn gold">Terminar y cobrar el doble de monedas</button>
-      <button id="victory-continue" class="btn">Seguir luchando</button>
+      <button id="victory-continue" class="btn ghost">Seguir luchando</button>
     </div>
     <p id="victory-status" class="note" role="status"></p>
   </div>
 </section>
 
-<section id="scr-pause" class="scr dim hidden">
-  <div class="box center" style="width:min(460px,100%)">
-    <h2>Pausa</h2>
-    <p class="sub kbd-hint"><kbd>WASD</kbd> moverse · <kbd>1</kbd>–<kbd>4</kbd> movimiento · <kbd>Q</kbd>/<kbd>Tab</kbd> ciclar · <kbd>E</kbd> Mochila de combate · <kbd>Esc</kbd> pausa</p>
-    <p class="sub touch-hint">Arrastra el dedo para moverte · toca un ataque para cambiarlo</p>
-    <p id="pause-coop" class="note hidden">Partida en grupo: el juego sigue mientras estás aquí.</p>
-    <div id="pause-items" class="special-items-list"></div>
-    <div id="pause-sound" class="sound-inline"></div>
-    <div class="row" style="justify-content:center">
-      <button id="btn-resume" class="btn gold">Continuar</button>
-      <button id="btn-run-speed" class="btn">Velocidad: 1×</button>
-      <button id="btn-pause-settings" class="btn">Ajustes</button>
-      <button id="btn-quit" class="btn">Abandonar run</button>
+<section id="scr-pause" class="scr dim hidden inrun-overlay pause-overlay">
+  <div class="box center inrun-panel pause-panel">
+    <div class="pause-head">
+      <div class="inrun-eyebrow">PAUSA TÁCTICA</div>
+      <h2>Pausa</h2>
+      <p id="pause-coop" class="note pause-coop-pill hidden">Partida en grupo: el juego sigue mientras estás aquí.</p>
+    </div>
+    <p class="sub kbd-hint pause-hint"><kbd>WASD</kbd> moverse · <kbd>1</kbd>–<kbd>4</kbd> movimiento · <kbd>Q</kbd>/<kbd>Tab</kbd> ciclar · <kbd>E</kbd> Mochila de combate · <kbd>Esc</kbd> pausa</p>
+    <p class="sub touch-hint pause-hint">Arrastra el dedo para moverte · toca un ataque para cambiarlo</p>
+    <div id="pause-sound" class="sound-inline pause-section"></div>
+    <div id="pause-items" class="special-items-list pause-section"></div>
+    <div class="pause-actions">
+      <button id="btn-resume" class="btn gold pause-primary">Continuar</button>
+      <div class="pause-secondary-row">
+        <button id="btn-run-speed" class="btn">Velocidad: 1×</button>
+        <button id="btn-pause-settings" class="btn ghost">Ajustes</button>
+        <button id="btn-quit" class="btn danger">Abandonar run</button>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="scr-over" class="scr dim hidden">
-  <div class="box center" style="width:min(480px,100%)">
-    <h2 id="over-title">Has caído…</h2>
-    <aside id="over-fish" class="over-fish" translate="no" aria-labelledby="over-fish-title">
-      <span class="over-fish-mark" aria-hidden="true">◕</span>
-      <div><h3 id="over-fish-title"></h3><p id="over-fish-text"></p><p id="over-fish-group" class="over-fish-group" hidden></p></div>
-    </aside>
-    <div id="over-loot" class="run-loot"></div>
-    <div id="over-stats" class="stats"></div>
-    <button id="btn-again" class="btn gold">Volver al menú</button>
+<section id="scr-over" class="scr dim hidden inrun-overlay over-overlay">
+  <div class="box center inrun-panel over-panel">
+    <header class="over-head">
+      <div id="over-eyebrow" class="inrun-eyebrow">EXPEDICIÓN</div>
+      <h2 id="over-title">Has caído…</h2>
+      <div id="over-meta" class="over-meta-pills" translate="no"></div>
+    </header>
+    <div class="over-scroll">
+      <section id="over-hero" class="over-hero-grid hidden" translate="no"></section>
+      <section id="over-squad" class="over-card over-squad-card hidden" translate="no"></section>
+      <div class="over-grid">
+        <div class="over-col over-col-side">
+          <aside id="over-fish" class="over-fish" translate="no" aria-labelledby="over-fish-title">
+            <span class="over-fish-mark" aria-hidden="true">◕</span>
+            <div><h3 id="over-fish-title"></h3><p id="over-fish-text"></p><p id="over-fish-group" class="over-fish-group" hidden></p></div>
+          </aside>
+          <div id="over-league-slot"></div>
+          <div id="over-loot" class="run-loot"></div>
+          <section id="over-damage-card" class="over-card over-damage-card hidden" translate="no">
+            <div id="over-damage-chart" class="over-damage-chart"></div>
+            <section id="over-damage"></section>
+          </section>
+        </div>
+        <div class="over-col over-col-main">
+          <section id="over-talents" class="over-card over-growth-card hidden" translate="no"></section>
+          <section id="over-fruits" class="over-card over-growth-card hidden" translate="no"></section>
+          <section id="over-items" class="over-card over-growth-card hidden" translate="no"></section>
+          <div id="over-stats" class="stats"></div>
+        </div>
+      </div>
+    </div>
+    <footer class="over-foot">
+      <button id="btn-again" class="btn gold over-back-btn">Volver al menú</button>
+    </footer>
   </div>
 </section>
 
 <section id="scr-journey" class="scr dim hidden">
-  <button class="btn journey-settings-button" id="journey-settings" type="button" aria-label="Ajustes">⚙</button><div id="journey-content" class="box journey-box"></div></section>
+  <button class="btn journey-settings-button" id="journey-settings" type="button" aria-label="Ajustes">⚙</button><div id="journey-content" class="box journey-box" translate="no"></div></section>
 <div id="journey-status" hidden translate="no"></div>
 <div id="expedition-progress-hud" hidden translate="no"></div>
 <section id="scr-squad" class="scr dim hidden"><div id="squad-content" class="box squad-box" translate="no"></div></section>
-<button id="squad-open" class="bag-open squad-open hidden" type="button">♧<kbd>T</kbd></button>
+<button id="squad-open" class="bag-open squad-open hidden" type="button">♧<kbd>E</kbd></button>
 
 <!-- datos generados -->
 <!-- scripts:begin -->
@@ -633,6 +899,8 @@
 <script defer src="js/data/abilities.js"></script>
 <script defer src="js/data/leader-medals.js"></script>
 <!-- núcleo -->
+<script defer src="js/systems/nobility.js"></script>
+<script defer src="js/systems/mailbox.js"></script>
 <script defer src="js/core/db.js"></script>
 <script defer src="js/core/audio.js"></script>
 <script defer src="js/core/input.js"></script>
@@ -643,8 +911,13 @@
 <script defer src="js/systems/z-moves.js"></script>
 <script defer src="js/systems/difficulty.js"></script>
 <script defer src="js/systems/league-rank.js"></script>
+<script defer src="js/systems/champion-road.js"></script>
+<script defer src="js/systems/run-luck.js"></script>
 <script defer src="js/systems/failure-protection.js"></script>
 <script defer src="js/systems/progression-mon.js"></script>
+<script defer src="js/systems/capture.js"></script>
+<script defer src="js/systems/homestead.js"></script>
+<script defer src="js/systems/research.js"></script>
 <script defer src="js/systems/offline.js"></script>
 <script defer src="js/core/camera.js"></script>
 <!-- datos de juego -->
@@ -659,7 +932,10 @@
 <script defer src="js/data/starter-items.js"></script>
 <script defer src="js/data/breakthrough-items.js"></script>
 <script defer src="js/data/expedition-cards.js"></script>
+<script defer src="js/data/unique-items.js"></script>
+<script defer src="js/data/bond-items.js"></script>
 <script defer src="js/systems/card-packs.js"></script>
+<script defer src="js/systems/namecard.js"></script>
 <script defer src="js/systems/expedition-supplies.js"></script>
 <script defer src="js/systems/save-sync.js"></script>
 <script defer src="js/systems/boss-rewards.js"></script>
@@ -694,17 +970,23 @@
 <script defer src="js/systems/expedition-damage.js"></script>
 <script defer src="js/systems/squad-bonds.js"></script>
 <script defer src="js/data/trait-rework.js"></script>
+<script defer src="js/data/special-bonds.js"></script>
+<script defer src="js/systems/special-bonds.js"></script>
 <script defer src="js/data/squad-traits.js"></script>
 <script defer src="js/systems/squad-traits.js"></script>
 <script defer src="js/systems/squad-support.js"></script>
 <script defer src="js/data/type-bonds.js"></script>
 <script defer src="js/systems/type-bonds.js"></script>
+<script defer src="js/systems/divine-grace.js"></script>
+<script defer src="js/systems/fate-events.js"></script>
 <script defer src="js/systems/expedition.js"></script>
 <script defer src="js/ui/expedition-loot-ui.js"></script>
 <!-- sistemas -->
+<script defer src="js/systems/auto-mode.js"></script>
 <script defer src="js/systems/move-control.js"></script>
 <script defer src="js/systems/move-pp.js"></script>
 <script defer src="js/systems/breakthrough-items.js"></script>
+<script defer src="js/systems/unique-items.js"></script>
 <script defer src="js/systems/player-stats.js"></script>
 <script defer src="js/systems/targeting.js"></script>
 <script defer src="js/systems/combat.js"></script>
@@ -722,8 +1004,34 @@
 <script defer src="js/systems/abilities.js"></script>
 <script defer src="js/systems/leader-abilities.js"></script>
 <script defer src="js/systems/leader-z-moves.js"></script>
+<script defer src="js/systems/actor-status.js"></script>
+<script defer src="js/systems/leader-johto.js"></script>
+<script defer src="js/systems/leader-johto-z.js"></script>
+<script defer src="js/systems/leader-hoenn.js"></script>
+<script defer src="js/systems/leader-hoenn-z.js"></script>
+<script defer src="js/systems/hoenn-terrain.js"></script>
+<script defer src="js/systems/hoenn-market.js"></script>
+<script defer src="js/ui/hoenn-market-ui.js"></script>
+<script defer src="js/systems/leader-sinnoh.js"></script>
+<script defer src="js/systems/leader-sinnoh-z.js"></script>
+<script defer src="js/ui/leader-sinnoh-ui.js"></script>
+<script defer src="js/systems/leader-unova.js"></script>
+<script defer src="js/systems/leader-unova-z.js"></script>
+<script defer src="js/systems/unova-market.js"></script>
+<script defer src="js/ui/leader-unova-ui.js"></script>
+<script defer src="js/systems/leader-kalos.js"></script>
+<script defer src="js/systems/leader-kalos-z.js"></script>
+<script defer src="js/systems/leader-alola.js"></script>
+<script defer src="js/systems/leader-alola-z.js"></script>
+<script defer src="js/systems/leader-galar.js"></script>
+<script defer src="js/systems/leader-galar-z.js"></script>
+<script defer src="js/systems/leader-paldea.js"></script>
+<script defer src="js/systems/leader-paldea-z.js"></script>
+<script defer src="js/ui/leader-kalos-ui.js"></script>
+<script defer src="js/data/leader-tags.js"></script>
 <script defer src="js/ui/leader-abilities-ui.js"></script>
 <script defer src="js/systems/ability-gacha.js"></script>
+<script defer src="js/systems/exchange.js"></script>
 <script defer src="js/systems/interact.js"></script>
 <script defer src="js/systems/rift.js"></script>
 <script defer src="js/systems/judgment.js"></script>
@@ -739,22 +1047,35 @@
 <script defer src="js/net/ranking.js"></script>
 <!-- interfaz -->
 <script defer src="js/ui/icons.js"></script>
+<script defer src="js/data/unique-item-icons.js"></script>
+<script defer src="js/data/bond-item-icons.js"></script>
 <script defer src="js/ui/ui.js"></script>
+<script defer src="js/ui/skill-detail.js"></script>
 <script defer src="js/ui/hud.js"></script>
 <script defer src="js/ui/mega-ui.js"></script>
 <script defer src="js/ui/z-moves-ui.js"></script>
 <script defer src="js/ui/equipment-ui.js"></script>
 <script defer src="js/ui/difficulty-ui.js"></script>
 <script defer src="js/ui/league-rank-ui.js"></script>
+<script defer src="js/ui/champion-road-ui.js"></script>
+<script defer src="js/ui/namecard-ui.js"></script>
 <script defer src="js/ui/offline-ui.js"></script>
 <script defer src="js/ui/login.js"></script>
 <script defer src="js/ui/test.js"></script>
+<script defer src="js/ui/dex-catalog.js"></script>
+<script defer src="js/ui/dex-ui.js"></script>
 <script defer src="js/ui/menu.js"></script>
 <script defer src="js/ui/card-packs-ui.js"></script>
 <script defer src="js/ui/slots.js"></script>
 <script defer src="js/ui/gacha-ui.js"></script>
+<script defer src="js/ui/exchange-ui.js"></script>
 <script defer src="js/ui/run-ui.js"></script>
-<script defer src="js/ui/backpack-ui.js"></script>
+<script defer src="js/ui/capture-ui.js"></script>
+<script defer src="js/ui/capture-stage.js"></script>
+<script defer src="js/ui/homestead-ui.js"></script>
+<script defer src="js/ui/nobility-ui.js"></script>
+<script defer src="js/ui/mailbox-ui.js"></script>
+
 <script defer src="js/ui/reorder-grid.js"></script>
 <script defer src="js/ui/squad-ui.js"></script>
 <script defer src="js/ui/trainer-talents-ui.js"></script>
@@ -772,6 +1093,7 @@
 <script defer src="js/core/updater.js"></script>
 <!-- juego -->
 <script defer src="js/game.js"></script>
+<script defer src="js/ui/landscape.js"></script>
 <script defer src="js/main.js"></script>
 <!-- scripts:end -->
 </body>

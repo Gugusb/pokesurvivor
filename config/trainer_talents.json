@@ -40,58 +40,34 @@
   },
   "levelDropOdds": {
     "2": {
-      "silver": 90,
-      "great": 10,
+      "silver": 65,
+      "great": 35,
       "ultra": 0,
       "master": 0
     },
     "3": {
-      "silver": 80,
-      "great": 20,
-      "ultra": 0,
+      "silver": 30,
+      "great": 50,
+      "ultra": 20,
       "master": 0
     },
     "4": {
-      "silver": 15,
-      "great": 80,
-      "ultra": 5,
-      "master": 0
+      "silver": 10,
+      "great": 45,
+      "ultra": 35,
+      "master": 10
     },
     "5": {
       "silver": 0,
-      "great": 85,
-      "ultra": 15,
-      "master": 0
+      "great": 25,
+      "ultra": 50,
+      "master": 25
     },
     "6": {
       "silver": 0,
-      "great": 75,
-      "ultra": 25,
-      "master": 0
-    },
-    "7": {
-      "silver": 0,
-      "great": 20,
-      "ultra": 75,
-      "master": 5
-    },
-    "8": {
-      "silver": 0,
-      "great": 0,
-      "ultra": 80,
-      "master": 20
-    },
-    "9": {
-      "silver": 0,
-      "great": 0,
-      "ultra": 15,
-      "master": 85
-    },
-    "10": {
-      "silver": 0,
-      "great": 0,
-      "ultra": 0,
-      "master": 100
+      "great": 10,
+      "ultra": 35,
+      "master": 55
     }
   },
   "talents": [
@@ -157,6 +133,7 @@
     },
     {
       "id": "silver_exp_share",
+      "enabled": false,
       "tier": "silver",
       "category": "ECONOMY",
       "name": {
@@ -187,7 +164,7 @@
     },
     {
       "id": "silver_potion_kit",
-      "tier": "silver",
+      "tier": "ultra",
       "category": "COMBAT",
       "name": {
         "zh": "应急伤药箱",
@@ -195,24 +172,13 @@
         "es": "Field Medic Kit"
       },
       "desc": {
-        "zh": "立即恢复 20 点小队生命，并提升 10 点小队生命上限。",
-        "en": "Raise maximum squad HP by 10 and restore 20 squad HP.",
-        "es": "Aumenta la vida máxima del equipo en 10 y recupera 20 de vida de equipo."
+        "zh": "立即恢复 1 点训练家生命，并提升 1 点训练家生命上限。",
+        "en": "Restore 1 Trainer HP immediately and raise maximum Trainer HP by 1.",
+        "es": "Recupera 1 PS de entrenador al instante y aumenta el máximo en 1."
       },
       "effects": {
-        "healSquadHp": 20,
-        "maxSquadHpBonus": 10
-      },
-      "enhanced": {
-        "effects": {
-          "healSquadHp": 40,
-          "maxSquadHpBonus": 20
-        },
-        "desc": {
-          "zh": "小队生命上限+20，立即恢复40点。",
-          "en": "Squad maximum HP +20; restore 40 HP immediately.",
-          "es": "PS máximos del equipo +20; recupera 40 PS."
-        }
+        "healSquadHp": 1,
+        "maxSquadHpBonus": 1
       }
     },
     {
@@ -225,9 +191,9 @@
         "es": "Rallying Whistle"
       },
       "desc": {
-        "zh": "战斗中队员脱战聚拢时间由 0.22s 缩短至 0.10s，聚拢期间所受伤害降低 25%。",
-        "en": "Gather after 0.10s; gathering companions take 25% less damage.",
-        "es": "El equipo se reúne tras 0,10 s; los compañeros que se reúnen reciben un 25% menos de daño."
+        "zh": "战斗中队员脱战聚拢时间由 0.22s 缩短至 0.10s，聚拢期间减伤倍率提高 25%。",
+        "en": "Gather after 0.10s; gathering companions gain +25% damage reduction multiplier.",
+        "es": "El equipo se reúne tras 0,10 s; los compañeros que se reúnen ganan +25% de multiplicador de reducción de daño."
       },
       "effects": {
         "gatherDelay": 0.1,
@@ -239,9 +205,9 @@
           "gatherDmgReduction": 0.5
         },
         "desc": {
-          "zh": "归队响应缩至0.05秒，归队期间减伤50%。",
-          "en": "Gather response 0.05s; gathering damage reduction 50%.",
-          "es": "Respuesta al reunir: 0,05 s; reducción de daño 50%."
+          "zh": "归队响应缩至0.05秒，归队期间减伤倍率提高50%。",
+          "en": "Gather response 0.05s; gathering damage reduction multiplier +50%.",
+          "es": "Respuesta al reunir: 0,05 s; multiplicador de reducción de daño +50%."
         }
       }
     },
@@ -327,15 +293,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "normal": 2
+            "normal": 1
           },
           "grantTypeMon": "normal",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "一般之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Normal Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Normal · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "一般之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Normal Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Normal · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -363,15 +329,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "fire": 2
+            "fire": 1
           },
           "grantTypeMon": "fire",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "火之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Fire Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Fuego · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "火之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Fire Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Fuego · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -399,15 +365,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "water": 2
+            "water": 1
           },
           "grantTypeMon": "water",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "水之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Water Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Agua · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "水之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Water Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Agua · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -435,15 +401,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "grass": 2
+            "grass": 1
           },
           "grantTypeMon": "grass",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "草之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Grass Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Planta · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "草之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Grass Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Planta · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -471,15 +437,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "electric": 2
+            "electric": 1
           },
           "grantTypeMon": "electric",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "电之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Electric Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Eléctrico · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "电之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Electric Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Eléctrico · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -507,15 +473,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "ice": 2
+            "ice": 1
           },
           "grantTypeMon": "ice",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "冰之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Ice Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Hielo · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "冰之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Ice Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Hielo · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -543,15 +509,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "fighting": 2
+            "fighting": 1
           },
           "grantTypeMon": "fighting",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "格斗之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Fighting Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Lucha · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "格斗之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Fighting Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Lucha · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -579,15 +545,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "poison": 2
+            "poison": 1
           },
           "grantTypeMon": "poison",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "毒之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Poison Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Veneno · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "毒之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Poison Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Veneno · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -615,15 +581,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "ground": 2
+            "ground": 1
           },
           "grantTypeMon": "ground",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "地面之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Ground Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Tierra · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "地面之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Ground Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Tierra · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -651,15 +617,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "flying": 2
+            "flying": 1
           },
           "grantTypeMon": "flying",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "飞行之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Flying Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Volador · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "飞行之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Flying Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Volador · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -687,15 +653,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "psychic": 2
+            "psychic": 1
           },
           "grantTypeMon": "psychic",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "超能之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Psychic Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Psíquico · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "超能之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Psychic Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Psíquico · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -723,15 +689,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "bug": 2
+            "bug": 1
           },
           "grantTypeMon": "bug",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "虫之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Bug Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Bicho · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "虫之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Bug Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Bicho · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -759,15 +725,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "rock": 2
+            "rock": 1
           },
           "grantTypeMon": "rock",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "岩石之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Rock Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Roca · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "岩石之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Rock Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Roca · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -795,15 +761,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "ghost": 2
+            "ghost": 1
           },
           "grantTypeMon": "ghost",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "幽灵之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Ghost Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Fantasma · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "幽灵之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Ghost Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Fantasma · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -831,15 +797,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "dragon": 2
+            "dragon": 1
           },
           "grantTypeMon": "dragon",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "龙之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Dragon Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Dragón · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "龙之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Dragon Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Dragón · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -867,15 +833,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "dark": 2
+            "dark": 1
           },
           "grantTypeMon": "dark",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "恶之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Dark Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Siniestro · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "恶之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Dark Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Siniestro · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -903,15 +869,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "steel": 2
+            "steel": 1
           },
           "grantTypeMon": "steel",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "钢之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Steel Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Acero · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "钢之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Steel Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Acero · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -939,15 +905,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "fairy": 2
+            "fairy": 1
           },
           "grantTypeMon": "fairy",
           "grantTypeMonCount": 2
         },
         "desc": {
-          "zh": "妖精之徽章：对应属性计数+2，并获得2只对应属性的一星伙伴（仓库满时保留）。",
-          "en": "Fairy Crest: type count +2; receive 2 one-star Pokémon of that type (held if full).",
-          "es": "Hada · Medalla: cuenta de tipo +2; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
+          "zh": "妖精之徽章：对应属性计数+1，并获得2只对应属性的一星伙伴（仓库满时保留）。",
+          "en": "Fairy Crest: type count +1; receive 2 one-star Pokémon of that type (held if full).",
+          "es": "Hada · Medalla: cuenta de tipo +1; recibe 2 Pokémon de 1 estrella de ese tipo (se conservan si no caben)."
         }
       }
     },
@@ -961,9 +927,9 @@
         "es": "Eviolite Ward"
       },
       "desc": {
-        "zh": "队伍中未达到最终形态的宝可梦，受到伤害降低 25%，造成伤害提升 20%。",
-        "en": "Pokémon with a further evolution deal 20% more damage and take 25% less.",
-        "es": "Los Pokémon que aún pueden evolucionar infligen un 20% más de daño y reciben un 25% menos."
+        "zh": "队伍中未达到最终形态的宝可梦，减伤倍率提高 25%，造成伤害提升 20%。",
+        "en": "Pokémon with a further evolution deal 20% more damage and gain +25% damage reduction multiplier.",
+        "es": "Los Pokémon que aún pueden evolucionar infligen un 20% más de daño y ganan +25% de multiplicador de reducción de daño."
       },
       "effects": {
         "nfeDmgReduction": 0.25,
@@ -975,9 +941,9 @@
           "nfeDmgBonus": 0.4
         },
         "desc": {
-          "zh": "未到最终形态的宝可梦减伤50%，伤害+40%。",
-          "en": "Not fully evolved: damage reduction 50%, damage +40%.",
-          "es": "Sin evolución final: daño recibido −50%, daño causado +40%."
+          "zh": "未到最终形态的宝可梦减伤倍率提高50%，伤害+40%。",
+          "en": "Not fully evolved: damage reduction multiplier +50%, damage +40%.",
+          "es": "Sin evolución final: multiplicador de reducción de daño +50%, daño causado +40%."
         }
       }
     },
@@ -1013,6 +979,7 @@
     },
     {
       "id": "gold_blaze_instinct",
+      "enabled": false,
       "tier": "great",
       "category": "COMBAT",
       "name": {
@@ -1021,29 +988,25 @@
         "es": "Pinch Instinct"
       },
       "desc": {
-        "zh": "小队生命低于50%时，全队攻速+30%，暴击率+30个百分点；战后小队生命低于30%时恢复5点。",
-        "en": "Below 50% squad HP: cast rate +30%, crit chance +30 percentage points. After battle, restore 5 squad HP if below 30%.",
-        "es": "Con menos del 50% de PS: frecuencia de ataques +30%, crítico +30 puntos. Tras el combate, recupera 5 PS del equipo si está por debajo del 30%."
+        "zh": "训练家心数低于50%时，全队攻速+30%，暴击率+30个百分点；战后心数低于30%时恢复0.25颗心。",
+        "en": "Below 50% hearts: cast rate +30%, crit chance +30 percentage points. After battle, restore 0.25 heart if below 30%.",
+        "es": "Con menos del 50% de corazones: frecuencia +30%, crítico +30 puntos. Tras el combate, recupera 0,25 corazones si está bajo el 30%."
       },
       "effects": {
         "lowHpThreshold": 0.5,
         "atkSpdPct": 0.3,
-        "critPct": 0.3,
-        "battleHealThreshold": 0.3,
-        "battleEndHealSquadHp": 5
+        "critPct": 0.3
       },
       "enhanced": {
         "effects": {
           "lowHpThreshold": 0.5,
           "atkSpdPct": 0.6,
-          "critPct": 0.6,
-          "battleHealThreshold": 0.3,
-          "battleEndHealSquadHp": 10
+          "critPct": 0.6
         },
         "desc": {
-          "zh": "小队生命低于50%时，全队攻速+60%，暴击率+60个百分点；战后小队生命低于30%时恢复10点。",
-          "en": "Below 50% squad HP: cast rate +60%, crit chance +60 percentage points. After battle, restore 10 squad HP if below 30%.",
-          "es": "Con menos del 50% de PS: frecuencia de ataques +60%, crítico +60 puntos. Tras el combate, recupera 10 PS del equipo si está por debajo del 30%."
+          "zh": "训练家心数低于50%时，全队攻速+60%，暴击率+60个百分点；战后心数低于30%时恢复0.5颗心。",
+          "en": "Below 50% hearts: cast rate +60%, crit chance +60 percentage points. After battle, restore 0.5 heart if below 30%.",
+          "es": "Con menos del 50% de corazones: frecuencia +60%, crítico +60 puntos. Tras el combate, recupera 0,5 corazones si está bajo el 30%."
         }
       }
     },
@@ -1057,23 +1020,23 @@
         "es": "Coordinated Lead"
       },
       "desc": {
-        "zh": "队长每次释放招式，为距离最近的 2 名队友缩减该招式 15% 的冷却时间。",
-        "en": "Captain casts reduce move cooldowns of the two closest allies by 15% of base cooldown.",
-        "es": "Cada ataque del capitán reduce los tiempos de recarga de los dos aliados más cercanos en un 15% de la recarga base."
+        "zh": "队长每次施法，使距离最近的 2 名存活队员获得增益：提高 20% 的基础敏捷（不叠加），释放技能后移除。",
+        "en": "Whenever the captain casts a move, the 2 nearest living companions gain a non-stacking +20% base Agility buff until they cast a move.",
+        "es": "Cada vez que el capitán lanza un movimiento, los 2 aliados vivos más cercanos ganan una mejora no acumulable de +20% de agilidad base hasta que lancen un movimiento."
       },
       "effects": {
-        "captainCastCdrAllyPct": 0.15,
+        "captainCastAgilityPct": 0.2,
         "targets": 2
       },
       "enhanced": {
         "effects": {
-          "captainCastCdrAllyPct": 0.3,
+          "captainCastAgilityPct": 0.4,
           "targets": 3
         },
         "desc": {
-          "zh": "队长施法时，最近3名队员的技能冷却推进30%。",
-          "en": "Captain casts advance cooldowns of the nearest 3 companions by 30%.",
-          "es": "Al lanzar el capitán, avanza un 30% las recargas de los 3 aliados más cercanos."
+          "zh": "队长每次施法，使距离最近的 3 名存活队员获得增益：提高 40% 的基础敏捷（不叠加），释放技能后移除。",
+          "en": "Whenever the captain casts a move, the 3 nearest living companions gain a non-stacking +40% base Agility buff until they cast a move.",
+          "es": "Cada vez que el capitán lanza un movimiento, los 3 aliados vivos más cercanos ganan una mejora no acumulable de +40% de agilidad base hasta que lancen un movimiento."
         }
       }
     },
@@ -1119,9 +1082,9 @@
         "es": "Screen Synergy"
       },
       "desc": {
-        "zh": "队伍受到的接触碰撞伤害与预警爆炸伤害固定削减 20%。",
-        "en": "Contact and ranged/explosion damage taken is reduced by 20%.",
-        "es": "Reduce un 20% el daño recibido por contacto, ataques a distancia y explosiones."
+        "zh": "队伍面对接触碰撞伤害与预警爆炸伤害时，减伤倍率提高 20%。",
+        "en": "Damage reduction multiplier +20% against contact and ranged/explosion damage.",
+        "es": "Multiplicador de reducción de daño +20% contra contacto, ataques a distancia y explosiones."
       },
       "effects": {
         "contactDmgReduction": 0.2,
@@ -1133,9 +1096,9 @@
           "projectileDmgReduction": 0.4
         },
         "desc": {
-          "zh": "全队接触与远程伤害减免40%。",
-          "en": "Team contact and ranged damage reduction 40%.",
-          "es": "Daño de contacto y a distancia recibido por el equipo −40%."
+          "zh": "全队面对接触与远程伤害时，减伤倍率提高40%。",
+          "en": "Team damage reduction multiplier +40% against contact and ranged hits.",
+          "es": "Multiplicador de reducción de daño del equipo +40% contra contacto y distancia."
         }
       }
     },
@@ -1149,13 +1112,13 @@
         "es": "Normal · Corona"
       },
       "desc": {
-        "zh": "一般属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Normal bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Normal: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "一般属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Normal bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Normal: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "normal": 2
+          "normal": 1
         },
         "typePulseOnHit": "normal",
         "pulsePct": 0.4
@@ -1164,15 +1127,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "normal": 4
+            "normal": 1
           },
           "typePulseOnHit": "normal",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "一般之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Normal Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Normal · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "一般之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Normal Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Normal · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1186,13 +1149,13 @@
         "es": "Fuego · Corona"
       },
       "desc": {
-        "zh": "火属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Fire bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Fuego: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "火属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Fire bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Fuego: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "fire": 2
+          "fire": 1
         },
         "typePulseOnHit": "fire",
         "pulsePct": 0.4
@@ -1201,15 +1164,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "fire": 4
+            "fire": 1
           },
           "typePulseOnHit": "fire",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "火之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Fire Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Fuego · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "火之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Fire Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Fuego · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1223,13 +1186,13 @@
         "es": "Agua · Corona"
       },
       "desc": {
-        "zh": "水属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Water bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Agua: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "水属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Water bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Agua: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "water": 2
+          "water": 1
         },
         "typePulseOnHit": "water",
         "pulsePct": 0.4
@@ -1238,15 +1201,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "water": 4
+            "water": 1
           },
           "typePulseOnHit": "water",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "水之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Water Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Agua · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "水之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Water Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Agua · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1260,13 +1223,13 @@
         "es": "Planta · Corona"
       },
       "desc": {
-        "zh": "草属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Grass bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Planta: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "草属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Grass bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Planta: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "grass": 2
+          "grass": 1
         },
         "typePulseOnHit": "grass",
         "pulsePct": 0.4
@@ -1275,15 +1238,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "grass": 4
+            "grass": 1
           },
           "typePulseOnHit": "grass",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "草之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Grass Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Planta · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "草之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Grass Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Planta · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1297,13 +1260,13 @@
         "es": "Eléctrico · Corona"
       },
       "desc": {
-        "zh": "电属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Electric bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Eléctrico: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "电属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Electric bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Eléctrico: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "electric": 2
+          "electric": 1
         },
         "typePulseOnHit": "electric",
         "pulsePct": 0.4
@@ -1312,15 +1275,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "electric": 4
+            "electric": 1
           },
           "typePulseOnHit": "electric",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "电之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Electric Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Eléctrico · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "电之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Electric Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Eléctrico · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1334,13 +1297,13 @@
         "es": "Hielo · Corona"
       },
       "desc": {
-        "zh": "冰属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Ice bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Hielo: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "冰属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Ice bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Hielo: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "ice": 2
+          "ice": 1
         },
         "typePulseOnHit": "ice",
         "pulsePct": 0.4
@@ -1349,15 +1312,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "ice": 4
+            "ice": 1
           },
           "typePulseOnHit": "ice",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "冰之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Ice Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Hielo · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "冰之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Ice Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Hielo · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1371,13 +1334,13 @@
         "es": "Lucha · Corona"
       },
       "desc": {
-        "zh": "格斗属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Fighting bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Lucha: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "格斗属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Fighting bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Lucha: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "fighting": 2
+          "fighting": 1
         },
         "typePulseOnHit": "fighting",
         "pulsePct": 0.4
@@ -1386,15 +1349,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "fighting": 4
+            "fighting": 1
           },
           "typePulseOnHit": "fighting",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "格斗之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Fighting Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Lucha · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "格斗之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Fighting Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Lucha · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1408,13 +1371,13 @@
         "es": "Veneno · Corona"
       },
       "desc": {
-        "zh": "毒属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Poison bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Veneno: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "毒属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Poison bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Veneno: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "poison": 2
+          "poison": 1
         },
         "typePulseOnHit": "poison",
         "pulsePct": 0.4
@@ -1423,15 +1386,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "poison": 4
+            "poison": 1
           },
           "typePulseOnHit": "poison",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "毒之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Poison Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Veneno · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "毒之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Poison Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Veneno · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1445,13 +1408,13 @@
         "es": "Tierra · Corona"
       },
       "desc": {
-        "zh": "地面属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Ground bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Tierra: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "地面属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Ground bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Tierra: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "ground": 2
+          "ground": 1
         },
         "typePulseOnHit": "ground",
         "pulsePct": 0.4
@@ -1460,15 +1423,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "ground": 4
+            "ground": 1
           },
           "typePulseOnHit": "ground",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "地面之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Ground Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Tierra · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "地面之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Ground Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Tierra · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1482,13 +1445,13 @@
         "es": "Volador · Corona"
       },
       "desc": {
-        "zh": "飞行属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Flying bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Volador: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "飞行属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Flying bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Volador: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "flying": 2
+          "flying": 1
         },
         "typePulseOnHit": "flying",
         "pulsePct": 0.4
@@ -1497,15 +1460,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "flying": 4
+            "flying": 1
           },
           "typePulseOnHit": "flying",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "飞行之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Flying Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Volador · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "飞行之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Flying Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Volador · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1519,13 +1482,13 @@
         "es": "Psíquico · Corona"
       },
       "desc": {
-        "zh": "超能属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Psychic bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Psíquico: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "超能属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Psychic bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Psíquico: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "psychic": 2
+          "psychic": 1
         },
         "typePulseOnHit": "psychic",
         "pulsePct": 0.4
@@ -1534,15 +1497,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "psychic": 4
+            "psychic": 1
           },
           "typePulseOnHit": "psychic",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "超能之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Psychic Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Psíquico · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "超能之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Psychic Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Psíquico · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1556,13 +1519,13 @@
         "es": "Bicho · Corona"
       },
       "desc": {
-        "zh": "虫属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Bug bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Bicho: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "虫属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Bug bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Bicho: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "bug": 2
+          "bug": 1
         },
         "typePulseOnHit": "bug",
         "pulsePct": 0.4
@@ -1571,15 +1534,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "bug": 4
+            "bug": 1
           },
           "typePulseOnHit": "bug",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "虫之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Bug Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Bicho · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "虫之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Bug Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Bicho · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1593,13 +1556,13 @@
         "es": "Roca · Corona"
       },
       "desc": {
-        "zh": "岩石属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Rock bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Roca: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "岩石属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Rock bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Roca: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "rock": 2
+          "rock": 1
         },
         "typePulseOnHit": "rock",
         "pulsePct": 0.4
@@ -1608,15 +1571,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "rock": 4
+            "rock": 1
           },
           "typePulseOnHit": "rock",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "岩石之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Rock Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Roca · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "岩石之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Rock Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Roca · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1630,13 +1593,13 @@
         "es": "Fantasma · Corona"
       },
       "desc": {
-        "zh": "幽灵属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Ghost bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Fantasma: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "幽灵属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Ghost bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Fantasma: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "ghost": 2
+          "ghost": 1
         },
         "typePulseOnHit": "ghost",
         "pulsePct": 0.4
@@ -1645,15 +1608,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "ghost": 4
+            "ghost": 1
           },
           "typePulseOnHit": "ghost",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "幽灵之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Ghost Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Fantasma · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "幽灵之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Ghost Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Fantasma · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1667,13 +1630,13 @@
         "es": "Dragón · Corona"
       },
       "desc": {
-        "zh": "龙属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Dragon bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Dragón: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "龙属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Dragon bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Dragón: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "dragon": 2
+          "dragon": 1
         },
         "typePulseOnHit": "dragon",
         "pulsePct": 0.4
@@ -1682,15 +1645,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "dragon": 4
+            "dragon": 1
           },
           "typePulseOnHit": "dragon",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "龙之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Dragon Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Dragón · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "龙之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Dragon Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Dragón · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1704,13 +1667,13 @@
         "es": "Siniestro · Corona"
       },
       "desc": {
-        "zh": "恶属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Dark bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Siniestro: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "恶属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Dark bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Siniestro: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "dark": 2
+          "dark": 1
         },
         "typePulseOnHit": "dark",
         "pulsePct": 0.4
@@ -1719,15 +1682,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "dark": 4
+            "dark": 1
           },
           "typePulseOnHit": "dark",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "恶之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Dark Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Siniestro · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "恶之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Dark Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Siniestro · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1741,13 +1704,13 @@
         "es": "Acero · Corona"
       },
       "desc": {
-        "zh": "钢属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Steel bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Acero: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "钢属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Steel bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Acero: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "steel": 2
+          "steel": 1
         },
         "typePulseOnHit": "steel",
         "pulsePct": 0.4
@@ -1756,15 +1719,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "steel": 4
+            "steel": 1
           },
           "typePulseOnHit": "steel",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "钢之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Steel Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Acero · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "钢之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Steel Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Acero · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1778,13 +1741,13 @@
         "es": "Hada · Corona"
       },
       "desc": {
-        "zh": "妖精属性羁绊计数+2；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
-        "en": "Fairy bond count +2; matching partners trigger a 40%-damage area pulse on super-effective hits.",
-        "es": "Hada: vínculo +2 y pulso de daño del 40% en golpes supereficaces."
+        "zh": "妖精属性羁绊计数+1；该属性成员造成克制伤害时，触发40%伤害的范围脉冲。",
+        "en": "Fairy bond count +1; matching partners trigger a 40%-damage area pulse on super-effective hits.",
+        "es": "Hada: vínculo +1 y pulso de daño del 40% en golpes supereficaces."
       },
       "effects": {
         "typeBondOffset": {
-          "fairy": 2
+          "fairy": 1
         },
         "typePulseOnHit": "fairy",
         "pulsePct": 0.4
@@ -1793,15 +1756,15 @@
       "enhanced": {
         "effects": {
           "typeBondOffset": {
-            "fairy": 4
+            "fairy": 1
           },
           "typePulseOnHit": "fairy",
           "pulsePct": 0.8
         },
         "desc": {
-          "zh": "妖精之王冠：对应属性计数+4；克制命中的独立脉冲造成80%伤害。",
-          "en": "Fairy Crown: type count +4; super-effective hits emit an independent 80%-damage pulse.",
-          "es": "Hada · Corona: cuenta de tipo +4; impactos supereficaces emiten un pulso independiente del 80% de daño."
+          "zh": "妖精之王冠：对应属性计数+1；克制命中的独立脉冲造成80%伤害。",
+          "en": "Fairy Crown: type count +1; super-effective hits emit an independent 80%-damage pulse.",
+          "es": "Hada · Corona: cuenta de tipo +1; impactos supereficaces emiten un pulso independiente del 80% de daño."
         }
       }
     },
@@ -1908,6 +1871,7 @@
     },
     {
       "id": "ultra_reroll_master",
+      "enabled": false,
       "tier": "ultra",
       "category": "ECONOMY",
       "name": {
@@ -1987,16 +1951,16 @@
         "es": "El capitán suma 1 al recuento de cada vínculo presente en el equipo."
       },
       "effects": {
-        "captainOmniTag": true
+        "captainOmniTag": 1
       },
       "enhanced": {
         "effects": {
-          "captainOmniTag": 2
+          "captainOmniTag": 1
         },
         "desc": {
-          "zh": "队伍已有的每条羁绊计数+2；不生成原本不存在的标签。",
-          "en": "Every represented bond gains +2 count; absent tags remain absent.",
-          "es": "Cada vínculo presente suma 2 miembros; no crea etiquetas ausentes."
+          "zh": "队伍已有的每条羁绊计数+1；不生成原本不存在的标签。",
+          "en": "Every represented bond gains +1 count; absent tags remain absent.",
+          "es": "Cada vínculo presente suma 1 miembro; no crea etiquetas ausentes."
         }
       }
     },
@@ -2010,28 +1974,28 @@
         "es": "Sacred Ash"
       },
       "desc": {
-        "zh": "致命保护：当小队生命或队长生命归零时，免死并爆发全场净化闪光消灭所有非BOSS敌人，恢复 40 小队生命（整局限 1 次）。",
-        "en": "Once per expedition: survive lethal captain or squad damage, restore 40 squad HP and clear non-Boss foes.",
-        "es": "Una vez por expedición: evita una derrota mortal del capitán o del equipo, recupera 40 de vida de equipo y elimina enemigos que no sean jefes."
+        "zh": "队长阵亡时，清除所有非 BOSS 敌人并恢复全部生命值继续战斗（整局限 1 次）。",
+        "en": "Once per expedition: when the captain falls, clear all non-Boss foes, restore full captain HP and keep fighting.",
+        "es": "Una vez por expedición: al caer el capitán, elimina a los enemigos no jefes, recupera todos sus PS y sigue combatiendo."
       },
       "effects": {
-        "cheatDeathSquadHp": 40,
         "wipeMinions": true,
-        "charges": 1
+        "charges": 1,
+        "captainRevivePct": 1,
+        "rescueInvuln": 2
       },
       "unique": true,
       "enhanced": {
         "effects": {
-          "cheatDeathSquadHp": 80,
           "wipeMinions": true,
           "charges": 1,
-          "captainRevivePct": 0.8,
-          "rescueInvuln": 4
+          "captainRevivePct": 1,
+          "rescueInvuln": 5
         },
         "desc": {
-          "zh": "本局首次致命伤时，小队恢复80生命，队长恢复80%生命并无敌4秒，清除非BOSS敌人。",
-          "en": "Once per run on lethal damage: restore 80 squad HP, revive captain at 80% HP with 4s invulnerability, remove non-Boss foes.",
-          "es": "Una vez por expedición ante daño letal: cura 80 PS de equipo, revive al capitán al 80% con 4 s de invulnerabilidad y elimina enemigos no jefes."
+          "zh": "队长阵亡时，清除所有非 BOSS 敌人，恢复全部生命值并无敌 5 秒继续战斗（整局限 1 次）。",
+          "en": "Once per expedition: when the captain falls, clear all non-Boss foes, restore full captain HP with 5s invulnerability and keep fighting.",
+          "es": "Una vez por expedición: al caer el capitán, elimina enemigos no jefes, recupera todos sus PS con 5 s de invulnerabilidad y sigue combatiendo."
         }
       }
     },
@@ -2045,23 +2009,21 @@
         "es": "Infinite Power"
       },
       "desc": {
-        "zh": "全体队员招式冷却缩减 35%，技能施放不再受 PP 限制，进入常态超武狂轰模式。",
-        "en": "Companions gain 35% cooldown reduction and ignore PP costs.",
-        "es": "Los compañeros reducen sus recargas un 35% e ignoran el coste de PP."
+        "zh": "全队耐力提升 200%（提高 200% 初始耐力值）。",
+        "en": "All team members gain +200% initial stamina.",
+        "es": "Todo el equipo gana +200% de aguante inicial."
       },
       "effects": {
-        "cdrPct": 0.35,
-        "ignorePPRequirement": true
+        "staminaBasePct": 2
       },
       "enhanced": {
         "effects": {
-          "cdrPct": 0.7,
-          "ignorePPRequirement": true
+          "staminaBasePct": 4
         },
         "desc": {
-          "zh": "队员技能冷却缩减70%，技能不需要PP；队长沿用原PP规则。",
-          "en": "Companion cooldowns −70% and no PP required; captain keeps normal PP rules.",
-          "es": "Recargas de aliados −70% y sin PP; el capitán mantiene sus reglas."
+          "zh": "全队耐力提升 400%（提高 400% 初始耐力值）。",
+          "en": "All team members gain +400% initial stamina.",
+          "es": "Todo el equipo gana +400% de aguante inicial."
         }
       }
     },
@@ -2095,6 +2057,66 @@
           "zh": "立即获得2金币，利息上限19；商店保底2只最高品质宝可梦。",
           "en": "Gain 2 gold, interest cap 19; shops guarantee 2 highest-quality Pokémon.",
           "es": "Gana 2 de oro, límite de interés 19; las tiendas garantizan 2 Pokémon de máxima calidad."
+        }
+      }
+    },
+    {
+      "id": "silver_quick_stock",
+      "tier": "silver",
+      "category": "ECONOMY",
+      "name": {
+        "zh": "精明采购",
+        "en": "Savvy Stock",
+        "es": "Compra astuta"
+      },
+      "desc": {
+        "zh": "立即获得 4 次免费刷新次数以及 2 金币。",
+        "en": "Immediately gain 4 free shop refreshes and 2 gold.",
+        "es": "Obtén al instante 4 renovaciones gratuitas y 2 de oro."
+      },
+      "effects": {
+        "freeRefreshes": 4,
+        "instantGold": 2
+      },
+      "enhanced": {
+        "effects": {
+          "freeRefreshes": 8,
+          "instantGold": 4
+        },
+        "desc": {
+          "zh": "立即获得 8 次免费刷新次数以及 4 金币。",
+          "en": "Immediately gain 8 free shop refreshes and 4 gold.",
+          "es": "Obtén al instante 8 renovaciones gratuitas y 4 de oro."
+        }
+      }
+    },
+    {
+      "id": "ultra_instant_three_star",
+      "tier": "ultra",
+      "category": "ECONOMY",
+      "name": {
+        "zh": "王牌直聘",
+        "en": "Instant Ace",
+        "es": "Fichaje estelar"
+      },
+      "desc": {
+        "zh": "下次在商店招募的品质 1–3 宝可梦立即升级为三星。",
+        "en": "The next quality 1–3 Pokémon recruited in the shop immediately upgrades to 3 stars.",
+        "es": "El próximo Pokémon de calidad 1–3 reclutado en la tienda asciende de inmediato a 3 estrellas."
+      },
+      "effects": {
+        "nextShopThreeStarMaxQuality": 3,
+        "nextShopThreeStarCharges": 1
+      },
+      "enhanced": {
+        "effects": {
+          "nextShopThreeStarMaxQuality": 3,
+          "nextShopThreeStarCharges": 2
+        },
+        "desc": {
+          "zh": "接下来 2 次在商店招募的品质 1–3 宝可梦立即升级为三星。",
+          "en": "The next 2 quality 1–3 Pokémon recruited in the shop immediately upgrade to 3 stars.",
+          "es": "Los próximos 2 Pokémon de calidad 1–3 reclutados en la tienda ascienden de inmediato a 3 estrellas."
         }
       }
     }

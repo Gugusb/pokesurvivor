@@ -12,6 +12,18 @@ G.Projectiles = (() => {
   let list = [];
   let nextId = 1;
 
+  function canRecall(p) {
+    return !!(p.bondRecall && !p.zMove && !p.boom && !p.orb && p.friendly && !p.mineCarrier && !p.trailBurst);
+  }
+  function beginRecall(p, owner) {
+    p.recalling = true;
+    p.hits = new Set();
+    const sp = p.recallSpd || Math.hypot(p.vx, p.vy) || 260;
+    const distBack = owner ? Math.hypot(owner.x - p.x, owner.y - p.y) : (Number.isFinite(p.recallDist) ? p.recallDist : 400);
+    const returnLife = Math.max(2.5, distBack / Math.max(80, sp) * 2.2 + 1.0);
+    p.life = Math.max(p.life, p.t + returnLife);
+  }
+
   function clear() { list = []; }
   function all() { return list; }
 
@@ -24,6 +36,11 @@ G.Projectiles = (() => {
       color: '#fff', homing: 0, slow: 0, burn: 0, poison: 0, knock: 0,
       orb: false, rehit: 0.34, hitLog: null, phits: null
     }, o);
+    if (p.friendly && !p.orb && p.specMove?.typeProjSizeFactor > 1) {
+      const fk = p.specMove.typeProjSizeFactor;
+      p.visualScale = (p.visualScale || (p.r >= 8 ? 1.5 : 1)) * fk;
+      p.r *= fk;
+    }
     if (p.friendly && !p.orb && p.owner) {
       const k = G.Abilities.projectileSpeed(p.owner);
       p.vx *= k; p.vy *= k;
@@ -34,6 +51,11 @@ G.Projectiles = (() => {
     if(p.bondPierceGrowth&&!p.zMove){
       const c=G.EconomyConfig.classBonds.projectile;
       p.r=Math.min(c.maxRadius,p.r);p.bondBaseR=p.r;p.bondBaseScale=p.visualScale||(p.r>=8?1.5:1);p.bondSizeGrowth=1;
+    }
+    if(canRecall(p)){
+      const sp=Math.hypot(p.vx,p.vy)||260;
+      p.recallStartX=p.x;p.recallStartY=p.y;p.recallSpd=sp;
+      p.recallDist=p.maxDist>0?p.maxDist:(Number.isFinite(p.life)&&p.life>0?sp*p.life:Infinity);
     }
     list.push(p);
     return p;
@@ -51,7 +73,10 @@ G.Projectiles = (() => {
 
   function update(dt, player, enemies) {
     for (let i = list.length - 1; i >= 0; i--) {
+      if (i >= list.length) continue;
       const p = list[i];
+      if (!p) continue;
+      if(!p.friendly&&G.LeaderSinnoh?.frozenSource(p))continue;
       p.t += dt;
 
       if (p.orb) {
@@ -63,7 +88,27 @@ G.Projectiles = (() => {
         continue;
       }
 
-      if (p.t >= p.life) { remove(p); continue; }
+      const o = p.owner || player;
+      const recallReady = canRecall(p);
+      if (recallReady && !p.recalling && p.pierce > 0) {
+        const atMaxLife = p.t >= p.life;
+        const atMaxDist = Number.isFinite(p.recallDist) && G.U.dist2(p.x, p.y, p.recallStartX, p.recallStartY) >= p.recallDist * p.recallDist;
+        if (atMaxLife || atMaxDist) beginRecall(p, o);
+      }
+
+      if(p.turretBlast){
+        const step=Math.max(0,Math.min(dt,p.life-(p.t-dt)));
+        p.px=p.x;p.py=p.y;
+        p.x+=p.vx*step;p.y+=p.vy*step;
+        continue;
+      }
+      if (p.t >= p.life) {
+        if (p.mineCarrier && !p._minesDeployed) {
+          p._minesDeployed = true;
+          G.Combat?.deployMines?.(o, p.mineMove || p.specMove, p.x, p.y, !!p.mineGhost);
+        }
+        remove(p); continue;
+      }
 
       // Bumerán: a los `boom` segundos se da la vuelta (y puede volver a
       // golpear a los mismos) y vuelve a su dueño; al llegar, desaparece.
@@ -78,9 +123,19 @@ G.Projectiles = (() => {
         }
       }
 
+      // 投射物二级羁绊：飞行至极限距离或极限寿命后若仍有穿透次数，则折返召回至发射者身边。
+      if (recallReady && p.recalling) {
+        if (p.pierce <= 0) { list.splice(i, 1); continue; }
+        const [dx, dy] = G.U.norm(o.x - p.x, o.y - p.y);
+        const sp = p.recallSpd || Math.hypot(p.vx, p.vy) || 260;
+        p.vx = G.U.damp(p.vx, dx * sp, 9, dt);
+        p.vy = G.U.damp(p.vy, dy * sp, 9, dt);
+        if (G.U.dist2(p.x, p.y, o.x, o.y) < (o.r + 12) ** 2) { list.splice(i, 1); continue; }
+      }
+
       // Teledirigido: curva la velocidad hacia el enemigo más cercano.
-      if (p.homing > 0 && p.friendly) {
-        const tg = p.zMove && p.homingTarget && !p.homingTarget.dead ? p.homingTarget : nearest(enemies, p.x, p.y, 340);
+      if (p.homing > 0 && p.friendly && !p.recalling) {
+        const tg = (p.zMove||p.sinnohSoul) && p.homingTarget && !p.homingTarget.dead ? p.homingTarget : nearest(enemies, p.x, p.y, 340);
         if (tg) {
           const [dx, dy] = G.U.norm(tg.x - p.x, tg.cy() - p.y);
           const sp = Math.hypot(p.vx, p.vy);
@@ -90,7 +145,7 @@ G.Projectiles = (() => {
       }
 
       p.px = p.x; p.py = p.y;          // para la colisión barrida (ver combat.js)
-      if (p.vis && p.vis.trail && G.Camera.sees(p.x, p.y, 20)) {
+      if (p.vis && p.vis.trail && !(p.friendly && G.Settings?.get?.('dimSkillFx')) && G.Camera.sees(p.x, p.y, 20)) {
         p.trailT = (p.trailT || 0) - dt;
         if (p.trailT <= 0) { p.trailT = 0.04; G.FX.trail(p.vis.trail, p.vis.pal, p.x, p.y - G.LIFT, p.vx, p.vy); }
       }
@@ -100,7 +155,17 @@ G.Projectiles = (() => {
       }else{p.x += p.vx * dt;p.y += p.vy * dt;}
 
       // Fuera de la vista con margen generoso -> se descarta.
-      if (!p.bondOrbitShot && !G.Camera.sees(p.x, p.y, 260)) { remove(p); continue; }
+      if (p.moveKind!=='turret' && !p.bondOrbitShot && !p.recalling && !G.Camera.sees(p.x, p.y, 260)) {
+        if (recallReady && p.pierce > 0) {
+          beginRecall(p, o);
+          continue;
+        }
+        if (p.mineCarrier && !p._minesDeployed) {
+          p._minesDeployed = true;
+          G.Combat?.deployMines?.(o, p.mineMove || p.specMove, p.x, p.y, !!p.mineGhost);
+        }
+        remove(p); continue;
+      }
     }
   }
 
@@ -120,9 +185,10 @@ G.Projectiles = (() => {
   }
 
   function draw(ctx) {
+    const dimAlly = !!G.Settings?.get?.('dimSkillFx');
     // Sombras primero, todas juntas.
-    ctx.fillStyle = 'rgba(0,0,0,.25)';
     for (const p of list) {
+      ctx.fillStyle = (p.friendly !== false && dimAlly) ? 'rgba(0,0,0,.11)' : 'rgba(0,0,0,.25)';
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 0.9, p.r * 0.38, 0, 0, 6.2832); ctx.fill();
     }
     // Los disparos enemigos llevan un aro rojo en el suelo: "esto te hace daño".
@@ -138,12 +204,31 @@ G.Projectiles = (() => {
   function drawSprite(ctx,p) {
       const v = p.vis || G.VFX.forType('normal');
       const shape = v.proj;
-      const a = p.orb ? 1 : Math.min(1, (p.life - p.t) * 4);
+      const dimAlly = p.friendly !== false && !!G.Settings?.get?.('dimSkillFx');
+      const fadeLife = (canRecall(p) && !p.recalling && p.pierce > 0) ? 1 : Math.min(1, (p.life - p.t) * 4);
+      const a = (p.orb ? 1 : fadeLife) * (dimAlly ? 0.36 : 1);
+      if(p.turretBlast){
+        ctx.save();ctx.globalAlpha=dimAlly ? .38 : .95;
+        ctx.strokeStyle='#ffbe3b';ctx.lineWidth=3;ctx.beginPath();
+        ctx.arc(p.x,p.y-G.LIFT,p.r+4+Math.sin(p.t*24),0,Math.PI*2);
+        ctx.stroke();ctx.restore();
+      }
       let angle = 0;
       if (G.VFX.isDir(shape)) angle = p.orb ? p.oa + Math.PI / 2 : Math.atan2(p.vy, p.vx);
       else if (G.VFX.spins(shape)) angle = p.t * 9;
-      G.VFX.draw(ctx,shape,p.friendly===false&&G.Settings?.get('hostileRed')===true?'hostileRed':v.pal,p.x, p.y - G.LIFT, {
-        angle, alpha: a, scale: p.visualScale || (p.r >= 8 ? 1.5 : 1),
+      const pal = p.friendly===false&&G.Settings?.get('hostileRed')===true?'hostileRed':v.pal;
+      const sc = p.visualScale || (p.r >= 8 ? 1.5 : 1);
+      if ((p.zFx || p.specMove?.zFx) && !dimAlly) {
+        const spd = Math.hypot(p.vx || 0, p.vy || 0) || 1;
+        const bx = p.orb ? -Math.sin(p.oa || 0) : -(p.vx || 0) / spd;
+        const by = p.orb ? Math.cos(p.oa || 0) : -(p.vy || 0) / spd;
+        const fr = Math.floor(p.t * 12);
+        for (const [step, al, sm] of [[20, 0.25, 0.72], [10, 0.48, 0.86]]) {
+          G.VFX.draw(ctx, shape, pal, p.x + bx * step, p.y - G.LIFT + by * step, { angle, alpha: a * al, scale: sc * sm, frame: fr });
+        }
+      }
+      G.VFX.draw(ctx,shape,pal,p.x, p.y - G.LIFT, {
+        angle, alpha: a, scale: sc,
         frame: Math.floor(p.t * 12)
       });
   }

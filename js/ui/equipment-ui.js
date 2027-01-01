@@ -8,7 +8,8 @@ G.EquipmentUI=(()=>{
     option('none',G.T('Ninguno'));for(const item of Object.values(G.Items.ACTIVE))option(item.id,G.T(item.name)+' · 0');
     const z=G.ZAccess.allowed(s,dex);
     for(const type of G.ZMoves.TYPES)option('z:'+type,G.ZMovesUI.label(type)+(z?'':' · '+G.T('Requiere permiso Z')), !z);
-    for(const f of G.Mega.formsFor(dex))option('mega:'+f.id,G.Mega.label(f.id)+' · '+G.T('Megapiedra')+(G.Mega.owns(s,f.id)?'':' · '+G.T('Sin piedra')),!G.Mega.owns(s,f.id));
+    const megaList = G.Mega.familyFormsFor ? G.Mega.familyFormsFor(dex) : G.Mega.formsFor(dex);
+    for(const f of megaList)option('mega:'+f.id,G.Mega.label(f.id)+' · '+G.T('Megapiedra')+(G.Mega.owns(s,f.id)?'':' · '+G.T('Sin piedra')),!G.Mega.owns(s,f.id));
     select.value=s.zEquipped?.[dex]?'z:'+s.zEquipped[dex]:s.megaEquipped?.[dex]?'mega:'+s.megaEquipped[dex]:G.Equipment.active(s,dex)||'none';
     const button=document.createElement('button');button.className='btn small';button.textContent=G.T('Equipar');button.id='dex-equip-item';
     button.onclick=()=>{

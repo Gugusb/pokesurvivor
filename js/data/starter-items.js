@@ -9,7 +9,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo normal +5%.",
     "descEn": "Normal-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:normal",
+    "icon": "pixel:1061887",
     "unlock": true
   },
   {
@@ -21,7 +21,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo fire +5%.",
     "descEn": "Fire-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:fire",
+    "icon": "pixel:220709",
     "unlock": true
   },
   {
@@ -33,7 +33,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo water +5%.",
     "descEn": "Water-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:water",
+    "icon": "pixel:1261349",
     "unlock": true
   },
   {
@@ -45,7 +45,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo grass +5%.",
     "descEn": "Grass-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:grass",
+    "icon": "pixel:756959",
     "unlock": true
   },
   {
@@ -57,7 +57,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo electric +5%.",
     "descEn": "Electric-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:electric",
+    "icon": "pixel:622375",
     "unlock": true
   },
   {
@@ -69,7 +69,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo ice +5%.",
     "descEn": "Ice-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:ice",
+    "icon": "pixel:635146",
     "unlock": true
   },
   {
@@ -81,7 +81,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo fighting +5%.",
     "descEn": "Fighting-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:fighting",
+    "icon": "pixel:761351",
     "unlock": true
   },
   {
@@ -93,7 +93,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo poison +5%.",
     "descEn": "Poison-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:poison",
+    "icon": "pixel:1390162",
     "unlock": true
   },
   {
@@ -105,7 +105,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo ground +5%.",
     "descEn": "Ground-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:ground",
+    "icon": "pixel:1051612",
     "unlock": true
   },
   {
@@ -117,7 +117,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo flying +5%.",
     "descEn": "Flying-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:flying",
+    "icon": "pixel:1234397",
     "unlock": true
   },
   {
@@ -129,7 +129,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo psychic +5%.",
     "descEn": "Psychic-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:psychic",
+    "icon": "pixel:1177087",
     "unlock": true
   },
   {
@@ -141,7 +141,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo bug +5%.",
     "descEn": "Bug-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:bug",
+    "icon": "pixel:957486",
     "unlock": true
   },
   {
@@ -153,7 +153,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo rock +5%.",
     "descEn": "Rock-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:rock",
+    "icon": "pixel:884588",
     "unlock": true
   },
   {
@@ -165,7 +165,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo ghost +5%.",
     "descEn": "Ghost-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:ghost",
+    "icon": "pixel:1250763",
     "unlock": true
   },
   {
@@ -177,7 +177,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo dragon +5%.",
     "descEn": "Dragon-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:dragon",
+    "icon": "pixel:367720",
     "unlock": true
   },
   {
@@ -189,7 +189,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo dark +5%.",
     "descEn": "Dark-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:dark",
+    "icon": "pixel:1230856",
     "unlock": true
   },
   {
@@ -201,7 +201,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo steel +5%.",
     "descEn": "Steel-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:steel",
+    "icon": "pixel:643092",
     "unlock": true
   },
   {
@@ -213,7 +213,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño de tipo fairy +5%.",
     "descEn": "Fairy-type damage +5%.",
     "descZh": "对应属性技能伤害提高5%。",
-    "icon": "type:fairy",
+    "icon": "pixel:432476",
     "unlock": true
   },
   {
@@ -226,7 +226,7 @@ G.STARTER_ITEMS=[
     "desc": "Críticos +3%.",
     "descEn": "Critical chance +3%.",
     "descZh": "暴击率提高3%。",
-    "icon": "star",
+    "icon": "pixel:181153",
     "unlock": true
   },
   {
@@ -239,7 +239,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño crítico +0.1.",
     "descEn": "Critical multiplier +0.1.",
     "descZh": "暴击伤害倍率提高0.1。",
-    "icon": "star",
+    "icon": "pixel:1408809",
     "unlock": true
   },
   {
@@ -252,7 +252,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño especial +4%.",
     "descEn": "Special damage +4%.",
     "descZh": "特殊技能伤害提高4%。",
-    "icon": "star",
+    "icon": "pixel:1024489",
     "unlock": true
   },
   {
@@ -265,7 +265,7 @@ G.STARTER_ITEMS=[
     "desc": "Daño físico +4%.",
     "descEn": "Physical damage +4%.",
     "descZh": "物理技能伤害提高4%。",
-    "icon": "star",
+    "icon": "pixel:1399376",
     "unlock": true
   },
   {
@@ -275,10 +275,10 @@ G.STARTER_ITEMS=[
     "zh": "防尘护目镜",
     "effect": "environment",
     "value": 0.1,
-    "desc": "Reduce el daño ambiental un 10%.",
-    "descEn": "Environmental damage reduced by 10%.",
-    "descZh": "受到的环境伤害降低10%。",
-    "icon": "star",
+    "desc": "Multiplicador de reducción de daño ambiental +10%.",
+    "descEn": "Environmental damage reduction multiplier +10%.",
+    "descZh": "面对环境伤害时，减伤倍率提高10%。",
+    "icon": "pixel:1042687",
     "unlock": true
   },
   {
@@ -287,11 +287,12 @@ G.STARTER_ITEMS=[
     "en": "Metronome",
     "zh": "节拍器",
     "effect": "cooldown",
-    "value": 0.02,
-    "desc": "Recarga ×0.98.",
-    "descEn": "Cooldown ×0.98.",
-    "descZh": "技能冷却时间乘以0.98。",
-    "icon": "star",
+    "value": 0.05,
+    "infinite": false,
+    "desc": "Objeto único. Velocidad de recarga ×1,05 (multiplicador independiente).",
+    "descEn": "Unique item. Cooldown speed ×1.05 (separate multiplier).",
+    "descZh": "唯一道具。技能冷却速度提高5%（其他独立乘区）。",
+    "icon": "pixel:778643",
     "unlock": true
   },
   {
@@ -304,8 +305,8 @@ G.STARTER_ITEMS=[
     "desc": "Duración de mejoras +10%.",
     "descEn": "Buff duration +10%.",
     "descZh": "技能增益持续时间延长10%。",
-    "icon": "star",
+    "icon": "pixel:736268",
     "unlock": true
   }
 ];
-for(const item of G.STARTER_ITEMS){G.Items.LIST.push(item);G.Items.BY[item.id]=item;G.I18n.add({[item.name]:item.en,[item.desc]:item.descEn});G.I18n.addChinese({[item.name]:item.zh,[item.desc]:item.descZh});}
+{const effTags={crit:['crit'],critDamage:['crit'],special:['attack'],physical:['attack'],environment:['survival'],cooldown:['cooldown'],duration:['buff']};for(const item of G.STARTER_ITEMS){if(!item.tags)item.tags=item.type?[item.type,'attack']:(effTags[item.effect]||['utility']);G.Items.LIST.push(item);G.Items.BY[item.id]=item;G.I18n.add({[item.name]:item.en,[item.desc]:item.descEn});G.I18n.addChinese({[item.name]:item.zh,[item.desc]:item.descZh});}}

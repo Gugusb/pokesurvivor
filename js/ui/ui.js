@@ -9,14 +9,15 @@ G.UI = (() => {
   const $ = id => document.getElementById(id);
   const SCREENS = ['scr-login', 'scr-test', 'scr-result', 'scr-starters', 'scr-menu',
                    'scr-dex', 'scr-upgrades', 'scr-gacha', 'scr-levelup', 'scr-pause', 'scr-over',
-                   'scr-nick', 'scr-friends', 'scr-lobby', 'scr-rank', 'scr-item', 'scr-goals', 'scr-bond', 'scr-mod', 'scr-offline','scr-victory','scr-nursery','scr-backpack','scr-specialization','scr-journey','scr-squad','scr-league-mail'];
+                   'scr-nick', 'scr-friends', 'scr-lobby', 'scr-rank', 'scr-item', 'scr-goals', 'scr-bond', 'scr-mod', 'scr-offline','scr-victory','scr-nursery','scr-homestead','scr-nobility','scr-mail','scr-specialization','scr-journey','scr-squad','scr-exchange'];
 
   function show(id, keepMenu = false) {
     for (const s of SCREENS) if (s !== id && !(keepMenu && s === 'scr-menu')) $(s).classList.add('hidden');
     $(id).classList.remove('hidden');
+    if (id !== 'scr-journey') document.body?.classList?.remove('journey-prep-active');
   }
-  function hide(id) { $(id).classList.add('hidden'); }
-  function hideAll() { for (const s of SCREENS) $(s).classList.add('hidden'); }
+  function hide(id) { $(id).classList.add('hidden'); if (id === 'scr-journey') document.body?.classList?.remove('journey-prep-active'); }
+  function hideAll() { for (const s of SCREENS) $(s).classList.add('hidden'); document.body?.classList?.remove('journey-prep-active'); }
   function isOpen(id) { return !$(id).classList.contains('hidden'); }
 
   /** Barra superior (monedas, usuario, sonido) sólo fuera de las runs. */
@@ -30,6 +31,7 @@ G.UI = (() => {
   function refreshCoins() {
     const s = G.DB.save;
     $('coins').textContent = s ? s.coins.toLocaleString('es') : '0';
+    if ($('league-coins')) $('league-coins').textContent = s ? (s.leagueCoins || 0).toLocaleString('es') : '0';
     const t = (s && s.tickets) || { t1: 0, t10: 0 };
     $('tickets-pill').innerHTML = `${G.Icons.html('ticket', 18)} ${t.t1} &nbsp;${G.Icons.html('ticket10', 18)} ${t.t10} &nbsp;${G.Icons.html('gem', 18)} ${(s && s.abilityGems) || 0}`;
     // Punto de sincronización: verde = guardado en la nube, amarillo = guardando,
@@ -39,7 +41,9 @@ G.UI = (() => {
                   offline: 'Sin conexión: se subirá al volver', local: 'Guardado sólo en este navegador', guest: 'Invitado: no se guarda' };
     $('user-pill').innerHTML = G.Icons.html(G.DB.guest ? 'user' : 'crown', 18) + ' <span translate="no">' + (G.DB.guest ? G.T('Invitado') : (G.DB.user || '')) + '</span>' +
       `<i class="sync ${st}" title="${TIP[st] || ''}"></i>`;
-    $('user-pill').title = TIP[st] || '';
+    $('user-pill').title = (TIP[st] ? TIP[st] + ' · ' : '') + G.T('Personaliza tu tarjeta');
+    $('user-pill').classList.add('nc-clickable');
+    $('user-pill').onclick = () => { if (G.DB.save && G.NamecardUI) G.NamecardUI.open(); };
   }
 
   let toastEl = null, toastT = 0;
@@ -167,43 +171,7 @@ G.UI = (() => {
     };
   }
 
-  function landscapeMetrics(w = innerWidth, h = innerHeight) {
-    const active = w > h && h > 0 && h <= 540;
-    if (!active) return { active: false, scale: 1, vw: w, vh: h };
-    const scale = G.U.clamp(Math.min(w / 1140, h / 640), 0.48, 0.90);
-    return { active: true, scale, vw: Math.round(w / scale), vh: Math.round(h / scale) };
-  }
-
-  function syncLandscapeScale() {
-    const root = document.documentElement;
-    if (!root) return;
-    const m = landscapeMetrics(window.innerWidth, window.innerHeight);
-    root.classList.toggle('ls-scaled', m.active);
-    if (m.active) {
-      root.style.setProperty('--ui-scale', m.scale.toFixed(4));
-      root.style.setProperty('--ui-vw', m.vw + 'px');
-      root.style.setProperty('--ui-vh', m.vh + 'px');
-    } else {
-      root.style.removeProperty('--ui-scale');
-      root.style.removeProperty('--ui-vw');
-      root.style.removeProperty('--ui-vh');
-    }
-  }
-
-  let scaleWired = false;
-  function wireLandscapeScale() {
-    syncLandscapeScale();
-    if (scaleWired) return;
-    scaleWired = true;
-    addEventListener('resize', syncLandscapeScale);
-    addEventListener('orientationchange', () => setTimeout(syncLandscapeScale, 80));
-    window.visualViewport?.addEventListener('resize', syncLandscapeScale);
-  }
-  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', wireLandscapeScale, { once: true });
-  else wireLandscapeScale();
-
   function initChrome() {
-    wireLandscapeScale();
     G.Icons.installCss();
     wireLegal();
     G.DB.onSync(() => { if (!$('topbar').classList.contains('hidden')) refreshCoins(); });
@@ -219,77 +187,94 @@ G.UI = (() => {
   // ---------------- sprites en canvas del DOM ----------------
 
   const live = new Set();
+  const portraitBoxes = new Map();
+  let animAcc = 0, pendingFirstDraw = false;
   // Sólo se animan los canvas que están a la vista (la colección tiene cientos).
   const seen = new WeakMap();
   const io = 'IntersectionObserver' in window
     ? new IntersectionObserver(es => es.forEach(e => seen.set(e.target, e.isIntersecting)), { rootMargin: '80px' })
     : null;
 
-  /**
-   * Anima un Pokémon dentro de un <canvas>.
-   * opts: { anim='Idle', dir=0, shiny, silhouette, lively (ataca de vez en
-   *         cuando), spin (va girando), shadow=true,
-   *         scale=2   tamaño de píxel FIJO (×2 como en el juego): todos los
-   *                   Pokémon de una vista salen con el mismo píxel, aunque
-   *                   los gigantes no quepan enteros
-   *         hero      vista de un solo Pokémon: puede reducir la escala para
-   *                   que quepa, porque ahí no se compara con nada }
-   */
   function sprite(cv, dex, opts = {}) {
     for (const s of live) if (s.cv === cv) live.delete(s);
     const a = new G.Sprites.Animator(dex, 1, !!opts.shiny);
     a.dir = opts.dir || 0;
     a.loop(opts.anim || 'Idle');
-    const s = { cv, ctx: cv.getContext('2d'), a, dex, opts, t: opts.portrait ? 0 : Math.random() * 3, spinT: 0, sparkT: 0 };
+    const s = { cv, ctx: cv.getContext('2d'), a, dex, opts, t: opts.portrait ? 0 : Math.random() * 3, spinT: 0, sparkT: 0, drawKey: '' };
     live.add(s);
+    pendingFirstDraw = true;
     if (io) io.observe(cv);
     return s;
   }
 
   function tick(dt) {
+    if (!live.size) return;
+    animAcc += dt;
+    const stepAnim = animAcc >= 0.048;
+    if (!stepAnim && !pendingFirstDraw) return;
+    const stepDt = stepAnim ? animAcc : 0;
+    if (stepAnim) animAcc = 0;
+    pendingFirstDraw = false;
+    const dragActive = document.body?.classList?.contains('squad-drag-active');
     for (const s of live) {
       if (!s.cv.isConnected) { live.delete(s); if (io) io.unobserve(s.cv); continue; }
-      if (s.cv.offsetParent === null) continue;            // pantalla oculta
+      if (!stepAnim && s.drawKey) continue;
       if (io && seen.get(s.cv) === false) continue;         // fuera de la vista
-      s.a.update(dt);
+      if (s.cv.offsetParent === null) continue;            // pantalla oculta
+      if (dragActive && s.drawKey) continue;
+      if (stepDt > 0 && !s.opts.static) s.a.update(stepDt);
 
-      if (s.opts.lively) {
-        s.t -= dt;
+      if (stepDt > 0 && !s.opts.static && s.opts.lively) {
+        s.t -= stepDt;
         if (s.t <= 0) {
           s.t = G.U.rand(2.6, 4.8);
           if (Math.random() < 0.48) {
-            s.a.dir = 0; // Look directly at the player
+            s.a.dir = 0; // Look directly at the player and hop happily
             s.hopT = 0.72;
           } else {
             s.a.play(G.U.pick(['Attack', 'Shoot', 'Charge']));
           }
         }
       }
-      if (s.hopT > 0) s.hopT = Math.max(0, s.hopT - dt);
-      if (s.opts.spin) {
-        s.spinT += dt;
+      if (stepDt > 0 && s.hopT > 0) s.hopT = Math.max(0, s.hopT - stepDt);
+      if (stepDt > 0 && !s.opts.static && s.opts.spin) {
+        s.spinT += stepDt;
         if (s.spinT > 1.4) { s.spinT = 0; s.a.dir = (s.a.dir + 7) % 8; }
       }
 
       const { cv, ctx } = s;
+      const anim = s.opts.portrait ? 'Idle' : s.a.cur;
+      const sheet = G.Sprites.sheet(s.dex, anim, !!s.opts.shiny);
+      const ready = !!(sheet && sheet.ready);
+      const frameIdx = s.opts.static ? 0 : s.a.frame;
+      const hopBucket = s.hopT > 0 ? Math.round(s.hopT * 60) : 0;
+      const nextKey = (s.opts.portrait ? 'P:' : 'S:') + s.a.cur + ':' + frameIdx + ':' + s.a.dir + ':' + hopBucket + ':' + (s.opts.silhouette ? 1 : 0) + ':' + (s.opts.shadow !== false ? 1 : 0) + ':' + (ready ? 1 : 0) + ':' + cv.width + ':' + cv.height;
+      // Non-shiny canvases only repaint when animation frame, direction, sheet readiness, or size actually changes.
+      if ((!s.opts.shiny || s.opts.silhouette) && s.drawKey === nextKey) {
+        if (s.opts.static && ready) { live.delete(s); if (io) io.unobserve(cv); }
+        continue;
+      }
+      s.drawKey = nextKey;
+
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.imageSmoothingEnabled = false;
 
       // Compact portraits trim transparent frame padding and favor the upper body.
-      // Scan once per canvas; reuse the bounds as Idle advances, without new assets.
+      // Cache bounds globally per species/shiny/row to avoid repeated GPU-stalling getImageData calls.
       if(s.opts.portrait){
-        const m=G.Sprites.animMeta(s.dex,'Idle',!!s.opts.shiny),sheet=G.Sprites.sheet(s.dex,'Idle',!!s.opts.shiny);
-        if(m&&sheet?.ready){
-          const row=Math.min(s.a.dir,m.r-1);
-          if(!s.portraitBox){
-            const tmp=document.createElement('canvas');tmp.width=m.w;tmp.height=m.h;const c=tmp.getContext('2d');c.drawImage(sheet.img,0,row*m.h,m.w,m.h,0,0,m.w,m.h);
+        const m=G.Sprites.animMeta(s.dex,'Idle',!!s.opts.shiny);
+        if(m&&ready){
+          const row=Math.min(s.a.dir,m.r-1),cacheKey=s.dex+':'+(s.opts.shiny?1:0)+':'+row;
+          let b=portraitBoxes.get(cacheKey);
+          if(b===undefined){
+            const tmp=document.createElement('canvas');tmp.width=m.w;tmp.height=m.h;const c=tmp.getContext('2d',{willReadFrequently:true});c.drawImage(sheet.img,0,row*m.h,m.w,m.h,0,0,m.w,m.h);
             const pixels=c.getImageData(0,0,m.w,m.h).data;let x0=m.w,y0=m.h,x1=-1,y1=-1;
             for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(pixels[(y*m.w+x)*4+3]>8){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
-            if(x1>=x0)s.portraitBox={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
+            b=x1>=x0?{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}:null;
+            portraitBoxes.set(cacheKey,b);
           }
-          const b=s.portraitBox;
-          if(b){const h=Math.min(b.h,b.w*1.1),k=.92*Math.min(cv.width/b.w,cv.height/h),frame=Math.min(s.a.frame,m.n-1);ctx.drawImage(sheet.img,frame*m.w+b.x,row*m.h+b.y,b.w,h,(cv.width-b.w*k)/2,(cv.height-h*k)/2,b.w*k,h*k);continue;}
+          if(b){const h=Math.min(b.h,b.w*1.1),k=.92*Math.min(cv.width/b.w,cv.height/h),frame=s.opts.static?0:Math.min(s.a.frame,m.n-1);ctx.drawImage(sheet.img,frame*m.w+b.x,row*m.h+b.y,b.w,h,(cv.width-b.w*k)/2,(cv.height-h*k)/2,b.w*k,h*k);if(s.opts.static&&ready&&!s.opts.shiny){live.delete(s);if(io)io.unobserve(cv);}continue;}
         }
       }
 
@@ -311,11 +296,7 @@ G.UI = (() => {
         ctx.beginPath(); ctx.ellipse(fx, fy, 9 * k * shadowScale, 3.4 * k * shadowScale, 0, 0, 6.2832); ctx.fill();
       }
       if (s.opts.silhouette) {
-        ctx.save();
-        ctx.filter = 'brightness(0)';
-        ctx.globalAlpha = 0.55;
-        s.a.draw(ctx, fx, fy - hopY);
-        ctx.restore();
+        s.a.draw(ctx, fx, fy - hopY, { black: true, alpha: 0.55 });
       } else {
         s.a.draw(ctx, fx, fy - hopY);
       }
@@ -333,21 +314,22 @@ G.UI = (() => {
       }
 
       // Centelleos alrededor de los shiny: cada uno nace en un sitio al azar.
-      if (s.opts.shiny && !s.opts.silhouette) {
+      if (s.opts.shiny && !s.opts.silhouette && stepDt > 0) {
         s.tw = s.tw || [];
-        s.sparkT -= dt;
+        s.sparkT -= stepDt;
         if (s.sparkT <= 0 && s.tw.length < 4) {
           s.sparkT = G.U.rand(0.18, 0.45);
           s.tw.push({ x: fx + G.U.rand(-0.32, 0.32) * cv.width, y: G.U.rand(0.12, 0.7) * cv.height, t: 0, life: G.U.rand(0.5, 0.8) });
         }
         for (let i = s.tw.length - 1; i >= 0; i--) {
           const w = s.tw[i];
-          w.t += dt;
+          w.t += stepDt;
           if (w.t >= w.life) { s.tw.splice(i, 1); continue; }
           G.Icons.twinkle(ctx, w.x, w.y, w.t / w.life, Math.max(2, k));
         }
         ctx.globalAlpha = 1;
       }
+      if (s.opts.static && ready && !s.opts.shiny) { live.delete(s); if (io) io.unobserve(cv); }
     }
   }
 
@@ -360,5 +342,5 @@ G.UI = (() => {
   }
 
   return { $, show, hide, hideAll, isOpen, chrome, refreshCoins, toast, typeChips, stars, confirmDelete,
-           sprite, spriteCanvas, tick, initChrome, soundControls, landscapeMetrics, syncLandscapeScale };
+           sprite, spriteCanvas, tick, initChrome, soundControls };
 })();

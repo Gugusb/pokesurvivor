@@ -61,6 +61,58 @@ G.Sprites = (() => {
     return c;
   }
 
+  const blacks = new WeakMap();
+  function black(img) {
+    let c = blacks.get(img);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = '#000000';
+    x.fillRect(0, 0, c.width, c.height);
+    blacks.set(img, c);
+    return c;
+  }
+
+  // Precompute desaturated sheets once per image so fainted/downed units never trigger per-frame ctx.filter stalls.
+  const grays = new WeakMap();
+  let grayScratch = null, grayScratchCtx = null;
+  function gray(img) {
+    if (!img?.width || !img?.height) return img;
+    let c = grays.get(img);
+    if (c) return c;
+    const w = img.width, h = img.height;
+    c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    if (!grayScratch) {
+      grayScratch = document.createElement('canvas');
+      grayScratchCtx = grayScratch.getContext('2d', { willReadFrequently: true });
+    }
+    if (grayScratch.width < w) grayScratch.width = w;
+    if (grayScratch.height < h) grayScratch.height = h;
+    grayScratchCtx.clearRect(0, 0, w, h);
+    grayScratchCtx.drawImage(img, 0, 0);
+    try {
+      const d = grayScratchCtx.getImageData(0, 0, w, h), p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        if (!p[i + 3]) continue;
+        const y = (p[i] * 77 + p[i + 1] * 150 + p[i + 2] * 29) >> 8;
+        p[i] = p[i + 1] = p[i + 2] = y;
+      }
+      grayScratchCtx.putImageData(d, 0, 0);
+      x.drawImage(grayScratch, 0, 0, w, h, 0, 0, w, h);
+    } catch (e) {
+      if ('filter' in x) x.filter = 'grayscale(1)';
+      x.drawImage(img, 0, 0);
+      if ('filter' in x) x.filter = 'none';
+    }
+    grays.set(img, c);
+    return c;
+  }
+
   /** ¿Tiene versión shiny? (assets/pokemon/{dex}/s/) */
   function hasShiny(dex) { const m = meta(dex); return !!(m && m.sh); }
 
@@ -86,17 +138,31 @@ G.Sprites = (() => {
     return m.a[name] || null;
   }
 
-  // Hojas en memoria como mucho. Antes no se soltaba ninguna: en partidas de
-  // más de una hora pasaban cientos de especies, se llenaba la memoria gráfica
-  // y la pantalla se quedaba en negro hasta que el navegador recargaba la página.
-  const MAX_SHEETS = 200, IDLE_MS = 20000;   // ~0,66 MB cada una ya dibujada: ~130 MB
+  // Bounded LRU sheet cache; releasing old sheets also lets WeakMap whites/blacks/grays canvases GC.
+  const MAX_SHEETS = 220, IDLE_MS = 20000;
+  function dropEntry(k, s) {
+    sheets.delete(k);
+    if (s?.img) {
+      s.img.onload = s.img.onerror = null;
+      s.img.src = '';
+    }
+  }
   function evict(now) {
     const old = [...sheets].filter(([, s]) => now - s.at > IDLE_MS).sort((a, b) => a[1].at - b[1].at);
-    const drop = old.slice(0, Math.max(sheets.size - Math.floor(MAX_SHEETS * 0.75), 0));
-    for (const [k, s] of drop) {
-      sheets.delete(k);
-      s.img.onload = s.img.onerror = null;
-      s.img.src = '';                 // suelta la imagen decodificada
+    const drop = old.slice(0, Math.max(sheets.size - Math.floor(MAX_SHEETS * 0.72), 0));
+    for (const [k, s] of drop) dropEntry(k, s);
+  }
+  function trim(keepDexes = [], maxKeep = 40) {
+    const keep = new Set((keepDexes || []).filter(v => v != null).map(String));
+    const kept = [];
+    for (const [k, s] of [...sheets]) {
+      const dex = k.split('/')[0];
+      if (keep.has(dex)) { kept.push([k, s]); continue; }
+      dropEntry(k, s);
+    }
+    if (sheets.size > maxKeep) {
+      kept.sort((a, b) => a[1].at - b[1].at);
+      for (const [k, s] of kept.slice(0, sheets.size - maxKeep)) dropEntry(k, s);
     }
   }
 
@@ -126,10 +192,10 @@ G.Sprites = (() => {
 
   const ANIMS = ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint'];
 
-  /** Precarga todas las animaciones de esos Pokémon. */
-  function preload(dexes, timeout = 8000, shiny = false) {
+  /** Precarga todas (o un subconjunto) de las animaciones de esos Pokémon. */
+  function preload(dexes, timeout = 8000, shiny = false, anims = ANIMS) {
     const hs = [];
-    for (const d of dexes) for (const a of ANIMS) { const s = sheet(d, a, shiny); if (s) hs.push(s); }
+    for (const d of dexes) for (const a of anims) { const s = sheet(d, a, shiny); if (s) hs.push(s); }
     return new Promise(res => {
       const t0 = performance.now();
       (function check() {
@@ -245,17 +311,18 @@ G.Sprites = (() => {
       }
     }
 
-    /** Dibuja con los pies en (x, y). opts: { flash, alpha } */
+    /** Dibuja con los pies en (x, y). opts: { flash, softFlash, alpha, gray, black, color } */
     draw(ctx, x, y, opts = {}) {
       let m = animMeta(this.dex, this.cur, this.shiny);
-      let s = sheet(this.dex, this.cur, this.shiny);
+      const curSheet = sheet(this.dex, this.cur, this.shiny);
+      let s = curSheet;
       const k = PX * this.scale;
       if (s && !s.ready) {
         // Mientras carga esta animación, enseña Idle si ya está.
         const idle = sheet(this.dex, 'Idle', this.shiny);
         if (idle && idle.ready) { s = idle; m = animMeta(this.dex, 'Idle', this.shiny); }
       }
-      const frame = s === sheet(this.dex, this.cur, this.shiny) ? this.frame : 0;
+      const frame = s === curSheet ? this.frame : 0;
       if (!m || !s || !s.ready) {
         // Respaldo: bolita, por si falta el fichero.
         ctx.fillStyle = opts.color || '#6b7a94';
@@ -269,8 +336,9 @@ G.Sprites = (() => {
       const dx = Math.round(x - m.ax * k), dy = Math.round(y - m.ay * k);
       const prev = ctx.globalAlpha;
       if (alpha < 1) ctx.globalAlpha = prev * alpha;
+      const src = opts.black ? black(s.img) : opts.gray ? gray(s.img) : s.img;
       // Destello: blanco entero (enemigos) o medio blanco encima (tu Pokémon).
-      if (!opts.flash || opts.softFlash) ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
+      if (!opts.flash || opts.softFlash) ctx.drawImage(src, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
       if (opts.flash) {
         if (opts.softFlash) ctx.globalAlpha = prev * alpha * 0.55;
         ctx.drawImage(white(s.img), sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
@@ -279,6 +347,6 @@ G.Sprites = (() => {
     }
   }
 
-  return { PX, meta, themeColors, hasShiny, hovers, white, animMeta, sheet, preload, dirFromAngle, bodyRadius, bodyHeight,
+  return { PX, meta, themeColors, hasShiny, hovers, white, black, gray, animMeta, sheet, preload, trim, dirFromAngle, bodyRadius, bodyHeight,
            drawShadow, Animator, ANIMS, get sheetCount() { return sheets.size; } };
 })();

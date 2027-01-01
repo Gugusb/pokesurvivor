@@ -29,8 +29,24 @@ function openStore(file) {
     CREATE TABLE IF NOT EXISTS nursery_hatches(id TEXT PRIMARY KEY,owner TEXT NOT NULL REFERENCES users(uid),guest TEXT REFERENCES users(uid),dex INTEGER NOT NULL,partner INTEGER NOT NULL,a TEXT NOT NULL,b TEXT NOT NULL,started INTEGER NOT NULL,ends INTEGER NOT NULL,owner_claim TEXT,guest_claim TEXT);
     CREATE INDEX IF NOT EXISTS nursery_owner ON nursery_hatches(owner,owner_claim);
     CREATE INDEX IF NOT EXISTS nursery_guest ON nursery_hatches(guest,guest_claim);
+    CREATE TABLE IF NOT EXISTS nursery_eggs(id TEXT PRIMARY KEY,owner TEXT NOT NULL REFERENCES users(uid),dex INTEGER NOT NULL,iv TEXT NOT NULL,inherited TEXT NOT NULL,shiny INTEGER NOT NULL DEFAULT 0,mega TEXT,egg_group INTEGER NOT NULL,hatch_ms INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'stored',incubate_started INTEGER,incubate_ends INTEGER,source TEXT NOT NULL DEFAULT 'nursery',from_name TEXT,created INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS nursery_eggs_owner ON nursery_eggs(owner,status);
+    CREATE TABLE IF NOT EXISTS egg_gifts(id TEXT PRIMARY KEY,sender TEXT NOT NULL REFERENCES users(uid),recipient TEXT NOT NULL REFERENCES users(uid),day INTEGER NOT NULL,at INTEGER NOT NULL,payload TEXT NOT NULL,claimed INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS egg_gifts_recipient ON egg_gifts(recipient,claimed);
+    CREATE INDEX IF NOT EXISTS egg_gifts_sender_day ON egg_gifts(sender,day);
     CREATE TABLE IF NOT EXISTS gifts(id TEXT PRIMARY KEY,sender TEXT NOT NULL REFERENCES users(uid),recipient TEXT NOT NULL REFERENCES users(uid),day INTEGER NOT NULL,at INTEGER NOT NULL,reward TEXT NOT NULL,claimed INTEGER NOT NULL DEFAULT 0,UNIQUE(sender,recipient,day));
     CREATE INDEX IF NOT EXISTS gifts_recipient ON gifts(recipient,claimed);
+    CREATE TABLE IF NOT EXISTS exchange_listings(id TEXT PRIMARY KEY,seller_uid TEXT NOT NULL REFERENCES users(uid),seller_name TEXT NOT NULL,item_key TEXT NOT NULL,price INTEGER NOT NULL,created INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'active',buyer_uid TEXT,sold_at INTEGER);
+    CREATE INDEX IF NOT EXISTS exchange_active_key_price ON exchange_listings(status,item_key,price,created);
+    CREATE INDEX IF NOT EXISTS exchange_seller ON exchange_listings(seller_uid,status);
+    CREATE TABLE IF NOT EXISTS mystery_shop_cycles(cycle_id TEXT PRIMARY KEY,created INTEGER NOT NULL,payload TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS mystery_shop_invites(id TEXT PRIMARY KEY,cycle_id TEXT NOT NULL,host_uid TEXT NOT NULL REFERENCES users(uid),host_name TEXT NOT NULL,guest_uid TEXT NOT NULL REFERENCES users(uid),status TEXT NOT NULL DEFAULT 'pending',created INTEGER NOT NULL,accepted_at INTEGER,UNIQUE(cycle_id,host_uid,guest_uid));
+    CREATE INDEX IF NOT EXISTS mystery_shop_invites_guest ON mystery_shop_invites(guest_uid,created);
+    CREATE INDEX IF NOT EXISTS mystery_shop_invites_host ON mystery_shop_invites(cycle_id,host_uid,status);
+    CREATE TABLE IF NOT EXISTS mystery_shop_purchases(cycle_id TEXT NOT NULL,host_uid TEXT NOT NULL,buyer_uid TEXT NOT NULL REFERENCES users(uid),slot_idx INTEGER NOT NULL,count INTEGER NOT NULL DEFAULT 0,updated INTEGER NOT NULL,PRIMARY KEY(cycle_id,host_uid,buyer_uid,slot_idx));
+    CREATE TABLE IF NOT EXISTS server_config(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS champion_road_medals(season TEXT NOT NULL,uid TEXT NOT NULL REFERENCES users(uid),family_dex INTEGER NOT NULL,run_id TEXT NOT NULL,score INTEGER NOT NULL DEFAULT 0,at INTEGER NOT NULL,PRIMARY KEY(season,uid,family_dex));
+    CREATE INDEX IF NOT EXISTS cr_medals_season_uid ON champion_road_medals(season,uid);
   `);
   // Existing hatches have no reliable shiny snapshot; preserve them as ordinary parents.
   const hatchColumns = db.prepare('PRAGMA table_info(nursery_hatches)').all();

@@ -68,6 +68,7 @@ G.Weather = (() => {
 
   /** Factor de velocidad (nieve) para un Pokémon con estos tipos. */
   function speedFor(types) {
+    if (!cur) return 1;
     if (suppressed()) return 1;
     const d = def();
     return d && d.slow && !types.includes('ice') ? 1 - 0.1 * level() : 1;
@@ -112,7 +113,7 @@ G.Weather = (() => {
     chipT -= dt;
     if (chipT <= 0) {
       chipT = 2;
-      if (pl && !pl.dead && !G.ZMoves?.immune(pl) && !G.Dev?.invincible && cur && !(cur.kind === 'sand' && G.Abilities.has(pl, 'sandveil')) && hurts(pl.mon.types) && level() > 0.5) {
+      if (pl && !pl.dead && !G.LeaderJohto?.weatherImmune(pl)&&!G.LeaderHoenn?.weatherImmune(pl)&&!G.LeaderSinnoh?.weatherImmune(pl)&&!G.LeaderUnova?.weatherImmune(pl)&&!G.LeaderGalar?.weatherImmune(pl)&&!G.LeaderPaldea?.weatherImmune(pl) && !G.ZMoves?.immune(pl) && !G.Dev?.invincible && cur && !(cur.kind === 'sand' && G.Abilities.has(pl, 'sandveil')) && hurts(pl.mon.types) && level() > 0.5) {
         const d = Math.max(1, pl.maxHp * 0.012) * G.Abilities.damageFactor(pl, {kind: 'environment'});
         if (d > 0 && pl.hp > d + 1) {
           pl.hp -= d;
@@ -143,11 +144,12 @@ G.Weather = (() => {
     const d = def();
     const k = level();
     if (!d || k <= 0) { parts.length = 0; return; }
+    const lowEnv = !!G.Settings?.get?.('reduceEnvFx');
     const [r, g, b, a] = d.tint;
-    ctx.fillStyle = `rgba(${r},${g},${b},${a * k})`;
+    ctx.fillStyle = `rgba(${r},${g},${b},${a * k * (lowEnv ? 0.35 : 1)})`;
     ctx.fillRect(0, 0, w, h);
 
-    const want = { rain: 70, snow: 45, sand: 40, sun: 14, fog: 0 }[cur.kind] * k * (w / 1280);
+    const want = { rain: 70, snow: 45, sand: 40, sun: 14, fog: 0 }[cur.kind] * k * (w / 1280) * (lowEnv ? 0.18 : 1);
     while (parts.length < want) parts.push(spawn(w, h, true));
     if (parts.length > want + 4) parts.length = Math.ceil(want);
     const s = Math.max(2, Math.round(w / 640));          // un "píxel" del juego
@@ -155,7 +157,7 @@ G.Weather = (() => {
       const p = parts[i];
       p.x += p.vx * dt; p.y += p.vy * dt; p.t += dt;
       if (p.y > h + 20 || p.x < -40 || p.x > w + 40 || p.t > p.life) { parts[i] = spawn(w, h, false); continue; }
-      ctx.globalAlpha = p.a * k;
+      ctx.globalAlpha = p.a * k * (lowEnv ? 0.55 : 1);
       ctx.fillStyle = p.c;
       if (cur.kind === 'rain') { for (let j = 0; j < 4; j++) ctx.fillRect(Math.round(p.x - j * s * 0.5), Math.round(p.y - j * s * 1.5), s * 0.5, s * 1.5); }
       else if (cur.kind === 'sand') ctx.fillRect(Math.round(p.x), Math.round(p.y), s * 3, s * 0.5);

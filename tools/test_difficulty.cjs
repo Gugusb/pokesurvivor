@@ -32,8 +32,8 @@ test('star-specific growth replaces fixed HP/damage multipliers while lower star
   close(D.factors(4).hp,0.7);close(D.factors(4).dmg,0.8);
   close(D.factors(1).hp,.56);close(D.factors(2).dmg,.4);close(D.factors(3).spd,.67);
   for(let n=1;n<8;n++){assert.equal(D.growth(0,'normal',n).hp,1);assert.ok(D.growth(1800,'normal',n+1).hp>D.growth(1800,'normal',n).hp);}
-  s.run(4);let e=s.enemy();assert.equal(e.maxHp,1400);assert.equal(e.dmg,240);assert.equal(e.shotDmg(),48);
-  s.run(8);e=s.enemy(true);assert.equal(e.maxHp,Math.round(2000*.7));close(e.dmg,300*.8);close(e.shotDmg(),60*.8);
+  s.run(4);let e=s.enemy();assert.equal(e.maxHp,1400);assert.equal(e.dmg,600);assert.equal(e.shotDmg(),120);
+  s.run(8);e=s.enemy(true);assert.equal(e.maxHp,Math.round(2000*.7));close(e.dmg,600);close(e.shotDmg(),120);
   assert.equal(e.spd,20);assert.equal(e.xp,5);
 });
 
@@ -78,7 +78,7 @@ test('final coin payout uses score-derived coins and pickups, with Fortune kept 
 test('summons inherit the original spawn scale once; remote enemies keep host HP and damage unchanged',()=>{
   const s=context(),G=s.G;s.run(8);const e=s.enemy(true);e.summon();
   assert.equal(e.minions.length,2);assert.ok([Math.round(350*2*.7),Math.round(350*2*.7)*5].includes(e.minions[0].maxHp));
-  close(e.minions[0].dmg,60*3*.8*(e.minions[0].elite?2:1));
+  close(e.minions[0].dmg,60*2.5*3*.8*(e.minions[0].elite?2:1));
   const copy=G.EnemyMgr.addRemote({id:999,dex:1,hp:e.maxHp,dmg:e.dmg,x:0,y:0,boss:true});assert.equal(copy.maxHp,e.maxHp);close(copy.dmg,e.dmg);
 });
 test('new and legacy saves start at one star, and progression cannot skip a locked tier',()=>{

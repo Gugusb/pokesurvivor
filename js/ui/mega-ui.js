@@ -31,14 +31,14 @@ G.MegaUI = (() => {
     'Megapiedra obtenida':'Mega Stone obtained', 'Megapiedra ya obtenida':'Mega Stone already owned', 'Lista':'Ready',
     'Objeto convertido en experiencia':'Item converted to experience',
     'Busca Mega Stones en las grietas.':'Find Mega Stones in rifts.',
-    'Equipa una Mega Stone y activa Mega cuando esté listo.':'Equip a Mega Stone and activate Mega when ready.'
+    'Equipa una Mega Stone y activa Mega cuando esté listo.':'Equip a Mega Stone for Mega access (+1 daily energy) and activate Mega (30s) at 6/6 energy.'
   });
   G.I18n.addChinese({
     'Megapiedras':'Mega 进化石', 'Megapiedra':'Mega 进化石', 'Sin piedra':'尚未获得', 'Quitar piedra':'卸下进化石',
     'Megapiedra obtenida':'获得 Mega 进化石', 'Megapiedra ya obtenida':'已拥有该 Mega 进化石', 'Lista':'就绪',
     'Objeto convertido en experiencia':'普通道具已转化为经验',
     'Busca Mega Stones en las grietas.':'在裂缝中寻找 Mega 进化石。',
-    'Equipa una Mega Stone y activa Mega cuando esté listo.':'装备 Mega 进化石，准备好后即可发动 Mega。'
+    'Equipa una Mega Stone y activa Mega cuando esté listo.':'作为开局道具装备即可获队长 Mega 权限并每日 +1 能量；满 6 点能量按 F 开启 30 秒 Mega 进化。'
   });
   return { renderEquipment };
 })();

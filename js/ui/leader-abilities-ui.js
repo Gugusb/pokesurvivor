@@ -11,6 +11,7 @@ G.LeaderAbilitiesUI=(()=>{
  };
  const chargeWords={auraHit:'光环命中',coneCast:'扇形施法',beamCast:'能量柱施法',chainCast:'连锁施法',novaCast:'绽放施法',meleeCrit:'近战暴击',boomerangCast:'回旋施法',heavyHurt:'队长受到重击',dashHit:'冲刺命中',mineTrigger:'陷阱触发',orbitHit:'法球命中',kill:'队伍击杀',burnStack:'叠加灼伤',bounceHit:'反弹弹丸命中',spore:'蘑菇感染',buffCast:'辅助施法',distance:'队长移动距离',hurtAmount:'队长实际受伤',hurtCount:'队伍实际受伤次数',dashCast:'冲刺施法',meleeHit:'近战命中',beamHit:'光束命中',meleeCast:'近战施法',debuffKill:'击败破防敌人',painTick:'痛觉池扣血',pickup:'拾取经验',projectileHit:'投射物命中',freeze:'冻结敌人',poisonStack:'叠加中毒',knock:'击退命中',stun:'定身敌人',fruitPickup:'拾取特性治愈果',boomerangReturn:'回旋回程命中',poisonHit:'毒伤持续跳伤',heal:'队伍恢复生命',echoHit:'亲子回响命中',crit:'技能暴击',shieldBreak:'击碎护盾',intercept:'拦截弹幕',repeatMelee:'同一目标连续近战',coneHit:'扇形命中',electricHit:'电招式命中',burnHit:'灼伤持续跳伤',absorb:'护盾／水幕吸收伤害',cast:'队伍施法',stabHit:'本系技能命中',rangedHit:'投射物／陷阱命中',areaHit:'流星／冲刺命中',iceHit:'冰招式命中',hit:'技能命中',distinctType:'使用不同属性招式'};
  const label=k=>L(words[k]||k,k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase()));
+ const kindLabel=kind=>({projectile:L('投射物','Projectile','Proyectil'),boomerang:L('回旋','Boomerang','Bumerán'),cone:L('扇形','Cone','Abanico'),melee:L('近战','Melee','Cuerpo a cuerpo'),dash:L('位移','Dash','Embestida'),beam:L('能量柱','Beam','Rayo'),chain:L('连锁','Chain','Cadena'),meteor:L('陨石','Meteor','Meteoro'),trail:L('地面轨迹','Trail','Rastro'),buff:L('属性提升','Buff','Atributos'),nova:L('冲击波','Nova','Onda'),aura:L('光环','Aura','Aura'),orbit:L('环绕','Orbit','Órbita'),mine:L('地雷','Mine','Mina'),turret:L('炮台','Turret','Torreta')})[kind]||kind;
  const fmt=n=>Number.isInteger(n)?n:String(Number(n.toFixed(3)));
  function value(k,v){
   if(typeof v==='boolean')return '';
@@ -23,11 +24,11 @@ G.LeaderAbilitiesUI=(()=>{
   for(const [k,v]of Object.entries(part||{})){
    if(k==='stats'){for(const[stat,x]of Object.entries(v))rows.push(label(stat)+' '+(x>=0?'+':'')+fmt(x*100)+'%');continue;}
    if(k==='moves'){for(const[kind,mods]of Object.entries(v))for(const[key,x]of Object.entries(mods)){
-    const kindName=G.SquadBonds?.label(kind)||kind;
+    const kindName=kindLabel(kind);
     rows.push(kindName+' · '+label(key)+' '+(['count','poison','burn'].includes(key)?'+'+x:key==='crit'?'+'+fmt(x*100)+'%':key==='slow'?fmt(x*100)+'%':key==='arc'?fmt(x/Math.PI*180)+'°':'×'+fmt(x)));
    }continue;}
-   if(k==='ban'){rows.push(L('禁止招式：','Unavailable moves: ')+v.map(kind=>G.SquadBonds?.label(kind)||kind).join(' / '));continue;}
-   if(k==='extraPP'){for(const [kind,x]of Object.entries(v))rows.push((G.SquadBonds?.label(kind)||kind)+' PP +'+x);continue;}
+   if(k==='ban'){rows.push(L('禁止招式：','Unavailable moves: ')+v.map(kindLabel).join(' / '));continue;}
+   if(k==='extraPP'){for(const [kind,x]of Object.entries(v))rows.push(kindLabel(kind)+' PP +'+x);continue;}
    if(k==='incomingTypes'||k==='captainIncomingTypes'){for(const[type,x]of Object.entries(v))rows.push((k==='captainIncomingTypes'?L('队长','Captain')+' · ':'')+G.T(G.U.TYPE_NAME?.[type]||type)+' '+L('承伤','incoming')+' ×'+fmt(x));continue;}
    if(k==='immune'){rows.push(L('免疫伤害：','Damage immunity: ')+v.map(type=>G.T(G.U.TYPE_NAME?.[type]||type)).join(' / '));continue;}
    rows.push(label(k)+value(k,v));
@@ -35,30 +36,36 @@ G.LeaderAbilitiesUI=(()=>{
  }
  function card(dex,trainerLevel=G.Expedition?.run?.trainerLevel||1){
   const d=G.LeaderAbilities.definition(dex);if(!d)return null;
-  const unlocked=G.LeaderMedals.unlocked(dex),box=node('section','leader-ability-card');box.dataset.leaderFamily=d.root;
-  const head=node('header'),name=node('div');name.append(node('small','',L('队长特性 · 进化链共享','Captain ability · family shared')),node('h3','',d.name[G.I18n.lang]||d.name.en));head.append(node('span','leader-ability-seal','✦'),name,node('b','leader-medal-state',unlocked?L('Z 已解锁','Z unlocked'):L('家族勋章解锁 Z','Family medal unlocks Z')));box.append(head);
-  const grid=node('div','leader-ability-grid');
-  for(const [key,title,icon,level]of [['base',L('基础被动','Passive'),'◆',1],['active',L('主动 Z 招式','Manual Z'),'Z',1],['cost',L('能力代价','Trade-off'),'◇',1],['five',L('进阶能力 I','Advance I'),'5',5],['eight',L('进阶能力 II','Advance II'),'8',8]]){
-   const section=node('article','leader-ability-part '+key);section.dataset.part=key;if(level>trainerLevel||key==='active'&&!unlocked)section.classList.add('locked');
-   const h=node('h4');h.append(node('i','',icon),node('span','',title),node('small','',key==='active'?L('手动施放','Manual cast'):level>1?'Lv.'+level:L('开局生效','From start')));section.append(h);
-   const list=node('ul');
-   const text=key==='active'?[L(zText[d.active.kind]||'',d.name.en+' · '+d.active.kind.replace(/([A-Z])/g,' $1')),L('充能：'+chargeWords[d.charge.event]+'；常规构筑约60秒一发。','Charge: '+d.charge.event.replace(/([A-Z])/g,' $1')+'; about 60 combat seconds in a matching build.'),L('按 Z 或点击槽位施放；最多1发，跨战保留。','Press Z or tap the slot; one stored charge, retained between battles.')]:lines(d[key]);
-   for(const t of text)list.append(node('li','',t));if(!text.length)list.append(node('li','',L('无额外规则','No additional rule')));section.append(list);grid.append(section);
+  const unlocked=G.LeaderMedals.unlocked(dex),box=node('section','leader-ability-card');box.dataset.leaderFamily=d.root;if(!unlocked)box.classList.add('is-locked');
+  const head=node('header'),name=node('div');name.append(node('small','',L('队长特性 · 进化链共享','Captain ability · family shared','Habilidad de capitán · compartida por familia')),node('h3','',d.name[G.I18n.lang]||d.name.en));head.append(node('span','leader-ability-seal','✦'),name,node('b','leader-medal-state',unlocked?L('特性与 Z 已解锁','Ability & Z unlocked','Habilidad y Z desbloqueados'):L('需解锁特性宝石','Requires ability gem','Requiere gema de habilidad')));box.append(head);
+  if(G.LeaderTags)box.append(G.LeaderTags.render(d));
+  const lesson=G.HoennMarket?.lessonText?.(d.root);
+  if(lesson){
+    const progress=G.Expedition?.run?.hoennMarket?.lesson;
+    const status=progress?.root===d.root?' · '+L('当前进度 ','Progress ','Progreso ')+progress.points+'/'+progress.goal+(progress.bank?L(' · 已保留1次升级',' · 1 upgrade saved',' · 1 mejora guardada'):''):'';
+    box.append(node('p','leader-ability-note',L('战后成长 · ','Victory training · ','Entrenamiento tras la victoria · ')+lesson+status));
   }
-  box.append(grid,node('p','leader-ability-note',L('治疗每秒不超过各自最大生命3%，白盾上限40%；BOSS控制时长减半。','Trait healing capped at 3% max HP/s; shield capped at 40%; bosses receive half control duration.')));return box;
+  else if([27,151,235,325,370,385,489,493,504,599,648].includes(d.root)){
+    box.append(node('p','leader-ability-note',L('技能商店已移除，涉及商店买招、升级、出售或吞食招式的效果已停用。','Move shops have closed. Effects tied to buying, upgrading, selling or devouring moves there are inactive.','Las tiendas de movimientos han cerrado. Los efectos de comprar, mejorar, vender o devorar movimientos en ellas están inactivos.')));
+  }
+  const grid=node('div','leader-ability-grid');
+  for(const [key,title,icon,level]of [['base',L('基础被动','Passive','Pasiva'),'◆',1],['active',L('主动 Z 招式','Manual Z','Z activo'),'Z',1],['cost',L('能力代价','Trade-off','Coste'),'◇',1],['five',L('进阶能力 I','Advance I','Avance I'),'3',3],['eight',L('进阶能力 II','Advance II','Avance II'),'5',5]]){
+   const section=node('article','leader-ability-part '+key);section.dataset.part=key;if(!unlocked||level>trainerLevel)section.classList.add('locked');
+   const h=node('h4');h.append(node('i','',icon),node('span','',title),node('small','',!unlocked?L('未解锁','Locked','Bloqueado'):key==='active'?L('手动施放','Manual cast','Manual'):level>1?'Lv.'+level:L('开局生效','From start','Al inicio')));section.append(h);
+   const list=node('ul');
+   const authored=d.display?.[G.I18n.lang]?.[key]||(G.I18n.lang!=='zh'?d.display?.en?.[key]:null)||d.description?.[G.I18n.lang]?.[key]||(G.I18n.lang!=='zh'?d.description?.en?.[key]:null)||(d.generation>=5?d.description?.zh?.[key]:null);const text=authored?(Array.isArray(authored)?authored:[authored]):key==='active'?[L(zText[d.active.kind]||'',d.name.en+' · '+d.active.kind.replace(/([A-Z])/g,' $1')),L('充能：120秒基础充能，【'+chargeWords[d.charge.event]+'】每次+1秒双倍加速；上限1发，跨战保留。','Charge: 120s base; ['+d.charge.event.replace(/([A-Z])/g,' $1')+'] adds +1s of 2× speed. Holds 1 charge across battles.')]:lines(d[key]);
+   for(const t of text){const li=node('li');if(authored){const parts=t.replace(/^\s*\*\s+/gm,'').split(/(\*\*[^*]+\*\*|`[^`]+`)/g);for(const part of parts){if(part.startsWith('**'))li.append(node('strong','',part.slice(2,-2)));else if(part.startsWith('`'))li.append(node('code','',part.slice(1,-1)));else li.append(document.createTextNode(part));}}else li.textContent=t;list.append(li);}if(!text.length)list.append(node('li','',L('无额外规则','No additional rule')));section.append(list);grid.append(section);
+  }
+  box.append(grid);if(d.generation>=3&&!d.display)box.append(G.HoennMarketUI.actualNotes(d));box.append(node('p','leader-ability-note',L('通用上限：持续治疗每秒 ≤3% 最大生命，白盾 ≤40%，穿甲 ≤60%；BOSS控制减半，单次Z对精英/BOSS总伤 ≤65% 主招10秒伤。','Shared caps: sustained healing ≤3% Max HP/s, white shield ≤40%, armor pen ≤60%; bosses take half CC duration and ≤65% primary 10s dmg per Z cast.')));G.LeaderUnovaUI?.prep(dex,box);return box;
  }
  function hud(ctx,p,x,y,size){
-  if(!G.LeaderAbilities.active())return false;
+  if(!G.LeaderAbilities.active())return false;G.LeaderSinnohUI?.hud(ctx,p,x-size-8,y,size);G.LeaderUnovaUI?.hud(ctx,p,x,y,size);
   const d=G.LeaderAbilities.definition(p.dex),s=G.LeaderAbilities.state(),unlocked=G.LeaderMedals.unlocked(p.dex),ready=unlocked&&s.charge>=1&&!(s.zUntil>s.time);
-  ctx.save();
-  ctx.fillStyle='rgba(4,9,22,0.85)';ctx.beginPath();ctx.roundRect(x,y+3,size,size,13);ctx.fill();
-  const g=ctx.createLinearGradient(x,y,x,y+size);g.addColorStop(0,ready?'#3f3518':'#1d3d61');g.addColorStop(1,ready?'#1f1809':'#0c1e36');
-  ctx.fillStyle=g;ctx.strokeStyle=ready?'#ffe48f':'#74adce';ctx.lineWidth=ready?2.5:1.5;ctx.beginPath();ctx.roundRect(x,y,size,size,13);ctx.fill();ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,0.16)';ctx.fillRect(x+4,y+2,size-8,2);
-  ctx.fillStyle=ready?'#fff3b8':'#a8cce4';ctx.textAlign='center';ctx.font='bold '+Math.round(size*.42)+'px sans-serif';ctx.fillText('Z',x+size/2,y+size*.52);
+  ctx.save();ctx.fillStyle='#122b43';ctx.strokeStyle=ready?'#ffe293':'#74adce';ctx.lineWidth=ready?3:1.5;ctx.beginPath();ctx.roundRect(x,y,size,size,12);ctx.fill();ctx.stroke();
+  ctx.fillStyle=ready?'#fff1bb':'#9ebcd3';ctx.textAlign='center';ctx.font='bold '+Math.round(size*.42)+'px sans-serif';ctx.fillText('Z',x+size/2,y+size*.52);
   ctx.font='bold 10px sans-serif';ctx.fillText(unlocked?Math.floor(s.charge*100)+'%':L('勋章','Medal'),x+size/2,y+size-9);
-  ctx.fillStyle='#193048';ctx.fillRect(x+5,y+size-5,size-10,3);ctx.fillStyle='#ffe19c';ctx.fillRect(x+5,y+size-5,(size-10)*s.charge,3);ctx.restore();
-  G.Touch.addButton(x,y,size,size,()=>{if(unlocked)G.LeaderAbilities.activate(p);else G.UI.toast(L('获得该进化链任意特性勋章即可解锁主动Z。','Obtain any ability medal in this evolution family to unlock manual Z.'));},3);return true;
+  ctx.fillStyle='#294256';ctx.fillRect(x+5,y+size-5,size-10,3);ctx.fillStyle='#ffe19c';ctx.fillRect(x+5,y+size-5,(size-10)*s.charge,3);ctx.restore();
+  G.Touch.addButton(x,y,size,size,()=>{if(unlocked)G.LeaderAbilities.activate(p);else G.UI.toast(L('解锁对应特性宝石后才可使用队长特性及主动Z招式。','Unlock this family’s ability gem to use its captain ability and manual Z move.','Desbloquea la gema de habilidad de esta familia para usar la habilidad de capitán y el movimiento Z.'));},3);return true;
  }
- return {card,hud,lines,words,zText,chargeWords};
+ return {card,hud,lines,kindLabel,words,zText,chargeWords};
 })();

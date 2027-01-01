@@ -23,7 +23,7 @@ G.Game = (() => {
   let biome = -1;
   let challenge = null, victoryBusy=false, protectionRunId='';
 
-  const st = { get time() { return time; }, get difficulty() { return challenge?.stars || 4; } };
+  const st = { get time() { return time; }, get difficulty() { return challenge?.stars || G.Difficulty?.current || 1; } };
 
   // ---------------- arranque ----------------
 
@@ -33,7 +33,6 @@ G.Game = (() => {
     resize();
     addEventListener('resize', resize);
     G.Touch.init(cv);
-    G.BackpackUI.init();
     G.SquadUI.init();
     // Switching apps pauses solo play; either screen orientation is supported.
     document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
@@ -46,7 +45,7 @@ G.Game = (() => {
   function resize() {
     // Resolución interna como mucho ×1,5: en pantallas ×2 dibujar el doble de
     // píxeles era de lo que más costaba, y con el pixel art no se nota.
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dpr = Math.min(1.5, window.devicePixelRatio || 1); pausedRenderKey = '';
     w = cv.clientWidth; h = cv.clientHeight;
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
@@ -74,18 +73,12 @@ G.Game = (() => {
     else if (state === 'paused') { state = 'playing'; G.UI.hideAll(); }
   }
 
-  function toggleBackpack(){
-    if(G.BackpackUI.isOpen()){G.UI.hide('scr-backpack');if(state==='inventory')state='playing';return;}
-    if(!pl||pl.dead||!['playing','held'].includes(state)||G.Judgment.cinematic||G.UI.isOpen('scr-pause')||G.ZMoves?.busy(pl))return;
-    if(!G.Coop.active)state='inventory';
-    G.BackpackUI.show(pl);
-  }
   function toggleSquad(){
     if(G.SquadUI?.isOpen()){G.SquadUI.close();return;}
     if(!pl||pl.dead||!G.Expedition?.active||!['playing','journey','paused'].includes(state)||G.Expedition?.phase==='battle-result'||G.ZMoves?.busy(pl)||G.SettingsUI?.isOpen)return;
     const previous=state;state='squad';G.Touch.reset();
-    G.SquadUI.show({editable:['route','shop','item-shop','peddler','loot','wild'].includes(G.Expedition.phase),onClose:()=>{
-      const expeditionMenu=G.Expedition?.active&&['route','shop','item-shop','peddler','loot','wild'].includes(G.Expedition.phase);
+    G.SquadUI.show({editable:['route','shop','item-shop','peddler','loot','wild','rest','training'].includes(G.Expedition.phase)||!!G.Expedition.phase?.startsWith?.('fate-'),onClose:()=>{
+      const expeditionMenu=G.Expedition?.active&&(['route','shop','item-shop','peddler','loot','wild','rest','training'].includes(G.Expedition.phase)||!!G.Expedition.phase?.startsWith?.('fate-'));
       state=expeditionMenu?'journey':previous;G.Touch.reset();
       if(expeditionMenu||previous==='journey')G.Expedition.refreshScreen();else if(previous==='paused')G.UI.show('scr-pause');
     }});
@@ -103,8 +96,10 @@ G.Game = (() => {
   // ---------------- run ----------------
 
   /** @param coop  { seed, host, members } para una partida en grupo */
-  let startingRun=false;
-  async function startRun(coop = null, expeditionReady = false) {
+  let startingRun=false, inviteRunIVs=null;
+  const inviteIVsFor = dex => inviteRunIVs?.[dex] || inviteRunIVs?.default || null;
+  async function startRun(coop = null, expeditionReady = false, runOpts = null) {
+    const isChampRoad = !coop && !!runOpts?.championRoad;
     if(!coop&&!expeditionReady){G.Expedition.setup();return;}
     G.Expedition.reset();
     G.BossRewards.reset();openMastery=false;
@@ -118,13 +113,25 @@ G.Game = (() => {
     protectionRunId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,14);
     if(G.DB.mode==='server'&&G.DB.online){
       startingRun=true;
-      try{const prepared=await G.Server.prepareRun(coop?'g':'q',startDex,coop?.difficulty??save.difficulty.selected,!coop||coop.host===G.Net?.uid);protectionRunId=prepared.id;}
+      try{const prepared=await G.Server.prepareRun(coop?'g':'q',startDex,isChampRoad?8:(coop?.difficulty??save.difficulty.selected),!coop||coop.host===G.Net?.uid,isChampRoad?{championRoad:true}:null);protectionRunId=prepared.id;}
       catch(e){G.UI.toast(e.message,6000);G.MenuUI.open();return;}
       finally{startingRun=false;}
     }
+    if (!G.DB.owns(save.partner)) {
+      if (!G.DB.consumeInvitation(save.partner)) {
+        G.UI.toast(G.I18n?.lang === 'zh' ? '需要拥有该宝可梦或持有邀请函才能出战。' : G.I18n?.lang === 'en' ? 'You need to own this Pokémon or have an invitation.' : 'Necesitas poseer este Pokémon o tener una invitación.', 3500);
+        G.MenuUI.open();
+        return;
+      }
+      const randIv = Array.from({ length: 8 }, () => 1 + Math.floor(Math.random() * 31));
+      inviteRunIVs = { default: randIv, [save.partner]: randIv };
+      G.DB.commit(true);
+    } else {
+      inviteRunIVs = null;
+    }
     const evolutionPath = G.MonProgression ? G.MonProgression.pathFor(save.partner) : [startDex];
     const mon = G.DEX_BY[startDex];
-    challenge = G.Difficulty ? G.Difficulty.begin(save, mon.dex, coop?.difficulty ?? (coop ? 1 : undefined)) : null;
+    challenge = G.Difficulty ? G.Difficulty.begin(save, mon.dex, isChampRoad ? 8 : (coop?.difficulty ?? (coop ? 1 : undefined))) : null;
     const perks = G.Upgrades.perks(G.DB.upgradesOf(startDex));
 
     G.UI.hideAll();
@@ -136,6 +143,7 @@ G.Game = (() => {
     G.Pickups.clear();
     G.Spawner.reset();
     G.Rift.reset();
+    G.Capture?.resetRun ? G.Capture.resetRun() : G.Capture?.reset();
     G.Judgment.reset();
     G.Events.reset();
     G.Weather.reset();
@@ -146,7 +154,7 @@ G.Game = (() => {
     biome = 0;
     time = 0; pendingLevels = 0;openItem=null;laterItems.length=0;
     victoryBusy=false;hitStopUntil=0;
-    runSpeed = (!coop||coop.host===G.Net?.uid)&&G.CardPacks?.speedAllowed(save,G.Settings.get('runSpeed'))?G.Settings.get('runSpeed'):1; speedBonus = 0; speedK = 1; scoreCounters={normal:0,elite:0,boss:0,rift:0,events:0};runLoot={gems:0,stones:{},duplicateStones:{},packs:{},hatchAcceleration:[]};
+    runSpeed = (!coop||coop.host===G.Net?.uid)&&G.CardPacks?.speedAllowed(save,G.Settings.get('runSpeed'))?G.Settings.get('runSpeed'):1; speedBonus = 0; speedK = 1; scoreCounters={normal:0,elite:0,boss:0,rift:0,events:0,speedClear:0,loot:0};battleKillScore=0;runLoot={gems:0,stones:{},duplicateStones:{},packs:{},hatchAcceleration:[]};
     runReal = performance.now(); tampered = !!(G.Dev && G.Dev.enabled);
 
     pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(save.partner), save.partner);
@@ -183,26 +191,28 @@ G.Game = (() => {
     deathT = 0;
 
     state = 'playing';
-    if(!coop){challenge.mode='q';challenge.expedition={day:0,arceus:false,cashout:false};G.Expedition.begin(pl);}
+    if(!coop){challenge.mode='q';challenge.championRoad=isChampRoad;challenge.expedition={day:0,arceus:false,cashout:false,championRoad:isChampRoad};G.Expedition.begin(pl,{championRoad:isChampRoad,showGenRoll:!!runOpts?.showGenRoll});}else G.UniqueItems?.beginBattle?.([pl]);
   }
 
-  function checkpoint(){return {time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered,realElapsed:Math.max(0,(performance.now()-runReal)/1000)};}
+  function checkpoint(){return {time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered,homesteadTransferred:G.Capture?.runTransferred?G.Capture.runTransferred():[],realElapsed:Math.max(0,(performance.now()-runReal)/1000)};}
   async function restoreCheckpoint(d){
-    G.Expedition.reset();G.BossRewards.reset();G.UI.hideAll();G.UI.chrome(false);G.FX.clear();G.Projectiles.clear();G.Combat.clearFields();G.EnemyMgr.clear();G.Pickups.clear();G.Spawner.reset();G.Rift.reset();G.Judgment.reset();G.Events.reset();G.Weather.reset();G.Path.clear();G.Hazards.clear();
-    const s=d.game;({time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered}=s);runReal=performance.now()-s.realElapsed*1000;pl=G.ExpeditionSave.hydrate(d.captain);state='journey';deathT=0;openItem=null;laterItems.length=0;holdBy=[];openMastery=false;victoryBusy=false;hitStopUntil=0;
+    G.Expedition.reset();G.BossRewards.reset();G.UI.hideAll();G.UI.chrome(false);G.FX.clear();G.Projectiles.clear();G.Combat.clearFields();G.EnemyMgr.clear();G.Pickups.clear();G.Spawner.reset();G.Rift.reset();G.Capture?.reset();G.Judgment.reset();G.Events.reset();G.Weather.reset();G.Path.clear();G.Hazards.clear();
+    const s=d.game;({time,pendingLevels,caught,biome,challenge,protectionRunId,banked,runLoot,scoreCounters,runSpeed,speedBonus,tampered}=s);G.Difficulty?.restore?.(challenge?.stars||d.run?.stars||1);G.Capture?.restoreTransferred?.(s.homesteadTransferred);runReal=performance.now()-s.realElapsed*1000;pl=G.ExpeditionSave.hydrate(d.captain);state='journey';deathT=0;openItem=null;laterItems.length=0;holdBy=[];openMastery=false;victoryBusy=false;hitStopUntil=0;
     const paid=G.ExpeditionSave.ledger(protectionRunId);banked={...banked,t1:Math.max(banked.t1||0,paid.t1||0),t10:Math.max(banked.t10||0,paid.t10||0)};if(paid.loot){runLoot.gems=Math.max(runLoot.gems||0,paid.loot.gems||0);for(const kind of ['stones','duplicateStones','packs'])for(const [id,n]of Object.entries(paid.loot[kind]||{}))runLoot[kind][id]=Math.max(runLoot[kind][id]||0,n);}
-    G.ExpeditionSave.restoreState(d,pl);if(G.DB.mode==='server'&&d.server)await G.Server.restoreCheckpoint(d.server);G.ExpeditionRecorder?.beginRun();G.Audio.music(G.BIOME_MUSIC[G.World.biome%G.BIOME_MUSIC.length]);
+    G.ExpeditionSave.restoreState(d,pl);if(G.DB.mode==='server'&&d.server){try{await G.Server.restoreCheckpoint(d.server);}catch(err){console.warn('Server checkpoint sync skipped:',err);}}G.ExpeditionRecorder?.beginRun();G.Audio.music(G.BIOME_MUSIC[G.World.biome%G.BIOME_MUSIC.length]);
   }
-  function suspendExpedition(){if(!G.Expedition.active||!G.ExpeditionSave.save())return false;G.Server?.pauseCheckpoint?.();G.SettingsUI.close();G.UI.chrome(true);state='ui';G.Expedition.reset();pl=null;Backdrop.restore();G.MenuUI.open();return true;}
-  function expeditionPause(){if(pl)state='journey';}
-  function expeditionResume(){if(pl)state='playing';}
+  async function suspendExpedition(){if(!G.Expedition.active||!await G.ExpeditionSave.save())return false;G.Server?.pauseCheckpoint?.();G.SettingsUI.close();G.UI.chrome(true);state='ui';G.Expedition.reset();pl=null;Backdrop.restore();G.MenuUI.open();return true;}
+  function expeditionPause(){if(pl)state='journey';G.Research?.flush?.();}
+  function expeditionResume(){if(!pl)return;state='playing';if(!G.Coop.active||G.Coop.isHost){const want=G.Settings.get('runSpeed');runSpeed=G.CardPacks?.speedAllowed(G.DB.save,want)?want:1;}}
   function expeditionGainXp(amount){if(!pl||pl.dead||!G.Expedition?.active||!Number.isFinite(amount)||amount<=0)return false;pendingLevels+=pl.gainXp(amount);return true;}
   function expeditionEnd(){endRun(false);}
-  function expeditionDefeat(){if(!pl||!G.Expedition.active)return;pl.hp=0;pl.dead=true;G.UI.toast(G.I18n.lang==='zh'?'小队生命耗尽，远征结束':G.I18n.lang==='en'?'Squad HP exhausted. Expedition ended.':'Vida del equipo agotada. Fin de expedición.',4000);endRun(true);}
+  function expeditionDefeat(){if(!pl||!G.Expedition.active)return;pl.hp=0;pl.dead=true;G.UI.toast(G.I18n.lang==='zh'?'训练家生命耗尽，远征结束':G.I18n.lang==='en'?'Trainer HP exhausted. Expedition ended.':'PS de entrenador agotados. Fin de expedición.',4000);endRun(true);}
   function expeditionVictory(){
     if(!pl||!challenge)return;
     challenge.expedition=G.Expedition.summary();challenge.survived=true;
-    G.Difficulty.record(G.DB.save,challenge,time,true,clean());G.DB.commit(true);
+    G.Difficulty.record(G.DB.save,challenge,time,true,clean()||!!(G.Dev?.enabled&&!G.Coop?.active));
+    G.RunLuck?.recordOutcome?.(G.DB.save,true);
+    G.DB.commit(true);
     victoryChoice();
   }
 
@@ -240,17 +250,29 @@ G.Game = (() => {
     if(G.ZMoves&&everyone().some(G.ZMoves.busy)||['scr-levelup','scr-item','scr-bond','scr-pause'].some(G.UI.isOpen))return false;
     victoryChoice();if(G.Coop.active)G.Coop.holdStart();return true;
   }
-  let scoreCounters={normal:0,elite:0,boss:0,rift:0,events:0};
+  let scoreCounters={normal:0,elite:0,boss:0,rift:0,events:0,speedClear:0,loot:0};
+  let battleKillScore=0;
+  function resetBattleScore(){battleKillScore=0;}
+  function awardSpeedClear(remainRatio=0,isBossBattle=false){
+    const r=Math.max(0,Math.min(1,Number(remainRatio)||0));
+    const mult=isBossBattle?Math.min(2,(r/0.5)*2):Math.min(1,r/0.5);
+    const pts=Math.round(battleKillScore*mult);
+    if(pts>0)scoreCounters.speedClear=(scoreCounters.speedClear||0)+pts;
+    return pts;
+  }
   function scoreCounts(){
     const c=G.Difficulty.scoreCounts(scoreCounters);
     const counted=c.normal+c.elite+c.boss+c.rift;
-    c.normal+=Math.max(0,(pl?.kills||0)-counted);return c;
+    c.normal+=Math.max(0,(pl?.kills||0)-counted);
+    const lootInfo=G.Difficulty.computeLootScore?.(pl?.level||1,pl?.specialItems);
+    if(lootInfo){c.loot=Math.max(c.loot||0,lootInfo.total);scoreCounters.loot=c.loot;}
+    return c;
   }
   function runScore(){return G.Difficulty.score(scoreCounts(),time,challenge?.stars);}
   let runLoot={gems:0,stones:{},duplicateStones:{},packs:{},hatchAcceleration:[]};
   function recordLoot(kind,id,n=1){if(!pl||!Number.isFinite(n)||n<=0)return;if(kind==='gems')runLoot.gems+=n;else if(runLoot[kind]&&typeof runLoot[kind]==='object')runLoot[kind][id]=(runLoot[kind][id]||0)+n;G.ExpeditionSave?.recordLoot(runLoot);}
   function recordServerLoot(packs,hatches){if(state==='playing')for(const [id,n]of Object.entries(packs))if(n>(runLoot.packs[id]||0))G.UI.toast(G.CardPacks.local(G.CardPacks.packBy[id]?.name||id)+' +'+(n-(runLoot.packs[id]||0)));runLoot.packs={...packs};if(hatches)runLoot.hatchAcceleration=hatches;if(state==='over')G.RunUI?.updateLoot?.(runLoot);}
-  function scoreKill(e){scoreCounters[e.legend?'rift':e.boss?'boss':e.elite?'elite':'normal']++;
+  function scoreKill(e){const k=e.legend?'rift':e.boss?'boss':e.elite?'elite':'normal';scoreCounters[k]++;battleKillScore+=k==='rift'?120:k==='boss'?100:k==='elite'?5:1;
     if(e.boss&&G.DB.mode!=='server'&&G.ExpeditionSave?.rewardOnce('boss-pack',scoreCounters.boss+scoreCounters.rift)!==false){const pack=G.CardPacks?.rollBoss(!!e.legend);if(pack){G.CardPacks.grantToken(G.DB.save,pack);recordLoot('packs',pack);G.DB.commit(true);}}
   }
   function scoreEvent(){scoreCounters.events++;}
@@ -275,7 +297,7 @@ G.Game = (() => {
   }
 
   function setSpeed(value, fromHost = false) {
-    if (![1,1.5,2,3].includes(value) || !pl || !['playing','paused','held','levelup'].includes(state)) return false;
+    if (![1,1.5,2,3].includes(value) || !pl || !['playing','paused','held','levelup','journey'].includes(state)) return false;
     if (G.Coop.active && !G.Coop.isHost && !fromHost) return false;
     if(!fromHost&&!G.CardPacks?.speedAllowed(G.DB.save,value))return false;
     if(!fromHost)G.Settings.set('runSpeed',value);
@@ -448,11 +470,17 @@ G.Game = (() => {
     // survived twenty minutes, even if the checkpoint was missed that frame.
     // In co-op, team time may continue while this player is already down.
     const completed=G.Expedition?.active ? !!G.Expedition.summary()?.arceus : !!(G.Difficulty&&challenge&&time>G.Difficulty.WIN&&(challenge.survived||challenge.victory||!coop));
-    if(G.Expedition?.active)challenge.expedition=G.Expedition.summary();
-    if (G.Difficulty) G.Difficulty.record(save, challenge, time, completed||!pl.dead, ok);
-    const expedition=G.Expedition?.active?G.Expedition.summary():null,leagueOptions={id:protectionRunId,clean:ok&&!!challenge?.eligible&&!coop,alive:!dead&&!pl.dead};
-    const leagueResult=expedition?(G.DB.mode==='server'?{...G.LeagueRank.preview(save,expedition,leagueOptions),pending:true}:G.LeagueRank.settle(save,expedition,leagueOptions)):null;
-    const progressExcluded=challenge&&!challenge.victory?(tampered?'debug':!challenge.eligible?'locked':!ok?'validation':null):null;
+    if(G.Expedition?.active){challenge.expedition=G.Expedition.summary();G.RunLuck?.recordOutcome?.(save,completed);}
+    const devRankOk = !!(G.Dev?.enabled && !coop);
+    const rankClean = !coop && ((ok && !!challenge?.eligible) || devRankOk);
+    if (G.Difficulty && G.Difficulty.record(save, challenge, time, completed||!pl.dead, ok||devRankOk) && !G.Expedition?.active && pl?.dex) G.Research?.recordDifficultyWin?.(pl.dex, challenge?.stars);
+    G.Research?.flush?.();
+    const expedition=G.Expedition?.active?G.Expedition.summary():null,leagueOptions={id:protectionRunId,clean:rankClean,alive:!dead&&!pl.dead,stars:challenge?.stars};
+    const serverAccount = G.DB.mode === 'server' && !G.DB.guest;
+    const leagueResult=expedition?(serverAccount?{...G.LeagueRank.preview(save,expedition,leagueOptions),pending:true}:G.LeagueRank.settle(save,expedition,leagueOptions)):null;
+    const champRoadWin = !!(expedition?.championRoad && expedition?.championRoadWon && !dead && !pl.dead && rankClean);
+    if (champRoadWin && G.ChampionRoad?.recordLocalWin) G.ChampionRoad.recordLocalWin(save, pl.dex, protectionRunId, score.total);
+    const progressExcluded=challenge&&!challenge.victory?(tampered&&!devRankOk?'debug':!challenge.eligible?'locked':!ok&&!devRankOk?'validation':null):null;
     const coins=base+victoryBonus;
     const record = score.total > (save.stats.bestScore || 0);
     save.stats.bestScore=Math.max(save.stats.bestScore||0,score.total);
@@ -479,14 +507,91 @@ G.Game = (() => {
     const mark = { t: Math.floor(time), lv: pl.level, kills: pl.kills };
     // Si la partida se ha tocado (ver clean()), no sube al ranking (sin avisar); lo demás, sí.
     const ranked = ok && (!challenge || challenge.eligible) && !coop && !G.Expedition?.active;
-    if(G.DB.mode==='server')G.Server.finish(ok,dead&&pl.dead).catch(()=>G.LeagueRankUI?.pendingResult(leagueResult?.id));
+    if(serverAccount)G.Server.finish(ok,dead&&pl.dead,devRankOk?{devAllowRank:true}:null).catch(()=>G.LeagueRankUI?.pendingResult(leagueResult?.id));
     const sent = ranked && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny }))
                : ranked && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team })) : null;
     if (sent) sent.then(b => { if (b && b.some(p => p !== 'a')) G.DB.commit(true); }).catch(() => {});
 
+    const damageRun = G.Expedition?.active ? (G.ExpeditionDamage?.snapshot() || []) : [];
+    const buildRunSnapshot = () => {
+      if (!pl) return null;
+      const run = G.Expedition?.active ? G.Expedition.run : null;
+      const snapMon = (u, isCap) => {
+        const traitDef = !isCap && u.traitId ? G.SquadTraitDefs?.BY?.[u.traitId] : null;
+        return {
+          dex: u.dex,
+          spriteDex: u.spriteDex || u.dex,
+          name: u.mon?.name || G.DEX_BY?.[u.dex]?.name || "",
+          shiny: !!u.shiny,
+          isCaptain: !!isCap,
+          rank: isCap ? (u.trainerRank || 1) : (u.rank || 1),
+          quality: G.ExpeditionQuality?.quality?.(u) || 1,
+          qualityColor: G.ExpeditionQuality?.color?.(u) || "#8aa4c8",
+          types: (u.mon?.types || G.DEX_BY?.[u.dex]?.types || []).slice(),
+          level: u.level || pl.level || 1,
+          dp: G.PlayerStats?.dp?.(u) ?? null,
+          damage: G.ExpeditionDamage?.actorDamage?.(u) || 0,
+          moves: (u.moves || []).map(m => ({ id: m.id, name: m.name, type: m.type, kind: m.kind, lvl: m.lvl, evolved: !!m.evolved })),
+          trait: traitDef ? { id: traitDef.id, name: traitDef.name, desc: traitDef.desc } : null
+        };
+      };
+      const items = Object.entries(pl.specialItems || {})
+        .filter(([id, n]) => n > 0 && G.Items?.BY?.[id])
+        .map(([id, count]) => ({ id, count, boss: !!G.Items.BY[id].boss }))
+        .sort((a, b) => Number(b.boss) - Number(a.boss) || b.count - a.count || a.id.localeCompare(b.id));
+      if (!run) {
+        return { expedition: false, items, fruits: null, talents: [], divineGrace: null, squad: null, bonds: null };
+      }
+      G.SquadBonds?.refresh?.();
+      G.SpecialBonds?.refresh?.(true);
+      const deployed = [snapMon(pl, true), ...(G.Squad?.deployed?.() || []).map(m => snapMon(m, false))];
+      const reserves = (G.Squad?.reserves?.() || []).map(m => snapMon(m, false));
+      const typeBonds = Object.keys(G.U?.TYPE_NAME || {}).map(t => {
+        const st = G.TypeBonds?.state?.(t);
+        return st && st.tier > 0 ? { id: t, tier: st.tier, count: st.count, layers: Math.floor(st.level || 0) } : null;
+      }).filter(Boolean).sort((a, b) => b.tier - a.tier || b.count - a.count || b.layers - a.layers);
+      const classBonds = (G.SquadBonds?.KINDS || []).map(k => {
+        const st = G.SquadBonds?.state?.(k);
+        const th = G.SquadBonds?.thresholds?.(k) || [3, 7];
+        return st && st.tier > 0 ? { id: k, tier: st.tier, t1: th[0], t2: th[1], count: st.count, layers: Math.floor(st.layers || 0) } : null;
+      }).filter(Boolean).sort((a, b) => (b.tier >= b.t2 ? 1 : 0) - (a.tier >= a.t2 ? 1 : 0) || b.count - a.count || b.layers - a.layers);
+      const specialBonds = (G.SpecialBonds?.active?.() || []).map(b => ({
+        id: b.id, name: b.name, desc: b.desc, families: (b.families || []).slice()
+      }));
+      const talents = (run.trainerTalents || []).map(a => {
+        const def = G.TrainerTalents?.definition?.(a.id, a.enhanced);
+        if (!def) return null;
+        if (G.TrainerTalents?.permitted && !G.TrainerTalents.permitted(G.TrainerTalents.by(a.id), run)) return null;
+        return {
+          id: a.id, tier: def.tier || a.tier || "silver", enhanced: !!a.enhanced,
+          level: a.acquiredAtLevel || 1, day: a.day || 0
+        };
+      }).filter(Boolean);
+      const maxHp = G.TrainerTalents?.maxHp?.(run) || G.ExpeditionSupplies?.maxHp?.(run) || 4;
+      return {
+        expedition: true,
+        squad: {
+          deployed, reserves,
+          capacity: G.Squad?.capacity || deployed.length,
+          trainerLevel: run.trainerLevel || 1,
+          squadHp: run.squadHp ?? 0,
+          maxSquadHp: maxHp,
+          gold: run.gold || 0,
+          cycle: G.ExpeditionRules?.cycleOf?.(run.day) || run.cycle || 1,
+          stars: run.stars || challenge?.stars || 1,
+          battlesCompleted: run.battlesCompleted || 0
+        },
+        bonds: { type: typeBonds, class: classBonds, special: specialBonds },
+        items,
+        talents,
+        divineGrace: run.divineGraceChoice || null,
+        fruits: G.ExpeditionGrowth?.summary?.(pl) || null
+      };
+    };
+
     G.RunUI.showOver({
       dead, time, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge,
-      leagueResult,expedition:G.Expedition?.summary(),damage:G.Expedition?.active?G.ExpeditionDamage?.snapshot():[],damageBattle:G.Expedition?.active?G.ExpeditionDamage?.snapshot('battle'):[],damageBattleDay:G.ExpeditionDamage?.battleDay,loot:runLoot,moves: pl.moves, caught: caught.concat(confirmed.map(c => ({ ...c, captured: true }))), difficulty: challenge?.stars, victory: !!challenge?.victory, completed, progressExcluded, rankingExcluded: !ranked, score,
+      leagueResult,expedition:G.Expedition?.summary(),damage:damageRun,damageBattle:G.Expedition?.active?G.ExpeditionDamage?.snapshot('battle'):[],damageBattleDay:G.ExpeditionDamage?.battleDay,build:buildRunSnapshot(),loot:runLoot,moves: pl.moves, caught: caught.concat(confirmed.map(c => ({ ...c, captured: true }))), homesteadTransferred: G.Capture?.runTransferred ? G.Capture.runTransferred() : [], difficulty: challenge?.stars, victory: !!challenge?.victory, completed, progressExcluded, rankingExcluded: !ranked, score,
       breakdown: Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') +
                  (pl.coinMul > 1 ? ` · ×${pl.coinMul.toFixed(2)} Fortuna` : '')+
                  (victoryBonus>0?` · ×2 ${G.T('Bonificación de victoria')}`:'')
@@ -507,7 +612,7 @@ G.Game = (() => {
     if (tampered) return false;
     if (time > (performance.now() - runReal) / 1000 + speedBonus + 10) return false;
     for (const k of ['hurt', 'update', 'heal', 'gainXp']) if (Object.prototype.hasOwnProperty.call(pl, k)) return false;
-    if (!isFinite(pl.hp) || !isFinite(pl.maxHp) || pl.hp > pl.maxHp + 1 || pl.maxHp > 50000) return false;
+    if (!isFinite(pl.hp) || !isFinite(pl.maxHp) || pl.hp > pl.maxHp + 1 || pl.maxHp > 5000000) return false;
     if (pl.atkMul > 2000 || pl.spdMul > 25 || pl.cdMul < 0.03 || pl.level > 20 + time / 3) return false;
     return true;
   }
@@ -586,7 +691,7 @@ G.Game = (() => {
 
   // ---------------- recogida ----------------
 
-  const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', treasure:'legend', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend',bossChest:'legend' };
+  const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', treasure:'legend', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend',bossChest:'legend', pokeball:'shiny' };
 
   /*
    * Cooperativo: la elección de objeto y las cartas de nivel no pueden taparse.
@@ -623,6 +728,7 @@ G.Game = (() => {
 
   /** @param who  quien lo ha cogido (en cooperativo puede ser un compañero) */
   function onCollect(p, who = pl) {
+    if (G.Expedition?.inOutro) return;
     const mine = who === pl;
     if (G.Coop.active && !G.Coop.isHost) {
       // Copia de un objeto del anfitrión: el efecto lo decide él.
@@ -646,7 +752,19 @@ G.Game = (() => {
       return;
     }
     if (p.kind === 'item') {
-      if (mine) offerItem(p.value);
+      if (mine) {
+        if (G.Expedition?.active && ['combat', 'rewards'].includes(G.Expedition.phase)) G.Expedition.queueChestItem(p.value);
+        else offerItem(p.value);
+      }
+      return;
+    }
+    if (p.kind === 'pokeball') {
+      if (mine && G.DB?.save?.pokeballs) {
+        G.DB.save.pokeballs.pokeball = Math.min(9999, (G.DB.save.pokeballs.pokeball || 0) + Math.max(1, Math.floor(p.value || 1)));
+        G.DB.commit(true);
+      }
+      G.FX.dmgText(who.x, who.y - who.bodyH - 8, '+1 ' + (G.I18n?.lang === 'zh' ? '精灵球' : 'Poké Ball'), '#ff7a7a', true);
+      G.FX.ring(who.x, who.y, 6, 48, '#ef5350', 0.4, 3);
       return;
     }
     if (p.kind === 'ticket' || p.kind === 'ticket10') {
@@ -680,9 +798,8 @@ G.Game = (() => {
   // ---------------- teclado ----------------
 
   function handleKeys() {
-    if(G.Expedition?.phase==='battle-result')return;
-    if(G.SquadUI?.isOpen()){if(G.Input.tap('keyt'))G.SquadUI.close();else if(G.Input.tap('escape'))G.SquadUI.back();return;}
-    if(G.BackpackUI.isOpen()){if(G.Input.tap('keye')||G.Input.tap('escape'))toggleBackpack();return;}
+    if(G.Expedition?.phase==='battle-result'||G.Expedition?.phase==='battle-outro'||G.ExpeditionLootUI?.chestBusy||G.SquadUI?.previewOpen?.()||G.SquadUI?.itemsModalOpen?.()||G.Expedition?.poolModalOpen?.())return;
+    if(G.SquadUI?.isOpen()){if(G.Input.tap('keye'))G.SquadUI.close();else if(G.Input.tap('escape'))G.SquadUI.back();return;}
     if(G.UI.isOpen('scr-specialization')){for(let i=0;i<3;i++)if(G.Input.tap('digit'+(i+1))||G.Input.tap('numpad'+(i+1)))G.SpecializationUI.pick(i);if(G.Input.tap('keyr'))G.SpecializationUI.reroll();return;}
     if(state==='victory')return;
     if (G.SettingsUI.isOpen) { if (G.Input.tap('escape')) G.SettingsUI.close(); return; }
@@ -710,17 +827,17 @@ G.Game = (() => {
       }
       return;
     }
-    if(G.Input.tap('keyt')&&!document.activeElement?.closest('input,textarea,select,[contenteditable]')){toggleSquad();return;}
+    if(G.Input.tap('keye')&&!document.activeElement?.closest('input,textarea,select,[contenteditable]')){toggleSquad();return;}
     if (state === 'ui') {
       // Esc en una subpantalla del menú vuelve al menú.
       if (G.Input.tap('escape') && !G.UI.isOpen('scr-profile') && ['scr-dex', 'scr-upgrades', 'scr-gacha', 'scr-friends', 'scr-rank', 'scr-goals'].some(G.UI.isOpen)
           && document.getElementById('pull-fx').classList.contains('hidden')) G.MenuUI.open();
       return;
     }
-    if(G.Input.tap('keye')&&!document.activeElement?.closest('input,textarea,select,[contenteditable]')){toggleBackpack();return;}
     if (G.Input.tap('escape') || G.Input.tap('keyp')) { togglePause(); return; }
     if (state !== 'playing' || !pl) return;
     if (G.Input.tap('keyv') && !document.activeElement?.closest('input,textarea,select,[contenteditable]')) cycleSpeed();
+    if (G.Input.tap('keyh') && !document.activeElement?.closest('input,textarea,select,[contenteditable]')) G.AutoMode?.toggle?.();
     if ((G.Input.tap('keyz') || G.Input.tap('keyf')) && !document.activeElement?.closest('input, textarea, select, [contenteditable]')) {
       if (G.Input.tap('keyz')&&G.LeaderAbilities?.active())G.LeaderAbilities.activate(pl);else if (G.ZMoves && G.ZMoves.hasStone(pl)) G.ZMoves.arm(pl); else if (G.Input.tap('keyf') && G.Mega) G.Mega.activate(pl);
     }
@@ -738,16 +855,70 @@ G.Game = (() => {
 
   let frameDt = 0, speedK = 1, runSpeed = 1, speedBonus = 0, hitStopUntil = 0;
   function hitStop(duration=35){if(state==='playing'&&!G.Settings.get('calm'))hitStopUntil=Math.max(hitStopUntil,performance.now()+Math.max(0,Math.min(35,duration)));}
+  let hurtTex = null, timerWarnTex = null, lastTimerWarnSec = -1, fogTex = null;
+  function bakeVignette(innerR, stopMid, rgbaEdge, outerR = 1) {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 72;
+    const g = c.getContext && c.getContext('2d');
+    if (!g) return null;
+    g.save();
+    g.translate(64, 36);
+    g.scale(64, 36);
+    const gr = g.createRadialGradient(0, 0, innerR, 0, 0, outerR);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    if (stopMid > 0) gr.addColorStop(stopMid, 'rgba(0,0,0,0)');
+    gr.addColorStop(1, rgbaEdge);
+    g.fillStyle = gr;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
+    return c;
+  }
+  function drawVignetteTex(tex, alpha) {
+    if (!tex || !(alpha > 0.002)) return;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(tex, 0, 0, w, h);
+    ctx.restore();
+  }
   function hurtEdge(){
     if(state!=='playing'||!pl||pl.dead||!(pl.maxHp>0)||pl.hp>=pl.maxHp*.5)return;
     const severity=Math.max(0,Math.min(1,1-pl.hp/(pl.maxHp*.5))),calm=G.Settings.get('calm');
     const pulse=calm?0:.5+.5*Math.sin(performance.now()/1000*Math.PI*2);
-    const alpha=(.08+.25*severity)* (calm?.35:.65+.35*pulse);
-    // Elipse de pantalla: el aviso llega a los cuatro bordes también en vertical.
-    ctx.save();ctx.translate(w/2,h/2);ctx.scale(w/2,h/2);
-    const g=ctx.createRadialGradient(0,0,.2,0,0,1);
-    g.addColorStop(0,'rgba(180,0,24,0)');g.addColorStop(.72,'rgba(180,0,24,0)');g.addColorStop(1,`rgba(220,0,35,${alpha})`);
-    ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+    const alpha=(.08+.25*severity)*(calm?.35:.65+.35*pulse);
+    if (!hurtTex) hurtTex = bakeVignette(0.2, 0.72, 'rgba(220,0,35,1)', 1);
+    drawVignetteTex(hurtTex, alpha);
+  }
+  function battleTimerEdge(){
+    const run=G.Expedition?.inCombat?G.Expedition.run:null;
+    if(state!=='playing'||!pl||pl.dead||!run?.wave?.duration){lastTimerWarnSec=-1;return;}
+    const rem=Math.max(0,run.wave.duration-run.elapsed);
+    if(rem<=0||rem>20){lastTimerWarnSec=-1;return;}
+    const is10=rem<=10,sec=Math.ceil(rem),calm=G.Settings.get('calm');
+    if(is10&&sec!==lastTimerWarnSec){lastTimerWarnSec=sec;if(!calm)G.Audio?.sfx?.('tick');}
+    else if(!is10)lastTimerWarnSec=-1;
+    const now=performance.now()/1000;
+    const urgency=is10?(10-rem)/10:(20-rem)/10;
+    const pulse=calm?.4:.5+.5*Math.sin(now*Math.PI*(is10?3.4:1.7));
+    const alpha=is10?(.22+.32*urgency)*(.68+.32*pulse):(.09+.14*urgency)*(.65+.35*pulse);
+    if(!timerWarnTex) timerWarnTex = bakeVignette(0.28, 0.62, 'rgba(225,20,38,1)', 1);
+    drawVignetteTex(timerWarnTex, alpha);
+    if(is10){
+      ctx.save();
+      ctx.strokeStyle=`rgba(255,68,78,${(.32+.45*pulse).toFixed(3)})`;
+      ctx.lineWidth=4;ctx.strokeRect(2,2,Math.max(0,w-4),Math.max(0,h-4));
+      const lang=G.I18n?.lang||'es';
+      const msg=lang==='zh'?`最后 ${sec} 秒！`:lang==='en'?`FINAL ${sec}s!`:`¡ÚLTIMOS ${sec} s!`;
+      ctx.font='900 18px Pixelify,"Segoe UI",system-ui,sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      const by=Math.min(h-48,h<=520?116:96),tw=ctx.measureText(msg).width+26,pulseScale=calm?1:1+.05*pulse;
+      ctx.translate(w/2,by);ctx.scale(pulseScale,pulseScale);
+      ctx.fillStyle='rgba(75,8,16,.84)';ctx.strokeStyle='rgba(255,95,109,.9)';ctx.lineWidth=2;
+      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-tw/2,-16,tw,32,16);else ctx.rect(-tw/2,-16,tw,32);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#ffe2e5';ctx.fillText(msg,0,1);
+      ctx.restore();
+    }
   }
   let fpsShown = 60, fpsAcc = 0, fpsN = 0;
   // El siguiente fotograma se pide ANTES de nada: si algo falla a mitad, el
@@ -756,7 +927,7 @@ G.Game = (() => {
   // Si falla fotograma tras fotograma (el juego ya no avanza ni se ve), la
   // partida se da por terminada a los ~3 s y se guarda: tiempo, derrotados,
   // récords y ranking. Mejor eso que una pantalla negra y perderlo todo.
-  let loopErrs = 0, errRun = 0;
+  let loopErrs = 0, errRun = 0, pausedRenderKey = '', cvHidden = false;
   function loop(ts) {
     requestAnimationFrame(loop);
     try { frame(ts); errRun = 0; }
@@ -787,23 +958,59 @@ G.Game = (() => {
     const dt = step * runSpeed;
     frameDt = state === 'playing' ? dt : 0;
 
+    const menuCovered = state === 'ui' && (
+      ['scr-dex','scr-upgrades','scr-gacha','scr-exchange','scr-goals','scr-offline','scr-nursery','scr-friends','scr-rank','scr-settings','scr-mod','scr-journey'].some(G.UI.isOpen)
+      || !!document.querySelector?.('.nc-overlay:not(.hidden),.league-overlay:not(.hidden)')
+    );
+    const journeyOverlay = state === 'journey' && G.Expedition?.active && !G.Expedition.inCombat;
+    const canvasCovered = !!(G.SquadUI?.isOpen?.() || journeyOverlay || menuCovered);
+    const soloModalPaused = !!(pl && !G.Coop.active && state !== 'playing' && state !== 'ui' && !canvasCovered);
+    if (cv && cvHidden !== canvasCovered) { cvHidden = canvasCovered; cv.style.visibility = canvasCovered ? 'hidden' : ''; }
     const stopped=state==='playing'&&performance.now()<hitStopUntil;
-    if (state === 'playing'&&(!stopped||G.Coop.active)) {
+    const outro=state==='playing'?G.Expedition?.outroStage:null;
+    if (outro) {
+      const realStep = Math.min(1 / 30, real);
+      const stage = G.Expedition.tickOutro(real);
+      if (stage === 'slowmo') {
+        const slowDt = realStep * (G.Expedition.OUTRO_SPEED || 0.5);
+        frameDt = slowDt;
+        update(slowDt);
+      } else if (stage === 'depart') {
+        frameDt = 0;
+        G.FX.update(realStep);
+        G.World.update(realStep, G.Camera);
+      } else {
+        frameDt = 0;
+      }
+    } else if (state === 'playing'&&(!stopped||G.Coop.active)) {
       speedBonus += Math.max(0, real) * (runSpeed - 1);
       const steps=Math.ceil(runSpeed);
       for(let i=0;i<steps&&state==='playing';i++){
         update(dt/steps);
+        if(G.Expedition?.inOutro)break;
         if(!G.Coop.active&&performance.now()<hitStopUntil)break;
       }
     }
-    else if (pl && state !== 'ui' && state !== 'playing') { G.FX.update(Math.min(1/30,real)*.25);pl.anim.update(Math.min(1/30,real)*.25); }
+    else if (pl && state !== 'ui' && state !== 'playing' && !canvasCovered && !soloModalPaused) { G.FX.update(Math.min(1/30,real)*.25);pl.anim.update(Math.min(1/30,real)*.25); }
     // La red se atiende siempre (también con las cartas de nivel abiertas).
     if (G.Coop.active && pl && state !== 'ui' && state !== 'over') G.Coop.tick(networkDt);
 
     // En cooperativo la pausa del golpe sólo retiene la imagen, nunca la simulación ni la red.
-    if (pl && state !== 'ui') {if(!stopped||!G.Coop.active)render();} else Backdrop.render(ctx,w,h,dpr,Math.min(1/30,real));
+    if (!canvasCovered) {
+      if (pl && state !== 'ui') {
+        if (soloModalPaused) {
+          const pKey = state + ':' + (G.Expedition?.phase || '') + ':' + w + 'x' + h;
+          if (pausedRenderKey !== pKey) { pausedRenderKey = pKey; render(); }
+        } else if (!stopped || !G.Coop.active) {
+          pausedRenderKey = '';
+          render();
+        }
+      } else {
+        pausedRenderKey = '';
+        Backdrop.render(ctx,w,h,dpr,Math.min(1/30,real));
+      }
+    }
     G.UI.tick(Math.min(1/30,real));G.ExpeditionDamage?.tick();
-    G.BackpackUI.tick(pl,!!pl&&['playing','inventory','held'].includes(state)&&!G.Judgment.cinematic);
 
     G.SquadUI?.tick();
     G.Expedition?.hud();
@@ -811,7 +1018,7 @@ G.Game = (() => {
   }
 
   function update(dt) {
-    if(G.Expedition?.active&&!G.Expedition.inCombat){
+    if(G.Expedition?.active&&!G.Expedition.inCombat&&!G.Expedition.inOutro){
       if(G.Expedition.phase==='rewards'){
         G.Expedition.bankGroundXp();
         for(const o of [...G.Pickups.all()]){G.Pickups.removeId(o.id);onCollect(o,pl);}
@@ -847,9 +1054,10 @@ G.Game = (() => {
       G.EnemyMgr.update(dt * 0.3, pl);
       G.FX.update(dt);
       G.Camera.follow(pl.x, pl.y, dt);
-      if (deathT > 1.3) { deathT = 0; endRun(true); }
+      if (deathT > 1.3) { deathT = 0; if (!G.Expedition?.active || !G.Expedition.onCaptainDown?.()) endRun(true); }
       return;
     }
+    if (G.CaptureUI?.isOpen()) return;
     time += dt;
     if(G.FailureProtection?.advance(pl,G.DB.save,time,!tampered&&!!challenge?.eligible)){
       if(G.DB.mode==='server')G.Server.heartbeat().catch(()=>{});else G.DB.commit(true);
@@ -877,16 +1085,19 @@ G.Game = (() => {
     G.World.update(dt, G.Camera);
 
     const all = everyone();
-    if (!coop || G.Coop.isHost) { G.Path.update(dt, all); if(!G.Expedition?.active)G.Spawner.update(dt, all, time); }
+    if (!coop || G.Coop.isHost) { G.Path.update(dt, all); if(!G.Expedition?.active)G.Spawner.update(dt, all, time); else G.Spawner.tickBanner(dt); }
     else G.Spawner.tickBanner(dt);
     G.EnemyMgr.update(dt, all);
-    G.EnemyMgr.rebuildGrid();
     G.Combat.tick(dt, pl, time);
     if(G.Squad?.active)for(const p of G.Squad.deployed())G.Combat.tick(dt,p,time);
     G.Projectiles.update(dt, pl, G.EnemyMgr.all());
     G.Combat.resolve(dt, pl, time);
     G.Combat.updateFields(dt);
-    G.Pickups.update(dt, G.Squad?.active?[pl]:all, onCollect);
+    const inOutro = !!G.Expedition?.inOutro;
+    if (!inOutro) {
+      G.Pickups.update(dt, G.Squad?.active?[pl]:all, onCollect);
+      G.Capture?.update(dt, pl);
+    }
     G.Hazards.update(dt);
     G.Interact.update(dt, pl);
     if(!G.Expedition?.active){
@@ -898,9 +1109,9 @@ G.Game = (() => {
     checkChallenge();
     G.FX.update(dt);
 
-    G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.inArena ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
+    G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.inArena ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[(G.Expedition?.active ? G.World.biome : biome) % G.BIOME_MUSIC.length]);
     const zBusy = G.ZMoves && everyone().some(G.ZMoves.busy);
-    if (!zBusy) {
+    if (!zBusy && !inOutro) {
       if(maybeVictoryChoice())return;
       if (!coop || G.Coop.isHost) maybeLevelUp();
       if (pl.bonds > 0) offerBond(true);
@@ -908,7 +1119,7 @@ G.Game = (() => {
       maybeSpecialization();
     }
     if (G.Coop.isHost) checkAllDown(dt);
-    if(G.Expedition?.active&&state==='playing')G.Expedition.tick(dt);
+    if(G.Expedition?.active&&state==='playing'&&!inOutro)G.Expedition.tick(dt);
   }
 
   /** Caído en grupo: un compañero a tu lado te va levantando. */
@@ -931,31 +1142,45 @@ G.Game = (() => {
 
   // ---------------- dibujo ----------------
 
+  const drawItems = [], drawPool = [];
   function drawScene(cam, extra) {
     const t = performance.now() / 1000;
-    G.World.drawGround(ctx, cam);G.Expedition?.drawWarnings(ctx);
-    G.World.drawLiquid(ctx, cam, t);
+    G.World.drawGround(ctx, cam);G.Expedition?.drawWarnings(ctx);G.EnemyMgr?.drawWarnings?.(ctx);
+    G.World.drawLiquid(ctx, cam, t);G.Expedition?.drawSacredPillars?.(ctx);G.Expedition?.drawPlantedTrees?.(ctx);
     G.Hazards.draw(ctx);
-    G.Combat.drawGroundFields(ctx);G.LeaderAbilities?.draw(ctx);
+    const dimAlly = !!G.Settings?.get?.('dimSkillFx');
+    G.Combat.drawGroundFields(ctx);
+    ctx.save();if (dimAlly) ctx.globalAlpha *= 0.36;
+    G.LeaderAbilities?.draw(ctx);
     G.TypeBonds?.drawGround(ctx);
     if (G.ZMoves) G.ZMoves.drawGround(ctx);
+    ctx.restore();
     G.Pickups.draw(ctx);
+    G.Capture?.draw(ctx);
 
-    // Todo lo que tiene "pies" se ordena por Y: objetos, enemigos, jugador.
-    const items = [];
-    // Los planos (manantiales, trampas) siempre debajo de todo lo demás.
-    for (const p of G.World.visibleProps(cam)) items.push({ y: p.flat ? p.y - 4000 : p.y, prop: p });
-    for (const e of G.EnemyMgr.drawables(cam)) items.push({ y: e.y, ent: e });
-    for (const e of extra) items.push({ y: e.y, ent: e });
+    // Todo lo que tiene "pies" se ordena por Y (reusable pooled array to avoid per-frame GC).
+    let nItems = 0;
+    const pushItem = (y, prop, ent) => {
+      let slot = drawPool[nItems];
+      if (!slot) slot = drawPool[nItems] = { y: 0, prop: null, ent: null };
+      slot.y = y; slot.prop = prop; slot.ent = ent;
+      drawItems[nItems++] = slot;
+    };
+    for (const p of G.World.visibleProps(cam)) pushItem(p.flat ? p.y - 4000 : p.y, p, null);
+    for (const e of G.EnemyMgr.drawables(cam)) pushItem(e.y, null, e);
+    for (const e of extra) pushItem(e.y, null, e);
     const rift = G.Rift.drawable();
-    if (rift) items.push({ y: rift.y, ent: rift });
+    if (rift) pushItem(rift.y, null, rift);
     const arceus = pl && state !== 'ui' ? G.Judgment.drawable() : null;
-    if (arceus) items.push({ y: arceus.y, ent: arceus });
-    if (pl && state !== 'ui') for (const d of G.Events.drawables()) items.push({ y: d.y, ent: d });
-    items.sort((a, b) => a.y - b.y);
-    for (const it of items) {
+    if (arceus) pushItem(arceus.y, null, arceus);
+    if (pl && state !== 'ui') for (const d of G.Events.drawables()) pushItem(d.y, null, d);
+    drawItems.length = nItems;
+    drawItems.sort((a, b) => a.y - b.y);
+    for (let i = 0; i < nItems; i++) {
+      const it = drawItems[i];
       if (it.prop) G.World.drawProp(ctx, it.prop, t);
-      else it.ent.draw(ctx);
+      else if (it.ent?.draw) it.ent.draw(ctx);
+      it.prop = null; it.ent = null;
     }
   }
 
@@ -968,26 +1193,31 @@ G.Game = (() => {
     ctx.scale(G.Camera.scale, G.Camera.scale);
     G.Camera.apply(ctx);
     drawScene(G.Camera, everyone());
-    G.SquadTraits?.draw(ctx);G.TrainerTalents?.draw(ctx);G.SquadSupport?.draw(ctx);G.Projectiles.draw(ctx);
+    const dimAllyAir = !!G.Settings?.get?.('dimSkillFx');
+    ctx.save();if (dimAllyAir) ctx.globalAlpha *= 0.36;
+    G.SquadTraits?.draw(ctx);G.TrainerTalents?.draw(ctx);G.SquadSupport?.draw(ctx);
+    ctx.restore();
+    G.Projectiles.draw(ctx);
     G.Combat.drawAirFields(ctx);
+    ctx.save();if (dimAllyAir) ctx.globalAlpha *= 0.36;
     G.TypeBonds?.drawAir(ctx);
+    G.LeaderAbilities?.drawAir?.(ctx);
     if (G.ZMoves) G.ZMoves.draw(ctx);
+    ctx.restore();
     G.FX.draw(ctx);
     G.Judgment.drawAir(ctx);
     ctx.restore();
 
-    G.Weather.draw(ctx, w, h, frameDt);
+    G.Weather.draw(ctx, w, h, frameDt);G.Expedition?.drawDarkTideFog?.(ctx, w, h);
     G.World.drawVignette(ctx, w, h);
     // Niebla: la viñeta se cierra un poco (sin tapar el centro).
     const fog = G.Weather.vignette;
     if (fog > 0) {
-      const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.max(w, h) * 0.62);
-      g.addColorStop(0, 'rgba(200,205,220,0)');
-      g.addColorStop(1, `rgba(200,205,220,${0.45 * fog})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
+      if (!fogTex) fogTex = bakeVignette(0.55, 0, 'rgba(200,205,220,0.45)', 1.24);
+      drawVignetteTex(fogTex, fog * (G.Settings?.get?.('reduceEnvFx') ? 0.35 : 1));
     }
     hurtEdge();
+    battleTimerEdge();
     G.Expedition?.drawEnemyPointers(ctx,w,h);
     if (!G.Judgment.cinematic) G.HUD.draw(ctx, w, h, pl, st);
     G.Judgment.drawOverlay(ctx, w, h);
@@ -1008,6 +1238,7 @@ G.Game = (() => {
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     }
+    G.Expedition?.drawEternatusDefeat?.(ctx, w, h);
   }
 
   // ---------------- fondo de los menús ----------------
@@ -1017,7 +1248,7 @@ G.Game = (() => {
    * Así el menú enseña desde el primer segundo cómo se ve el juego.
    */
   const Backdrop = (() => {
-    let wanderers = [], t = 0, ready = false, biomeT = 0, bi = 0;
+    let wanderers = [], t = 0, ready = false, biomeT = 0, bi = 0, frameAcc = 1, needDraw = true;
     const CAST = [1, 4, 7, 25, 133, 52, 39, 35, 16, 43, 60, 69, 74, 92, 129, 147, 113, 143, 54, 79];
 
     function init() {
@@ -1081,7 +1312,12 @@ G.Game = (() => {
 
     function render(ctx, w, h, dpr, dt) {
       if (!ready) return;
-      step(dt);
+      frameAcc += dt;
+      if (!needDraw && frameAcc < 1 / 30) return;
+      const stepDt = Math.min(0.1, frameAcc);
+      frameAcc = 0;
+      needDraw = false;
+      step(stepDt);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.save();
@@ -1097,20 +1333,23 @@ G.Game = (() => {
       G.World.reset(4242);
       G.World.setBiome(bi, true);
       G.FX.clear(); G.Projectiles.clear(); G.Combat.clearFields(); G.EnemyMgr.clear(); G.Pickups.clear();
+      const partner = G.DB?.save?.partner;
+      G.Sprites.trim?.(partner ? [...CAST, partner] : CAST, 40);
       wanderers = CAST.map(dex => spawn(dex, true));
+      frameAcc = 1; needDraw = true;
     }
 
     return { init, render, restore };
   })();
 
   return {
-    checkpoint,restoreCheckpoint,suspendExpedition,expeditionPause,expeditionResume,expeditionGainXp,expeditionEnd,expeditionDefeat,expeditionVictory, init, startRun, everyone, scoreKill,recordLoot,recordServerLoot,scoreEvent,scoreCounts,runScore, levelXp, flash, hitStop, offerBond, offerSpecialChoice, setSpeed,cycleSpeed, runClean:clean, get challenge() { return challenge; }, get speed() { return runSpeed; },
+    checkpoint,restoreCheckpoint,suspendExpedition,expeditionPause,expeditionResume,expeditionGainXp,expeditionEnd,expeditionDefeat,expeditionVictory, init, startRun, everyone, inviteIVsFor, scoreKill,resetBattleScore,awardSpeedClear,recordLoot,recordServerLoot,scoreEvent,scoreCounts,runScore, levelXp, flash, hitStop, offerBond, offerSpecialChoice, setSpeed,cycleSpeed, runClean:clean, get challenge() { return challenge; }, get speed() { return runSpeed; },
     debugMark() { tampered = true; },
     /** Para pruebas: salta el reloj de la run. */
     debugTime(t) { tampered = true; time = t; },
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */
     debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },
-    togglePause,toggleBackpack,toggleSquad,get loot(){return runLoot;},
+    togglePause,toggleSquad,get loot(){return runLoot;},
     /** Abandona la partida en curso (p. ej. al cerrar sesión desde Ajustes). */
     quit() { if (state !== 'ui' && state !== 'over') return quitRun();return true; },
     /** Para grabar vídeos: abre las cartas de subir de nivel. */
@@ -1177,6 +1416,7 @@ G.Flow = {
   toLogin() { G.Audio.music('village'); G.LoginUI.open(); },
   afterLogin() {
     if (G.Offline) G.Offline.start();
+    G.Mailbox?.ensureDaily?.(G.DB?.save);
     G.Audio.music('village');
     if (!G.DB.save.partner) G.TestUI.start();
     else this.goMenu();

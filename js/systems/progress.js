@@ -114,6 +114,7 @@ G.Progress = (() => {
     if (!r) return;
     s.tickets = s.tickets || { t1: 0, t10: 0 };
     if (r.coins) s.coins += r.coins;
+    if (r.leagueCoins) s.leagueCoins = (s.leagueCoins || 0) + r.leagueCoins;
     if (r.t1) s.tickets.t1 += r.t1;
     if (r.t10) s.tickets.t10 += r.t10;
     if (G.UI && G.UI.refreshCoins && !document.getElementById('topbar').classList.contains('hidden')) G.UI.refreshCoins();
@@ -124,6 +125,7 @@ G.Progress = (() => {
     if (r.t10) p.push(G.Icons.html('ticket10', 12) + ' ' + r.t10 + ' ×10');
     if (r.t1) p.push(G.Icons.html('ticket', 12) + ' ' + r.t1);
     if (r.coins) p.push('<span class="coin"></span> ' + r.coins);
+    if (r.leagueCoins) p.push('<span class="league-coin-ico">🏅</span> ' + r.leagueCoins);
     return p.join(' &nbsp;');
   }
 
@@ -142,6 +144,7 @@ G.Progress = (() => {
       case 'rift':
         S.riftWins = (S.riftWins || 0) + 1;
         if (d.type) { s.arenas = s.arenas || {}; s.arenas[d.type] = s.arenas[d.type] || Date.now(); }
+        if (!G.Expedition?.active && G.Game?.player?.dex) G.Research?.recordRiftBoss?.(G.Game.player.dex);
         break;
       case 'evolve':
         S.evolutions = (S.evolutions || 0) + 1;
@@ -193,9 +196,10 @@ G.Progress = (() => {
     }
   }
 
-  /** Títulos que tienes (de los logros conseguidos). */
+  /** Títulos que tienes (logros, rango de Liga e investigación). */
   function titles() {
     const s = G.DB.save;
+    if (G.Namecard?.allTitles) return G.Namecard.allTitles(s).filter(t => t.unlocked).map(t => t.label);
     return G.AchDefs.LIST.filter(a => a.title && s && s.ach && s.ach[a.id]).map(a => a.title);
   }
 
